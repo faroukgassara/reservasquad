@@ -1150,7 +1150,12 @@
       "creditPaymentLine": "Credit payment · {name}",
       "creditSaleTitle": "Added to credit",
       "creditSaleDone": "{total} added to {name}’s credit.",
-      "invoiceButton": "Invoice"
+      "invoiceButton": "Invoice",
+      "connectAfficheur": "Connect display",
+      "afficheurConnected": "Display connected",
+      "afficheurUnsupported": "Open the register in Chrome over HTTPS.",
+      "afficheurConnectFailed": "Could not connect the customer display: {message}",
+      "afficheurLost": "Customer display disconnected. Click Connect display."
     },
     "client": {
       "title": "Client",

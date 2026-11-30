@@ -18,6 +18,8 @@ interface IOrganismPosRegisterBar {
     ordersCount: number;
     onOrders: () => void;
     onCloseSession: () => void;
+    onConnectAfficheur: () => void;
+    afficheurConnected: boolean;
 }
 
 const TAB_BASE = 'flex min-h-10 items-center gap-2 rounded-lg px-3 py-1.5 transition-colors sm:min-h-0';
@@ -27,6 +29,8 @@ export default function OrganismPosRegisterBar({
     ordersCount,
     onOrders,
     onCloseSession,
+    onConnectAfficheur,
+    afficheurConnected,
 }: Readonly<IOrganismPosRegisterBar>) {
     const t = useTranslations('pos.register');
     const tCommon = useTranslations('common');
@@ -101,8 +105,30 @@ export default function OrganismPosRegisterBar({
 
                 <Div className="hidden h-5 w-px bg-gray-200 md:block" />
 
-                {/* Explicit action buttons: Bureau caisse & Clôturer la session */}
+                {/* Explicit action buttons: Afficheur, Bureau caisse & Clôturer la session */}
                 <Div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <button
+                        id="pos-register-connect-afficheur"
+                        type="button"
+                        onClick={onConnectAfficheur}
+                        title={afficheurConnected ? t('afficheurConnected') : t('connectAfficheur')}
+                        aria-label={afficheurConnected ? t('afficheurConnected') : t('connectAfficheur')}
+                        className={
+                            afficheurConnected
+                                ? 'inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border border-success-200 bg-success-50 px-2.5 sm:px-3 text-xs font-semibold text-success-700 shadow-2xs transition-all hover:border-success-300 hover:bg-success-100 cursor-pointer'
+                                : 'inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border border-gray-200 bg-white px-2.5 sm:px-3 text-xs font-semibold text-gray-700 shadow-2xs transition-all hover:border-gray-300 hover:bg-gray-50 hover:text-gray-900 cursor-pointer'
+                        }
+                    >
+                        <Icon
+                            name={IconComponentsEnum.eye}
+                            size={ESize.xs}
+                            color={afficheurConnected ? 'text-success-600' : 'text-gray-600'}
+                        />
+                        <span className="hidden xl:inline">
+                            {afficheurConnected ? t('afficheurConnected') : t('connectAfficheur')}
+                        </span>
+                    </button>
+
                     {/* Neutral Link to /caisse */}
                     <Link
                         id="pos-register-link-caisse"

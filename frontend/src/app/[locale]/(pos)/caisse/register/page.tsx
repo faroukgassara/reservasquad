@@ -40,6 +40,12 @@ import {
     type PosPaymentMethod,
     type PosSession,
 } from '@/lib/pos-api';
+import {
+    afficherTotal,
+    connecterAfficheur,
+    isAfficheurConnected,
+    setAfficheurConnectionLostHandler,
+} from '@/lib/pos-afficheur';
 import { Routes } from '@/lib/routes';
 
 type RegisterScreen = 'products' | 'payment' | 'receipt';
@@ -55,6 +61,7 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
     const [screen, setScreen] = useState<RegisterScreen>('products');
     const [mobileView, setMobileView] = useState<MobileView>('products');
     const [lastOrder, setLastOrder] = useState<PosOrderDetail | null>(null);
+    const [afficheurConnected, setAfficheurConnected] = useState(() => isAfficheurConnected());
 
     const clientModal = useModal();
     const invoiceModal = useModal();
@@ -79,6 +86,36 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
     });
 
     const onError = (error: Error) => openToast(tCommon('error'), error.message, { type: EToastType.ERROR });
+
+    useEffect(() => {
+        setAfficheurConnectionLostHandler(() => {
+            setAfficheurConnected(false);
+            openToast(tCommon('error'), t('afficheurLost'), { type: EToastType.ERROR });
+        });
+        return () => setAfficheurConnectionLostHandler(null);
+    }, [openToast, t, tCommon]);
+
+    useEffect(() => {
+        afficherTotal(cart.total);
+    }, [cart.total]);
+
+    const handleConnectAfficheur = async () => {
+        try {
+            await connecterAfficheur();
+            setAfficheurConnected(true);
+            afficherTotal(cart.total);
+        } catch (erreur) {
+            if (erreur instanceof DOMException && erreur.name === 'NotFoundError') return;
+            if (erreur instanceof Error && erreur.message === 'SERIAL_UNSUPPORTED') {
+                openToast(tCommon('error'), t('afficheurUnsupported'), { type: EToastType.ERROR });
+                return;
+            }
+            const detail = erreur instanceof Error && erreur.message ? erreur.message : t('afficheurUnsupported');
+            openToast(tCommon('error'), t('afficheurConnectFailed', { message: detail }), {
+                type: EToastType.ERROR,
+            });
+        }
+    };
 
     const orderMutation = useMutation({
         mutationFn: createPosOrder,
@@ -275,6 +312,8 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
                 ordersCount={sessionOrders?.meta.total ?? 0}
                 onOrders={() => ordersModal.openModal()}
                 onCloseSession={() => closeModal.openModal()}
+                onConnectAfficheur={() => void handleConnectAfficheur()}
+                afficheurConnected={afficheurConnected}
             />
             <Div className="flex min-h-0 flex-1 flex-col">{renderBody()}</Div>
 

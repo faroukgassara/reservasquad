@@ -1150,7 +1150,12 @@
       "creditPaymentLine": "Règlement crédit · {name}",
       "creditSaleTitle": "Ajouté au crédit",
       "creditSaleDone": "{total} ajouté au crédit de {name}.",
-      "invoiceButton": "Facture"
+      "invoiceButton": "Facture",
+      "connectAfficheur": "Connecter l’afficheur",
+      "afficheurConnected": "Afficheur connecté",
+      "afficheurUnsupported": "Ouvrez la caisse dans Chrome, en HTTPS.",
+      "afficheurConnectFailed": "Connexion à l’afficheur impossible : {message}",
+      "afficheurLost": "Connexion à l’afficheur perdue. Cliquez sur Connecter l’afficheur."
     },
     "client": {
       "title": "Client",
