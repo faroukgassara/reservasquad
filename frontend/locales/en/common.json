@@ -1152,7 +1152,6 @@
       "creditSaleDone": "{total} added to {name}’s credit.",
       "invoiceButton": "Invoice",
       "connectAfficheur": "Connect display",
-      "testAfficheur": "Test display with 1.111",
       "afficheurConnected": "Display connected",
       "afficheurUnsupported": "Open the register in Chrome over HTTPS.",
       "afficheurConnectFailed": "Could not connect the customer display: {message}",

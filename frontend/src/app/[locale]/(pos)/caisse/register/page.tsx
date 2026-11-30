@@ -44,6 +44,7 @@ import {
     afficherTotal,
     connecterAfficheur,
     isAfficheurConnected,
+    reconnecterAfficheur,
     setAfficheurConnectionLostHandler,
 } from '@/lib/pos-afficheur';
 import { Routes } from '@/lib/routes';
@@ -95,20 +96,39 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
         return () => setAfficheurConnectionLostHandler(null);
     }, [openToast, t, tCommon]);
 
+    // After COM2 was authorized once, reopen it on load without the Chrome picker.
     useEffect(() => {
-        afficherTotal(cart.total);
-    }, [cart.total]);
+        let cancelled = false;
+        void (async () => {
+            const ok = await reconnecterAfficheur();
+            if (cancelled || !ok) return;
+            setAfficheurConnected(true);
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
-    // Temporary COM2 smoke test: send 1.111 (not cart.total) to isolate Chrome ↔ display.
+    useEffect(() => {
+        if (!afficheurConnected) return;
+        afficherTotal(cart.total);
+    }, [afficheurConnected, cart.total]);
+
     const handleConnectAfficheur = async () => {
         try {
             await connecterAfficheur();
             setAfficheurConnected(true);
-            afficherTotal(1.111);
+            afficherTotal(cart.total);
         } catch (erreur) {
-            const name = erreur instanceof Error ? erreur.name : 'Error';
-            const message = erreur instanceof Error ? erreur.message : String(erreur);
-            alert(`Connexion COM2 : ${name} — ${message}`);
+            if (erreur instanceof DOMException && erreur.name === 'NotFoundError') return;
+            if (erreur instanceof Error && erreur.message === 'SERIAL_UNSUPPORTED') {
+                openToast(tCommon('error'), t('afficheurUnsupported'), { type: EToastType.ERROR });
+                return;
+            }
+            const detail = erreur instanceof Error && erreur.message ? erreur.message : t('afficheurUnsupported');
+            openToast(tCommon('error'), t('afficheurConnectFailed', { message: detail }), {
+                type: EToastType.ERROR,
+            });
         }
     };
 

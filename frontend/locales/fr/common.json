@@ -1152,7 +1152,6 @@
       "creditSaleDone": "{total} ajouté au crédit de {name}.",
       "invoiceButton": "Facture",
       "connectAfficheur": "Connecter l’afficheur",
-      "testAfficheur": "Tester l’afficheur avec 1.111",
       "afficheurConnected": "Afficheur connecté",
       "afficheurUnsupported": "Ouvrez la caisse dans Chrome, en HTTPS.",
       "afficheurConnectFailed": "Connexion à l’afficheur impossible : {message}",

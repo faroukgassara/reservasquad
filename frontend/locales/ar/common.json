@@ -1152,7 +1152,6 @@
       "creditSaleDone": "تمت إضافة {total} إلى دين {name}.",
       "invoiceButton": "فاتورة",
       "connectAfficheur": "توصيل الشاشة",
-      "testAfficheur": "اختبار الشاشة بـ 1.111",
       "afficheurConnected": "الشاشة متصلة",
       "afficheurUnsupported": "افتح الصندوق في Chrome عبر HTTPS.",
       "afficheurConnectFailed": "تعذّر توصيل شاشة الزبون: {message}",

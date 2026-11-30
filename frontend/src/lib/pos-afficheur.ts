@@ -1,6 +1,9 @@
 /**
  * Customer-facing pole display (afficheur client) via Web Serial API.
  * Typical VFD protocol: ESC Q A + amount + CR at 2400 8N1.
+ *
+ * Chrome never lets a site open a COM port by name (e.g. "COM2") without
+ * a one-time user pick. After that grant, getPorts() reconnects silently.
  */
 
 interface AfficheurSerialPort {
@@ -17,11 +20,25 @@ interface AfficheurSerialPort {
 
 interface AfficheurSerial {
     requestPort(): Promise<AfficheurSerialPort>;
+    getPorts(): Promise<AfficheurSerialPort[]>;
 }
+
+const OPEN_OPTIONS = {
+    baudRate: 2400,
+    dataBits: 8 as const,
+    stopBits: 1 as const,
+    parity: 'none' as const,
+    flowControl: 'none' as const,
+};
 
 function getSerial(): AfficheurSerial | null {
     if (typeof navigator === 'undefined') return null;
     return (navigator as Navigator & { serial?: AfficheurSerial }).serial ?? null;
+}
+
+async function ouvrirPort(port: AfficheurSerialPort): Promise<void> {
+    await port.open(OPEN_OPTIONS);
+    portAfficheur = port;
 }
 
 let portAfficheur: AfficheurSerialPort | null = null;
@@ -37,6 +54,36 @@ export function isAfficheurConnected(): boolean {
     return portAfficheur !== null;
 }
 
+/**
+ * Reopen a port Chrome already authorized (no picker).
+ * Call on register mount so COM2 comes back without another click.
+ */
+export async function reconnecterAfficheur(): Promise<boolean> {
+    if (portAfficheur) return true;
+
+    const serial = getSerial();
+    if (!serial) return false;
+
+    const ports = await serial.getPorts();
+    if (ports.length === 0) return false;
+
+    // Prefer the first granted port (usually the display after the cashier picked COM2 once).
+    for (const port of ports) {
+        try {
+            await ouvrirPort(port);
+            return true;
+        } catch {
+            // Port busy or already open elsewhere — try the next one.
+        }
+    }
+    return false;
+}
+
+/**
+ * Connect to the customer display.
+ * 1) Silent reopen via getPorts() if COM2 was already authorized.
+ * 2) Otherwise show Chrome’s picker (required once by the browser).
+ */
 export async function connecterAfficheur(): Promise<void> {
     if (portAfficheur) return;
 
@@ -45,17 +92,12 @@ export async function connecterAfficheur(): Promise<void> {
         throw new Error('SERIAL_UNSUPPORTED');
     }
 
-    // Cashier picks COM2 (or the display port) in Chrome’s picker.
-    const port = await serial.requestPort();
-    await port.open({
-        baudRate: 2400,
-        dataBits: 8,
-        stopBits: 1,
-        parity: 'none',
-        flowControl: 'none',
-    });
+    const dejaAutorise = await reconnecterAfficheur();
+    if (dejaAutorise) return;
 
-    portAfficheur = port;
+    // First time only: cashier must pick « Port de communication (COM2) associé ».
+    const port = await serial.requestPort();
+    await ouvrirPort(port);
 }
 
 /**
