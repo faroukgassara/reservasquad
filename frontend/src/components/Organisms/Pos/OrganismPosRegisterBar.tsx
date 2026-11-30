@@ -111,8 +111,8 @@ export default function OrganismPosRegisterBar({
                         id="pos-register-connect-afficheur"
                         type="button"
                         onClick={onConnectAfficheur}
-                        title={afficheurConnected ? t('afficheurConnected') : t('connectAfficheur')}
-                        aria-label={afficheurConnected ? t('afficheurConnected') : t('connectAfficheur')}
+                        title={t('testAfficheur')}
+                        aria-label={t('testAfficheur')}
                         className={
                             afficheurConnected
                                 ? 'inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border border-success-200 bg-success-50 px-2.5 sm:px-3 text-xs font-semibold text-success-700 shadow-2xs transition-all hover:border-success-300 hover:bg-success-100 cursor-pointer'
@@ -124,9 +124,7 @@ export default function OrganismPosRegisterBar({
                             size={ESize.xs}
                             color={afficheurConnected ? 'text-success-600' : 'text-gray-600'}
                         />
-                        <span className="hidden xl:inline">
-                            {afficheurConnected ? t('afficheurConnected') : t('connectAfficheur')}
-                        </span>
+                        <span className="hidden xl:inline">{t('testAfficheur')}</span>
                     </button>
 
                     {/* Neutral Link to /caisse */}

@@ -99,21 +99,16 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
         afficherTotal(cart.total);
     }, [cart.total]);
 
+    // Temporary COM2 smoke test: send 1.111 (not cart.total) to isolate Chrome ↔ display.
     const handleConnectAfficheur = async () => {
         try {
             await connecterAfficheur();
             setAfficheurConnected(true);
-            afficherTotal(cart.total);
+            afficherTotal(1.111);
         } catch (erreur) {
-            if (erreur instanceof DOMException && erreur.name === 'NotFoundError') return;
-            if (erreur instanceof Error && erreur.message === 'SERIAL_UNSUPPORTED') {
-                openToast(tCommon('error'), t('afficheurUnsupported'), { type: EToastType.ERROR });
-                return;
-            }
-            const detail = erreur instanceof Error && erreur.message ? erreur.message : t('afficheurUnsupported');
-            openToast(tCommon('error'), t('afficheurConnectFailed', { message: detail }), {
-                type: EToastType.ERROR,
-            });
+            const name = erreur instanceof Error ? erreur.name : 'Error';
+            const message = erreur instanceof Error ? erreur.message : String(erreur);
+            alert(`Connexion COM2 : ${name} — ${message}`);
         }
     };
 
