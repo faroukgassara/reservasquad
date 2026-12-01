@@ -1506,6 +1506,13 @@
       "invalidRange": "La date de fin doit être après la date de début"
     },
     "saleOrderPicker": {
+      "undoReward": "Annuler cette récompense",
+      "undoRewardTitle": "Annuler cette récompense ?",
+      "undoRewardHint": "La commande est annulée et l’étudiant récupère ses points (une récompense présence pourra être réclamée à nouveau). À faire seulement si les articles n’ont pas été remis.",
+      "undoRewardConfirm": "Annuler la récompense",
+      "keepReward": "Garder",
+      "undoneReward": "Récompense annulée — points rendus à l’étudiant",
+      "undoRewardFailed": "Impossible d’annuler cette récompense",
       "title": "Devis / Commande",
       "captionBuvette": "Commande espace étudiant",
       "toHandOver": "À remettre",

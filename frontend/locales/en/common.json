@@ -1506,6 +1506,13 @@
       "invalidRange": "The end date must be after the start date"
     },
     "saleOrderPicker": {
+      "undoReward": "Cancel this reward",
+      "undoRewardTitle": "Cancel this reward?",
+      "undoRewardHint": "The order is cancelled and the student gets their points back (an attendance reward can be claimed again). Only do this if the items were not given.",
+      "undoRewardConfirm": "Cancel the reward",
+      "keepReward": "Keep it",
+      "undoneReward": "Reward cancelled — points returned to the student",
+      "undoRewardFailed": "Could not cancel this reward",
       "title": "Quotation / Order",
       "captionBuvette": "Student space order",
       "toHandOver": "To hand over",
