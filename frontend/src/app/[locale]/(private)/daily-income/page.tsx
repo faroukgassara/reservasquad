@@ -91,10 +91,10 @@ export default function DailyIncomePage() {
     const now = new Date();
     const [year, setYear] = useState(now.getFullYear());
     const [month, setMonth] = useState(now.getMonth() + 1);
-    // Opens on the current month; "Global" stays one click away.
-    const [scope, setScope] = useState<DailyIncomeScope>('month');
+    // Opens on Global (all time); switching to Monthly lands on the current month.
+    const [scope, setScope] = useState<DailyIncomeScope>('all');
     const isGlobal = scope === 'all';
-    const [activeTab, setActiveTab] = useState<'entries' | 'stats'>('entries');
+    const [activeTab, setActiveTab] = useState<'days' | 'lines' | 'stats'>('days');
     const [lineFilter, setLineFilter] = useState<LineFilter>('all');
     const [categoryFilter, setCategoryFilter] = useState('');
     const [modalState, setModalState] = useState<ModalState>(null);
@@ -847,8 +847,12 @@ export default function DailyIncomePage() {
                                     variant="pills"
                                     options={[
                                         {
-                                            value: 'entries',
-                                            label: t('entriesTab'),
+                                            value: 'days',
+                                            label: t('daysTitle'),
+                                        },
+                                        {
+                                            value: 'lines',
+                                            label: t('linesTitle'),
                                         },
                                         {
                                             value: 'stats',
@@ -856,7 +860,7 @@ export default function DailyIncomePage() {
                                         },
                                     ]}
                                     value={activeTab}
-                                    onChange={(val) => setActiveTab(val as 'entries' | 'stats')}
+                                    onChange={(val) => setActiveTab(val as 'days' | 'lines' | 'stats')}
                                     className="w-full sm:w-auto"
                                 />
                             </Div>
@@ -882,92 +886,26 @@ export default function DailyIncomePage() {
                                 </Div>
                             ) : null}
 
-                            {activeTab === 'entries' ? (
+                            {activeTab !== 'stats' ? (
                                 <Div className="space-y-8">
-                                    {/* Income cards, a hairline, then spending cards. */}
+                                    {/* Both tabs show the income cards, a hairline, then the spending cards. */}
                                     <Div className="space-y-4">
                                         {renderSummaryCards(incomeCards)}
                                         <Div aria-hidden className="border-t border-gray-200" />
                                         {renderSummaryCards(lineCards)}
                                     </Div>
-                                    <Div className="space-y-3">
-                                        <Div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                                            <Label
-                                                variant={EVariantLabel.body}
-                                                color="text-primary-700"
-                                                className="font-semibold"
-                                            >
-                                                {`${t('daysTitle')} (${days.length})`}
-                                            </Label>
-                                            <Button
-                                                id="daily-income-add-day"
-                                                type={EButtonType.primary}
-                                                size={EButtonSize.medium}
-                                                iconPosition="left"
-                                                icon={{
-                                                    name: IconComponentsEnum.plus,
-                                                    size: ESize.sm,
-                                                    color: 'text-white',
-                                                }}
-                                                text={t('createDay')}
-                                                onClick={() => {
-                                                    setModalState({ type: 'day-form', entry: null });
-                                                    openModal();
-                                                }}
-                                            />
-                                        </Div>
-                                        <OrganismTable<DailyIncomeRecord>
-                                            columns={dayColumns}
-                                            rows={days}
-                                            pageSize={Math.max(days.length, 1)}
-                                            searchable={false}
-                                            actions={dayActions}
-                                            isLoading={daysLoading}
-                                            emptyMessage={tCommon('empty')}
-                                            page={1}
-                                            totalRows={days.length}
-                                            onPageChange={() => undefined}
-                                        />
-                                    </Div>
-
-                                    <Div className="space-y-3">
-                                        <Div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                                            <Label
-                                                variant={EVariantLabel.body}
-                                                color="text-primary-700"
-                                                className="font-semibold"
-                                            >
-                                                {`${t('linesTitle')} (${lines.length})`}
-                                            </Label>
-                                            <Div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-end">
-                                                <Div className="w-full sm:w-48">
-                                                    <Dropdown
-                                                        label={t('type')}
-                                                        options={lineFilterOptions}
-                                                        value={lineFilter}
-                                                        onChange={(value) => {
-                                                            if (value === 'all' || isIncomeLineType(value)) {
-                                                                setLineFilter(value);
-                                                                if (value !== 'all' && value !== 'CHARGE') {
-                                                                    setCategoryFilter('');
-                                                                }
-                                                            }
-                                                        }}
-                                                    />
-                                                </Div>
-                                                {showCategoryFilter ? (
-                                                    <Div className="w-full sm:w-52">
-                                                        <Dropdown
-                                                            label={t('category')}
-                                                            options={categoryFilterOptions}
-                                                            value={categoryFilter}
-                                                            onChange={(value) => setCategoryFilter(String(value))}
-                                                            searchable
-                                                        />
-                                                    </Div>
-                                                ) : null}
+                                    {activeTab === 'days' ? (
+                                        <Div className="space-y-3">
+                                            <Div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                                <Label
+                                                    variant={EVariantLabel.body}
+                                                    color="text-primary-700"
+                                                    className="font-semibold"
+                                                >
+                                                    {`${t('daysTitle')} (${days.length})`}
+                                                </Label>
                                                 <Button
-                                                    id="daily-income-add-line"
+                                                    id="daily-income-add-day"
                                                     type={EButtonType.primary}
                                                     size={EButtonSize.medium}
                                                     iconPosition="left"
@@ -976,27 +914,97 @@ export default function DailyIncomePage() {
                                                         size: ESize.sm,
                                                         color: 'text-white',
                                                     }}
-                                                    text={t('createLine')}
+                                                    text={t('createDay')}
                                                     onClick={() => {
-                                                        setModalState({ type: 'line-form', line: null });
+                                                        setModalState({ type: 'day-form', entry: null });
                                                         openModal();
                                                     }}
                                                 />
                                             </Div>
+                                            <OrganismTable<DailyIncomeRecord>
+                                                columns={dayColumns}
+                                                rows={days}
+                                                pageSize={Math.max(days.length, 1)}
+                                                searchable={false}
+                                                actions={dayActions}
+                                                isLoading={daysLoading}
+                                                emptyMessage={tCommon('empty')}
+                                                page={1}
+                                                totalRows={days.length}
+                                                onPageChange={() => undefined}
+                                            />
                                         </Div>
-                                        <OrganismTable<IncomeLineRecord>
-                                            columns={lineColumns}
-                                            rows={lines}
-                                            pageSize={Math.max(lines.length, 1)}
-                                            searchable={false}
-                                            actions={lineActions}
-                                            isLoading={linesLoading}
-                                            emptyMessage={tCommon('empty')}
-                                            page={1}
-                                            totalRows={lines.length}
-                                            onPageChange={() => undefined}
-                                        />
-                                    </Div>
+                                    ) : null}
+
+                                    {activeTab === 'lines' ? (
+                                        <Div className="space-y-3">
+                                            <Div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                                                <Label
+                                                    variant={EVariantLabel.body}
+                                                    color="text-primary-700"
+                                                    className="font-semibold"
+                                                >
+                                                    {`${t('linesTitle')} (${lines.length})`}
+                                                </Label>
+                                                <Div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-end">
+                                                    <Div className="w-full sm:w-48">
+                                                        <Dropdown
+                                                            label={t('type')}
+                                                            options={lineFilterOptions}
+                                                            value={lineFilter}
+                                                            onChange={(value) => {
+                                                                if (value === 'all' || isIncomeLineType(value)) {
+                                                                    setLineFilter(value);
+                                                                    if (value !== 'all' && value !== 'CHARGE') {
+                                                                        setCategoryFilter('');
+                                                                    }
+                                                                }
+                                                            }}
+                                                        />
+                                                    </Div>
+                                                    {showCategoryFilter ? (
+                                                        <Div className="w-full sm:w-52">
+                                                            <Dropdown
+                                                                label={t('category')}
+                                                                options={categoryFilterOptions}
+                                                                value={categoryFilter}
+                                                                onChange={(value) => setCategoryFilter(String(value))}
+                                                                searchable
+                                                            />
+                                                        </Div>
+                                                    ) : null}
+                                                    <Button
+                                                        id="daily-income-add-line"
+                                                        type={EButtonType.primary}
+                                                        size={EButtonSize.medium}
+                                                        iconPosition="left"
+                                                        icon={{
+                                                            name: IconComponentsEnum.plus,
+                                                            size: ESize.sm,
+                                                            color: 'text-white',
+                                                        }}
+                                                        text={t('createLine')}
+                                                        onClick={() => {
+                                                            setModalState({ type: 'line-form', line: null });
+                                                            openModal();
+                                                        }}
+                                                    />
+                                                </Div>
+                                            </Div>
+                                            <OrganismTable<IncomeLineRecord>
+                                                columns={lineColumns}
+                                                rows={lines}
+                                                pageSize={Math.max(lines.length, 1)}
+                                                searchable={false}
+                                                actions={lineActions}
+                                                isLoading={linesLoading}
+                                                emptyMessage={tCommon('empty')}
+                                                page={1}
+                                                totalRows={lines.length}
+                                                onPageChange={() => undefined}
+                                            />
+                                        </Div>
+                                    ) : null}
                                 </Div>
                             ) : null}
                         </Div>

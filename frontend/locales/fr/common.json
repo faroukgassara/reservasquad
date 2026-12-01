@@ -699,7 +699,6 @@
       "registerPaymentLocked": "Ce paiement a été encaissé à la caisse : remboursez la commande depuis la caisse."
     },
     "dailyIncome": {
-      "entriesTab": "Revenus & charges",
       "ecofactureSpent": "Écofacture dépensée",
       "title": "Revenus journaliers",
       "subtitle": "Saisissez le revenu du jour — le reste est calculé automatiquement",

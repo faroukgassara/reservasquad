@@ -699,7 +699,6 @@
       "registerPaymentLocked": "This payment was collected at the register: refund the order from the register."
         },
         "dailyIncome": {
-            "entriesTab": "Income & expenses",
             "ecofactureSpent": "Ecofacture spent",
             "title": "Daily income",
             "subtitle": "Enter the day's income — everything else is calculated automatically",
