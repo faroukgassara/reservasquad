@@ -147,8 +147,8 @@ export default function EspaceLeaderboard({
 }: Readonly<{ meClientId?: string; fallbackRank: number | null; fallbackPoints: number }>) {
     const t = useTranslations('espace');
     const formatPoints = useFormatPoints();
-    // Attendance first: the board should reward coming to study, not spending.
-    const [rankMode, setRankMode] = useState<RankMode>('hours');
+    // Opens on the points ranking; attendance stays one tap away.
+    const [rankMode, setRankMode] = useState<RankMode>('purchases');
 
     const boardQuery = useQuery({
         queryKey: ['student-leaderboard', rankMode],
