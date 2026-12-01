@@ -796,7 +796,8 @@ export default function DailyIncomePage() {
         },
     ];
     const renderSummaryCards = (cards: SummaryCard[]) => (
-        <Div className="grid grid-cols-1 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]">
+        // At most three per row, so every amount shows in full.
+        <Div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {cards.map(({ key, ...card }) => (
                 <StatCard
                     key={key}
