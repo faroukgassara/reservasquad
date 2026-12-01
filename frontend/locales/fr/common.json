@@ -1344,6 +1344,18 @@
       "sortDateDesc": "Date de création (Récent)",
       "sortDateAsc": "Date de création (Ancien)",
       "receivesNewsletters": "Reçoit les newsletters",
+      "password": {
+        "button": "Mot de passe",
+        "title": "Mot de passe de l’espace étudiant",
+        "newPassword": "Nouveau mot de passe",
+        "noteExisting": "Le client se connectera avec ce nouveau mot de passe. Ses appareils connectés seront déconnectés.",
+        "noteCreate": "Ce client n’a pas encore de compte : il sera créé pour {email} avec ce mot de passe.",
+        "noteNoEmail": "Ajoutez d’abord une adresse e-mail à ce client (Modifier), puis définissez le mot de passe.",
+        "save": "Enregistrer",
+        "changed": "Mot de passe modifié.",
+        "created": "Compte créé. Le client peut se connecter avec {email}.",
+        "failed": "Impossible d’enregistrer le mot de passe."
+      },
       "espaceQr": {
         "button": "QR espace",
         "title": "QR espace étudiant",
@@ -1380,6 +1392,11 @@
     },
     "sales": {
       "title": "Facturation",
+      "espaceOrigin": {
+        "ESPACE_BUVETTE": "Commandé par l’étudiant depuis l’espace étudiant",
+        "ESPACE_REWARD": "Récompense payée avec les points de l’étudiant",
+        "ESPACE_PRESENCE_REWARD": "Récompense de présence de l’espace étudiant"
+      },
       "subtitle": "Devis et bons de commande",
       "new": "Nouveau devis",
       "newTitle": "Nouveau devis",
@@ -1490,6 +1507,7 @@
     },
     "saleOrderPicker": {
       "title": "Devis / Commande",
+      "captionBuvette": "Commande espace étudiant",
       "toHandOver": "À remettre",
       "handOver": "Remettre",
       "handOverHint": "Déjà payée par la récompense de l’étudiant (points ou présence). Donnez les articles, puis confirmez la remise.",
@@ -2112,6 +2130,24 @@
     "exportError": "Échec de l'exportation des numéros."
   },
   "espace": {
+    "scan": {
+      "button": "Scanner un QR",
+      "title": "Scanner un QR code",
+      "close": "Fermer",
+      "starting": "Démarrage de la caméra…",
+      "hint": "Visez le QR de l’espace ou le QR d’entrée.",
+      "denied": "L’accès à la caméra a été refusé. Autorisez la caméra pour ce site dans les réglages du navigateur, puis réessayez.",
+      "unavailable": "Aucune caméra n’est disponible sur cet appareil.",
+      "notOurs": "Ce QR code n’est pas un code Biblio Squad."
+    },
+    "install": {
+      "title": "Installez l’app Biblio Squad",
+      "body": "Ouvrez votre espace depuis l’écran d’accueil, en plein écran, comme une application.",
+      "action": "Installer",
+      "iosBefore": "Touchez",
+      "iosAfter": "puis « Sur l’écran d’accueil ».",
+      "dismiss": "Fermer"
+    },
     "nav": {
       "label": "Navigation espace",
       "spaceLabel": "Espace membre",
@@ -2392,21 +2428,24 @@
     },
     "register": {
       "title": "Créer mon espace étudiant",
-      "subtitle": "Pour les nouveaux membres sans fiche client. Les clients caisse existants utilisent le QR remis par l’équipe.",
+      "subtitle": "Créez votre compte en une minute et retrouvez votre QR d’accès, vos points et vos récompenses.",
       "panelTitle": "Votre espace Biblio Squad",
       "panelQr": "Accès via QR membre",
       "panelPoints": "Points et classements",
       "panelMembership": "Abonnement et profil",
       "submit": "Créer mon compte",
       "haveAccount": "Déjà un compte ?",
-      "existingClientHint": "Déjà client en caisse ? Demandez le QR espace au personnel.",
+      "existingClientHint": "Déjà client en caisse ? Utilisez l’e-mail donné en caisse : vos points vous suivent.",
       "success": "Consultez votre e-mail pour activer votre compte avant de vous connecter.",
       "failed": "Inscription impossible. Veuillez réessayer.",
-      "phone": "Téléphone (optionnel)",
+      "phone": "Téléphone",
+      "phonePlaceholder": "ex. 20 123 456",
+      "signedIn": "Bienvenue ! Votre espace est prêt.",
       "cin": "CIN (optionnel)",
       "cinPlaceholder": "8 chiffres",
       "validation": {
         "firstName": "Le prénom est requis",
+        "phone": "Le numéro de téléphone est requis",
         "lastName": "Le nom est requis",
         "cin": "Le CIN doit contenir exactement 8 chiffres"
       }

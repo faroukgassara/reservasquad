@@ -149,6 +149,14 @@ export async function fetchClientEspaceQr(id: string): Promise<ClientEspaceQr> {
     return unwrapData<ClientEspaceQr>(res.data as { data?: ClientEspaceQr });
 }
 
+/** Admin sets the client's student-space password; creates the account when the client has none. */
+export async function setClientPassword(id: string, password: string): Promise<{ created: boolean; email: string }> {
+    const headers = await CommonFunction.createHeaders({ withToken: true });
+    const res = await api.post(`/api/credits/clients/${id}/password`, { password }, headers);
+    if (!isSuccess(res.status)) throw errorFrom(res.data, 'Failed to set the password');
+    return unwrapData<{ created: boolean; email: string }>(res.data as { data?: { created: boolean; email: string } });
+}
+
 export interface CreditClientInput {
     firstName: string;
     lastName: string;

@@ -203,6 +203,8 @@ export interface PosOrderInput {
     lines: {
         productId?: string;
         saleOrderId?: string;
+        /** With saleOrderId: the order item this line pays for (the ticket then shows its product name). */
+        saleOrderLineId?: string;
         subscriptionId?: string;
         creditId?: string;
         invoiceId?: string;
@@ -620,6 +622,26 @@ export interface SaleOrder {
     client: DocumentClient;
     salesperson: PosUserRef | null;
     deletedAt?: string | null;
+    /** Item names and quantities (the list includes them for captions). */
+    lines?: { productName: string; quantity: Money }[];
+}
+
+/** Notes the student space puts on its orders: system markers, not text written by staff. */
+export const ESPACE_ORDER_NOTES = ['ESPACE_BUVETTE', 'ESPACE_REWARD', 'ESPACE_PRESENCE_REWARD'] as const;
+export type EspaceOrderNote = (typeof ESPACE_ORDER_NOTES)[number];
+
+export function isEspaceOrderNote(note: string | null | undefined): note is EspaceOrderNote {
+    return !!note && (ESPACE_ORDER_NOTES as readonly string[]).includes(note);
+}
+
+/** "American, 2 × Panini" from a sale order's lines. */
+export function saleOrderItemsLabel(lines: { productName: string; quantity: Money }[] | undefined): string {
+    return (lines ?? [])
+        .map((line) => {
+            const quantity = toAmount(line.quantity);
+            return quantity === 1 ? line.productName : `${quantity} × ${line.productName}`;
+        })
+        .join(', ');
 }
 
 export interface SaleOrderDetail extends SaleOrder {

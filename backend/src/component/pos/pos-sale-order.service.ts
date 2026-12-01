@@ -36,6 +36,8 @@ const clientSelect = {
 const listInclude = {
   client: { select: clientSelect },
   salesperson: { select: userSelect },
+  // Item names for list captions (e.g. the till's order picker): "American, 2 × Panini".
+  lines: { orderBy: { sortOrder: 'asc' }, select: { productName: true, quantity: true } },
 } satisfies Prisma.SaleOrderInclude;
 
 const detailInclude = {

@@ -1,6 +1,6 @@
 import { IsJWT, IsNotEmpty } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { IsStrongPassword } from 'src/common/constants/password-rules.constant';
+import { IsStudentPassword } from 'src/common/constants/password-rules.constant';
 
 export class ResetPasswordDto {
     @ApiProperty({
@@ -15,6 +15,8 @@ export class ResetPasswordDto {
         description: 'New password chosen by the user',
         example: 'NewSecurePassword123!',
     })
-    @IsStrongPassword()
+    // Shared by students and staff: any non-empty password passes here, and the service applies
+    // the staff rules when the account is not a student's.
+    @IsStudentPassword()
     newPassword: string;
 }

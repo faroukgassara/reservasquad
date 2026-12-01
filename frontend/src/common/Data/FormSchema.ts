@@ -1,12 +1,6 @@
 import type { useTranslations } from 'next-intl';
 import { z } from "zod";
-import {
-    PASSWORD_MIN_LENGTH,
-    PASSWORD_MAX_LENGTH,
-    PASSWORD_LOWERCASE_REGEX,
-    PASSWORD_UPPERCASE_REGEX,
-    PASSWORD_SPECIAL_CHAR_REGEX,
-} from '@/lib/password-rules';
+import { PASSWORD_MAX_LENGTH } from '@/lib/password-rules';
 
 type AuthTranslateFn = ReturnType<typeof useTranslations<'auth'>>;
 
@@ -47,13 +41,12 @@ class FormSchema {
 
     public resetPasswordFormSchema() {
         return z.object({
+            // Students only need a non-empty password; staff accounts still get the strong rules
+            // from the server, which explains what is missing.
             newPassword: z
                 .string()
-                .min(PASSWORD_MIN_LENGTH, this.t('validation.passwordMinLength'))
-                .max(PASSWORD_MAX_LENGTH, this.t('validation.passwordTooLong'))
-                .regex(PASSWORD_LOWERCASE_REGEX, this.t('validation.passwordLowercase'))
-                .regex(PASSWORD_UPPERCASE_REGEX, this.t('validation.passwordUppercase'))
-                .regex(PASSWORD_SPECIAL_CHAR_REGEX, this.t('validation.passwordSpecialChar')),
+                .min(1, this.t('validation.passwordRequired'))
+                .max(PASSWORD_MAX_LENGTH, this.t('validation.passwordTooLong')),
             confirmPassword: z
                 .string()
                 .min(1, this.t('validation.confirmPasswordRequired')),

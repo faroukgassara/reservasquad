@@ -11,6 +11,7 @@ import CreditClientFormModal from '@/components/Modals/CreditClientFormModal/Cre
 import { toClientInput, type CreditClientFormValues } from '@/components/Organisms/OrganismClientFormFields/OrganismClientFormFields';
 import CreditFormModal, { type CreditFormValues } from '@/components/Modals/CreditFormModal/CreditFormModal';
 import PosClientEspaceQrModal from '@/components/Modals/PosClientEspaceQrModal/PosClientEspaceQrModal';
+import PosClientPasswordModal from '@/components/Modals/PosClientPasswordModal/PosClientPasswordModal';
 import PosOrderDetailModal from '@/components/Modals/PosOrderDetailModal/PosOrderDetailModal';
 import PosStatButton from '@/components/Organisms/Pos/PosStatButton';
 import Badge from '@/components/Primitives/Badge/Badge';
@@ -75,6 +76,7 @@ type ModalState =
     | { type: 'client-form' }
     | { type: 'client-delete' }
     | { type: 'espace-qr' }
+    | { type: 'password' }
     | { type: 'credit-form' }
     | { type: 'credit-delete'; credit: CreditRecord }
     | { type: 'payment-delete'; payment: PaymentRow }
@@ -424,6 +426,14 @@ export default function PosClientPage() {
         switch (modalState?.type) {
             case 'espace-qr':
                 return <PosClientEspaceQrModal clientId={clientId} clientName={clientName} />;
+            case 'password':
+                return (
+                    <PosClientPasswordModal
+                        clientId={clientId}
+                        clientName={clientName}
+                        clientEmail={client?.email ?? null}
+                    />
+                );
             case 'client-form':
                 return (
                     <CreditClientFormModal
@@ -490,6 +500,18 @@ export default function PosClientPage() {
                 disabled={!client}
                 onClick={() => open({ type: 'espace-qr' })}
             />
+            {isAdmin ? (
+                <Button
+                    id="pos-client-password"
+                    type={EButtonType.secondary}
+                    size={EButtonSize.medium}
+                    iconPosition="left"
+                    icon={{ name: IconComponentsEnum.lock, size: ESize.sm, color: 'text-primary-500' }}
+                    text={tClients('password.button')}
+                    disabled={!client}
+                    onClick={() => open({ type: 'password' })}
+                />
+            ) : null}
             <Button
                 id="pos-client-edit"
                 type={EButtonType.secondary}

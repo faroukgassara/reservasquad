@@ -45,6 +45,14 @@ export class CreatePosOrderLineDto {
   @IsUUID()
   saleOrderId?: string;
 
+  @ApiPropertyOptional({
+    description:
+      'With saleOrderId: the order item this line pays for, so the ticket shows the product name instead of the order number',
+  })
+  @IsOptional()
+  @IsUUID()
+  saleOrderLineId?: string;
+
   @ApiPropertyOptional({ description: 'Settlement or deposit for a draft or active subscription' })
   @IsOptional()
   @IsUUID()

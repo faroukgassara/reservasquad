@@ -19,7 +19,6 @@ import { completeEspaceJoin, fetchEspaceJoinInfo, resendEspaceJoinActivation } f
 import { Routes } from '@/lib/routes';
 import { navigateHomeForRole, waitForSessionRole } from '@/lib/session-home';
 
-const PASSWORD_COMPLEXITY = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[^A-Za-z0-9]).+$/;
 
 export default function EspaceJoinPage() {
     const t = useTranslations();
@@ -50,10 +49,8 @@ export default function EspaceJoinPage() {
         if (needsEmail && (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))) {
             next.email = t('auth.validation.invalidEmail');
         }
-        if (password.length < 8) next.password = t('auth.validation.passwordMinLength');
-        else if (!PASSWORD_COMPLEXITY.test(password)) {
-            next.password = t('auth.validation.passwordSpecialChar');
-        }
+        // Student passwords only need to be filled in (no length or character rules).
+        if (!password) next.password = t('auth.validation.passwordRequired');
         if (password !== confirmPassword) {
             next.confirmPassword = t('auth.validation.passwordsDoNotMatch');
         }

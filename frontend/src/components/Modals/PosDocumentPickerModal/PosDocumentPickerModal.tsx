@@ -23,8 +23,10 @@ import {
     formatPosDate,
     formatSaleNumber,
     formatSubscriptionNumber,
+    isEspaceOrderNote,
     personName,
     round3,
+    saleOrderItemsLabel,
     toAmount,
     type PosClientRef,
 } from '@/lib/pos-api';
@@ -33,7 +35,7 @@ import { EButtonSize, EButtonType, EInputType, ESize, EToastType, EVariantLabel 
 export type DocumentPaymentKind = 'settle' | 'deposit';
 export type PayableDocumentSource = 'invoice' | 'subscription' | 'saleOrder';
 
-type PickerCaptions = { points: string; presence: string; subscriptionPresence: string };
+type PickerCaptions = { points: string; presence: string; buvette: string; subscriptionPresence: string };
 
 export interface PayableDocument {
     id: string;
@@ -63,6 +65,25 @@ function remainingOf(document: PayableDocument): number {
     return round3(document.total - document.amountPaid);
 }
 
+/** What the order is: its products first, then where it came from (never a raw ESPACE_* marker). */
+function saleOrderCaption(
+    order: { note: string | null; orderDate: string; lines?: { productName: string; quantity: string | number }[] },
+    captions: PickerCaptions,
+): string {
+    const items = saleOrderItemsLabel(order.lines);
+    if (isEspaceOrderNote(order.note)) {
+        const origin = order.note === 'ESPACE_REWARD'
+            ? captions.points
+            : order.note === 'ESPACE_PRESENCE_REWARD'
+              ? captions.presence
+              : captions.buvette;
+        return items ? `${items} · ${origin}` : origin;
+    }
+    const note = order.note?.trim();
+    if (note) return items ? `${items} · ${note}` : note;
+    return items || formatPosDate(order.orderDate);
+}
+
 async function fetchPayableDocuments(
     source: PayableDocumentSource,
     captions: PickerCaptions,
@@ -90,12 +111,7 @@ async function fetchPayableDocuments(
         return data.map((order) => ({
             id: order.id,
             number: formatSaleNumber(order.number),
-            caption:
-                order.note === 'ESPACE_REWARD'
-                    ? captions.points
-                    : order.note === 'ESPACE_PRESENCE_REWARD'
-                      ? captions.presence
-                      : order.note?.trim() || formatPosDate(order.orderDate),
+            caption: saleOrderCaption(order, captions),
             client: order.client,
             total: toAmount(order.total),
             amountPaid: toAmount(order.amountPaid),
@@ -142,6 +158,7 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
     const captions: PickerCaptions = {
         points: tSaleOrder('captionPoints'),
         presence: tSaleOrder('captionPresence'),
+        buvette: tSaleOrder('captionBuvette'),
         subscriptionPresence: tSubscription('captionPresence'),
     };
     const { data, isLoading } = useQuery({

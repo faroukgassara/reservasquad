@@ -23,7 +23,7 @@ import Div from '@/components/Primitives/Div/Div';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
-import { PosCartProvider, usePosCart } from '@/contexts/PosCartContext';
+import { cartLineTotal, PosCartProvider, usePosCart } from '@/contexts/PosCartContext';
 import { useModal } from '@/contexts/ModalContext';
 import { useToast } from '@/contexts/ToastContext';
 import { EButtonSize, EButtonType, ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
@@ -36,9 +36,12 @@ import {
     fetchInvoices,
     fetchPosCategories,
     fetchPosOrders,
+    fetchSaleOrder,
     fetchSaleOrders,
     fetchSubscriptions,
     personName,
+    round3,
+    toAmount,
     type PosOrderDetail,
     type PosPaymentMethod,
     type PosSession,
@@ -219,9 +222,12 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
                           subscriptionId: line.subscriptionId ?? undefined,
                           creditId: line.creditId ?? undefined,
                           invoiceId: line.invoiceId ?? undefined,
+                          saleOrderLineId: line.saleOrderLineId ?? undefined,
                           creditRemainder: line.creditRemainder || undefined,
+                          // Document lines are sent as one unit of their total: an order item
+                          // shown as "2 × 1,500" is paid as one line of 3,000.
                           quantity: 1,
-                          unitPrice: line.unitPrice,
+                          unitPrice: cartLineTotal(line),
                           discountPct: 0,
                       }
                     : {
@@ -243,6 +249,43 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
         amount,
         client: document.client,
     });
+
+    /**
+     * A whole sale order (e.g. a student's snack-bar order) goes into the cart as its products,
+     * like a normal sale. Deposits, partly paid orders, or items that don't add up exactly to
+     * what is owed keep the single "Règlement S…" line.
+     */
+    const addSaleOrder = async (selection: { document: PayableDocument; amount: number; kind: DocumentPaymentKind }) => {
+        const fallback = () => cart.addDocumentLine({ saleOrderId: selection.document.id, ...documentLine(selection) });
+        if (selection.kind !== 'settle' || selection.document.amountPaid > 0.0005) {
+            fallback();
+            return;
+        }
+        try {
+            const order = await fetchSaleOrder(selection.document.id);
+            const items = order.lines.map((orderLine) => {
+                const quantity = toAmount(orderLine.quantity);
+                const lineTotal = toAmount(orderLine.total);
+                const unitPrice = quantity > 0 ? round3(lineTotal / quantity) : lineTotal;
+                // Show "quantity × unit price" only when it reproduces the line total to the millime.
+                const exact = quantity > 0 && round3(unitPrice * quantity) === round3(lineTotal);
+                return {
+                    saleOrderLineId: orderLine.id,
+                    name: exact ? orderLine.productName : `${quantity} × ${orderLine.productName}`,
+                    quantity: exact ? quantity : 1,
+                    unitPrice: exact ? unitPrice : lineTotal,
+                };
+            });
+            const itemsTotal = round3(items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0));
+            if (items.length === 0 || Math.abs(itemsTotal - selection.amount) > 0.0005) {
+                fallback();
+                return;
+            }
+            cart.addDocumentLine({ saleOrderId: selection.document.id, ...documentLine(selection), items });
+        } catch {
+            fallback();
+        }
+    };
 
     const startNewOrder = () => {
         setLastOrder(null);
@@ -371,7 +414,7 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
             {saleOrderModal.modalPortal(
                 <PosDocumentPickerModal
                     source="saleOrder"
-                    onSelect={(selection) => cart.addDocumentLine({ saleOrderId: selection.document.id, ...documentLine(selection) })}
+                    onSelect={(selection) => void addSaleOrder(selection)}
                 />,
             )}
             {subscriptionModal.modalPortal(

@@ -7,6 +7,8 @@ export interface PosCartLine {
     id: string;
     productId: string | null;
     saleOrderId?: string | null;
+    /** The sale-order item this line pays for (one cart line per product of the order). */
+    saleOrderLineId?: string | null;
     subscriptionId?: string | null;
     creditId?: string | null;
     invoiceId?: string | null;
@@ -38,6 +40,11 @@ interface PosCartContextValue extends PosCartState {
         name: string;
         amount: number;
         client: PosClientRef;
+        /**
+         * Settling a whole sale order: one cart line per product (e.g. "American 1 × 1,700")
+         * instead of a single "Règlement S00002" line. Their totals must add up to `amount`.
+         */
+        items?: { saleOrderLineId: string; name: string; quantity: number; unitPrice: number }[];
     }) => void;
     selectLine: (id: string) => void;
     updateLine: (id: string, patch: Partial<Pick<PosCartLine, 'quantity' | 'discountPct' | 'unitPrice'>>) => void;
@@ -124,22 +131,30 @@ export function PosCartProvider({ sessionId, children }: Readonly<{ sessionId: s
     }, []);
 
     const addDocumentLine = useCallback<PosCartContextValue['addDocumentLine']>(
-        ({ saleOrderId, subscriptionId, creditId, invoiceId, creditRemainder, name, amount, client }) => {
+        ({ saleOrderId, subscriptionId, creditId, invoiceId, creditRemainder, name, amount, client, items }) => {
             setState((prev) => {
-                const line: PosCartLine = {
-                    id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+                const base = {
                     productId: null,
                     saleOrderId: saleOrderId ?? null,
                     subscriptionId: subscriptionId ?? null,
                     creditId: creditId ?? null,
                     invoiceId: invoiceId ?? null,
                     creditRemainder,
-                    name,
                     imageUrl: null,
-                    unitPrice: round3(amount),
-                    quantity: 1,
                     discountPct: 0,
                 };
+                const newId = () => `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+                const added: PosCartLine[] =
+                    items && items.length > 0
+                        ? items.map((item) => ({
+                              ...base,
+                              id: newId(),
+                              saleOrderLineId: item.saleOrderLineId,
+                              name: item.name,
+                              unitPrice: round3(item.unitPrice),
+                              quantity: item.quantity,
+                          }))
+                        : [{ ...base, id: newId(), name, unitPrice: round3(amount), quantity: 1 }];
                 const isSameDocument = (l: PosCartLine) =>
                     (!!saleOrderId && l.saleOrderId === saleOrderId) ||
                     (!!subscriptionId && l.subscriptionId === subscriptionId) ||
@@ -148,8 +163,8 @@ export function PosCartProvider({ sessionId, children }: Readonly<{ sessionId: s
                 return {
                     ...prev,
                     client,
-                    lines: [...prev.lines.filter((l) => !isSameDocument(l)), line],
-                    selectedLineId: line.id,
+                    lines: [...prev.lines.filter((l) => !isSameDocument(l)), ...added],
+                    selectedLineId: added[added.length - 1].id,
                 };
             });
         },

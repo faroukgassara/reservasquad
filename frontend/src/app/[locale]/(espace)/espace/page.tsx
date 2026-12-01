@@ -9,6 +9,8 @@ import Div from '@/components/Primitives/Div/Div';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
 import EspaceGlyph from '@/components/Organisms/Espace/EspaceGlyphs';
+import EspaceInstallBanner from '@/components/Organisms/Espace/EspaceInstallBanner';
+import EspaceScanButton from '@/components/Organisms/Espace/EspaceScanButton';
 import EspaceNextChallenge from '@/components/Organisms/Espace/EspaceNextChallenge';
 import EspacePassTicket from '@/components/Organisms/Espace/EspacePassTicket';
 import { CountUp } from '@/components/Organisms/Espace/EspaceProgress';
@@ -165,16 +167,23 @@ export default function EspaceHomePage() {
                         {streak > 1 ? t('home.subtitleStreak', { count: streak }) : t('home.subtitle')}
                     </Label>
                 </Div>
-                {streak > 0 ? (
-                    <Link
-                        href={rewardsHref('challenges')}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-accent-25 py-1.5 pe-3.5 ps-2.5 text-sm font-semibold text-accent-600 tabular-nums transition-colors hover:bg-accent-50"
-                    >
-                        <EspaceGlyph name="flame" className="size-5" />
-                        {t('home.streakChip', { count: streak })}
-                    </Link>
-                ) : null}
+                <Div className="flex flex-wrap items-center gap-2">
+                    {streak > 0 ? (
+                        <Link
+                            href={rewardsHref('challenges')}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-accent-25 py-1.5 pe-3.5 ps-2.5 text-sm font-semibold text-accent-600 tabular-nums transition-colors hover:bg-accent-50"
+                        >
+                            <EspaceGlyph name="flame" className="size-5" />
+                            {t('home.streakChip', { count: streak })}
+                        </Link>
+                    ) : null}
+                    <EspaceScanButton />
+                </Div>
             </motion.div>
+
+            <Div className="mt-5 empty:hidden">
+                <EspaceInstallBanner />
+            </Div>
 
             {ready > 0 ? (
                 <motion.div

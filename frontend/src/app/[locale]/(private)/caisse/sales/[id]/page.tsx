@@ -35,6 +35,7 @@ import {
     fetchSaleOrder,
     formatPosDate,
     formatSaleNumber,
+    isEspaceOrderNote,
     personName,
     toAmount,
     toDateInput,
@@ -512,7 +513,8 @@ export default function PosSaleOrderPage() {
                                     />
                                 ) : order?.note ? (
                                     <Label variant={EVariantLabel.bodySmall} color="text-gray-600" className="block whitespace-pre-line">
-                                        {order.note}
+                                        {/* Student-space orders carry a system marker, not a note written by staff. */}
+                                        {isEspaceOrderNote(order.note) ? t(`espaceOrigin.${order.note}`) : order.note}
                                     </Label>
                                 ) : null}
                             </Div>

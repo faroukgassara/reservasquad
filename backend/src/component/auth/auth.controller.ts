@@ -83,7 +83,7 @@ export class AuthController {
     @ApiOperation({
         summary: 'Student self-registration',
         description:
-            'Creates a student account linked to an existing caisse client (by email/phone) or a new client profile. Sends an activation email.',
+            'Creates a student account. A new client profile is active at once; linking to an existing caisse client (same email) sends an activation email first.',
     })
     async registerStudent(@Body() dto: RegisterStudentDto, @Res() res: Response) {
         try {
@@ -91,7 +91,9 @@ export class AuthController {
             return res.status(HttpStatus.CREATED).json({
                 statusCode: HttpStatus.CREATED,
                 data,
-                message: 'Check your email to activate your account before signing in.',
+                message: data.activated
+                    ? 'Account created.'
+                    : 'Check your email to activate your account before signing in.',
             });
         } catch (error: unknown) {
             return sendCaughtError(res, error);

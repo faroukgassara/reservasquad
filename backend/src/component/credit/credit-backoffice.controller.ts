@@ -35,6 +35,7 @@ import { sendCaughtError } from 'src/common/utils/caught-error.util';
 import { IRequest } from 'src/interface/request/request.interface';
 import {
   CreateCreditClientDto,
+  SetClientPasswordDto,
   UpdateCreditClientDto,
 } from 'src/dto/credit/creditClient.dto';
 import { CreateCreditDto, CreateCreditPaymentDto } from 'src/dto/credit/credit.dto';
@@ -180,6 +181,28 @@ export class CreditBackofficeController {
   async getEspaceQr(@Res() res: Response, @Param('id') id: string) {
     try {
       const data = await this.creditService.getEspaceInviteQr(id);
+      return res.status(HttpStatus.OK).json({ statusCode: HttpStatus.OK, data });
+    } catch (error: unknown) {
+      return sendCaughtError(res, error);
+    }
+  }
+
+  @Post('clients/:id/password')
+  @Roles({ roles: ['ADMIN'] })
+  @swagger.ApiOperation({
+    summary: 'Set the student-space password of a client (creates the account if the client has none)',
+  })
+  @swagger.ApiBody({ type: SetClientPasswordDto })
+  async setClientPassword(
+    @Res() res: Response,
+    @Req() req: IRequest,
+    @Param('id') id: string,
+    @Body() body: SetClientPasswordDto,
+  ) {
+    try {
+      const dto = await this.validateDto(SetClientPasswordDto, body, res);
+      if (!dto) return;
+      const data = await this.creditService.setClientPassword(id, dto.password, req.user?.id);
       return res.status(HttpStatus.OK).json({ statusCode: HttpStatus.OK, data });
     } catch (error: unknown) {
       return sendCaughtError(res, error);

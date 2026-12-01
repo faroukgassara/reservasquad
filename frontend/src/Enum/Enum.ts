@@ -28,6 +28,8 @@ enum EInputType {
     number = 'number',
     intNumber = 'intNumber',
     email = 'email',
+    /** Phone numbers: brings up the numeric keypad on mobile. */
+    tel = 'tel',
     radio = 'radio',
     date = 'date',
     datetimeLocal = 'datetime-local',

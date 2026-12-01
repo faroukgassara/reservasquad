@@ -62,7 +62,7 @@ describe('AuthService student registration and activation', () => {
     expect(prisma.creditClient.update).not.toHaveBeenCalled();
   });
 
-  it('links to an existing customer only when the email matches', async () => {
+  it('links an existing till customer (same email, no account yet) and activates them at once', async () => {
     prisma.creditClient.findFirst.mockResolvedValueOnce({
       id: 'client-1',
       email: dto.email,
@@ -73,24 +73,36 @@ describe('AuthService student registration and activation', () => {
       user: null,
     });
 
-    await service.registerStudent(dto as any);
+    const result = await service.registerStudent(dto as any);
 
+    // Linked to their existing customer record (points and history carry over), active right
+    // away with the password they typed, and no confirmation email.
     expect(prisma.user.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ creditClientId: 'client-1', status: 'INACTIVE' }),
+      data: expect.objectContaining({ creditClientId: 'client-1', status: 'ACTIVE' }),
     });
-    // The activation link goes to that customer's own inbox.
-    expect(email.sendMail).toHaveBeenCalledWith(expect.objectContaining({ to: dto.email }));
+    expect(prisma.creditClient.create).not.toHaveBeenCalled();
+    expect(email.sendMail).not.toHaveBeenCalled();
+    expect(result).toEqual({ email: dto.email, activated: true });
   });
 
-  it('creates a new customer when nothing matches', async () => {
+  it('tells someone who already has an account to sign in instead', async () => {
+    prisma.user.findUnique.mockResolvedValueOnce({ id: 'existing-user' });
+
+    await expect(service.registerStudent(dto as any)).rejects.toThrow('Sign in instead');
+    expect(prisma.user.create).not.toHaveBeenCalled();
+  });
+
+  it('creates a new customer that is active at once, with no confirmation email', async () => {
     prisma.creditClient.findFirst.mockResolvedValue(null);
 
-    await service.registerStudent(dto as any);
+    const result = await service.registerStudent(dto as any);
 
     expect(prisma.creditClient.create).toHaveBeenCalled();
     expect(prisma.user.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ creditClientId: 'client-new' }),
+      data: expect.objectContaining({ creditClientId: 'client-new', status: 'ACTIVE' }),
     });
+    expect(email.sendMail).not.toHaveBeenCalled();
+    expect(result).toEqual({ email: dto.email, activated: true });
   });
 
   describe('resendStudentActivation', () => {

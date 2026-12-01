@@ -18,7 +18,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { EmailTransform } from 'src/common/decorator/email-transform.decorator';
-import { IsStrongPassword } from 'src/common/constants/password-rules.constant';
+import { IsStudentPassword } from 'src/common/constants/password-rules.constant';
 import {
   STUDENT_MAX_LINES_PER_ORDER,
   STUDENT_MAX_QTY_PER_LINE,
@@ -106,7 +106,7 @@ export class StudentPointsHistoryQueryDto {
 
 export class CompleteEspaceJoinDto {
   @ApiProperty({ example: 'StrongPass1!' })
-  @IsStrongPassword()
+  @IsStudentPassword()
   password: string;
 
   @ApiPropertyOptional({
@@ -163,6 +163,6 @@ export class ChangeStudentPasswordDto {
   currentPassword: string;
 
   @ApiProperty({ example: 'NewPass1!' })
-  @IsStrongPassword()
+  @IsStudentPassword()
   newPassword: string;
 }

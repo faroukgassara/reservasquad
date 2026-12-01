@@ -224,7 +224,14 @@ export class PosOrderService {
         saleOrderIds.length > 0
           ? await tx.saleOrder.findMany({
               where: { id: { in: saleOrderIds }, deletedAt: null, status: 'CONFIRMED' },
-              select: { id: true, number: true, clientId: true, total: true, amountPaid: true },
+              select: {
+                id: true,
+                number: true,
+                clientId: true,
+                total: true,
+                amountPaid: true,
+                lines: { select: { id: true, productName: true, quantity: true } },
+              },
             })
           : [];
       const saleOrderById = new Map(saleOrders.map((o) => [o.id, o]));
@@ -345,15 +352,28 @@ export class PosOrderService {
             throw new BadRequestException('A line cannot settle a sale order and a subscription');
           }
           if (line.quantity !== 1) throw new BadRequestException('Document lines must have a quantity of 1');
+          // Paying a sale order item by item: name the ticket line after the product, taken from the
+          // order itself (not from the client), e.g. "American" or "2 × Panini".
+          let saleOrderItemName: string | null = null;
+          if (line.saleOrderLineId) {
+            const item = line.saleOrderId
+              ? saleOrderById.get(line.saleOrderId)!.lines.find((orderLine) => orderLine.id === line.saleOrderLineId)
+              : undefined;
+            if (!item) throw new BadRequestException('This item does not belong to the sale order');
+            const quantity = round3(Number(item.quantity));
+            saleOrderItemName = quantity === 1 ? item.productName : `${quantity} × ${item.productName}`;
+          }
           return {
             productId: null,
             saleOrderId: line.saleOrderId ?? null,
             subscriptionId: line.subscriptionId ?? null,
             creditId: null,
             invoiceId: null,
-            productName: line.saleOrderId
-              ? formatSaleNumber(saleOrderById.get(line.saleOrderId)!.number)
-              : formatSubscriptionNumber(subscriptionById.get(line.subscriptionId!)!.number),
+            productName:
+              saleOrderItemName ??
+              (line.saleOrderId
+                ? formatSaleNumber(saleOrderById.get(line.saleOrderId)!.number)
+                : formatSubscriptionNumber(subscriptionById.get(line.subscriptionId!)!.number)),
             quantity: 1,
             unitPrice: line.unitPrice,
             discountPct: 0,

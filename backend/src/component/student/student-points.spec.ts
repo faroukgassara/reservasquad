@@ -11,16 +11,16 @@ describe('student points rates', () => {
     expect(pointsEarnedFor(0)).toBe(0);
   });
 
-  it('prices rewards at 1 point = 0.10 DT', () => {
-    expect(pointsCostFor(1.7)).toBe(17);
-    expect(pointsCostFor(4.5)).toBe(45);
-    expect(pointsCostFor(0.15)).toBe(1.5);
+  it('prices rewards at 1 point = 0.05 DT', () => {
+    expect(pointsCostFor(1.7)).toBe(34);
+    expect(pointsCostFor(4.5)).toBe(90);
+    expect(pointsCostFor(0.15)).toBe(3);
   });
 
-  it('returns 10% of spending as rewards', () => {
-    expect(REWARD_RETURN_RATE).toBeCloseTo(0.1, 10);
-    // Spend 17 DT → earn 17 pts → redeem a 1.7 DT coffee (10% of 17 DT).
-    expect(pointsCostFor(1.7)).toBe(pointsEarnedFor(17));
+  it('returns 5% of spending as rewards', () => {
+    expect(REWARD_RETURN_RATE).toBeCloseTo(0.05, 10);
+    // Spend 34 DT → earn 34 pts → redeem a 1.7 DT coffee (5% of 34 DT).
+    expect(pointsCostFor(1.7)).toBe(pointsEarnedFor(34));
   });
 
   it('reads Prisma decimals as plain numbers without float noise', () => {

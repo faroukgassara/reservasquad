@@ -28,7 +28,6 @@ import {
     uploadStudentAvatar,
 } from '@/lib/student-api';
 
-const PASSWORD_COMPLEXITY = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[^A-Za-z0-9]).+$/;
 const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp,image/gif';
 
 function InstallApp() {
@@ -202,10 +201,8 @@ export default function EspaceProfilPage() {
     const validatePassword = () => {
         const next: Record<string, string> = {};
         if (!currentPassword) next.currentPassword = t('profil.validation.currentPassword');
-        if (newPassword.length < 8) next.newPassword = tAuth('validation.passwordMinLength');
-        else if (!PASSWORD_COMPLEXITY.test(newPassword)) {
-            next.newPassword = tAuth('validation.passwordSpecialChar');
-        }
+        // Student passwords only need to be filled in (no length or character rules).
+        if (!newPassword) next.newPassword = tAuth('validation.passwordRequired');
         if (newPassword !== confirmPassword) {
             next.confirmPassword = tAuth('validation.passwordsDoNotMatch');
         }

@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { IsBoolean, IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { IsStudentPassword } from 'src/common/constants/password-rules.constant';
 
 export class CreateCreditClientDto {
   @ApiProperty({ example: 'Amine' })
@@ -50,4 +51,11 @@ export class UpdateCreditClientDto extends PartialType(CreateCreditClientDto) {
   @IsOptional()
   @IsBoolean()
   newsletterOptOut?: boolean;
+}
+
+/** An admin sets or changes the password a client uses to sign in to the student space. */
+export class SetClientPasswordDto {
+  @ApiProperty({ example: 'StrongPass1!' })
+  @IsStudentPassword()
+  password: string;
 }

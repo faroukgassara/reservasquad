@@ -1,7 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import * as bcrypt from 'bcrypt';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { Prisma } from 'src/generated/prisma/client';
+import { ERole, EStatus, Prisma } from 'src/generated/prisma/client';
+import { normalizeEmail } from 'src/common/utils/email.util';
 import { ProxyPrismaModel } from 'src/common/pagination/proxy';
 import { buildAndFilters, composeWhere } from 'src/common/pagination/prisma-query.builder';
 import { PaginationData } from 'src/common/pagination/types';
@@ -340,6 +342,70 @@ export class CreditService {
    * Ensures the client has an espaceToken and returns the public join URL for QR display.
    * Existing clients do not self-register — they scan this QR to complete profile or sign in.
    */
+  /**
+   * An admin sets the password a client uses in the student space.
+   * - The client has a student account: its password is replaced and every device signed in to it
+   *   is signed out (token version bump).
+   * - No account yet: one is created with the client's email, active at once.
+   * The password itself is never logged.
+   */
+  async setClientPassword(clientId: string, password: string, actorId?: string) {
+    const client = await this.prismaService.creditClient.findFirst({
+      where: { id: clientId, deletedAt: null },
+      include: { user: { select: { id: true, role: true, email: true, deletedAt: true } } },
+    });
+    if (!client) throw new NotFoundException('Client not found');
+
+    const passwordHash = await bcrypt.hash(password, 12);
+    const name = `${client.firstName} ${client.lastName}`.trim();
+
+    if (client.user && !client.user.deletedAt) {
+      // Only student-space accounts: this must never become a way to change a staff password.
+      if (client.user.role !== ERole.STUDENT) {
+        throw new BadRequestException('This client is linked to a staff account; change it from the users page');
+      }
+      await this.prismaService.user.update({
+        where: { id: client.user.id },
+        data: { password: passwordHash, tokenVersion: { increment: 1 } },
+      });
+      await this.log(client.id, 'UPDATE', `Mot de passe de l'espace étudiant modifié par l'administration : ${name}`, actorId);
+      return { created: false, email: client.user.email };
+    }
+
+    const email = client.email ? normalizeEmail(client.email) : '';
+    if (!email) {
+      throw new BadRequestException('Add an email address to this client before setting a password');
+    }
+    const emailOwner = await this.prismaService.user.findUnique({ where: { email } });
+    if (emailOwner) {
+      throw new ConflictException('This email is already used by another account');
+    }
+    const phone = client.phone?.replaceAll(/\s+/g, '') || null;
+    // Phone numbers are unique per account: keep it off the new account rather than fail.
+    const phoneTaken = phone ? await this.prismaService.user.findUnique({ where: { phone } }) : null;
+
+    await this.prismaService.user.create({
+      data: {
+        firstName: client.firstName,
+        lastName: client.lastName,
+        email,
+        phone: phoneTaken ? null : phone,
+        password: passwordHash,
+        status: EStatus.ACTIVE,
+        imageUrl: '',
+        role: ERole.STUDENT,
+        creditClientId: client.id,
+      },
+    });
+    await this.log(
+      client.id,
+      'UPDATE',
+      `Compte espace étudiant créé par l'administration avec un mot de passe : ${name}`,
+      actorId,
+    );
+    return { created: true, email };
+  }
+
   async getEspaceInviteQr(clientId: string) {
     const client = await this.prismaService.creditClient.findFirst({
       where: { id: clientId, deletedAt: null },

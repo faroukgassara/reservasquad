@@ -1344,6 +1344,18 @@
       "sortDateDesc": "Creation date (Newest)",
       "sortDateAsc": "Creation date (Oldest)",
       "receivesNewsletters": "Receives newsletters",
+      "password": {
+        "button": "Password",
+        "title": "Student space password",
+        "newPassword": "New password",
+        "noteExisting": "The client will sign in with this new password. Their devices that are signed in will be signed out.",
+        "noteCreate": "This client has no account yet: one will be created for {email} with this password.",
+        "noteNoEmail": "Add an email address to this client first (Edit), then set the password.",
+        "save": "Save password",
+        "changed": "Password changed.",
+        "created": "Account created. The client can sign in with {email}.",
+        "failed": "Could not save the password."
+      },
       "espaceQr": {
         "button": "Space QR",
         "title": "Student space QR",
@@ -1380,6 +1392,11 @@
     },
     "sales": {
       "title": "Billing",
+      "espaceOrigin": {
+        "ESPACE_BUVETTE": "Ordered by the student from the student space",
+        "ESPACE_REWARD": "Reward paid with student points",
+        "ESPACE_PRESENCE_REWARD": "Attendance reward from the student space"
+      },
       "subtitle": "Quotations and sales orders",
       "new": "New quotation",
       "newTitle": "New quotation",
@@ -1490,6 +1507,7 @@
     },
     "saleOrderPicker": {
       "title": "Quotation / Order",
+      "captionBuvette": "Student space order",
       "toHandOver": "To hand over",
       "handOver": "Hand over",
       "handOverHint": "Already paid by the student's reward (points or attendance). Give the items, then confirm the hand-over.",
@@ -2112,6 +2130,24 @@
     "exportError": "Failed to export phone numbers."
     },
   "espace": {
+    "scan": {
+      "button": "Scan a QR",
+      "title": "Scan a QR code",
+      "close": "Close",
+      "starting": "Starting the camera…",
+      "hint": "Point the camera at the Space QR or the Entrance QR.",
+      "denied": "Camera access was refused. Allow the camera for this site in your browser settings, then try again.",
+      "unavailable": "No camera is available on this device.",
+      "notOurs": "This QR code is not a Biblio Squad code."
+    },
+    "install": {
+      "title": "Install the Biblio Squad app",
+      "body": "Open your space from your home screen, full screen, like an app.",
+      "action": "Install",
+      "iosBefore": "Tap",
+      "iosAfter": "then “Add to Home Screen”.",
+      "dismiss": "Dismiss"
+    },
     "nav": {
       "label": "Member space navigation",
       "spaceLabel": "Member space",
@@ -2392,21 +2428,24 @@
     },
     "register": {
       "title": "Create my student space",
-      "subtitle": "For new members without a till profile. Existing clients use the QR from staff.",
+      "subtitle": "Create your account in a minute and get your access QR, points and rewards.",
       "panelTitle": "Your Biblio Squad space",
       "panelQr": "Access with member QR",
       "panelPoints": "Points and rankings",
       "panelMembership": "Membership and profile",
       "submit": "Create my account",
       "haveAccount": "Already have an account?",
-      "existingClientHint": "Already a till client? Ask staff for your space QR.",
+      "existingClientHint": "Already a till client? Use the email you gave at the till and your points come with you.",
       "success": "Check your email to activate your account before signing in.",
       "failed": "Registration failed. Please try again.",
-      "phone": "Phone (optional)",
+      "phone": "Phone",
+      "phonePlaceholder": "e.g. 20 123 456",
+      "signedIn": "Welcome! Your space is ready.",
       "cin": "ID / CIN (optional)",
       "cinPlaceholder": "8 digits",
       "validation": {
         "firstName": "First name is required",
+        "phone": "Phone number is required",
         "lastName": "Last name is required",
         "cin": "CIN must be exactly 8 digits"
       }

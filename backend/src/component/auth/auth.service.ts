@@ -21,6 +21,7 @@ import { LoginDTO } from 'src/dto/login/login.dto';
 import { RegisterStudentDto } from 'src/dto/login/registerStudent.dto';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { normalizeEmail } from 'src/common/utils/email.util';
+import { isStrongPassword, PASSWORD_COMPLEXITY_MESSAGE } from 'src/common/constants/password-rules.constant';
 
 const PROFESSOR_INVITE_VALID_DAYS = 7;
 
@@ -226,6 +227,11 @@ export class AuthService {
       return null;
     }
 
+    // Students may choose any non-empty password; staff accounts keep the strong rules.
+    if (activeToken.user?.role !== ERole.STUDENT && !isStrongPassword(newPassword)) {
+      throw new BadRequestException(PASSWORD_COMPLEXITY_MESSAGE);
+    }
+
     const now = new Date();
     const passwordHash = await bcrypt.hash(newPassword, 12);
 
@@ -365,19 +371,26 @@ export class AuthService {
   }
 
   /**
-   * Self-serve student signup: creates User(STUDENT) + links/creates CreditClient,
-   * then sends the usual activation email. Points start at zero (no historical backfill).
+   * Self-serve student signup: creates User(STUDENT) + links/creates CreditClient. Points start at
+   * zero (no historical backfill).
+   *
+   * The account is active at once and the app signs the student straight in, with no confirmation
+   * email — also when the email matches an existing till customer who has no account yet: they are
+   * linked to that customer (keeping their points and history) with the password they just chose.
+   * This is the business's choice: anyone who knows a customer's email can claim that customer.
    */
-  async registerStudent(dto: RegisterStudentDto): Promise<{ email: string }> {
+  async registerStudent(dto: RegisterStudentDto): Promise<{ email: string; activated: boolean }> {
     const email = normalizeEmail(dto.email);
-    const phone = dto.phone?.replaceAll(/\s+/g, '') || null;
+    const phone = dto.phone.replaceAll(/\s+/g, '');
+    if (!phone) throw new BadRequestException('A phone number is required');
     const cin = dto.cin?.trim() || null;
     const firstName = dto.firstName.trim();
     const lastName = dto.lastName.trim();
 
+    // A real account already exists (it has its own password): sign in instead of registering.
     const emailTaken = await this.prismaService.user.findUnique({ where: { email } });
     if (emailTaken) {
-      throw new ConflictException('This email is already used by another account');
+      throw new ConflictException('An account already exists with this email. Sign in instead.');
     }
     if (phone) {
       const phoneTaken = await this.prismaService.user.findUnique({ where: { phone } });
@@ -386,9 +399,9 @@ export class AuthService {
       }
     }
 
-    // Only an email match links to an existing customer: the activation link then goes to that
-    // customer's own inbox, so nobody else can complete it. Phone and CIN are not proof of identity
-    // (anyone can type someone else's), so a match on those must go through the reception invite QR.
+    // An existing till customer with this email and no account yet is linked directly (their
+    // points and history carry over). A match on phone or CIN alone is not: those go through the
+    // reception invite QR.
     const client = await this.prismaService.creditClient.findFirst({
       where: { deletedAt: null, email: { equals: email, mode: 'insensitive' } },
       include: { user: { select: { id: true } } },
@@ -448,7 +461,7 @@ export class AuthService {
           email,
           phone,
           password: passwordHash,
-          status: EStatus.INACTIVE,
+          status: EStatus.ACTIVE,
           imageUrl: '',
           role: ERole.STUDENT,
           creditClientId: creditClient.id,
@@ -456,10 +469,7 @@ export class AuthService {
       });
     });
 
-    const activationToken = await this.issueActivationToken(user);
-    await this.sendActivationEmail(user, activationToken);
-
-    return { email: user.email };
+    return { email: user.email, activated: true };
   }
 
   async inviteProfessor(professorId: string): Promise<{ email: string; resent: boolean }> {
