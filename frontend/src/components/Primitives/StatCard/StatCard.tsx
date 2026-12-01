@@ -29,14 +29,18 @@ const StatCard = ({
 }: IStatCard) => {
     return (
         <Div
-            className={`rounded-2xl border border-gray-200 bg-white p-4 ${className}`}
+            className={`relative rounded-2xl border border-gray-200 bg-white p-4 ${className}`}
         >
             <Div className="flex items-center gap-3.5">
                 <Div className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${iconBg}`}>
                     <Icon name={icon} size={ESize.sm} color={iconColor} />
                 </Div>
                 <Div className="min-w-0 flex flex-1 flex-col">
-                    <Label variant={EVariantLabel.caption} color="text-gray-500" className="block truncate font-medium">
+                    <Label
+                        variant={EVariantLabel.caption}
+                        color="text-gray-500"
+                        className={`block truncate font-medium ${action ? 'pe-6' : ''}`}
+                    >
                         {label}
                     </Label>
                     {isLoading ? (
@@ -47,7 +51,8 @@ const StatCard = ({
                         </span>
                     )}
                 </Div>
-                {action ? <Div className="shrink-0">{action}</Div> : null}
+                {/* In the corner, so the amount keeps the card's full width. */}
+                {action ? <Div className="absolute end-3 top-3">{action}</Div> : null}
             </Div>
         </Div>
     );

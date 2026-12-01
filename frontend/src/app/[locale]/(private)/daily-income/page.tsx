@@ -91,7 +91,8 @@ export default function DailyIncomePage() {
     const now = new Date();
     const [year, setYear] = useState(now.getFullYear());
     const [month, setMonth] = useState(now.getMonth() + 1);
-    const [scope, setScope] = useState<DailyIncomeScope>('all');
+    // Opens on the current month; "Global" stays one click away.
+    const [scope, setScope] = useState<DailyIncomeScope>('month');
     const isGlobal = scope === 'all';
     const [activeTab, setActiveTab] = useState<'entries' | 'stats'>('entries');
     const [lineFilter, setLineFilter] = useState<LineFilter>('all');

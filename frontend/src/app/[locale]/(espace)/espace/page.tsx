@@ -99,10 +99,10 @@ export default function EspaceHomePage() {
     });
     // Both are extras on this page: if either fails, its card simply does not show.
     const presenceQuery = useQuery({ queryKey: ['student-presence'], queryFn: fetchStudentPresence });
-    // The rank shown at home is the attendance ranking, like the leaderboard's default tab.
+    // The rank shown at home is the points ranking, like the leaderboard's default tab.
     const boardQuery = useQuery({
-        queryKey: ['student-leaderboard', 'hours'],
-        queryFn: () => fetchStudentLeaderboard('hours'),
+        queryKey: ['student-leaderboard', 'purchases'],
+        queryFn: () => fetchStudentLeaderboard('purchases'),
     });
 
     if (isLoading) return <HomeSkeleton />;
@@ -135,15 +135,21 @@ export default function EspaceHomePage() {
     const rival = rivalFor(boardEntries, profile.clientId);
     // Same figure the leaderboard shows as "your position".
     const myEntry = boardEntries.find((entry) => entry.clientId === profile.clientId);
-    // No attendance yet this month: no rank to show.
-    const rank = myEntry && myEntry.value > 0 ? myEntry.rank : null;
+    // Off the visible board: fall back to the monthly rank from the profile. No points yet: no rank.
+    const myPoints = myEntry?.value ?? points?.monthlyPoints ?? 0;
+    const rank = myPoints > 0 ? (myEntry?.rank ?? points?.monthlyRank ?? null) : null;
     let rankDetail = rank ? t('home.rank', { rank }) : t('home.rankNone');
     let rankTone: 'text-gray-500' | 'text-accent-600' | 'text-success-700' = 'text-gray-500';
-    if (rival?.kind === 'chasing') {
+    if (!rank) {
+        // No points yet: "tied with" someone else on zero would mean nothing.
+    } else if (rival?.kind === 'chasing') {
         const name = shortName(rival.rival);
         rankDetail =
             rival.gap > 0
-                ? t('classement.rivalGap', { gap: t('classement.daysValue', { value: rival.gap }), name })
+                ? t('classement.rivalGap', {
+                      gap: t('classement.pointsValue', { value: formatPoints(rival.gap) }),
+                      name,
+                  })
                 : t('classement.tiedWith', { name });
         rankTone = 'text-accent-600';
     } else if (rival?.kind === 'leading') {
