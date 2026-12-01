@@ -699,6 +699,8 @@
       "registerPaymentLocked": "This payment was collected at the register: refund the order from the register."
         },
         "dailyIncome": {
+            "entriesTab": "Income & expenses",
+            "ecofactureSpent": "Ecofacture spent",
             "title": "Daily income",
             "subtitle": "Enter the day's income — everything else is calculated automatically",
       "dayFormHint": "Only total income is required. Savings ({savingsPercent}%), benefits ({benefitsPercent}%), saving for charges ({savingsForChargesPercent}%) and charges/investments ({chargesPercent}%) are automatic.",
@@ -1349,7 +1351,7 @@
         "title": "Student space password",
         "newPassword": "New password",
         "noteExisting": "The client will sign in with this new password. Their devices that are signed in will be signed out.",
-        "noteCreate": "This client has no account yet: one will be created for {email} with this password.",
+        "noteCreate": "This client will sign in with {email} and this password.",
         "noteNoEmail": "Add an email address to this client first (Edit), then set the password.",
         "save": "Save password",
         "changed": "Password changed.",
@@ -1363,7 +1365,7 @@
         "qrAlt": "Space QR for {name}",
         "statusReady": "Account active — QR opens sign-in.",
         "statusNeedsActivation": "Account created — QR sets the password.",
-        "statusNeedsProfile": "No account yet — QR creates access.",
+        "statusNeedsProfile": "Account active — on the first QR scan, the client chooses their password.",
         "open": "Open",
         "copy": "Copy link",
         "download": "Download",

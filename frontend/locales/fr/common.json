@@ -699,6 +699,8 @@
       "registerPaymentLocked": "Ce paiement a été encaissé à la caisse : remboursez la commande depuis la caisse."
     },
     "dailyIncome": {
+      "entriesTab": "Revenus & charges",
+      "ecofactureSpent": "Écofacture dépensée",
       "title": "Revenus journaliers",
       "subtitle": "Saisissez le revenu du jour — le reste est calculé automatiquement",
       "dayFormHint": "Seul le revenu total est à saisir. Épargne ({savingsPercent}%), bénéfices ({benefitsPercent}%), écofacture ({savingsForChargesPercent}%) et charges/investissements ({chargesPercent}%) sont automatiques.",
@@ -1349,7 +1351,7 @@
         "title": "Mot de passe de l’espace étudiant",
         "newPassword": "Nouveau mot de passe",
         "noteExisting": "Le client se connectera avec ce nouveau mot de passe. Ses appareils connectés seront déconnectés.",
-        "noteCreate": "Ce client n’a pas encore de compte : il sera créé pour {email} avec ce mot de passe.",
+        "noteCreate": "Le client se connectera avec {email} et ce mot de passe.",
         "noteNoEmail": "Ajoutez d’abord une adresse e-mail à ce client (Modifier), puis définissez le mot de passe.",
         "save": "Enregistrer",
         "changed": "Mot de passe modifié.",
@@ -1363,7 +1365,7 @@
         "qrAlt": "QR espace de {name}",
         "statusReady": "Compte actif — le QR ouvre la connexion.",
         "statusNeedsActivation": "Compte créé — le QR sert à définir le mot de passe.",
-        "statusNeedsProfile": "Pas encore de compte — le QR sert à créer l’accès.",
+        "statusNeedsProfile": "Compte actif — au premier scan du QR, le client choisit son mot de passe.",
         "open": "Ouvrir",
         "copy": "Copier le lien",
         "download": "Télécharger",
