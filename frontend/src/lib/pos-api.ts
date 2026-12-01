@@ -490,6 +490,37 @@ export const fetchPosSettings = () => posGet<PosSettings>('settings', 'Failed to
 export const updatePosSettings = (body: PosSettings) =>
     posPost<PosSettings>('settings', body, 'Failed to save caisse settings');
 
+export interface PresenceRewardTierInput {
+    key: string;
+    threshold: number;
+    rewardKind: 'pass' | 'buvette';
+    productId: string;
+    label: string;
+}
+
+export interface PresenceRewardSettings {
+    enabled: boolean;
+    stampTiers: PresenceRewardTierInput[];
+    monthlyTiers: PresenceRewardTierInput[];
+    streakTiers: PresenceRewardTierInput[];
+}
+
+export const fetchPresenceRewardSettings = () =>
+    posGet<PresenceRewardSettings>('presence-rewards', 'Failed to load presence rewards settings');
+
+export async function updatePresenceRewardSettings(body: PresenceRewardSettings) {
+    const headers = await CommonFunction.createHeaders({ withToken: true });
+    const res = await api.put('/api/pos/presence-rewards', body, headers);
+    if (res.status !== HttpStatus.SuccessOK) {
+        throw new Error(
+            (res.data as { error?: string; message?: string })?.error ||
+                (res.data as { message?: string })?.message ||
+                'Failed to save presence rewards settings',
+        );
+    }
+    return (res.data as { data: PresenceRewardSettings }).data;
+}
+
 export const fetchPosSessionSummary = (id: string) =>
     posGet<PosSessionSummary>(`sessions/${id}/summary`, 'Failed to fetch session summary');
 
@@ -579,6 +610,8 @@ export interface SaleOrder {
     orderDate: string;
     validUntil: string | null;
     confirmedAt: string | null;
+    /** Student-space reward orders: when staff handed the items over (null = still to hand over). */
+    handedOverAt?: string | null;
     note: string | null;
     untaxed: Money;
     taxTotal: Money;
@@ -632,6 +665,10 @@ export const updateSaleOrder = (id: string, body: SaleOrderInput) =>
 
 export const confirmSaleOrder = (id: string) =>
     posPost<SaleOrderDetail>(`sale-orders/${id}/confirm`, {}, 'Failed to confirm order');
+
+/** Student-space reward order (paid with points or attendance): staff gave the items. */
+export const handOverSaleOrder = (id: string) =>
+    posPost<SaleOrderDetail>(`sale-orders/${id}/hand-over`, {}, 'Failed to record the hand-over');
 
 export const cancelSaleOrder = (id: string) =>
     posPost<SaleOrderDetail>(`sale-orders/${id}/cancel`, {}, 'Failed to cancel order');

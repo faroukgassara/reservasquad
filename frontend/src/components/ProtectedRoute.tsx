@@ -1,10 +1,11 @@
 'use client';
 
-import { useSession, signOut } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
+import { useSession } from 'next-auth/react';
+import { usePathname, useRouter } from '@/i18n/navigation';
 import { useEffect, ReactNode } from 'react';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { ESize } from '@/Enum/Enum';
+import { forceSignOut } from '@/lib/auth-session';
 import { Routes } from '@/lib/routes';
 
 interface ProtectedRouteProps {
@@ -14,15 +15,24 @@ interface ProtectedRouteProps {
 export default function ProtectedRoute({ children }: Readonly<ProtectedRouteProps>) {
     const { data: session, status } = useSession();
     const router = useRouter();
+    // Decide by where the user is, not by role: with no session there is no role to read,
+    // and a signed-out student must still land on the student login.
+    const pathname = usePathname();
+    const inEspace = pathname === Routes.Espace.index || pathname.startsWith(`${Routes.Espace.index}/`);
+    const loginPath = inEspace || session?.user?.role === 'STUDENT' ? Routes.Espace.login : Routes.Login;
 
     useEffect(() => {
         if (status === 'loading') return;
 
-        if (!session || session.error === 'RefreshAccessTokenError') {
-            void signOut({ callbackUrl: Routes.Login });
-            router.push(Routes.Login);
+        if (!session) {
+            router.replace(loginPath);
+            return;
         }
-    }, [session, status, router]);
+
+        if (session.error === 'RefreshAccessTokenError') {
+            void forceSignOut(loginPath);
+        }
+    }, [session, status, router, loginPath]);
 
     if (status === 'loading') {
         return (

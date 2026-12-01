@@ -33,15 +33,34 @@ interface IOrganismPosOrderPanel {
     onPay: () => void;
     onPickClient?: () => void;
     onPickInvoice: () => void;
+    onPickSaleOrder: () => void;
     onPickSubscription: () => void;
     onPickCreditPayment: () => void;
+    payableCounts?: {
+        invoice?: number;
+        saleOrder?: number;
+        subscription?: number;
+    };
+}
+
+function PayableBadge({ count }: Readonly<{ count?: number }>) {
+    if (!count || count <= 0) return null;
+    const label = count > 99 ? '99+' : String(count);
+    // Sits over the button's corner, so the button must not clip its overflow (no `truncate` on it; the label truncates).
+    return (
+        <span className="absolute -end-1.5 -top-1.5 z-10 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-500 px-1 text-[10px] font-bold leading-none text-white tabular-nums ring-2 ring-white">
+            {label}
+        </span>
+    );
 }
 
 export default function OrganismPosOrderPanel({
     onPay,
     onPickInvoice,
+    onPickSaleOrder,
     onPickSubscription,
     onPickCreditPayment,
+    payableCounts,
 }: Readonly<IOrganismPosOrderPanel>) {
     const t = useTranslations('pos.register');
     const cart = usePosCart();
@@ -208,13 +227,13 @@ export default function OrganismPosOrderPanel({
                         </span>
                     </Div>
 
-                    {/* Distinct colorful document buttons: Crédit, Facture, Abonnement */}
-                    <Div className="flex items-center gap-1.5 sm:gap-2">
+                    {/* Document pickers: Crédit, Facture, Commande, Abonnement */}
+                    <Div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                         <button
                             id="pos-order-credit-payment"
                             type="button"
                             onClick={onPickCreditPayment}
-                            className="min-w-0 flex-1 truncate rounded-xl border-2 border-primary-300 bg-primary-50/80 px-2 py-1.5 text-xs font-bold text-primary-900 shadow-2xs transition-colors hover:border-primary-400 hover:bg-primary-100 flex items-center justify-center gap-1 sm:gap-1.5 tablet:px-2 tablet:text-xs cursor-pointer"
+                            className="min-w-0 flex-1 rounded-xl border-2 border-primary-300 bg-primary-50/80 px-2 py-1.5 text-xs font-bold text-primary-900 shadow-2xs transition-colors hover:border-primary-400 hover:bg-primary-100 flex items-center justify-center gap-1 sm:gap-1.5 tablet:px-2 tablet:text-xs cursor-pointer"
                         >
                             <Icon name={IconComponentsEnum.userCheck} size={ESize.sm} color="text-primary-600" />
                             <span className="truncate">{t('creditPaymentButton')}</span>
@@ -223,19 +242,31 @@ export default function OrganismPosOrderPanel({
                             id="pos-order-invoice"
                             type="button"
                             onClick={onPickInvoice}
-                            className="min-w-0 flex-1 truncate rounded-xl border-2 border-primary-300 bg-primary-50/80 px-2 py-1.5 text-xs font-bold text-primary-900 shadow-2xs transition-colors hover:border-primary-400 hover:bg-primary-100 flex items-center justify-center gap-1 sm:gap-1.5 tablet:px-2 tablet:text-xs cursor-pointer"
+                            className="relative min-w-0 flex-1 rounded-xl border-2 border-primary-300 bg-primary-50/80 px-2 py-1.5 text-xs font-bold text-primary-900 shadow-2xs transition-colors hover:border-primary-400 hover:bg-primary-100 flex items-center justify-center gap-1 sm:gap-1.5 tablet:px-2 tablet:text-xs cursor-pointer"
                         >
                             <Icon name={IconComponentsEnum.filetext} size={ESize.sm} color="text-primary-600" />
                             <span className="truncate">{t('invoiceButton')}</span>
+                            <PayableBadge count={payableCounts?.invoice} />
+                        </button>
+                        <button
+                            id="pos-order-sale"
+                            type="button"
+                            onClick={onPickSaleOrder}
+                            className="relative min-w-0 flex-1 rounded-xl border-2 border-primary-300 bg-primary-50/80 px-2 py-1.5 text-xs font-bold text-primary-900 shadow-2xs transition-colors hover:border-primary-400 hover:bg-primary-100 flex items-center justify-center gap-1 sm:gap-1.5 tablet:px-2 tablet:text-xs cursor-pointer"
+                        >
+                            <Icon name={IconComponentsEnum.shoppingCart} size={ESize.sm} color="text-primary-600" />
+                            <span className="truncate">{t('saleOrderButton')}</span>
+                            <PayableBadge count={payableCounts?.saleOrder} />
                         </button>
                         <button
                             id="pos-order-subscription"
                             type="button"
                             onClick={onPickSubscription}
-                            className="min-w-0 flex-1 truncate rounded-xl border-2 border-primary-300 bg-primary-50/80 px-2 py-1.5 text-xs font-bold text-primary-900 shadow-2xs transition-colors hover:border-primary-400 hover:bg-primary-100 flex items-center justify-center gap-1 sm:gap-1.5 tablet:px-2 tablet:text-xs cursor-pointer"
+                            className="relative min-w-0 flex-1 rounded-xl border-2 border-primary-300 bg-primary-50/80 px-2 py-1.5 text-xs font-bold text-primary-900 shadow-2xs transition-colors hover:border-primary-400 hover:bg-primary-100 flex items-center justify-center gap-1 sm:gap-1.5 tablet:px-2 tablet:text-xs cursor-pointer"
                         >
                             <Icon name={IconComponentsEnum.calendar} size={ESize.sm} color="text-primary-600" />
                             <span className="truncate">{t('subscriptionButton')}</span>
+                            <PayableBadge count={payableCounts?.subscription} />
                         </button>
                         {cart.lines.length > 0 ? (
                             <button

@@ -15,14 +15,19 @@ import {
   SubscriptionState,
 } from 'src/dto/pos/posSubscription.dto';
 import { AuditService } from '../audit/audit.service';
+import { StudentPresenceService } from '../student/student-presence.service';
+import { StudentPointsService } from '../student/student-points.service';
 import {
   addDays,
   formatSubscriptionNumber,
+  isPointsSettledDocument,
   periodEnd,
   POS_AUDIT,
   round3,
   todayDateOnly,
   toDateOnly,
+  isReservedNote,
+  staffNote,
 } from './pos.utils';
 import { formatAuditDate, formatAuditMoney } from 'src/common/utils/audit-format.util';
 
@@ -79,6 +84,8 @@ export class PosSubscriptionService {
     private readonly fileUploadService: FileUploadService,
     private readonly emailService: EmailService,
     private readonly configService: ConfigService,
+    private readonly presenceService: StudentPresenceService,
+    private readonly studentPointsService: StudentPointsService,
   ) {
     this.config = this.configService.get<IEnv>('env');
   }
@@ -134,7 +141,7 @@ export class PosSubscriptionService {
       subtotal,
       taxAmount: 0,
       total: subtotal,
-      note: dto.note?.trim() || null,
+      note: staffNote(dto.note),
     };
   }
 
@@ -148,8 +155,17 @@ export class PosSubscriptionService {
       ...(query.state && stateWhere(query.state)),
       ...(query.clientId && { clientId: query.clientId }),
       ...(query.payable && {
-        status: 'ACTIVE',
-        amountPaid: { lt: this.prismaService.subscription.fields.total },
+        OR: [
+          {
+            status: { in: ['DRAFT', 'ACTIVE'] },
+            amountPaid: { lt: this.prismaService.subscription.fields.total },
+          },
+          {
+            // Fully points-paid (or otherwise settled) drafts awaiting staff activation.
+            status: 'DRAFT',
+            amountPaid: { gte: this.prismaService.subscription.fields.total },
+          },
+        ],
       }),
       ...(search && {
         OR: [
@@ -284,8 +300,12 @@ export class PosSubscriptionService {
     for (const sub of subscriptions) {
       const rev = Number(sub.total);
       const paid = Number(sub.amountPaid);
-      totalRevenue += rev;
-      totalPaid += rev > 0 ? Math.min(paid, rev) : 0;
+      // Points redemptions are not cash — keep them out of money totals.
+      const countsAsMoney = !isPointsSettledDocument(sub.note);
+      if (countsAsMoney) {
+        totalRevenue += rev;
+        totalPaid += rev > 0 ? Math.min(paid, rev) : 0;
+      }
 
       const isRenewal = Boolean(sub.renewedFromId);
       if (isRenewal) {
@@ -300,10 +320,11 @@ export class PosSubscriptionService {
 
       // Group by Plan
       const planKey = sub.productId || sub.productName;
+      const planRevenue = countsAsMoney ? rev : 0;
       const existingPlan = planMap.get(planKey);
       if (existingPlan) {
         existingPlan.subscriptionsCount++;
-        existingPlan.revenue += rev;
+        existingPlan.revenue += planRevenue;
         if (isCurrentlyActive) existingPlan.activeCount++;
       } else {
         planMap.set(planKey, {
@@ -313,17 +334,18 @@ export class PosSubscriptionService {
           unit: sub.unit,
           subscriptionsCount: 1,
           activeCount: isCurrentlyActive ? 1 : 0,
-          revenue: rev,
+          revenue: planRevenue,
         });
       }
 
       // Group by Client
       const clientKey = sub.clientId;
       const clientName = `${sub.client?.firstName ?? ''} ${sub.client?.lastName ?? ''}`.trim() || 'Client';
+      const clientSpend = countsAsMoney ? rev : 0;
       const existingClient = clientMap.get(clientKey);
       if (existingClient) {
         existingClient.subscriptionsCount++;
-        existingClient.totalSpent += rev;
+        existingClient.totalSpent += clientSpend;
         if (isCurrentlyActive) existingClient.activeCount++;
         if (sub.endDate > existingClient.latestEndDate) {
           existingClient.latestEndDate = sub.endDate;
@@ -338,7 +360,7 @@ export class PosSubscriptionService {
           clientPhone: sub.client?.phone || null,
           subscriptionsCount: 1,
           activeCount: isCurrentlyActive ? 1 : 0,
-          totalSpent: rev,
+          totalSpent: clientSpend,
           latestPlanName: sub.productName,
           latestStatus: sub.status,
           latestEndDate: sub.endDate,
@@ -373,24 +395,26 @@ export class PosSubscriptionService {
         bucketLabel = `${monthNames[subDate.getUTCMonth()]} ${year}`;
       }
 
+      const bucketRevenue = countsAsMoney ? rev : 0;
       const existingBucket = trendMap.get(bucketKey);
       if (existingBucket) {
         if (isRenewal) existingBucket.renewalsCount++;
         else existingBucket.newCount++;
-        existingBucket.revenue += rev;
+        existingBucket.revenue += bucketRevenue;
       } else {
         trendMap.set(bucketKey, {
           date: bucketKey,
           label: bucketLabel,
           newCount: isRenewal ? 0 : 1,
           renewalsCount: isRenewal ? 1 : 0,
-          revenue: rev,
+          revenue: bucketRevenue,
         });
       }
     }
 
     const totalSubs = subscriptions.length;
-    const averageValue = totalSubs > 0 ? round3(totalRevenue / totalSubs) : 0;
+    const moneySubs = subscriptions.filter((sub) => !isPointsSettledDocument(sub.note)).length;
+    const averageValue = moneySubs > 0 ? round3(totalRevenue / moneySubs) : 0;
     const renewalRate = totalSubs > 0 ? round3((renewalsCount / totalSubs) * 100) : 0;
 
     const planBreakdown = Array.from(planMap.values())
@@ -499,10 +523,24 @@ export class PosSubscriptionService {
     if (existing.invoices.some((inv) => inv.type === 'INVOICE' && inv.status === 'POSTED')) {
       throw new BadRequestException('This subscription has a posted invoice');
     }
-    if (Number(existing.amountPaid) > 0) {
+    if (Number(existing.amountPaid) > 0 && !isPointsSettledDocument(existing.note)) {
       throw new BadRequestException('This subscription has payments from the register');
     }
-    const data = await this.buildData(dto);
+    // The edit form sends back the note it was given, which for a tagged document is the marker itself.
+    const keepsMarker = isReservedNote(existing.note) && dto.note?.trim() === existing.note;
+    const data = await this.buildData(keepsMarker ? { ...dto, note: undefined } : dto);
+    if (isPointsSettledDocument(existing.note)) {
+      // Paid with points: the points match this product and price, so only the dates may move.
+      const samePurchase =
+        data.clientId === existing.clientId &&
+        data.productId === existing.productId &&
+        Math.abs(data.total - Number(existing.total)) < 0.0005;
+      if (!samePurchase) {
+        throw new BadRequestException('A reward paid with points can only change its start date');
+      }
+    }
+    // Student-space markers decide how the document is counted; an edit must not drop them.
+    if (isReservedNote(existing.note)) data.note = existing.note;
     await this.prismaService.subscription.update({ where: { id }, data });
     await this.log(id, 'UPDATE', `Updated subscription ${formatSubscriptionNumber(existing.number)}`, actorId);
     return this.findOrThrow(id);
@@ -510,13 +548,25 @@ export class PosSubscriptionService {
 
   async activate(id: string, actorId?: string) {
     const subscription = await this.findOrThrow(id);
-    if (subscription.status !== 'ACTIVE') {
-      await this.prismaService.subscription.update({
-        where: { id },
-        data: { status: 'ACTIVE', activatedAt: new Date() },
-      });
-      await this.log(id, 'UPDATE', `Activated subscription ${formatSubscriptionNumber(subscription.number)}`, actorId);
+    if (subscription.status === 'ACTIVE') return subscription;
+    if (subscription.status !== 'DRAFT') {
+      throw new BadRequestException('Only draft subscriptions can be activated');
     }
+    const activatedAt = new Date();
+    await this.prismaService.subscription.update({
+      where: { id },
+      data: { status: 'ACTIVE', activatedAt },
+    });
+    await this.presenceService.recordFromActivatedSubscription({
+      id: subscription.id,
+      clientId: subscription.clientId,
+      duration: subscription.duration,
+      unit: subscription.unit,
+      note: subscription.note,
+      startDate: subscription.startDate,
+      activatedAt,
+    });
+    await this.log(id, 'UPDATE', `Activated subscription ${formatSubscriptionNumber(subscription.number)}`, actorId);
     return this.findOrThrow(id);
   }
 
@@ -526,20 +576,32 @@ export class PosSubscriptionService {
     if (subscription.invoices.some((inv) => inv.type === 'INVOICE' && inv.status === 'POSTED')) {
       throw new BadRequestException('This subscription has a posted invoice');
     }
-    if (Number(subscription.amountPaid) > 0) {
+    if (Number(subscription.amountPaid) > 0 && !isPointsSettledDocument(subscription.note)) {
       throw new BadRequestException('This subscription has payments from the register');
     }
-    await this.prismaService.$transaction([
-      this.prismaService.invoice.updateMany({
+    const isReward = isPointsSettledDocument(subscription.note);
+    if (isReward && subscription.status !== 'DRAFT') {
+      throw new BadRequestException('This reward pass is already activated');
+    }
+    let undone = { pointsReturned: 0, claimReleased: false };
+    await this.prismaService.$transaction(async (tx) => {
+      // A reward pass made by mistake (not activated yet): give the points back / re-open the reward.
+      if (isReward) undone = await this.studentPointsService.undoReward(tx, 'Subscription', id);
+      await tx.invoice.updateMany({
         where: { subscriptionId: id, status: 'DRAFT' },
         data: { status: 'CANCELLED' },
-      }),
-      this.prismaService.subscription.update({ where: { id }, data: { status: 'CANCELLED' } }),
-    ]);
+      });
+      await tx.subscription.update({ where: { id }, data: { status: 'CANCELLED' } });
+    });
+    const undoneNote = undone.pointsReturned > 0
+      ? ` · ${undone.pointsReturned} pts rendus`
+      : undone.claimReleased
+        ? ' · récompense présence ré-ouverte'
+        : '';
     await this.log(
       id,
       'UPDATE',
-      `Abonnement N° ${formatSubscriptionNumber(subscription.number)} annulé : Produit "${subscription.productName}"`,
+      `Abonnement N° ${formatSubscriptionNumber(subscription.number)} annulé : Produit "${subscription.productName}"${undoneNote}`,
       actorId,
     );
     return this.findOrThrow(id);
@@ -559,7 +621,9 @@ export class PosSubscriptionService {
       discountType: subscription.discountType,
       discountPct: Number(subscription.discountPct),
       discountAmount: Number(subscription.discountAmount),
-      note: subscription.note,
+      // A renewal is a new purchase: it must not inherit a student-space marker such as
+      // "paid with points", or the renewal would be left out of cash revenue.
+      note: isReservedNote(subscription.note) ? null : subscription.note,
     });
     const renewal = await this.prismaService.subscription.create({
       data: {
@@ -585,8 +649,11 @@ export class PosSubscriptionService {
     if (subscription.invoices.some((inv) => inv.type === 'INVOICE' && inv.status === 'POSTED')) {
       throw new BadRequestException('This subscription has a posted invoice');
     }
-    if (Number(subscription.amountPaid) > 0) {
+    if (Number(subscription.amountPaid) > 0 && !isPointsSettledDocument(subscription.note)) {
       throw new BadRequestException('This subscription has payments from the register');
+    }
+    if (isPointsSettledDocument(subscription.note) && Number(subscription.amountPaid) > 0) {
+      throw new BadRequestException('This subscription was settled with loyalty points');
     }
     await this.prismaService.subscription.update({
       where: { id },

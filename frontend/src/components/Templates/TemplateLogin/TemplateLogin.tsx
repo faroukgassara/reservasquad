@@ -134,6 +134,7 @@ const TemplateLogin: React.FC<ITemplateLogin> = ({ form }) => {
                             )}
                         </form.Subscribe>
                     </form>
+
                 </div>
             </div>
         </div>

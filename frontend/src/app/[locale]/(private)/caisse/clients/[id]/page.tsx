@@ -10,6 +10,7 @@ import ConfirmationModal from '@/components/Modals/ConfirmationModal/Confirmatio
 import CreditClientFormModal from '@/components/Modals/CreditClientFormModal/CreditClientFormModal';
 import { toClientInput, type CreditClientFormValues } from '@/components/Organisms/OrganismClientFormFields/OrganismClientFormFields';
 import CreditFormModal, { type CreditFormValues } from '@/components/Modals/CreditFormModal/CreditFormModal';
+import PosClientEspaceQrModal from '@/components/Modals/PosClientEspaceQrModal/PosClientEspaceQrModal';
 import PosOrderDetailModal from '@/components/Modals/PosOrderDetailModal/PosOrderDetailModal';
 import PosStatButton from '@/components/Organisms/Pos/PosStatButton';
 import Badge from '@/components/Primitives/Badge/Badge';
@@ -73,6 +74,7 @@ type ClientTab = 'credits' | 'payments' | 'orders' | 'subscriptions';
 type ModalState =
     | { type: 'client-form' }
     | { type: 'client-delete' }
+    | { type: 'espace-qr' }
     | { type: 'credit-form' }
     | { type: 'credit-delete'; credit: CreditRecord }
     | { type: 'payment-delete'; payment: PaymentRow }
@@ -420,6 +422,8 @@ export default function PosClientPage() {
 
     const renderModalContent = () => {
         switch (modalState?.type) {
+            case 'espace-qr':
+                return <PosClientEspaceQrModal clientId={clientId} clientName={clientName} />;
             case 'client-form':
                 return (
                     <CreditClientFormModal
@@ -476,6 +480,16 @@ export default function PosClientPage() {
 
     const headerActions = (
         <Div className="flex gap-2">
+            <Button
+                id="pos-client-espace-qr"
+                type={EButtonType.secondary}
+                size={EButtonSize.medium}
+                iconPosition="left"
+                icon={{ name: IconComponentsEnum.eye, size: ESize.sm, color: 'text-primary-500' }}
+                text={tClients('espaceQr.button')}
+                disabled={!client}
+                onClick={() => open({ type: 'espace-qr' })}
+            />
             <Button
                 id="pos-client-edit"
                 type={EButtonType.secondary}

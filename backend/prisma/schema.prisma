@@ -22,6 +22,10 @@ model User {
 
   professorId String?    @unique
   professor   Professor? @relation(fields: [professorId], references: [id], onDelete: SetNull)
+
+  creditClientId String?       @unique
+  creditClient   CreditClient? @relation(fields: [creditClientId], references: [id], onDelete: SetNull)
+
   notifications Notification[]
 
   passwordResetTokens   PasswordResetToken[]
@@ -166,10 +170,20 @@ enum ERole {
   ADMIN
   USER
   PROFESSOR
+  STUDENT
+}
+
+enum EStudentPointReason {
+  POS_PURCHASE
+  REDEMPTION
+  ADJUSTMENT
 }
 
 enum ENotificationType {
   PROFESSOR_RESERVATION_CREATED
+  STUDENT_PASS_APPLIED
+  STUDENT_BUVETTE_ORDER
+  STUDENT_REWARD_REDEEMED
 }
 
 model Notification {
@@ -300,11 +314,22 @@ model CreditClient {
   taxId     String?
   cin       String?
 
-  credits       Credit[]
-  posOrders     PosOrder[]
-  saleOrders    SaleOrder[]
+  /// Cached student points balance (ledger is source of truth for history).
+  pointsBalance Decimal @default(0) @db.Decimal(12, 3)
+
+
+  /// Stable token for the student-space invite QR (join / complete profile / sign-in).
+  espaceToken String @unique @default(uuid())
+
+  credits              Credit[]
+  posOrders            PosOrder[]
+  saleOrders           SaleOrder[]
   invoices             Invoice[]
   subscriptions        Subscription[]
+  pointLedger          StudentPointLedger[]
+  presenceDays         StudentPresenceDay[]
+  presenceClaims       StudentPresenceClaim[]
+  user                 User?
   newsletterOptOut     Boolean               @default(false)
   newsletterToken      String?               @unique
   newsletterRecipients NewsletterRecipient[]
@@ -314,7 +339,80 @@ model CreditClient {
   deletedAt DateTime?
 
   @@index([lastName])
+  @@index([email])
+  @@index([phone])
   @@index([deletedAt])
+}
+
+/// One calendar day of journalier présence (lifetime stamp source).
+model StudentPresenceDay {
+  id             String       @id @default(uuid())
+  clientId       String
+  client         CreditClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  /// Tunis calendar day (date-only).
+  day            DateTime     @db.Date
+  subscriptionId String?
+  createdAt      DateTime     @default(now())
+
+  @@unique([clientId, day])
+  @@index([clientId, day])
+  @@index([day])
+}
+
+enum EPresenceTrack {
+  STAMP
+  MONTHLY
+  STREAK
+}
+
+/// Claimed présence reward tier (stamp / monthly / streak).
+model StudentPresenceClaim {
+  id        String         @id @default(uuid())
+  clientId  String
+  client    CreditClient   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  track     EPresenceTrack
+  tierKey   String
+  /// STAMP: "card:N" (legacy "lifetime" = card 0) · MONTHLY: "YYYY-MM" · STREAK: "streak:<first day>" (legacy: claim day)
+  periodKey String
+  rewardKind String
+  productId  String?
+  label      String?
+  refType    String?
+  refId      String?
+  createdAt  DateTime      @default(now())
+
+  @@unique([clientId, track, tierKey, periodKey])
+  @@index([clientId, track])
+  @@index([createdAt])
+}
+
+/// Admin-configurable présence reward tiers (single row id = "default").
+model PresenceRewardSettings {
+  id          String   @id @default("default")
+  enabled     Boolean  @default(true)
+  /// [{ key, threshold, rewardKind: "pass"|"buvette", productId, label }]
+  stampTiers  Json     @default("[]")
+  monthlyTiers Json    @default("[]")
+  streakTiers Json     @default("[]")
+  updatedAt   DateTime @default(now()) @updatedAt
+  updatedById String?
+}
+
+model StudentPointLedger {
+  id           String               @id @default(uuid())
+  clientId     String
+  client       CreditClient         @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  delta        Decimal              @db.Decimal(12, 3)
+  balanceAfter Decimal              @db.Decimal(12, 3)
+  reason       EStudentPointReason
+  refType      String?
+  refId        String?
+  note         String?
+  createdAt    DateTime             @default(now())
+
+  @@unique([reason, refType, refId])
+  @@index([clientId, createdAt])
+  @@index([createdAt])
 }
 
 model Credit {
@@ -478,12 +576,14 @@ model PosSession {
 
 /// Single row (id = "default"). Sessions open with defaultOpeningCash unless allowCashierOverride lets the cashier change it.
 model PosSettings {
-  id                   String   @id @default("default")
-  defaultOpeningCash   Decimal  @default(0) @db.Decimal(12, 3)
-  allowCashierOverride Boolean  @default(false)
-  syncDailyIncome      Boolean  @default(false)
-  updatedAt            DateTime @default(now()) @updatedAt
-  updatedById          String?
+  id                       String    @id @default("default")
+  defaultOpeningCash       Decimal   @default(0) @db.Decimal(12, 3)
+  allowCashierOverride     Boolean   @default(false)
+  syncDailyIncome          Boolean   @default(false)
+  /// Student points + purchase ranking only count activity on/after this instant.
+  studentProgramStartedAt  DateTime  @default(now())
+  updatedAt                DateTime  @default(now()) @updatedAt
+  updatedById              String?
 }
 
 model PosOrder {
@@ -605,6 +705,9 @@ model SaleOrder {
   orderDate     DateTime         @default(now())
   validUntil    DateTime?        @db.Date
   confirmedAt   DateTime?
+  /// Student-space rewards (paid with points or attendance): when staff handed the items over.
+  /// Until then the order is listed at the till.
+  handedOverAt  DateTime?
   note          String?
   untaxed       Decimal          @default(0) @db.Decimal(12, 3)
   taxTotal      Decimal          @default(0) @db.Decimal(12, 3)

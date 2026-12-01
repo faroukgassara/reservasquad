@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#253165" />
+    <title>Biblio Squad</title>
+    <style>
+        html, body { height: 100%; margin: 0; }
+        body { display: grid; place-items: center; padding: 24px; background: #F7F8FA; color: #21252E; font-family: system-ui, sans-serif; text-align: center; }
+        img { width: 72px; height: 72px; border-radius: 18px; }
+        h1 { margin: 20px 0 8px; font-size: 1.25rem; }
+        p { margin: 0 0 24px; color: #4A4F5C; line-height: 1.5; }
+        button { min-height: 44px; padding: 0 24px; border: 0; border-radius: 12px; background: #253165; color: #fff; font: inherit; font-weight: 600; }
+        button:focus-visible { outline: 3px solid #E4191D; outline-offset: 2px; }
+    </style>
+</head>
+<body>
+    <main>
+        <img src="/icons/icon-192.png" alt="" />
+        <h1 id="title"></h1>
+        <p id="body"></p>
+        <button id="retry" type="button"></button>
+    </main>
+    <script>
+        var copy = {
+            fr: ['Vous êtes hors ligne', 'Reconnectez-vous à Internet pour ouvrir votre espace.', 'Réessayer'],
+            en: ['You are offline', 'Reconnect to the internet to open your space.', 'Try again'],
+            ar: ['أنت غير متصل بالإنترنت', 'أعد الاتصال بالإنترنت لفتح مساحتك.', 'إعادة المحاولة'],
+        };
+        var lang = (navigator.language || 'fr').slice(0, 2);
+        var text = copy[lang] || copy.fr;
+        document.documentElement.lang = copy[lang] ? lang : 'fr';
+        document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+        document.getElementById('title').textContent = text[0];
+        document.getElementById('body').textContent = text[1];
+        var retry = document.getElementById('retry');
+        retry.textContent = text[2];
+        retry.addEventListener('click', function () { location.reload(); });
+    </script>
+</body>
+</html>

@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { forceSignOut } from '@/lib/auth-session';
+import { Routes } from '@/lib/routes';
 
 export default function AuthSessionListener() {
     const { data: session, status } = useSession();
@@ -13,9 +14,10 @@ export default function AuthSessionListener() {
         }
 
         if (session?.error === 'RefreshAccessTokenError') {
-            void forceSignOut();
+            const loginPath = session.user?.role === 'STUDENT' ? Routes.Espace.login : Routes.Login;
+            void forceSignOut(loginPath);
         }
-    }, [session?.error, status]);
+    }, [session?.error, session?.user?.role, status]);
 
     return null;
 }

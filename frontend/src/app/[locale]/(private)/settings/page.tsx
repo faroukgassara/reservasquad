@@ -21,8 +21,19 @@ import {
     updateDailyIncomeSettings,
     type DailyIncomeSettings,
 } from '@/lib/daily-income-api';
-import { fetchPosSettings, updatePosSettings, type PosSettings } from '@/lib/pos-api';
+import {
+    fetchAvailablePosProducts,
+    fetchPosSettings,
+    fetchPresenceRewardSettings,
+    updatePosSettings,
+    updatePresenceRewardSettings,
+    type PosProduct,
+    type PosSettings,
+    type PresenceRewardSettings,
+    type PresenceRewardTierInput,
+} from '@/lib/pos-api';
 import { Routes } from '@/lib/routes';
+import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
 import {
     EButtonSize,
     EButtonType,
@@ -34,7 +45,16 @@ import {
     IconComponentsEnum,
 } from '@/Enum/Enum';
 
-type SettingsTab = 'allocation' | 'caisse';
+type SettingsTab = 'allocation' | 'caisse' | 'presence';
+type PresenceTierTrack = 'stampTiers' | 'monthlyTiers' | 'streakTiers';
+
+const emptyPresenceTier = (prefix: string): PresenceRewardTierInput => ({
+    key: `${prefix}-${Date.now().toString(36)}`,
+    threshold: 5,
+    rewardKind: 'buvette',
+    productId: '',
+    label: '',
+});
 
 const BUCKETS = [
     { key: 'chargesPercentage', label: 'charges', swatch: 'bg-primary-200', accent: 'accent-primary-300' },
@@ -460,6 +480,206 @@ function CaisseSettingsForm({ settings }: Readonly<{ settings: PosSettings }>) {
     );
 }
 
+function PresenceTierEditor({
+    title,
+    track,
+    tiers,
+    products,
+    onChange,
+}: Readonly<{
+    title: string;
+    track: PresenceTierTrack;
+    tiers: PresenceRewardTierInput[];
+    products: PosProduct[];
+    onChange: (next: PresenceRewardTierInput[]) => void;
+}>) {
+    const t = useTranslations('settings.presence');
+    const productOptions = products.map((p) => ({ value: p.id, label: p.name }));
+    const kindOptions = [
+        { value: 'pass', label: t('kindPass') },
+        { value: 'buvette', label: t('kindBuvette') },
+    ];
+
+    const patch = (index: number, partial: Partial<PresenceRewardTierInput>) => {
+        onChange(tiers.map((tier, i) => (i === index ? { ...tier, ...partial } : tier)));
+    };
+
+    return (
+        // No overflow-hidden here: the product dropdown's list is absolutely positioned and would be clipped.
+        <section className="rounded-2xl border border-gray-200 bg-white">
+            <Div className="flex items-center justify-between gap-3 border-b border-gray-100 px-5 py-4 sm:px-6">
+                <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="font-semibold!">
+                    {title}
+                </Label>
+                <Button
+                    id={`presence-add-${track}`}
+                    type={EButtonType.secondary}
+                    size={EButtonSize.small}
+                    text={t('addTier')}
+                    onClick={() => onChange([...tiers, emptyPresenceTier(track.replace('Tiers', ''))])}
+                />
+            </Div>
+            <Div className="divide-y divide-gray-100">
+                {tiers.length === 0 ? (
+                    <Div className="px-5 py-6 sm:px-6">
+                        <Label variant={EVariantLabel.caption} color="text-gray-500">
+                            {t('addTier')}
+                        </Label>
+                    </Div>
+                ) : (
+                    tiers.map((tier, index) => (
+                        <Div key={`${track}-${tier.key}-${index}`} className="flex flex-col gap-3 px-5 py-4 sm:px-6">
+                            <Div className="grid gap-3 sm:grid-cols-2">
+                                <Input
+                                    id={`${track}-key-${index}`}
+                                    size={EInputSize.small}
+                                    label={t('tierKey')}
+                                    value={tier.key}
+                                    onChange={(e) => patch(index, { key: e.target.value })}
+                                />
+                                <Input
+                                    id={`${track}-label-${index}`}
+                                    size={EInputSize.small}
+                                    label={t('tierLabel')}
+                                    value={tier.label}
+                                    onChange={(e) => patch(index, { label: e.target.value })}
+                                />
+                                <Input
+                                    id={`${track}-threshold-${index}`}
+                                    size={EInputSize.small}
+                                    type={EInputType.number}
+                                    label={t('tierThreshold')}
+                                    value={String(tier.threshold)}
+                                    onChange={(e) => {
+                                        const n = Number(e.target.value);
+                                        patch(index, { threshold: Number.isFinite(n) ? Math.max(1, Math.floor(n)) : 1 });
+                                    }}
+                                />
+                                <Dropdown
+                                    label={t('tierKind')}
+                                    options={kindOptions}
+                                    value={tier.rewardKind}
+                                    onChange={(value) =>
+                                        patch(index, { rewardKind: value === 'pass' ? 'pass' : 'buvette' })
+                                    }
+                                />
+                                <Div className="sm:col-span-2">
+                                    <Dropdown
+                                        label={t('tierProduct')}
+                                        options={productOptions}
+                                        value={tier.productId || undefined}
+                                        onChange={(value) => patch(index, { productId: String(value) })}
+                                        searchable
+                                        placeholder={t('tierProduct')}
+                                    />
+                                </Div>
+                            </Div>
+                            <Div className="flex justify-end">
+                                <Button
+                                    id={`${track}-remove-${index}`}
+                                    type={EButtonType.secondary}
+                                    size={EButtonSize.small}
+                                    text={t('removeTier')}
+                                    onClick={() => onChange(tiers.filter((_, i) => i !== index))}
+                                />
+                            </Div>
+                        </Div>
+                    ))
+                )}
+            </Div>
+        </section>
+    );
+}
+
+function PresenceSettingsForm({
+    settings,
+    products,
+}: Readonly<{ settings: PresenceRewardSettings; products: PosProduct[] }>) {
+    const tp = useTranslations('settings.presence');
+    const tCommon = useTranslations('common');
+    const { openToast } = useToast();
+    const queryClient = useQueryClient();
+    const [draft, setDraft] = useState<PresenceRewardSettings>(settings);
+
+    useEffect(() => {
+        setDraft(settings);
+    }, [settings]);
+
+    const mutation = useMutation({
+        mutationFn: updatePresenceRewardSettings,
+        onSuccess: async (data) => {
+            setDraft(data);
+            await queryClient.invalidateQueries({ queryKey: ['presence-reward-settings'] });
+            openToast(tCommon('success'), tp('saved'), { type: EToastType.SUCCESS });
+        },
+        onError: (error: Error) => {
+            openToast(tCommon('error'), error.message || tCommon('error'), { type: EToastType.ERROR });
+        },
+    });
+
+    const dirty =
+        draft.enabled !== settings.enabled ||
+        JSON.stringify(draft.stampTiers) !== JSON.stringify(settings.stampTiers) ||
+        JSON.stringify(draft.monthlyTiers) !== JSON.stringify(settings.monthlyTiers) ||
+        JSON.stringify(draft.streakTiers) !== JSON.stringify(settings.streakTiers);
+
+    return (
+        <Div className="flex flex-col gap-4">
+            <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+                <PanelHeader
+                    icon={IconComponentsEnum.calendar}
+                    title={tp('title')}
+                    subtitle={tp('subtitle')}
+                />
+                <Div className="flex items-center justify-between gap-4 px-5 py-4 sm:px-6">
+                    <Div className="flex min-w-0 flex-col gap-0.5">
+                        <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="font-medium">
+                            {tp('enabled')}
+                        </Label>
+                        <Label variant={EVariantLabel.caption} color="text-gray-500">
+                            {tp('subtitle')}
+                        </Label>
+                    </Div>
+                    <Toggle
+                        id="settings-presence-enabled"
+                        checked={draft.enabled}
+                        onChange={(enabled) => setDraft((prev) => ({ ...prev, enabled }))}
+                    />
+                </Div>
+            </section>
+
+            <PresenceTierEditor
+                title={tp('stampTitle')}
+                track="stampTiers"
+                tiers={draft.stampTiers}
+                products={products}
+                onChange={(stampTiers) => setDraft((prev) => ({ ...prev, stampTiers }))}
+            />
+            <PresenceTierEditor
+                title={tp('monthlyTitle')}
+                track="monthlyTiers"
+                tiers={draft.monthlyTiers}
+                products={products}
+                onChange={(monthlyTiers) => setDraft((prev) => ({ ...prev, monthlyTiers }))}
+            />
+            <PresenceTierEditor
+                title={tp('streakTitle')}
+                track="streakTiers"
+                tiers={draft.streakTiers}
+                products={products}
+                onChange={(streakTiers) => setDraft((prev) => ({ ...prev, streakTiers }))}
+            />
+
+            <UnsavedBar
+                visible={dirty}
+                isSaving={mutation.isPending}
+                onDiscard={() => setDraft(settings)}
+                onSave={() => mutation.mutate(draft)}
+            />
+        </Div>
+    );
+}
+
 function SettingsNav({
     active,
     onChange,
@@ -468,6 +688,7 @@ function SettingsNav({
     const items: { id: SettingsTab; icon: IconComponentsEnum; title: string; hint: string }[] = [
         { id: 'allocation', icon: IconComponentsEnum.layers, title: t('nav.allocation'), hint: t('nav.allocationHint') },
         { id: 'caisse', icon: IconComponentsEnum.shoppingCart, title: t('nav.caisse'), hint: t('nav.caisseHint') },
+        { id: 'presence', icon: IconComponentsEnum.calendar, title: t('nav.presence'), hint: t('nav.presenceHint') },
     ];
 
     return (
@@ -545,18 +766,47 @@ export default function SettingsPage() {
         enabled: isAdmin,
     });
 
+    const {
+        data: presenceSettings,
+        isLoading: isPresenceLoading,
+        error: presenceError,
+    } = useQuery({
+        queryKey: ['presence-reward-settings'],
+        queryFn: fetchPresenceRewardSettings,
+        enabled: isAdmin,
+    });
+
+    const {
+        data: posProducts,
+        isLoading: isProductsLoading,
+        error: productsError,
+    } = useQuery({
+        queryKey: ['pos-products-available'],
+        queryFn: fetchAvailablePosProducts,
+        enabled: isAdmin,
+    });
+
     if (!isAdmin) return null;
 
     const renderContent = () => {
-        if (isPosLoading || isIncomeLoading) {
+        if (isPosLoading || isIncomeLoading || isPresenceLoading || isProductsLoading) {
             return (
                 <Div className="flex justify-center py-16">
                     <Spinner color="text-primary-500" size="lg" />
                 </Div>
             );
         }
-        if (posError || incomeError || !posData || !incomeSettings) {
-            const err = posError ?? incomeError;
+        if (
+            posError ||
+            incomeError ||
+            presenceError ||
+            productsError ||
+            !posData ||
+            !incomeSettings ||
+            !presenceSettings ||
+            !posProducts
+        ) {
+            const err = posError ?? incomeError ?? presenceError ?? productsError;
             return (
                 <Label variant={EVariantLabel.bodySmall} color="text-danger-600">
                     {err instanceof Error ? err.message : tCommon('error')}
@@ -572,6 +822,9 @@ export default function SettingsPage() {
                     </Div>
                     <Div className={activeTab === 'caisse' ? '' : 'hidden'}>
                         <CaisseSettingsForm settings={posData} />
+                    </Div>
+                    <Div className={activeTab === 'presence' ? '' : 'hidden'}>
+                        <PresenceSettingsForm settings={presenceSettings} products={posProducts} />
                     </Div>
                 </Div>
             </Div>

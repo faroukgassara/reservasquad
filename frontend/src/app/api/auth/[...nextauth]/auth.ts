@@ -6,22 +6,51 @@ import type { JWT } from 'next-auth/jwt';
 
 const api = new Api(process.env.NEXT_PUBLIC_API_URL);
 
+const SESSION_MAX_AGE_SECONDS = 10 * 365 * 24 * 60 * 60; // ~10 years
+/**
+ * The long cookie above exists for students only. Staff sessions (shared till and admin PCs)
+ * keep the previous behaviour: they end after 30 days without activity.
+ */
+const STAFF_IDLE_TIMEOUT_SECONDS = 30 * 24 * 60 * 60;
+
+function stripTokenFields(source: Record<string, unknown>) {
+    const {
+        access_token: _accessToken,
+        refresh_token: _refreshToken,
+        expires_at: _expiresAt,
+        expires_in: _expiresIn,
+        refresh_expires_in: _refreshExpiresIn,
+        password: _password,
+        ...safeUser
+    } = source;
+    void _accessToken;
+    void _refreshToken;
+    void _expiresAt;
+    void _expiresIn;
+    void _refreshExpiresIn;
+    void _password;
+    return safeUser;
+}
+
 export const authOptions = {
     secret: process.env.NEXTAUTH_SECRET,
     session: {
         strategy: 'jwt' as const,
-        maxAge: 30 * 24 * 60 * 60, // 30 days
+        // Students keep long-lived API tokens; cookie must outlive them until logout.
+        maxAge: SESSION_MAX_AGE_SECONDS,
+    },
+    jwt: {
+        maxAge: SESSION_MAX_AGE_SECONDS,
     },
     providers: [
         CredentialsProvider({
             name: 'Credentials',
             credentials: {
-                email: { label: "Email", type: "email" },
-                password: { label: "Password", type: "password" },
+                email: { label: 'Email', type: 'email' },
+                password: { label: 'Password', type: 'password' },
             },
             async authorize(credentials) {
                 try {
-
                     const apiRes = await api.post(
                         '/auth/login',
                         {
@@ -30,7 +59,7 @@ export const authOptions = {
                         },
                         {
                             'Content-Type': 'application/json',
-                        }
+                        },
                     );
 
                     const data = apiRes.data;
@@ -38,7 +67,7 @@ export const authOptions = {
                     if (apiRes.status >= 200 && apiRes.status < 300 && data.data) {
                         return {
                             ...data.data,
-                            expires_at: Math.floor(Date.now() / 1000) + (data.data.expires_in || 0)
+                            expires_at: Math.floor(Date.now() / 1000) + (data.data.expires_in || 0),
                         };
                     }
                     return null;
@@ -50,7 +79,7 @@ export const authOptions = {
         }),
     ],
     pages: {
-        signIn: Routes.Login
+        signIn: Routes.Login,
     },
     events: {
         async signOut({ token }: { token: JWT }) {
@@ -63,8 +92,8 @@ export const authOptions = {
                     {},
                     {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${refreshToken}`,
-                    }
+                        Authorization: `Bearer ${refreshToken}`,
+                    },
                 );
             } catch (error) {
                 console.error('Logout API error:', error);
@@ -73,30 +102,31 @@ export const authOptions = {
     },
     callbacks: {
         async jwt({ token, user }: { token: JWT; user?: User }) {
+            const now = Math.floor(Date.now() / 1000);
             if (user) {
-                const {
-                    access_token,
-                    refresh_token,
-                    expires_at,
-                    expires_in,
-                    refresh_expires_in,
-                    ...safeUser
-                } = user;
-                void access_token;
-                void refresh_token;
-                void expires_at;
-                void expires_in;
-                void refresh_expires_in;
-
+                const safeUser = stripTokenFields(user as unknown as Record<string, unknown>);
                 return {
                     accessToken: user.access_token,
                     refreshToken: user.refresh_token,
                     expiresAt: user.expires_at,
                     user: safeUser,
+                    lastActiveAt: now,
                 };
             }
 
-            if (token.expiresAt !== undefined && Date.now() / 1000 < token.expiresAt) {
+            const role = (token.user as { role?: string } | undefined)?.role;
+            if (
+                role !== 'STUDENT' &&
+                token.lastActiveAt !== undefined &&
+                now - token.lastActiveAt > STAFF_IDLE_TIMEOUT_SECONDS
+            ) {
+                // AuthSessionListener signs the user out on this error.
+                return { ...token, error: 'RefreshAccessTokenError' as const };
+            }
+            token = { ...token, lastActiveAt: now };
+
+            // Still valid — keep the session as-is (no forced refresh).
+            if (token.expiresAt !== undefined && Date.now() / 1000 < token.expiresAt - 60) {
                 return token;
             }
 
@@ -114,42 +144,45 @@ export const authOptions = {
 };
 
 async function refreshAccessToken(token: JWT) {
+    if (!token.refreshToken) {
+        return { ...token, error: 'RefreshAccessTokenError' as const };
+    }
+
     try {
         const apiRes = await api.post(
             '/auth/refresh-token',
             {},
             {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token.refreshToken}`,
-            }
+                Authorization: `Bearer ${token.refreshToken}`,
+            },
         );
 
         const data = apiRes.data;
 
-        if (!(apiRes.status >= 200 && apiRes.status < 300)) throw data;
+        if (!(apiRes.status >= 200 && apiRes.status < 300) || !data?.data) {
+            throw data;
+        }
 
-        const {
-            access_token,
-            refresh_token,
-            expires_in,
-            refresh_expires_in,
-            ...safeUser
-        } = data.data || {};
-        void expires_in;
-        void refresh_expires_in;
+        const payload = data.data as Record<string, unknown>;
+        const accessToken = (payload.access_token as string | undefined) || token.accessToken;
+        const refreshToken = (payload.refresh_token as string | undefined) || token.refreshToken;
+        const expiresIn = Number(payload.expires_in) || 24 * 60 * 60;
+        const safeUser = stripTokenFields(payload);
 
         return {
             ...token,
-            accessToken: access_token || data.data?.access_token,
-            refreshToken: refresh_token || data.data?.refresh_token,
-            expiresAt: Math.floor(Date.now() / 1000) + (data.data?.expires_in || 0),
-            user: safeUser,
+            accessToken,
+            refreshToken,
+            expiresAt: Math.floor(Date.now() / 1000) + expiresIn,
+            user: Object.keys(safeUser).length > 0 ? { ...token.user, ...safeUser } : token.user,
+            error: undefined,
         };
     } catch (error) {
         console.error('Refresh token error:', error);
         return {
             ...token,
-            error: 'RefreshAccessTokenError',
+            error: 'RefreshAccessTokenError' as const,
         };
     }
 }

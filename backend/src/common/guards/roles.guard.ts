@@ -12,7 +12,7 @@ import { IS_PUBLIC_KEY, STRATEGY_KEY } from '../decorator/public.decorator';
 import { EJwtStrategy } from 'src/enum/common.enum';
 
 /** Roles that may only reach endpoints which list them explicitly in @Roles. */
-const RESTRICTED_ROLES = new Set(['PROFESSOR']);
+const RESTRICTED_ROLES = new Set(['PROFESSOR', 'STUDENT']);
 
 @Injectable()
 export class RolesGuard implements CanActivate {

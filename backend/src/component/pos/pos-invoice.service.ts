@@ -18,6 +18,7 @@ import {
   STAMP_DUTY,
   sumBy,
   toDateOnly,
+  staffNote,
 } from './pos.utils';
 import { formatAuditMoney } from 'src/common/utils/audit-format.util';
 
@@ -117,7 +118,7 @@ export class PosInvoiceService {
         clientId: dto.clientId,
         invoiceDate: toDateOnly(dto.invoiceDate),
         dueDate: dto.dueDate ? toDateOnly(dto.dueDate) : null,
-        note: dto.note?.trim() || null,
+        note: staffNote(dto.note),
         untaxed,
         taxTotal,
         stampDuty,

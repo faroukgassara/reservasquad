@@ -15,7 +15,10 @@ const ConfirmationModal = ({ overlay, ...props }: IConfirmationModalProps) => {
     const t = useTranslations('common');
     const { closeModal } = useCurrentModal();
 
-    const handleCancel = () => closeModal();
+    const handleCancel = () => {
+        props.onCancel?.();
+        if (!overlay) closeModal();
+    };
     const handleSubmit = () => {
         props.onSubmit?.();
     };
@@ -70,8 +73,16 @@ const ConfirmationModal = ({ overlay, ...props }: IConfirmationModalProps) => {
 
     if (overlay) {
         return (
-            <Div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-                <Div className="bg-white rounded-xxl shadow-lg w-[min(92vw,400px)] p-6">
+            <Div
+                className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+                onClickSelf={() => {
+                    if (!props.isLoading) handleCancel();
+                }}
+            >
+                <Div
+                    className="w-[min(92vw,400px)] rounded-xxl bg-white p-6 shadow-lg"
+                    onClick={(e) => e.stopPropagation()}
+                >
                     {modalContent}
                 </Div>
             </Div>

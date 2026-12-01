@@ -5,7 +5,8 @@ import { ToastPosition } from 'react-toastify'
 type TToastOptions = {
     type?: EToastType
     position?: ToastPosition
-    duration?: number
+    /** Milliseconds, or `false` to keep the toast until the user closes it. */
+    duration?: number | false
     withoutCloseButton?: boolean
     icon?: keyof typeof IconComponentsEnum
     iconColor?: string

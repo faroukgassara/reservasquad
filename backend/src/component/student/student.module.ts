@@ -1,0 +1,19 @@
+import { Module } from '@nestjs/common';
+import { FileUploadService } from 'src/common/common-services/file-upload.service';
+import { PrismaModule } from 'src/prisma/prisma.module';
+import { NotificationModule } from '../notification/notification.module';
+import { AuthModule } from '../auth/auth.module';
+import { PresenceRewardsSettingsController } from './presence-rewards-settings.controller';
+import { StudentController } from './student.controller';
+import { StudentJoinController } from './student-join.controller';
+import { StudentPointsService } from './student-points.service';
+import { StudentPresenceService } from './student-presence.service';
+import { StudentService } from './student.service';
+
+@Module({
+  imports: [PrismaModule, NotificationModule, AuthModule],
+  controllers: [StudentController, StudentJoinController, PresenceRewardsSettingsController],
+  providers: [StudentService, StudentPointsService, StudentPresenceService, FileUploadService],
+  exports: [StudentPointsService, StudentPresenceService],
+})
+export class StudentModule {}

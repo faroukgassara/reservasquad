@@ -33,8 +33,11 @@ import {
     createPosOrder,
     fetchAvailablePosProducts,
     fetchCurrentPosSession,
+    fetchInvoices,
     fetchPosCategories,
     fetchPosOrders,
+    fetchSaleOrders,
+    fetchSubscriptions,
     personName,
     type PosOrderDetail,
     type PosPaymentMethod,
@@ -66,6 +69,7 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
 
     const clientModal = useModal();
     const invoiceModal = useModal();
+    const saleOrderModal = useModal();
     const subscriptionModal = useModal();
     const creditPaymentModal = useModal();
     const ordersModal = useModal();
@@ -84,6 +88,23 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
     const { data: sessionOrders } = useQuery({
         queryKey: ['pos-orders', 'session-count', session.id],
         queryFn: () => fetchPosOrders({ sessionId: session.id, page: 1, perPage: 1 }),
+    });
+
+    const payableParams = { page: 1, perPage: 1, payable: true as const };
+    const { data: payableInvoices } = useQuery({
+        queryKey: ['invoices', 'payable', ''],
+        queryFn: () => fetchInvoices(payableParams),
+        refetchInterval: 30_000,
+    });
+    const { data: payableSaleOrders } = useQuery({
+        queryKey: ['sale-orders', 'payable', ''],
+        queryFn: () => fetchSaleOrders(payableParams),
+        refetchInterval: 30_000,
+    });
+    const { data: payableSubscriptions } = useQuery({
+        queryKey: ['subscriptions', 'payable', ''],
+        queryFn: () => fetchSubscriptions(payableParams),
+        refetchInterval: 30_000,
     });
 
     const onError = (error: Error) => openToast(tCommon('error'), error.message, { type: EToastType.ERROR });
@@ -284,8 +305,14 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
                         <OrganismPosOrderPanel
                             onPay={() => setScreen('payment')}
                             onPickInvoice={() => invoiceModal.openModal()}
+                            onPickSaleOrder={() => saleOrderModal.openModal()}
                             onPickSubscription={() => subscriptionModal.openModal()}
                             onPickCreditPayment={() => creditPaymentModal.openModal()}
+                            payableCounts={{
+                                invoice: payableInvoices?.meta.total ?? 0,
+                                saleOrder: payableSaleOrders?.meta.total ?? 0,
+                                subscription: payableSubscriptions?.meta.total ?? 0,
+                            }}
                         />
                     </Div>
                 </Div>
@@ -339,6 +366,12 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
                 <PosDocumentPickerModal
                     source="invoice"
                     onSelect={(selection) => cart.addDocumentLine({ invoiceId: selection.document.id, ...documentLine(selection) })}
+                />,
+            )}
+            {saleOrderModal.modalPortal(
+                <PosDocumentPickerModal
+                    source="saleOrder"
+                    onSelect={(selection) => cart.addDocumentLine({ saleOrderId: selection.document.id, ...documentLine(selection) })}
                 />,
             )}
             {subscriptionModal.modalPortal(

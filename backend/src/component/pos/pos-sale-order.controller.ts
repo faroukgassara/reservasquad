@@ -127,6 +127,17 @@ export class PosSaleOrderController {
     }
   }
 
+  @Post(':id/hand-over')
+  @swagger.ApiOperation({ summary: 'Mark a student-space reward order as handed over to the student' })
+  async handOver(@Res() res: Response, @Req() req: IRequest, @Param('id') id: string) {
+    try {
+      const data = await this.saleOrderService.handOver(id, req.user?.id);
+      return res.status(HttpStatus.OK).json({ statusCode: HttpStatus.OK, data });
+    } catch (error: unknown) {
+      return sendCaughtError(res, error);
+    }
+  }
+
   @Post(':id/cancel')
   @swagger.ApiOperation({ summary: 'Cancel a quotation or sale order' })
   async cancel(@Res() res: Response, @Req() req: IRequest, @Param('id') id: string) {

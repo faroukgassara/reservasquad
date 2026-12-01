@@ -1,0 +1,2 @@
+-- AlterEnum
+ALTER TYPE "ENotificationType" ADD VALUE 'STUDENT_REWARD_REDEEMED';

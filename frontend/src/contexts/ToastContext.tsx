@@ -114,10 +114,15 @@ const ToastProvider = ({ children }: WithChildren) => {
             const type = options.type || EToastType.INFO
             const config = toastConfigs[type]
 
+            const autoClose =
+                options.duration === false
+                    ? false
+                    : (options.duration ?? (type === EToastType.ERROR ? 8000 : 5000))
+
             const toastOptions: ReactToastifyOptions = {
                 position: options.position || 'top-right',
-                autoClose: options.duration ?? (type === EToastType.ERROR ? 8000 : 5000),
-                hideProgressBar: false,
+                autoClose,
+                hideProgressBar: autoClose === false,
                 closeButton: options.withoutCloseButton
                     ? false
                     : ({ closeToast }) => (

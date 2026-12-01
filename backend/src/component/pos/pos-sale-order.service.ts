@@ -5,14 +5,19 @@ import { ProxyPrismaModel } from 'src/common/pagination/proxy';
 import { PaginationData } from 'src/common/pagination/types';
 import { FetchSaleOrdersDto, SaveSaleOrderDto } from 'src/dto/pos/posSale.dto';
 import { AuditService } from '../audit/audit.service';
+import { StudentPointsService } from '../student/student-points.service';
 import {
   buildDocumentLines,
   formatSaleNumber,
+  isPointsSettledDocument,
   POS_AUDIT,
   round3,
   STAMP_DUTY,
   todayDateOnly,
   toDateOnly,
+  staffNote,
+  ESPACE_PRESENCE_REWARD_NOTE,
+  ESPACE_REWARD_NOTE,
 } from './pos.utils';
 import { formatAuditMoney } from 'src/common/utils/audit-format.util';
 
@@ -50,6 +55,7 @@ export class PosSaleOrderService {
   constructor(
     private readonly prismaService: PrismaService,
     private readonly auditService: AuditService,
+    private readonly studentPointsService: StudentPointsService,
   ) {}
 
   private async log(entityId: string, action: 'CREATE' | 'UPDATE' | 'DELETE', summary: string, actorId?: string) {
@@ -92,7 +98,12 @@ export class PosSaleOrderService {
       ...(query.clientId && { clientId: query.clientId }),
       ...(query.payable && {
         status: 'CONFIRMED',
-        amountPaid: { lt: this.prismaService.saleOrder.fields.total },
+        OR: [
+          // Money still owed.
+          { amountPaid: { lt: this.prismaService.saleOrder.fields.total } },
+          // Student-space rewards: already paid with points or attendance, waiting to be handed over.
+          { note: { in: [ESPACE_REWARD_NOTE, ESPACE_PRESENCE_REWARD_NOTE] }, handedOverAt: null },
+        ],
       }),
       ...(search && {
         OR: [
@@ -122,7 +133,7 @@ export class PosSaleOrderService {
         clientId: dto.clientId,
         salespersonId: actorId || null,
         validUntil: dto.validUntil ? toDateOnly(dto.validUntil) : null,
-        note: dto.note?.trim() || null,
+        note: staffNote(dto.note),
         untaxed,
         taxTotal,
         total,
@@ -148,7 +159,7 @@ export class PosSaleOrderService {
         data: {
           clientId: dto.clientId,
           validUntil: dto.validUntil ? toDateOnly(dto.validUntil) : null,
-          note: dto.note?.trim() || null,
+          note: staffNote(dto.note),
           untaxed,
           taxTotal,
           total,
@@ -165,6 +176,19 @@ export class PosSaleOrderService {
     if (order.status !== 'DRAFT') throw new BadRequestException('Only draft quotations can be sent');
     await this.prismaService.saleOrder.update({ where: { id }, data: { status: 'SENT' } });
     await this.log(id, 'UPDATE', `Devis N° ${formatSaleNumber(order.number)} marqué comme envoyé`, actorId);
+    return this.findOrThrow(id);
+  }
+
+  /** Staff gave the student their reward items: the order leaves the till's list. */
+  async handOver(id: string, actorId?: string) {
+    const order = await this.findOrThrow(id);
+    if (!isPointsSettledDocument(order.note)) {
+      throw new BadRequestException('Only student-space rewards are handed over');
+    }
+    if (order.status !== 'CONFIRMED') throw new BadRequestException('This order is not active');
+    if (order.handedOverAt) return order;
+    await this.prismaService.saleOrder.update({ where: { id }, data: { handedOverAt: new Date() } });
+    await this.log(id, 'UPDATE', `Commande vente N° ${formatSaleNumber(order.number)} remise au client (récompense)`, actorId);
     return this.findOrThrow(id);
   }
 
@@ -194,13 +218,20 @@ export class PosSaleOrderService {
   async cancel(id: string, actorId?: string) {
     const order = await this.findOrThrow(id);
     if (order.status === 'CANCELLED') throw new BadRequestException('Order is already cancelled');
-    if (Number(order.amountPaid) > 0) {
+    if (Number(order.amountPaid) > 0 && !isPointsSettledDocument(order.note)) {
       throw new BadRequestException('Refund the payments of this order before cancelling it');
+    }
+    const isReward = isPointsSettledDocument(order.note);
+    if (isReward && order.handedOverAt) {
+      throw new BadRequestException('This reward was already handed over to the student');
     }
     if (order.invoices.some((inv) => inv.type === 'INVOICE' && inv.status === 'POSTED')) {
       throw new BadRequestException('This order has a posted invoice');
     }
+    let undone = { pointsReturned: 0, claimReleased: false };
     await this.prismaService.$transaction(async (tx) => {
+      // A reward made by mistake: give the points back / re-open the attendance reward.
+      if (isReward) undone = await this.studentPointsService.undoReward(tx, 'SaleOrder', id);
       if (order.status === 'CONFIRMED') {
         for (const line of order.lines) {
           if (!line.productId) continue;
@@ -216,7 +247,12 @@ export class PosSaleOrderService {
       });
       await tx.saleOrder.update({ where: { id }, data: { status: 'CANCELLED' } });
     });
-    await this.log(id, 'UPDATE', `Commande vente N° ${formatSaleNumber(order.number)} annulée`, actorId);
+    const undoneNote = undone.pointsReturned > 0
+      ? ` · ${undone.pointsReturned} pts rendus`
+      : undone.claimReleased
+        ? ' · récompense présence ré-ouverte'
+        : '';
+    await this.log(id, 'UPDATE', `Commande vente N° ${formatSaleNumber(order.number)} annulée${undoneNote}`, actorId);
     return this.findOrThrow(id);
   }
 
@@ -230,6 +266,7 @@ export class PosSaleOrderService {
     const stampDuty = STAMP_DUTY;
     const total = round3(Number(order.total) + stampDuty);
     const prepaid = round3(Math.min(Number(order.amountPaid), total));
+    const pointsSettled = isPointsSettledDocument(order.note);
     const invoice = await this.prismaService.invoice.create({
       data: {
         clientId: order.clientId,
@@ -257,17 +294,19 @@ export class PosSaleOrderService {
             sortOrder: line.sortOrder,
           })),
         },
-        ...(prepaid > 0 && {
-          payments: {
-            create: {
-              date: today,
-              method: 'CASH',
-              amount: prepaid,
-              note: `Caisse - ${formatSaleNumber(order.number)}`,
-              createdById: actorId || null,
+        // Points are not cash — never invent a CASH payment for ESPACE_REWARD prepaid.
+        ...(prepaid > 0 &&
+          !pointsSettled && {
+            payments: {
+              create: {
+                date: today,
+                method: 'CASH',
+                amount: prepaid,
+                note: `Caisse - ${formatSaleNumber(order.number)}`,
+                createdById: actorId || null,
+              },
             },
-          },
-        }),
+          }),
       },
     });
     await this.auditService.log({

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 import Modal from '@/components/Primitives/Modal/Modal';
@@ -12,21 +12,28 @@ import Label from '@/components/Primitives/Label/Label';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import Tabs from '@/components/Primitives/Tabs/Tabs';
 import { useCurrentModal } from '@/contexts/ModalContext';
+import { useToast } from '@/contexts/ToastContext';
 import { formatMoney } from '@/lib/daily-income-api';
 import {
+    activateSubscription,
     fetchInvoices,
+    handOverSaleOrder,
+    fetchSaleOrders,
     fetchSubscriptions,
     formatPosDate,
+    formatSaleNumber,
     formatSubscriptionNumber,
     personName,
     round3,
     toAmount,
     type PosClientRef,
 } from '@/lib/pos-api';
-import { EButtonSize, EButtonType, EInputType, ESize, EVariantLabel } from '@/Enum/Enum';
+import { EButtonSize, EButtonType, EInputType, ESize, EToastType, EVariantLabel } from '@/Enum/Enum';
 
 export type DocumentPaymentKind = 'settle' | 'deposit';
-export type PayableDocumentSource = 'invoice' | 'subscription';
+export type PayableDocumentSource = 'invoice' | 'subscription' | 'saleOrder';
+
+type PickerCaptions = { points: string; presence: string; subscriptionPresence: string };
 
 export interface PayableDocument {
     id: string;
@@ -42,21 +49,56 @@ interface PosDocumentPickerModalProps {
     onSelect: (selection: { document: PayableDocument; amount: number; kind: DocumentPaymentKind }) => void;
 }
 
+/** Keys every picker (invoice, subscription, sale order) defines. */
+type SharedPickerKey = 'title' | 'subtitle' | 'search' | 'empty' | 'settle';
+
+/** Distinct from register badge keys (`['subscriptions','payable','']` → Paginated). */
+const SOURCE_QUERY_KEY: Record<PayableDocumentSource, string> = {
+    invoice: 'invoices-picker',
+    subscription: 'subscriptions-picker',
+    saleOrder: 'sale-orders-picker',
+};
+
 function remainingOf(document: PayableDocument): number {
     return round3(document.total - document.amountPaid);
 }
 
-async function fetchPayableDocuments(source: PayableDocumentSource, search?: string): Promise<PayableDocument[]> {
+async function fetchPayableDocuments(
+    source: PayableDocumentSource,
+    captions: PickerCaptions,
+    search?: string,
+): Promise<PayableDocument[]> {
     const params = { page: 1, perPage: 30, payable: true, search };
     if (source === 'subscription') {
         const { data } = await fetchSubscriptions(params);
         return data.map((subscription) => ({
             id: subscription.id,
             number: formatSubscriptionNumber(subscription.number),
-            caption: `${subscription.productName} · ${formatPosDate(subscription.startDate)} - ${formatPosDate(subscription.endDate)}`,
+            caption:
+                subscription.note === 'ESPACE_REWARD'
+                    ? `${subscription.productName} · points`
+                    : subscription.note === 'ESPACE_PRESENCE_REWARD'
+                      ? `${subscription.productName} · ${captions.subscriptionPresence}`
+                      : `${subscription.productName} · ${formatPosDate(subscription.startDate)} - ${formatPosDate(subscription.endDate)}`,
             client: subscription.client,
             total: toAmount(subscription.total),
             amountPaid: toAmount(subscription.amountPaid),
+        }));
+    }
+    if (source === 'saleOrder') {
+        const { data } = await fetchSaleOrders(params);
+        return data.map((order) => ({
+            id: order.id,
+            number: formatSaleNumber(order.number),
+            caption:
+                order.note === 'ESPACE_REWARD'
+                    ? captions.points
+                    : order.note === 'ESPACE_PRESENCE_REWARD'
+                      ? captions.presence
+                      : order.note?.trim() || formatPosDate(order.orderDate),
+            client: order.client,
+            total: toAmount(order.total),
+            amountPaid: toAmount(order.amountPaid),
         }));
     }
     const { data } = await fetchInvoices(params);
@@ -72,9 +114,19 @@ async function fetchPayableDocuments(source: PayableDocumentSource, search?: str
 
 export default function PosDocumentPickerModal({ source, onSelect }: Readonly<PosDocumentPickerModalProps>) {
     const t = useTranslations('pos.saleOrderPicker');
-    const tSource = useTranslations(source === 'subscription' ? 'pos.subscriptionPicker' : 'pos.invoicePicker');
+    const tInvoice = useTranslations('pos.invoicePicker');
+    const tSaleOrder = t;
+    const tSubscription = useTranslations('pos.subscriptionPicker');
+    // Typed per namespace: a namespace chosen from a plain string map fails next-intl's key checks.
+    const tSource = (key: SharedPickerKey) => {
+        if (source === 'invoice') return tInvoice(key);
+        if (source === 'subscription') return tSubscription(key);
+        return tSaleOrder(key);
+    };
     const tCommon = useTranslations('common');
     const { closeModal } = useCurrentModal();
+    const { openToast } = useToast();
+    const queryClient = useQueryClient();
     const [search, setSearch] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [selected, setSelected] = useState<PayableDocument | null>(null);
@@ -87,10 +139,52 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
         return () => clearTimeout(timer);
     }, [search]);
 
-    const { data: documents = [], isLoading } = useQuery({
-        queryKey: [source === 'subscription' ? 'subscriptions' : 'invoices', 'payable', debouncedSearch],
-        queryFn: () => fetchPayableDocuments(source, debouncedSearch || undefined),
+    const captions: PickerCaptions = {
+        points: tSaleOrder('captionPoints'),
+        presence: tSaleOrder('captionPresence'),
+        subscriptionPresence: tSubscription('captionPresence'),
+    };
+    const { data, isLoading } = useQuery({
+        queryKey: [SOURCE_QUERY_KEY[source], 'payable', debouncedSearch],
+        queryFn: () => fetchPayableDocuments(source, captions, debouncedSearch || undefined),
     });
+    const documents = Array.isArray(data) ? data : [];
+
+    const selectedRemaining = selected ? remainingOf(selected) : 0;
+    const needsActivationOnly = source === 'subscription' && !!selected && selectedRemaining <= 0.0005;
+    // Reward orders are already paid: the only step left at the till is giving the items.
+    const needsHandOverOnly = source === 'saleOrder' && !!selected && selectedRemaining <= 0.0005;
+
+    const activateMutation = useMutation({
+        mutationFn: (id: string) => activateSubscription(id),
+        onSuccess: async () => {
+            openToast(tCommon('success'), tSubscription('activated'), { type: EToastType.SUCCESS });
+            await Promise.all([
+                queryClient.invalidateQueries({ queryKey: ['subscriptions'] }),
+                queryClient.invalidateQueries({ queryKey: ['subscriptions-picker'] }),
+            ]);
+            closeModal();
+        },
+        onError: (error: Error) => {
+            openToast(tCommon('error'), error.message || tSubscription('activateFailed'), { type: EToastType.ERROR });
+        },
+    });
+
+    const handOverMutation = useMutation({
+        mutationFn: (id: string) => handOverSaleOrder(id),
+        onSuccess: async () => {
+            openToast(tCommon('success'), t('handedOver'), { type: EToastType.SUCCESS });
+            await Promise.all([
+                queryClient.invalidateQueries({ queryKey: ['sale-orders'] }),
+                queryClient.invalidateQueries({ queryKey: ['sale-orders-picker'] }),
+            ]);
+            closeModal();
+        },
+        onError: (error: Error) => {
+            openToast(tCommon('error'), error.message || t('handOverFailed'), { type: EToastType.ERROR });
+        },
+    });
+    const busy = activateMutation.isPending || handOverMutation.isPending;
 
     const depositCreditHint = (document: PayableDocument) => {
         const value = Number(amount.replace(',', '.'));
@@ -100,6 +194,14 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
 
     const confirm = () => {
         if (!selected) return;
+        if (needsActivationOnly) {
+            activateMutation.mutate(selected.id);
+            return;
+        }
+        if (needsHandOverOnly) {
+            handOverMutation.mutate(selected.id);
+            return;
+        }
         const remaining = remainingOf(selected);
         if (kind === 'settle') {
             onSelect({ document: selected, amount: remaining, kind });
@@ -141,40 +243,52 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
                                 })}
                             </Label>
                         </Div>
-                        <Tabs
-                            variant="pills"
-                            options={[
-                                { value: 'settle', label: tSource('settle') },
-                                { value: 'deposit', label: t('deposit') },
-                            ]}
-                            value={kind}
-                            onChange={(value) => {
-                                setKind(value as DocumentPaymentKind);
-                                setAmountError(null);
-                            }}
-                            className="w-full"
-                        />
-                        <Div className="grid">
-                            <Div className={twMerge('col-start-1 row-start-1', kind !== 'deposit' && 'invisible')}>
-                                <Input
-                                    id="pos-document-deposit"
-                                    label={t('depositAmount')}
-                                    type={EInputType.number}
-                                    value={amount}
-                                    onChange={(e) => {
-                                        setAmount(e.target.value);
+                        {needsActivationOnly ? (
+                            <Label variant={EVariantLabel.bodySmall} color="text-gray-600">
+                                {tSubscription('activatePaidHint')}
+                            </Label>
+                        ) : needsHandOverOnly ? (
+                            <Label variant={EVariantLabel.bodySmall} color="text-gray-600">
+                                {t('handOverHint')}
+                            </Label>
+                        ) : (
+                            <>
+                                <Tabs
+                                    variant="pills"
+                                    options={[
+                                        { value: 'settle', label: tSource('settle') },
+                                        { value: 'deposit', label: t('deposit') },
+                                    ]}
+                                    value={kind}
+                                    onChange={(value) => {
+                                        setKind(value as DocumentPaymentKind);
                                         setAmountError(null);
                                     }}
-                                    hintText={amountError ?? depositCreditHint(selected)}
-                                    error={!!amountError}
+                                    className="w-full"
                                 />
-                            </Div>
-                            <Div className={twMerge('col-start-1 row-start-1', kind !== 'settle' && 'invisible')}>
-                                <Label variant={EVariantLabel.bodySmall} color="text-gray-600">
-                                    {t('settleHint', { value: formatMoney(remainingOf(selected)) })}
-                                </Label>
-                            </Div>
-                        </Div>
+                                <Div className="grid">
+                                    <Div className={twMerge('col-start-1 row-start-1', kind !== 'deposit' && 'invisible')}>
+                                        <Input
+                                            id="pos-document-deposit"
+                                            label={t('depositAmount')}
+                                            type={EInputType.number}
+                                            value={amount}
+                                            onChange={(e) => {
+                                                setAmount(e.target.value);
+                                                setAmountError(null);
+                                            }}
+                                            hintText={amountError ?? depositCreditHint(selected)}
+                                            error={!!amountError}
+                                        />
+                                    </Div>
+                                    <Div className={twMerge('col-start-1 row-start-1', kind !== 'settle' && 'invisible')}>
+                                        <Label variant={EVariantLabel.bodySmall} color="text-gray-600">
+                                            {t('settleHint', { value: formatMoney(remainingOf(selected)) })}
+                                        </Label>
+                                    </Div>
+                                </Div>
+                            </>
+                        )}
                         <Div className="flex gap-3">
                             <Button
                                 id="pos-document-back"
@@ -183,13 +297,21 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
                                 text={tCommon('back')}
                                 onClick={() => setSelected(null)}
                                 className="flex-1"
+                                disabled={busy}
                             />
                             <Button
                                 id="pos-document-confirm"
                                 type={EButtonType.primary}
                                 size={EButtonSize.medium}
-                                text={t('addToOrder')}
+                                text={
+                                    needsActivationOnly
+                                        ? tSubscription('activate')
+                                        : needsHandOverOnly
+                                          ? t('handOver')
+                                          : t('addToOrder')
+                                }
                                 onClick={confirm}
+                                isLoading={busy}
                                 className="flex-1"
                             />
                         </Div>
@@ -238,7 +360,15 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
                                         <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="tabular-nums">
                                             {formatMoney(document.total)}
                                         </Label>
-                                        {document.amountPaid > 0 ? (
+                                        {remainingOf(document) <= 0.0005 && source === 'subscription' ? (
+                                            <Label variant={EVariantLabel.caption} color="text-success-700" className="tabular-nums">
+                                                {tSubscription('toActivate')}
+                                            </Label>
+                                        ) : remainingOf(document) <= 0.0005 && source === 'saleOrder' ? (
+                                            <Label variant={EVariantLabel.caption} color="text-success-700" className="tabular-nums">
+                                                {t('toHandOver')}
+                                            </Label>
+                                        ) : document.amountPaid > 0 ? (
                                             <Label variant={EVariantLabel.caption} color="text-warning-700" className="tabular-nums">
                                                 {t('remaining', { value: formatMoney(remainingOf(document)) })}
                                             </Label>

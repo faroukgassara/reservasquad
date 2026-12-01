@@ -1,4 +1,4 @@
-import { HttpStatus } from '@nestjs/common';
+import { BadRequestException, HttpStatus } from '@nestjs/common';
 import { Response } from 'express';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
@@ -13,6 +13,53 @@ export const POS_AUDIT = {
   invoice: 'INVOICE',
   subscription: 'SUBSCRIPTION',
 } as const;
+
+/** Student espace notes on Subscription / SaleOrder (not register cash). */
+export const ESPACE_ENTER_NOTE = 'ESPACE_ENTER';
+export const ESPACE_BUVETTE_NOTE = 'ESPACE_BUVETTE';
+/** Fully settled by loyalty points — exclude from cash / money revenue. */
+export const ESPACE_REWARD_NOTE = 'ESPACE_REWARD';
+/** Fully settled by présence (journalier days) rewards — exclude from cash / money revenue. */
+export const ESPACE_PRESENCE_REWARD_NOTE = 'ESPACE_PRESENCE_REWARD';
+
+const RESERVED_NOTE_MARKERS = [
+  ESPACE_ENTER_NOTE,
+  ESPACE_BUVETTE_NOTE,
+  ESPACE_REWARD_NOTE,
+  ESPACE_PRESENCE_REWARD_NOTE,
+] as const;
+
+/** True when a note is one of the system markers that tag student-space documents. */
+export function isReservedNote(note?: string | null): boolean {
+  if (!note) return false;
+  return RESERVED_NOTE_MARKERS.some((marker) => note === marker || note.startsWith(`${marker}|`));
+}
+
+/**
+ * A note typed by staff. The markers above decide how a document is counted (for example
+ * points-paid documents are left out of cash revenue), so staff text may not reuse them.
+ */
+export function staffNote(note?: string | null): string | null {
+  const trimmed = note?.trim() || null;
+  if (trimmed && isReservedNote(trimmed)) {
+    throw new BadRequestException('This note is reserved for the student space');
+  }
+  return trimmed;
+}
+
+export function isPointsSettledDocument(note?: string | null): boolean {
+  return note === ESPACE_REWARD_NOTE || note === ESPACE_PRESENCE_REWARD_NOTE;
+}
+
+/** True when the pass should not earn présence stamps (reward / free day). */
+export function isNonEarningPresenceNote(note?: string | null): boolean {
+  return (
+    note === ESPACE_REWARD_NOTE ||
+    note === ESPACE_PRESENCE_REWARD_NOTE ||
+    Boolean(note?.startsWith(`${ESPACE_REWARD_NOTE}|`)) ||
+    Boolean(note?.startsWith(`${ESPACE_PRESENCE_REWARD_NOTE}|`))
+  );
+}
 
 export const EPSILON = 0.0005;
 

@@ -17,3 +17,24 @@ export async function activateAccount(token: string, password?: string): Promise
     const payload = res.data as { data?: { email: string } };
     return payload.data ?? (res.data as { email: string });
 }
+
+export async function registerStudent(body: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone?: string;
+    cin?: string;
+    password: string;
+}): Promise<{ email: string }> {
+    const headers = await CommonFunction.createHeaders({ withToken: false });
+    const res = await api.post('/api/auth/register-student', body, headers);
+    if (res.status !== HttpStatus.SuccessOK && res.status !== HttpStatus.SuccessCreated) {
+        const message =
+            (res.data as { error?: string; message?: string })?.error ||
+            (res.data as { message?: string })?.message ||
+            'Registration failed';
+        throw new Error(message);
+    }
+    const payload = res.data as { data?: { email: string } };
+    return payload.data ?? { email: body.email };
+}

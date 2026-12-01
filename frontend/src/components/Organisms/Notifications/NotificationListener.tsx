@@ -11,6 +11,11 @@ import type { AppNotification } from '@/lib/notification-api';
 
 const STAFF_ROLES = new Set(['ADMIN', 'USER']);
 const RESERVATION_QUERY_KEYS = ['reservations', 'calendar', 'today-snapshot', 'unpaid-summary', 'professor-reservations'];
+const POS_PAYABLE_QUERY_KEYS = [
+    ['invoices', 'payable'],
+    ['subscriptions', 'payable'],
+    ['sale-orders', 'payable'],
+] as const;
 
 function socketOrigin(): string | null {
     const raw = process.env.NEXT_PUBLIC_SOCKET_URL || process.env.NEXT_PUBLIC_API_URL;
@@ -47,8 +52,11 @@ export default function NotificationListener() {
             for (const key of RESERVATION_QUERY_KEYS) {
                 void queryClient.invalidateQueries({ queryKey: [key] });
             }
+            for (const key of POS_PAYABLE_QUERY_KEYS) {
+                void queryClient.invalidateQueries({ queryKey: [...key] });
+            }
             const { title, body } = toText(notification);
-            openToast(title, body, { type: EToastType.INFO });
+            openToast(title, body, { type: EToastType.INFO, duration: false });
         });
 
         return () => {

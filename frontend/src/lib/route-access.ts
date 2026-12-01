@@ -22,14 +22,26 @@ export const ROUTE_POLICIES: IRoutePolicy[] = [
     { route: '/caisse/analytics', policy: { anyRoles: ['ADMIN'] } },
     { route: '/caisse/newsletters', policy: { anyRoles: ['ADMIN'] } },
     { route: Routes.Portal.index, policy: { anyRoles: ['PROFESSOR'] } },
+    // Students + staff (preview / support) may open the student space.
+    { route: Routes.Espace.index, policy: { anyRoles: ['STUDENT', 'ADMIN', 'USER'] } },
 ];
 
 const isUnder = (path: string, route: string) => path === route || path.startsWith(`${route}/`);
+
+const isEspaceAppPath = (path: string) =>
+    isUnder(path, Routes.Espace.index) &&
+    !isUnder(path, Routes.Espace.register) &&
+    !(path === '/espace/join' || path.startsWith('/espace/join/'));
 
 export const isRouteAllowed = (path: string, context: IAuthzContext): boolean => {
     // Professors only ever see their portal.
     if (context.role === 'PROFESSOR') {
         return isUnder(path, Routes.Portal.index);
+    }
+
+    // Students are locked to the student space (not launcher / caisse / reservations).
+    if (context.role === 'STUDENT') {
+        return isEspaceAppPath(path);
     }
 
     const matchedPolicy = ROUTE_POLICIES.find((entry) => isUnder(path, entry.route));

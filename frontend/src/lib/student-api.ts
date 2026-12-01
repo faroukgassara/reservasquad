@@ -1,0 +1,460 @@
+import { Api } from '@/common/StandardApi/api';
+import { CommonFunction } from '@/common/Function/Function';
+import { HttpStatus } from '@/common/StandardApi/interfaces/EHttpStatus';
+
+const api = new Api();
+
+async function studentGet<T>(path: string, errorMessage: string): Promise<T> {
+    const headers = await CommonFunction.createHeaders({ withToken: true });
+    const res = await api.get(`/api/student/${path}`, headers);
+    if (res.status !== HttpStatus.SuccessOK) {
+        const message =
+            (res.data as { error?: string; message?: string })?.error ||
+            (res.data as { message?: string })?.message ||
+            errorMessage;
+        throw new Error(message);
+    }
+    return (res.data as { data: T }).data;
+}
+
+export interface StudentMe {
+    profile: {
+        id: string;
+        firstName: string;
+        lastName: string;
+        email: string;
+        phone: string | null;
+        imageUrl: string | null;
+        clientId: string;
+        cin: string | null;
+    };
+    points: {
+        balance: number;
+        monthlyRank: number | null;
+        monthlyPoints: number;
+    };
+    subscription: {
+        id: string;
+        number: number;
+        status: string;
+        isActive: boolean;
+        isExpired: boolean;
+        productName: string;
+        duration: number;
+        unit: 'DAY' | 'WEEK' | 'MONTH' | 'YEAR';
+        startDate: string;
+        endDate: string;
+        cardToken: string;
+        cardUrl: string | null;
+    } | null;
+    programStartedAt: string;
+}
+
+export interface StudentPass {
+    id: string;
+    name: string;
+    price: number;
+    imageUrl: string | null;
+    duration: number | null;
+    unit: 'DAY' | 'WEEK' | 'MONTH' | 'YEAR' | null;
+}
+
+export interface StudentLeaderboardEntry {
+    rank: number;
+    clientId: string;
+    firstName: string;
+    /** Only the last-name initial is ever sent. */
+    lastName: string;
+    value: number;
+    unit: 'days' | 'hours' | 'pts';
+}
+
+export interface StudentLeaderboard {
+    type: 'purchases' | 'hours';
+    period: 'month';
+    available: boolean;
+    from?: string;
+    to?: string;
+    entries: StudentLeaderboardEntry[];
+}
+
+export interface StudentPointEvent {
+    id: string;
+    delta: number;
+    balanceAfter: number;
+    reason: string;
+    label: string | null;
+    refType: string | null;
+    refId: string | null;
+    note: string | null;
+    createdAt: string;
+}
+
+export const fetchStudentMe = () => studentGet<StudentMe>('me', 'Failed to load student profile');
+
+export async function updateStudentProfile(body: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone?: string;
+    cin?: string;
+}): Promise<StudentMe> {
+    const headers = await CommonFunction.createHeaders({ withToken: true });
+    const res = await api.patch('/api/student/me', body, headers);
+    if (res.status !== HttpStatus.SuccessOK) {
+        throw new Error(
+            (res.data as { error?: string; message?: string })?.error ||
+                (res.data as { message?: string })?.message ||
+                'Could not update profile',
+        );
+    }
+    return (res.data as { data: StudentMe }).data;
+}
+
+export async function changeStudentPassword(body: {
+    currentPassword: string;
+    newPassword: string;
+}): Promise<void> {
+    const headers = await CommonFunction.createHeaders({ withToken: true });
+    const res = await api.post('/api/student/me/password', body, headers);
+    if (res.status !== HttpStatus.SuccessOK && res.status !== HttpStatus.SuccessCreated) {
+        throw new Error(
+            (res.data as { error?: string; message?: string })?.error ||
+                (res.data as { message?: string })?.message ||
+                'Could not change password',
+        );
+    }
+}
+
+export async function uploadStudentAvatar(file: File): Promise<StudentMe> {
+    const headers = await CommonFunction.createHeaders({ withToken: true, contentType: null });
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await api.post('/api/student/me/avatar', formData, headers);
+    if (res.status !== HttpStatus.SuccessOK && res.status !== HttpStatus.SuccessCreated) {
+        throw new Error(
+            (res.data as { error?: string; message?: string })?.error ||
+                (res.data as { message?: string })?.message ||
+                'Could not upload photo',
+        );
+    }
+    return (res.data as { data: StudentMe }).data;
+}
+
+export const fetchStudentPasses = () =>
+    studentGet<StudentPass[]>('passes', 'Failed to load membership passes');
+
+export interface StudentEnterApplication {
+    id: string;
+    number: number;
+    status: string;
+    productName: string;
+    total: number;
+    amountPaid: number;
+    startDate: string;
+    endDate: string;
+}
+
+export interface StudentEnterState {
+    profile: {
+        firstName: string;
+        lastName: string;
+        clientId: string;
+    };
+    subscription: StudentMe['subscription'];
+    todayApplication: StudentEnterApplication | null;
+    canApply: boolean;
+    passes: StudentPass[];
+}
+
+export const fetchStudentEnter = () =>
+    studentGet<StudentEnterState>('enter', 'Failed to load entrance state');
+
+export async function applyStudentPass(productId: string): Promise<{
+    subscriptionId: string;
+    number: number;
+    status: string;
+    productName: string;
+    total: number;
+    startDate: string;
+    endDate: string;
+}> {
+    const headers = await CommonFunction.createHeaders({ withToken: true });
+    const res = await api.post('/api/student/passes/apply', { productId }, headers);
+    if (res.status !== HttpStatus.SuccessOK && res.status !== HttpStatus.SuccessCreated) {
+        throw new Error(
+            (res.data as { error?: string; message?: string })?.error ||
+                (res.data as { message?: string })?.message ||
+                'Could not apply for this pass',
+        );
+    }
+    return (
+        res.data as {
+            data: {
+                subscriptionId: string;
+                number: number;
+                status: string;
+                productName: string;
+                total: number;
+                startDate: string;
+                endDate: string;
+            };
+        }
+    ).data;
+}
+
+export interface StudentBuvetteProduct {
+    id: string;
+    name: string;
+    price: number;
+    imageUrl: string | null;
+}
+
+export interface StudentBuvetteCategory {
+    id: string;
+    name: string | null;
+    imageUrl: string | null;
+    products: StudentBuvetteProduct[];
+}
+
+export interface StudentBuvettePendingOrder {
+    id: string;
+    number: number;
+    status: string;
+    total: number;
+    amountPaid: number;
+    createdAt: string;
+    lines: { productName: string; quantity: number; total: number }[];
+}
+
+export interface StudentBuvetteState {
+    categories: StudentBuvetteCategory[];
+    pendingOrders: StudentBuvettePendingOrder[];
+}
+
+export const fetchStudentBuvette = () =>
+    studentGet<StudentBuvetteState>('buvette', 'Failed to load buvette');
+
+export async function createStudentBuvetteOrder(
+    lines: { productId: string; quantity: number }[],
+): Promise<{
+    orderId: string;
+    number: number;
+    status: string;
+    total: number;
+    amountPaid: number;
+    lines: { productId: string | null; productName: string; quantity: number; total: number }[];
+}> {
+    const headers = await CommonFunction.createHeaders({ withToken: true });
+    const res = await api.post('/api/student/buvette/orders', { lines }, headers);
+    if (res.status !== HttpStatus.SuccessOK && res.status !== HttpStatus.SuccessCreated) {
+        throw new Error(
+            (res.data as { error?: string; message?: string })?.error ||
+                (res.data as { message?: string })?.message ||
+                'Could not place the order',
+        );
+    }
+    return (
+        res.data as {
+            data: {
+                orderId: string;
+                number: number;
+                status: string;
+                total: number;
+                amountPaid: number;
+                lines: { productId: string | null; productName: string; quantity: number; total: number }[];
+            };
+        }
+    ).data;
+}
+
+export const fetchStudentLeaderboard = (type: 'purchases' | 'hours' = 'purchases') =>
+    studentGet<StudentLeaderboard>(`leaderboard?type=${type}&period=month`, 'Failed to load leaderboard');
+
+export const fetchStudentPointsHistory = (page = 1, perPage = 20) =>
+    studentGet<{
+        data: StudentPointEvent[];
+        meta: { total: number; page: number; perPage: number; pageCount: number };
+    }>(`points/history?page=${page}&perPage=${perPage}`, 'Failed to load points history');
+
+export interface StudentRewardPass {
+    id: string;
+    name: string;
+    price: number;
+    imageUrl: string | null;
+    duration: number | null;
+    unit: 'DAY' | 'WEEK' | 'MONTH' | 'YEAR' | null;
+    pointsCost: number;
+}
+
+export interface StudentRewardProduct {
+    id: string;
+    name: string;
+    price: number;
+    imageUrl: string | null;
+    pointsCost: number;
+}
+
+export interface StudentRewardCategory {
+    id: string;
+    name: string | null;
+    imageUrl: string | null;
+    products: StudentRewardProduct[];
+}
+
+export interface StudentRewardsCatalog {
+    pointsBalance: number;
+    canRedeemPass: boolean;
+    passBlockReason: 'active' | 'pending_today' | null;
+    existingPass: {
+        productName: string;
+        status: string;
+        endDate: string;
+    } | null;
+    passes: StudentRewardPass[];
+    categories: StudentRewardCategory[];
+}
+
+export const fetchStudentRewards = () =>
+    studentGet<StudentRewardsCatalog>('rewards', 'Failed to load rewards');
+
+export interface PresenceRewardTierView {
+    key: string;
+    threshold: number;
+    rewardKind: 'pass' | 'buvette';
+    productId: string;
+    label: string;
+    /** The product handed over when this tier is claimed; null if it no longer exists. */
+    reward?: {
+        name: string;
+        price: number;
+        imageUrl: string | null;
+        duration: number | null;
+        unit: 'DAY' | 'WEEK' | 'MONTH' | 'YEAR' | null;
+    } | null;
+    progress: number;
+    claimed: boolean;
+    claimable: boolean;
+}
+
+export interface StudentPresenceSummary {
+    enabled: boolean;
+    totalDays: number;
+    monthlyDays: number;
+    currentStreak: number;
+    monthKey?: string;
+    stamp: {
+        cardSize: number;
+        progressInCard: number;
+        /** 0-based number of the card shown; the card starts over once full. */
+        cardIndex?: number;
+        tiers: PresenceRewardTierView[];
+    };
+    monthly: {
+        progress: number;
+        tiers: PresenceRewardTierView[];
+    };
+    streak: {
+        progress: number;
+        tiers: PresenceRewardTierView[];
+    };
+}
+
+export const fetchStudentPresence = () =>
+    studentGet<StudentPresenceSummary>('presence', 'Failed to load presence rewards');
+
+export async function claimStudentPresenceReward(body: {
+    track: 'STAMP' | 'MONTHLY' | 'STREAK';
+    tierKey: string;
+}): Promise<{ label: string; summary: StudentPresenceSummary }> {
+    const headers = await CommonFunction.createHeaders({ withToken: true });
+    const res = await api.post('/api/student/presence/claim', body, headers);
+    if (res.status !== HttpStatus.SuccessCreated && res.status !== HttpStatus.SuccessOK) {
+        throw new Error(
+            (res.data as { error?: string; message?: string })?.error ||
+                (res.data as { message?: string })?.message ||
+                'Could not claim presence reward',
+        );
+    }
+    return (res.data as { data: { label: string; summary: StudentPresenceSummary } }).data;
+}
+
+
+export async function redeemStudentReward(body: {
+    kind: 'pass' | 'buvette';
+    productId: string;
+    quantity?: number;
+}): Promise<{
+    kind: 'pass' | 'buvette';
+    pointsCost: number;
+    pointsBalance: number;
+}> {
+    const headers = await CommonFunction.createHeaders({ withToken: true });
+    const res = await api.post('/api/student/rewards/redeem', body, headers);
+    if (res.status !== HttpStatus.SuccessOK && res.status !== HttpStatus.SuccessCreated) {
+        throw new Error(
+            (res.data as { error?: string; message?: string })?.error ||
+                (res.data as { message?: string })?.message ||
+                'Could not redeem this reward',
+        );
+    }
+    return (
+        res.data as {
+            data: { kind: 'pass' | 'buvette'; pointsCost: number; pointsBalance: number };
+        }
+    ).data;
+}
+
+export interface EspaceJoinInfo {
+    firstName: string;
+    lastName: string;
+    email: string | null;
+    phone: string | null;
+    needsEmail: boolean;
+    status: 'needs_profile' | 'needs_activation' | 'ready';
+}
+
+export async function fetchEspaceJoinInfo(token: string): Promise<EspaceJoinInfo> {
+    const headers = await CommonFunction.createHeaders({ withToken: false });
+    const res = await api.get(`/api/student/join/${token}`, headers);
+    if (res.status !== HttpStatus.SuccessOK) {
+        throw new Error(
+            (res.data as { error?: string; message?: string })?.error ||
+                (res.data as { message?: string })?.message ||
+                'Invite not found',
+        );
+    }
+    return (res.data as { data: EspaceJoinInfo }).data;
+}
+
+/** Masked email (e.g. "ma*****@gmail.com"): the invite QR never reveals the full address. */
+export type EspaceJoinResult = { action: 'activated' | 'login' | 'check_email'; email: string };
+
+export async function resendEspaceJoinActivation(token: string): Promise<EspaceJoinResult> {
+    const headers = await CommonFunction.createHeaders({ withToken: false });
+    const res = await api.post(`/api/student/join/${token}/resend-activation`, {}, headers);
+    if (res.status !== HttpStatus.SuccessOK && res.status !== HttpStatus.SuccessCreated) {
+        throw new Error(
+            (res.data as { error?: string; message?: string })?.error ||
+                (res.data as { message?: string })?.message ||
+                'Could not send the activation email',
+        );
+    }
+    return (res.data as { data: EspaceJoinResult }).data;
+}
+
+export async function completeEspaceJoin(
+    token: string,
+    body: { password: string; email?: string; phone?: string },
+): Promise<EspaceJoinResult> {
+    const headers = await CommonFunction.createHeaders({ withToken: false });
+    const res = await api.post(`/api/student/join/${token}/complete`, body, headers);
+    if (res.status !== HttpStatus.SuccessOK && res.status !== HttpStatus.SuccessCreated) {
+        throw new Error(
+            (res.data as { error?: string; message?: string })?.error ||
+                (res.data as { message?: string })?.message ||
+                'Could not complete profile',
+        );
+    }
+    return (res.data as { data: EspaceJoinResult }).data;
+}

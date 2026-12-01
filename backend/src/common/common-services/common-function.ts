@@ -5,8 +5,12 @@ import { IEnv } from '../env/env';
 import { PrismaService } from '../../prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
 import * as iconv from 'iconv-lite';
+import { ERole } from 'src/generated/prisma/client';
 import { ESubAccess } from 'src/interface/seeder/modules.interface';
 import { IJwtUserPayload } from 'src/interface/request/request.interface';
+
+/** Students stay signed in until explicit logout: long refresh token (access tokens stay short). */
+const STUDENT_TOKEN_EXPIRES_IN = '3650d';
 
 @Injectable()
 export class CommonFunctionService {
@@ -58,8 +62,13 @@ export class CommonFunctionService {
             tokenVersion: user.tokenVersion ?? 0,
         };
 
+        const isStudent = user.role === ERole.STUDENT;
+        // Students keep the normal short-lived access token; only their refresh token is long, so
+        // they stay signed in while a leaked access token expires quickly.
         const accessExpiresIn = this.config.JWT_SECRET_EXPIRES_IN as any;
-        const refreshExpiresIn = this.config.JWT_REFRESH_SECRET_EXPIRES_IN as any;
+        const refreshExpiresIn = (
+            isStudent ? STUDENT_TOKEN_EXPIRES_IN : this.config.JWT_REFRESH_SECRET_EXPIRES_IN
+        ) as any;
 
         const access_token = this.jwtService.sign(payload, {
             secret: this.config.JWT_SECRET,

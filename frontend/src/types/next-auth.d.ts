@@ -8,6 +8,8 @@ interface AuthSessionUser {
     phone?: string;
     status?: string;
     role?: string;
+    creditClientId?: string | null;
+    professorId?: string | null;
     tokenVersion?: number;
     imageUrl?: string | null;
     createdAt?: string | Date;
@@ -39,5 +41,7 @@ declare module 'next-auth/jwt' {
         expiresAt?: number;
         user?: AuthSessionUser;
         error?: string;
+        /** Unix seconds of the last session read; staff sessions end after 30 idle days. */
+        lastActiveAt?: number;
     }
 }

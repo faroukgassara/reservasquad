@@ -4,7 +4,11 @@ import { HttpStatus } from '@/common/StandardApi/interfaces/EHttpStatus';
 
 const api = new Api();
 
-export type NotificationType = 'PROFESSOR_RESERVATION_CREATED';
+export type NotificationType =
+    | 'PROFESSOR_RESERVATION_CREATED'
+    | 'STUDENT_PASS_APPLIED'
+    | 'STUDENT_BUVETTE_ORDER'
+    | 'STUDENT_REWARD_REDEEMED';
 
 export interface AppNotification {
     id: string;
@@ -19,6 +23,18 @@ export interface AppNotification {
         startAt?: string;
         endAt?: string;
         price?: number;
+        subscriptionId?: string;
+        saleOrderId?: string;
+        number?: number;
+        productName?: string;
+        clientId?: string;
+        clientName?: string;
+        total?: number;
+        itemCount?: number;
+        kind?: 'pass' | 'buvette' | 'presence-pass' | 'presence-buvette' | string;
+        pointsCost?: number;
+        /** Presence claims: the tier the student reached (e.g. "Série 3 jours"). */
+        label?: string;
     } | null;
     readAt: string | null;
     createdAt: string;

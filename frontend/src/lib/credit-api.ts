@@ -132,6 +132,23 @@ export async function fetchCreditClient(id: string): Promise<CreditClientDetail>
     return unwrapData<CreditClientDetail>(res.data as { data?: CreditClientDetail });
 }
 
+export interface ClientEspaceQr {
+    clientId: string;
+    firstName: string;
+    lastName: string;
+    email: string | null;
+    espaceToken: string;
+    inviteUrl: string;
+    status: 'needs_profile' | 'needs_activation' | 'ready';
+}
+
+export async function fetchClientEspaceQr(id: string): Promise<ClientEspaceQr> {
+    const headers = await CommonFunction.createHeaders({ withToken: true });
+    const res = await api.get(`/api/credits/clients/${id}/espace-qr`, headers);
+    if (res.status !== HttpStatus.SuccessOK) throw errorFrom(res.data, 'Failed to load espace QR');
+    return unwrapData<ClientEspaceQr>(res.data as { data?: ClientEspaceQr });
+}
+
 export interface CreditClientInput {
     firstName: string;
     lastName: string;

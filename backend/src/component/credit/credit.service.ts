@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { Prisma } from 'src/generated/prisma/client';
 import { ProxyPrismaModel } from 'src/common/pagination/proxy';
@@ -11,6 +12,8 @@ import {
 import { CreateCreditDto, CreateCreditPaymentDto } from 'src/dto/credit/credit.dto';
 import { AuditService } from '../audit/audit.service';
 import { formatAuditDate, formatAuditMoney } from 'src/common/utils/audit-format.util';
+import { IEnv } from 'src/common/env/env';
+import { randomUUID } from 'node:crypto';
 
 const ENTITY_TYPE = 'CREDIT';
 const CREDIT_ERROR_REGISTER_PAYMENT = 'Register payments must be refunded from the register';
@@ -36,10 +39,15 @@ function round2(value: number): number {
 
 @Injectable()
 export class CreditService {
+  private readonly config: IEnv;
+
   constructor(
     private readonly prismaService: PrismaService,
     private readonly auditService: AuditService,
-  ) {}
+    private readonly configService: ConfigService,
+  ) {
+    this.config = this.configService.get<IEnv>('env');
+  }
 
   private toDateOnly(value: string): Date {
     const d = new Date(value);
@@ -325,6 +333,45 @@ export class CreditService {
       ...client,
       ...this.sumTotals(creditsWithTotals),
       credits: creditsWithTotals,
+    };
+  }
+
+  /**
+   * Ensures the client has an espaceToken and returns the public join URL for QR display.
+   * Existing clients do not self-register — they scan this QR to complete profile or sign in.
+   */
+  async getEspaceInviteQr(clientId: string) {
+    const client = await this.prismaService.creditClient.findFirst({
+      where: { id: clientId, deletedAt: null },
+      include: { user: { select: { id: true, status: true, email: true } } },
+    });
+    if (!client) throw new NotFoundException('Client not found');
+
+    let espaceToken = client.espaceToken;
+    if (!espaceToken) {
+      espaceToken = randomUUID();
+      await this.prismaService.creditClient.update({
+        where: { id: client.id },
+        data: { espaceToken },
+      });
+    }
+
+    const frontUrl = this.config.FRONT_URL?.replace(/\/$/, '') || 'http://localhost:3000';
+    const inviteUrl = `${frontUrl}/espace/join/${espaceToken}`;
+    const status = !client.user
+      ? 'needs_profile'
+      : client.user.status === 'ACTIVE'
+        ? 'ready'
+        : 'needs_activation';
+
+    return {
+      clientId: client.id,
+      firstName: client.firstName,
+      lastName: client.lastName,
+      email: client.email,
+      espaceToken,
+      inviteUrl,
+      status,
     };
   }
 

@@ -1,4 +1,5 @@
-import { Controller, Post, Body, Res, HttpStatus, Req, Query } from '@nestjs/common';
+import { Controller, Post, Body, Res, HttpStatus, Req, Query, UseGuards } from '@nestjs/common';
+import { bodyField, RateLimit, RateLimitGuard } from 'src/common/guards/rate-limit.guard';
 import { AuthService } from './auth.service';
 import { LoginDTO } from 'src/dto/login/login.dto';
 import { Public } from 'src/common/decorator/public.decorator';
@@ -9,6 +10,7 @@ import { RequestResetPasswordDto } from 'src/dto/login/requestResetPassword.dto'
 import { ValidateResetPasswordTokenDto } from 'src/dto/login/validateResetPasswordToken.dto';
 import { ResetPasswordDto } from 'src/dto/login/resetPassword.dto';
 import { ActivateAccountDto } from 'src/dto/login/activateAccount.dto';
+import { RegisterStudentDto } from 'src/dto/login/registerStudent.dto';
 import { openApiResponse } from 'src/common/decorator/open-api.decorator';
 import { Response } from 'express';
 import * as swagger from '@nestjs/swagger';
@@ -32,6 +34,9 @@ export class AuthController {
 
     @Post('login')
     @Public(true)
+    // Per account: stops password guessing on one email without affecting anyone else.
+    @UseGuards(RateLimitGuard)
+    @RateLimit({ name: 'login:email', limit: 10, windowMs: 15 * 60 * 1000, key: bodyField('email') })
     @swagger.ApiBody({ type: LoginDTO })
     @ApiOperation({
         summary: 'User login',
@@ -64,6 +69,33 @@ export class AuthController {
         } catch (error: unknown) {
       return sendCaughtError(res, error);
     }
+    }
+
+    @Post('register-student')
+    @Public(true)
+    @UseGuards(RateLimitGuard)
+    @RateLimit(
+        { name: 'register:email', limit: 5, windowMs: 60 * 60 * 1000, key: bodyField('email') },
+        { name: 'register:phone', limit: 5, windowMs: 60 * 60 * 1000, key: bodyField('phone') },
+        { name: 'register:cin', limit: 5, windowMs: 60 * 60 * 1000, key: bodyField('cin') },
+    )
+    @swagger.ApiBody({ type: RegisterStudentDto })
+    @ApiOperation({
+        summary: 'Student self-registration',
+        description:
+            'Creates a student account linked to an existing caisse client (by email/phone) or a new client profile. Sends an activation email.',
+    })
+    async registerStudent(@Body() dto: RegisterStudentDto, @Res() res: Response) {
+        try {
+            const data = await this.authService.registerStudent(dto);
+            return res.status(HttpStatus.CREATED).json({
+                statusCode: HttpStatus.CREATED,
+                data,
+                message: 'Check your email to activate your account before signing in.',
+            });
+        } catch (error: unknown) {
+            return sendCaughtError(res, error);
+        }
     }
 
     @Post('activate')
@@ -160,6 +192,9 @@ export class AuthController {
 
     @Post('/request-reset-password')
     @Public(true)
+    // Each request sends an email: cap it so an address can't be flooded.
+    @UseGuards(RateLimitGuard)
+    @RateLimit({ name: 'reset:email', limit: 5, windowMs: 60 * 60 * 1000, key: bodyField('email') })
     @swagger.ApiBody({ type: RequestResetPasswordDto })
     @ApiOperation({
         summary: 'Request password reset',

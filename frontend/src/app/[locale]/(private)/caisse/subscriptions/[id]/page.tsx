@@ -179,7 +179,13 @@ export default function PosSubscriptionPage() {
     const hasPostedInvoice = !!subscription?.invoices.some(
         (invoice) => invoice.type === 'INVOICE' && invoice.status === 'POSTED',
     );
-    const hasPayments = !!(subscription && toAmount(subscription.amountPaid) > 0);
+    const paidWithPoints = subscription?.note === 'ESPACE_REWARD';
+    // Attendance rewards are prepaid too: their "amount paid" never came through the register.
+    const isRewardPass = paidWithPoints || subscription?.note === 'ESPACE_PRESENCE_REWARD';
+    const hasRegisterPayments = !!(
+        subscription && toAmount(subscription.amountPaid) > 0 && !isRewardPass
+    );
+    const hasPayments = hasRegisterPayments || isRewardPass;
     const editable = isNew || (status !== 'CANCELLED' && !hasPostedInvoice && !hasPayments);
 
     const selectedProduct: PosProduct | undefined = productList.find((product) => product.id === form?.productId);
@@ -719,8 +725,14 @@ export default function PosSubscriptionPage() {
                                         {subscription && toAmount(subscription.amountPaid) > 0 ? (
                                             <>
                                                 <PosInfoRow
-                                                    label={t('paidAtRegister')}
-                                                    value={formatMoney(toAmount(subscription.amountPaid))}
+                                                    label={paidWithPoints ? t('paidWithPoints') : t('paidAtRegister')}
+                                                    value={
+                                                        paidWithPoints
+                                                            ? t('paidWithPointsValue', {
+                                                                  amount: formatMoney(toAmount(subscription.amountPaid)),
+                                                              })
+                                                            : formatMoney(toAmount(subscription.amountPaid))
+                                                    }
                                                 />
                                                 <PosInfoRow
                                                     label={t('amountDue')}

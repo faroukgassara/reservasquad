@@ -61,13 +61,26 @@ export const Routes = {
         book: '/portal/book',
         history: '/portal/history',
     },
+    Espace: {
+        index: '/espace',
+        enter: '/espace/enter',
+        classement: '/espace/classement',
+        buvette: '/espace/buvette',
+        games: '/espace/games',
+        game: (slug: string) => `/espace/games/${slug}`,
+        profil: '/espace/profil',
+        login: '/espace/login',
+        register: '/espace/register',
+        join: (token: string) => `/espace/join/${token}`,
+    },
     /** Public café menu, opened from the QR code — no login needed. */
     Menu: '/menu',
 } as const;
 
-/** Staff land on the module launcher; professors land on their portal. */
+/** Staff land on the module launcher; professors / students land on their spaces. */
 export function homePathForRole(role?: string | null): string {
     if (role === 'PROFESSOR') return Routes.Portal.index;
+    if (role === 'STUDENT') return Routes.Espace.index;
     return Routes.Launcher;
 }
 
@@ -75,5 +88,9 @@ export const PublicRoutes = [
     Routes.Login,
     Routes.ForgotPassword,
     Routes.ResetPassword,
+    Routes.Espace.enter,
+    Routes.Espace.login,
+    Routes.Espace.register,
+    '/espace/join',
     '/newsletter/unsubscribe',
 ] as const;

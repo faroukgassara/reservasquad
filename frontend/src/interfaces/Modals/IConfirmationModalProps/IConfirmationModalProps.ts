@@ -7,6 +7,7 @@ export default interface IConfirmationModalProps {
     title?: string;
     description?: string;
     onSubmit?: () => void;
+    onCancel?: () => void;
     isLoading?: boolean;
     containerClassName?: string;
     icon?: IconComponentsEnum;

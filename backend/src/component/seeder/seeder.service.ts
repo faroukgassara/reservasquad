@@ -6,6 +6,7 @@ import { seedClients } from './data/clients.seeder';
 import { seedPosHistory } from './data/posHistory.seeder';
 import { seedSubscriptions } from './data/subscriptions.seeder';
 import { seedInvoices } from './data/invoices.seeder';
+import { seedEspaceStudents } from './data/espaceStudents.seeder';
 
 @Injectable()
 export class SeederService {
@@ -21,6 +22,7 @@ export class SeederService {
     { name: 'posHistory', fn: seedPosHistory },
     { name: 'subscriptions', fn: seedSubscriptions },
     { name: 'invoices', fn: seedInvoices },
+    { name: 'espaceStudents', fn: seedEspaceStudents },
   ];
 
   async seedAll() {

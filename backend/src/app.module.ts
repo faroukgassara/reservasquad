@@ -21,6 +21,7 @@ import { AnalyticsModule } from './component/analytics/analytics.module';
 import { NewsletterModule } from './component/newsletter/newsletter.module';
 import { NotificationModule } from './component/notification/notification.module';
 import { PortalModule } from './component/portal/portal.module';
+import { StudentModule } from './component/student/student.module';
 
 @Module({
   imports: [
@@ -44,6 +45,7 @@ import { PortalModule } from './component/portal/portal.module';
     NewsletterModule,
     NotificationModule,
     PortalModule,
+    StudentModule,
   ],
   controllers: [AppController],
   providers: [

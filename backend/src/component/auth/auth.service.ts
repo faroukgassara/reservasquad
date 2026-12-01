@@ -18,6 +18,7 @@ import { IEnv } from 'src/common/env/env';
 import { AuthResponseDto } from 'src/dto/login/authResponse.dto';
 import { AuthUserPayloadDto } from 'src/dto/login/authUserPayload.dto';
 import { LoginDTO } from 'src/dto/login/login.dto';
+import { RegisterStudentDto } from 'src/dto/login/registerStudent.dto';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { normalizeEmail } from 'src/common/utils/email.util';
 
@@ -314,6 +315,29 @@ export class AuthService {
     }
   }
 
+  /**
+   * Re-sends the activation link of a self-registered student who never activated.
+   * Returns false for anything else — notably accounts that were active once and then
+   * disabled by staff, which must not be re-opened from the public invite QR.
+   */
+  async resendStudentActivation(userId: string): Promise<boolean> {
+    const user = await this.prismaService.user.findFirst({
+      where: { id: userId, deletedAt: null, role: ERole.STUDENT, status: EStatus.INACTIVE },
+    });
+    if (!user) return false;
+
+    const tokens = await this.prismaService.emailActivationToken.findMany({
+      where: { userId },
+      select: { usedAt: true },
+    });
+    const awaitingActivation = tokens.length > 0 && tokens.every((token) => token.usedAt === null);
+    if (!awaitingActivation) return false;
+
+    const activationToken = await this.issueActivationToken(user);
+    await this.sendActivationEmail(user, activationToken);
+    return true;
+  }
+
   private async issueActivationToken(user: User, expiresIn?: string): Promise<string> {
     const activationToken = this.commonFunction.generateResetPasswordToken(user, randomUUID(), expiresIn);
 
@@ -338,6 +362,104 @@ export class AuthService {
     });
 
     return activationToken;
+  }
+
+  /**
+   * Self-serve student signup: creates User(STUDENT) + links/creates CreditClient,
+   * then sends the usual activation email. Points start at zero (no historical backfill).
+   */
+  async registerStudent(dto: RegisterStudentDto): Promise<{ email: string }> {
+    const email = normalizeEmail(dto.email);
+    const phone = dto.phone?.replaceAll(/\s+/g, '') || null;
+    const cin = dto.cin?.trim() || null;
+    const firstName = dto.firstName.trim();
+    const lastName = dto.lastName.trim();
+
+    const emailTaken = await this.prismaService.user.findUnique({ where: { email } });
+    if (emailTaken) {
+      throw new ConflictException('This email is already used by another account');
+    }
+    if (phone) {
+      const phoneTaken = await this.prismaService.user.findUnique({ where: { phone } });
+      if (phoneTaken) {
+        throw new ConflictException('This phone number is already used by another account');
+      }
+    }
+
+    // Only an email match links to an existing customer: the activation link then goes to that
+    // customer's own inbox, so nobody else can complete it. Phone and CIN are not proof of identity
+    // (anyone can type someone else's), so a match on those must go through the reception invite QR.
+    const client = await this.prismaService.creditClient.findFirst({
+      where: { deletedAt: null, email: { equals: email, mode: 'insensitive' } },
+      include: { user: { select: { id: true } } },
+    });
+
+    if (client?.user) {
+      throw new ConflictException('This client profile is already linked to an account');
+    }
+
+    if (!client && (phone || cin)) {
+      const sameIdentity = await this.prismaService.creditClient.findFirst({
+        where: {
+          deletedAt: null,
+          OR: [...(phone ? [{ phone }] : []), ...(cin ? [{ cin }] : [])],
+        },
+        select: { id: true },
+      });
+      if (sameIdentity) {
+        throw new ConflictException(
+          'A customer profile already exists with these details. Ask reception for your invite QR code to link it.',
+        );
+      }
+    }
+
+    const passwordHash = await bcrypt.hash(dto.password, 12);
+
+    const user = await this.prismaService.$transaction(async (tx) => {
+      const creditClient =
+        client ??
+        (await tx.creditClient.create({
+          data: {
+            firstName,
+            lastName,
+            email,
+            phone,
+            cin,
+          },
+        }));
+
+      if (client) {
+        await tx.creditClient.update({
+          where: { id: client.id },
+          data: {
+            ...(client.email ? {} : { email }),
+            ...(client.phone || !phone ? {} : { phone }),
+            ...(client.cin || !cin ? {} : { cin }),
+            firstName: client.firstName || firstName,
+            lastName: client.lastName || lastName,
+          },
+        });
+      }
+
+      return tx.user.create({
+        data: {
+          firstName,
+          lastName,
+          email,
+          phone,
+          password: passwordHash,
+          status: EStatus.INACTIVE,
+          imageUrl: '',
+          role: ERole.STUDENT,
+          creditClientId: creditClient.id,
+        },
+      });
+    });
+
+    const activationToken = await this.issueActivationToken(user);
+    await this.sendActivationEmail(user, activationToken);
+
+    return { email: user.email };
   }
 
   async inviteProfessor(professorId: string): Promise<{ email: string; resent: boolean }> {
@@ -439,7 +561,10 @@ export class AuthService {
       return { email: activeToken.user.email };
     }
 
-    if (activeToken.user.role === ERole.PROFESSOR && !password) {
+    if (
+      (activeToken.user.role === ERole.PROFESSOR || activeToken.user.role === ERole.STUDENT) &&
+      !password
+    ) {
       throw new BadRequestException('A password is required to activate this account');
     }
 

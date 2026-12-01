@@ -173,6 +173,19 @@ export class CreditBackofficeController {
     }
   }
 
+  @Get('clients/:id/espace-qr')
+  @swagger.ApiOperation({
+    summary: 'Espace invite QR for an existing client (complete profile / sign in)',
+  })
+  async getEspaceQr(@Res() res: Response, @Param('id') id: string) {
+    try {
+      const data = await this.creditService.getEspaceInviteQr(id);
+      return res.status(HttpStatus.OK).json({ statusCode: HttpStatus.OK, data });
+    } catch (error: unknown) {
+      return sendCaughtError(res, error);
+    }
+  }
+
   @Post('clients/:id/restore')
   @Roles({ roles: ['ADMIN'] })
   @swagger.ApiOperation({ summary: 'Restore a soft-deleted credit client' })

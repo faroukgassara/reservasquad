@@ -27,7 +27,8 @@
     "seed": "ts-node -r tsconfig-paths/register src/seed.ts",
     "seed:build": "nest build",
     "seed:prod": "node dist/seed.js",
-    "seed:test": "isTest=true ts-node -r tsconfig-paths/register src/seed.ts"
+    "seed:test": "isTest=true ts-node -r tsconfig-paths/register src/seed.ts",
+    "seed:espace-students": "ts-node -r tsconfig-paths/register scripts/seed-espace-students.ts"
   },
   "prisma": {
     "seed": "npm run seed:prod"

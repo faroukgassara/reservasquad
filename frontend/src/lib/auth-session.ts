@@ -3,14 +3,25 @@ import { Routes } from '@/lib/routes';
 
 let isSigningOut = false;
 
-export async function forceSignOut(): Promise<void> {
+function loginPathForRole(role?: string | null) {
+    if (role === 'STUDENT') return Routes.Espace.login;
+    // Session already gone (no role to read): a student-space page still means the student login.
+    if (!role && typeof window !== 'undefined' && /^\/(?:(?:en|fr|ar)\/)?espace(?:\/|$)/.test(window.location.pathname)) {
+        return Routes.Espace.login;
+    }
+    return Routes.Login;
+}
+
+export async function forceSignOut(callbackUrl?: string): Promise<void> {
     if (isSigningOut || typeof window === 'undefined') {
         return;
     }
 
     isSigningOut = true;
     try {
-        await signOut({ callbackUrl: Routes.Login });
+        const session = callbackUrl ? null : await getSession();
+        const target = callbackUrl ?? loginPathForRole(session?.user?.role);
+        await signOut({ callbackUrl: target });
     } finally {
         isSigningOut = false;
     }

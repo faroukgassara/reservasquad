@@ -337,7 +337,12 @@ export default function PosSaleOrderPage() {
                     onClick={handlePrint}
                 />
             ) : null}
-            {order && status !== 'CANCELLED' && amountPaid === 0 ? (
+            {/* Unpaid orders, or student rewards not handed over yet (cancelling gives the points back). */}
+            {order &&
+            status !== 'CANCELLED' &&
+            (amountPaid === 0 ||
+                ((order.note === 'ESPACE_REWARD' || order.note === 'ESPACE_PRESENCE_REWARD') &&
+                    !order.handedOverAt)) ? (
                 <Button
                     id="sale-cancel"
                     type={EButtonType.secondary}
@@ -420,7 +425,9 @@ export default function PosSaleOrderPage() {
                                     <PosStatButton
                                         icon={IconComponentsEnum.checkCircle}
                                         value={formatMoney(amountPaid)}
-                                        label={t('paidStat')}
+                                        label={
+                                            order?.note === 'ESPACE_REWARD' ? t('paidWithPointsStat') : t('paidStat')
+                                        }
                                     />
                                 </Div>
                             ) : null}

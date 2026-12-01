@@ -1,27 +1,32 @@
 'use client';
 
-import { signIn, getSession } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
+import { signIn } from 'next-auth/react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from "@tanstack/react-form";
 import { z } from "zod";
 import TemplateLogin from '@/components/Templates/TemplateLogin/TemplateLogin';
 import { FormSchema } from '@/common/Data/FormSchema';
 import { FormDefaultData } from '@/common/Data/FormDefaultData';
 import { useTranslations } from 'next-intl';
-import { homePathForRole, Routes } from '@/lib/routes';
+import { Routes } from '@/lib/routes';
+import { navigateHomeForRole, waitForSessionRole } from '@/lib/session-home';
 import { useRef } from 'react';
 import { EToastType } from '@/Enum/Enum';
 import { useToast } from '@/contexts/ToastContext';
 
 export default function LoginPage() {
     const router = useRouter();
+    const searchParams = useSearchParams();
     const failedAttemptsRef = useRef(0) as { current: number };
     const t = useTranslations();
     const tAuth = useTranslations('auth');
     const { openToast } = useToast();
     const formSchema = FormSchema.getInstance(tAuth);
     type FormData = z.infer<ReturnType<typeof formSchema.loginFormSchema>>;
-    const defaultValues: FormData = FormDefaultData.loginDefaultValues()
+    const defaultValues: FormData = {
+        ...FormDefaultData.loginDefaultValues(),
+        email: searchParams.get('email')?.trim() || FormDefaultData.loginDefaultValues().email,
+    };
 
     const form = useForm({
         defaultValues,
@@ -54,10 +59,8 @@ export default function LoginPage() {
                 });
             } else {
                 failedAttemptsRef.current = 0;
-                const session = await getSession();
-                if (session) {
-                    router.push(homePathForRole(session.user?.role));
-                }
+                const role = await waitForSessionRole();
+                navigateHomeForRole(role);
             }
         } catch (error) {
             failedAttemptsRef.current += 1;

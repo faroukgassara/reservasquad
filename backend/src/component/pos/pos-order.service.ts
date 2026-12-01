@@ -20,6 +20,8 @@ import {
   sumBy,
 } from './pos.utils';
 import { formatAuditMoney } from 'src/common/utils/audit-format.util';
+import { StudentPointsService } from '../student/student-points.service';
+import { StudentPresenceService } from '../student/student-presence.service';
 
 const userSelect = { id: true, firstName: true, lastName: true } satisfies Prisma.UserSelect;
 const clientSelect = {
@@ -66,7 +68,29 @@ export class PosOrderService {
   constructor(
     private readonly prismaService: PrismaService,
     private readonly auditService: AuditService,
+    private readonly studentPointsService: StudentPointsService,
+    private readonly presenceService: StudentPresenceService,
   ) {}
+
+  private async recordPresenceForSubscriptions(subscriptionIds: string[]) {
+    const unique = [...new Set(subscriptionIds.filter(Boolean))];
+    if (unique.length === 0) return;
+    const rows = await this.prismaService.subscription.findMany({
+      where: { id: { in: unique }, status: 'ACTIVE', deletedAt: null },
+      select: {
+        id: true,
+        clientId: true,
+        duration: true,
+        unit: true,
+        note: true,
+        startDate: true,
+        activatedAt: true,
+      },
+    });
+    for (const row of rows) {
+      await this.presenceService.recordFromActivatedSubscription(row);
+    }
+  }
 
   private withRefundable(order: OrderDetail) {
     return {
@@ -174,7 +198,8 @@ export class PosOrderService {
       return this.createOnCredit({ lines: dto.lines, creditClientId }, actorId);
     }
 
-    const order = await this.prismaService.$transaction(async (tx) => {
+    const txResult = await this.prismaService.$transaction(async (tx) => {
+      const presenceSubscriptionIds: string[] = [];
       const session = await this.getOpenSession(tx);
 
       const productIds = [
@@ -612,10 +637,11 @@ export class PosOrderService {
             where: { id: invoice.subscriptionId },
             data: { amountPaid: { increment: paid } },
           });
-          await tx.subscription.updateMany({
+          const activated = await tx.subscription.updateMany({
             where: { id: invoice.subscriptionId, status: 'DRAFT' },
             data: { status: 'ACTIVE', activatedAt: new Date() },
           });
+          if (activated.count > 0) presenceSubscriptionIds.push(invoice.subscriptionId);
         }
       }
 
@@ -638,12 +664,19 @@ export class PosOrderService {
             ...(subscription.status === 'DRAFT' && { status: 'ACTIVE', activatedAt: new Date() }),
           },
         });
+        if (subscription.status === 'DRAFT') presenceSubscriptionIds.push(subscriptionId);
         await payLinkedInvoice({ subscriptionId }, amount);
         await creditRest(formatSubscriptionNumber(subscription.number), rest);
       }
 
-      return created;
+      // Same transaction as the sale: either both are saved or neither is.
+      await this.studentPointsService.awardPosPurchase(tx, created);
+
+      return { created, presenceSubscriptionIds };
     }, { maxWait: 10000, timeout: 30000 });
+
+    const order = txResult.created;
+    await this.recordPresenceForSubscriptions(txResult.presenceSubscriptionIds);
 
     const clientPart = order.creditClient
       ? ` · Client : ${order.creditClient.firstName} ${order.creditClient.lastName}`
@@ -662,12 +695,14 @@ export class PosOrderService {
           : undefined,
       },
     });
+
     return this.getById(order.id);
   }
 
   /** Items paid fully on client credit become credits, not a register order. */
   private async createOnCredit(dto: { lines: CreatePosOrderDto['lines']; creditClientId: string }, actorId?: string) {
-    const { client, credits } = await this.prismaService.$transaction(async (tx) => {
+    const { client, credits, presenceSubscriptionIds } = await this.prismaService.$transaction(async (tx) => {
+      const presenceSubscriptionIds: string[] = [];
       const client = await tx.creditClient.findFirst({
         where: { id: dto.creditClientId, deletedAt: null },
         select: { id: true, firstName: true, lastName: true },
@@ -738,6 +773,7 @@ export class PosOrderService {
               ...(subscription.status === 'DRAFT' && { status: 'ACTIVE', activatedAt: new Date() }),
             },
           });
+          if (subscription.status === 'DRAFT') presenceSubscriptionIds.push(subscription.id);
           await payLinkedInvoice({ subscriptionId: subscription.id }, amount);
           credits.push(
             await tx.credit.create({
@@ -849,6 +885,7 @@ export class PosOrderService {
                 activatedAt: new Date(),
               },
             });
+            presenceSubscriptionIds.push(invoice.subscriptionId);
           }
           credits.push(
             await tx.credit.create({
@@ -903,8 +940,10 @@ export class PosOrderService {
         }
       }
 
-      return { client, credits };
+      return { client, credits, presenceSubscriptionIds };
     }, { maxWait: 10000, timeout: 30000 });
+
+    await this.recordPresenceForSubscriptions(presenceSubscriptionIds);
 
     for (const credit of credits) {
       await this.auditService.log({
@@ -1040,6 +1079,9 @@ export class PosOrderService {
           }
         }
       }
+      // Same transaction as the refund: the points the refunded part earned are taken back.
+      await this.studentPointsService.reverseForRefund(tx, created, original.id);
+
       return { refund: created, original, total };
     }, { maxWait: 10000, timeout: 30000 });
 

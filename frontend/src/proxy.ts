@@ -14,6 +14,17 @@ function localizedLoginUrl(req: NextRequest, locale: string): URL {
   return new URL(path, req.url);
 }
 
+/** The student space has its own login; signed-out visitors of /espace/* must land there, not on the staff login. */
+function localizedEspaceLoginUrl(req: NextRequest, locale: string): URL {
+  const path =
+    locale === routing.defaultLocale ? Routes.Espace.login : `/${locale}${Routes.Espace.login}`;
+  return new URL(path, req.url);
+}
+
+function isEspacePath(pathWithoutLocale: string): boolean {
+  return pathWithoutLocale === Routes.Espace.index || pathWithoutLocale.startsWith(`${Routes.Espace.index}/`);
+}
+
 function localizedHomeUrl(req: NextRequest, locale: string, role?: string): URL {
   const home = homePathForRole(role);
   const path =
@@ -51,18 +62,26 @@ export default async function proxy(req: NextRequest) {
     pathWithoutLocale === '/newsletter/unsubscribe' ||
     pathWithoutLocale.startsWith('/newsletter/unsubscribe/');
   const isMenuPath = pathWithoutLocale === Routes.Menu || pathWithoutLocale.startsWith(`${Routes.Menu}/`);
+  const isEspaceJoinPath =
+    pathWithoutLocale === '/espace/join' || pathWithoutLocale.startsWith('/espace/join/');
+  const isEspaceEnterPath =
+    pathWithoutLocale === Routes.Espace.enter ||
+    pathWithoutLocale.startsWith(`${Routes.Espace.enter}/`);
   const isPublicPage =
     isHomePage ||
     isActivatePath ||
     isUnsubscribePath ||
     isMenuPath ||
+    isEspaceJoinPath ||
+    isEspaceEnterPath ||
     PublicRoutes.some(
       (route) =>
         pathWithoutLocale === route || pathWithoutLocale.startsWith(route + '/'),
     );
 
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
-  const role = (token as { user?: { role?: string } } | null)?.user?.role;
+  const tokenUser = (token as { user?: { role?: string }; role?: string } | null) ?? null;
+  const role = tokenUser?.user?.role ?? tokenUser?.role;
 
   if (isHomePage) {
     if (token) {
@@ -72,11 +91,23 @@ export default async function proxy(req: NextRequest) {
   }
 
   if (isPublicPage) {
-    // The menu stays visible to signed-in staff too (e.g. to check what customers see).
-    if (token && !isActivatePath && !isUnsubscribePath && !isMenuPath) {
+    // Menu / join / enter stay reachable while signed in (QR reception flow).
+    if (
+      token &&
+      !isActivatePath &&
+      !isUnsubscribePath &&
+      !isMenuPath &&
+      !isEspaceJoinPath &&
+      !isEspaceEnterPath
+    ) {
       return NextResponse.redirect(localizedHomeUrl(req, locale, role));
     }
     return intlMiddleware(req);
+  }
+
+  // Includes the installed app's start URL (/espace): after a logout it reopens on the student login.
+  if (!token && isEspacePath(pathWithoutLocale)) {
+    return NextResponse.redirect(localizedEspaceLoginUrl(req, locale));
   }
 
   if (token && (pathWithoutLocale === '/dashboard' || pathWithoutLocale.startsWith('/dashboard/'))) {
@@ -86,7 +117,11 @@ export default async function proxy(req: NextRequest) {
   const authContext = { role };
 
   if (token && !isRouteAllowed(pathWithoutLocale, authContext)) {
-    if (pathWithoutLocale.startsWith('/caisse') && role !== 'PROFESSOR') {
+    if (
+      pathWithoutLocale.startsWith('/caisse') &&
+      role !== 'PROFESSOR' &&
+      role !== 'STUDENT'
+    ) {
       const caisseHome = Routes.Pos.index;
       const target = locale === routing.defaultLocale ? caisseHome : `/${locale}${caisseHome}`;
       return NextResponse.redirect(new URL(target, req.url));

@@ -25,6 +25,7 @@ import { useModal } from '@/contexts/ModalContext';
 import { useToast } from '@/contexts/ToastContext';
 import { createCreditClient, fetchCreditClients, fetchCreditSummary, type CreditClientListItem } from '@/lib/credit-api';
 import { formatMoney } from '@/lib/daily-income-api';
+import { downloadEntranceQr } from '@/lib/entrance-qr';
 import { Routes } from '@/lib/routes';
 import {
     EBadgeSize,
@@ -54,6 +55,19 @@ export default function PosClientsPage() {
     const { openToast } = useToast();
     const { openModal, closeModal, modalPortal } = useModal();
     const { openModal: openExportPhonesModal, modalPortal: exportPhonesModalPortal } = useModal();
+    const [generatingQr, setGeneratingQr] = useState(false);
+    const handleEntranceQr = async () => {
+        setGeneratingQr(true);
+        try {
+            await downloadEntranceQr();
+        } catch (error) {
+            openToast(tCommon('error'), error instanceof Error ? error.message : t('entranceQrFailed'), {
+                type: EToastType.ERROR,
+            });
+        } finally {
+            setGeneratingQr(false);
+        }
+    };
     const [search, setSearch] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [filter, setFilter] = useState<ClientFilter>('all');
@@ -275,6 +289,16 @@ export default function PosClientsPage() {
                             icon={{ name: IconComponentsEnum.filetext, size: ESize.sm, color: 'text-primary-600' }}
                             text={tPhoneExport('buttonLabel')}
                             onClick={() => openExportPhonesModal()}
+                        />
+                        <Button
+                            id="pos-clients-entrance-qr-btn"
+                            type={EButtonType.secondary}
+                            size={EButtonSize.medium}
+                            iconPosition="left"
+                            icon={{ name: IconComponentsEnum.image, size: ESize.sm, color: 'text-primary-600' }}
+                            text={t('entranceQr')}
+                            isLoading={generatingQr}
+                            onClick={() => void handleEntranceQr()}
                         />
                         <Button
                             id="pos-client-add-btn"

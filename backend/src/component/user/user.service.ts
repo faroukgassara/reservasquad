@@ -30,6 +30,9 @@ export class UserService {
     if (user.role === ERole.PROFESSOR) {
       throw new BadRequestException('Professor accounts are created by inviting a professor to the portal');
     }
+    if (user.role === ERole.STUDENT) {
+      throw new BadRequestException('Student accounts are created via self-registration');
+    }
     const hashedPassword = await bcrypt.hash(user.password, 12);
     const email = normalizeEmail(user.email);
     const status =
@@ -65,9 +68,9 @@ export class UserService {
       searchWhere,
     );
 
-    // Professor logins are managed from the professor profile (portal invitation), not as staff.
+    // Professor / student logins are managed outside staff user CRUD.
     const where: Prisma.UserWhereInput = composeWhere(
-      { deletedAt: null, role: { not: ERole.PROFESSOR } },
+      { deletedAt: null, role: { notIn: [ERole.PROFESSOR, ERole.STUDENT] } },
       andWhere,
     ) as Prisma.UserWhereInput;
 
@@ -102,6 +105,9 @@ export class UserService {
 
     if (dto.role === ERole.PROFESSOR) {
       throw new BadRequestException('Professor accounts are created by inviting a professor to the portal');
+    }
+    if (dto.role === ERole.STUDENT) {
+      throw new BadRequestException('Student accounts are created via self-registration');
     }
 
     if (existing.role === ERole.ADMIN && dto.status === EStatus.INACTIVE) {
