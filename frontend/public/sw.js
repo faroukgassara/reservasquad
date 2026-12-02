@@ -1,5 +1,5 @@
 // Bump SHELL_VERSION when offline.html or the precached icon changes.
-const SHELL_VERSION = 2;
+const SHELL_VERSION = 3;
 const SHELL_CACHE = `biblio-squad-shell-v${SHELL_VERSION}`;
 // Content-hashed build files and icons; trimmed so old deploys don't pile up.
 const ASSET_CACHE = 'biblio-squad-assets';
@@ -9,10 +9,8 @@ const KEPT_CACHES = [SHELL_CACHE, ASSET_CACHE];
 const OFFLINE_URL = '/offline.html';
 const PRECACHE = [OFFLINE_URL, '/icons/icon-192.png'];
 
-// Only the student space (in any locale: /espace, /fr/espace, /ar/espace) is the installable app.
-// The worker is registered at "/" because one scope can't cover the three locale prefixes, so it
-// leaves every other page (staff app, till, admin) to the network untouched.
-const ESPACE_PATH = /^\/(?:(?:en|fr|ar)\/)?espace(?:\/|$)/;
+// The whole site is the installable app: every page (staff, till, admin, student space) is
+// served from the network, with the offline page as the fallback when there is none.
 
 // Shown when even the cached offline page is missing (precache failed or was evicted).
 const OFFLINE_FALLBACK_HTML =
@@ -72,7 +70,6 @@ self.addEventListener('fetch', (event) => {
     if (url.pathname.startsWith('/api/')) return;
 
     if (request.mode === 'navigate') {
-        if (!ESPACE_PATH.test(url.pathname)) return;
         event.respondWith(fetch(request).catch(() => offlineResponse()));
         return;
     }
@@ -106,4 +103,51 @@ self.addEventListener('fetch', (event) => {
             }),
         );
     }
+});
+
+// ---- Web Push: shown even when the app is closed (the browser wakes this worker). ----
+
+/** Only same-site paths may be opened from a notification. */
+function safeTargetUrl(value) {
+    try {
+        const url = new URL(typeof value === 'string' && value ? value : '/', self.location.origin);
+        return url.origin === self.location.origin ? url.href : self.location.origin + '/';
+    } catch {
+        return self.location.origin + '/';
+    }
+}
+
+self.addEventListener('push', (event) => {
+    let payload = {};
+    try {
+        payload = event.data ? event.data.json() : {};
+    } catch {
+        payload = { body: event.data ? event.data.text() : '' };
+    }
+    const title = typeof payload.title === 'string' && payload.title ? payload.title : 'Biblio Squad';
+    event.waitUntil(
+        self.registration.showNotification(title, {
+            body: typeof payload.body === 'string' ? payload.body : '',
+            icon: '/icons/icon-192.png',
+            badge: '/icons/icon-192.png',
+            tag: typeof payload.tag === 'string' ? payload.tag : undefined,
+            data: { url: safeTargetUrl(payload.url) },
+        }),
+    );
+});
+
+// Tapping the notification focuses an open app window (navigating it) or opens a new one.
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const target = safeTargetUrl(event.notification.data && event.notification.data.url);
+    event.waitUntil(
+        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+            for (const client of windows) {
+                if (new URL(client.url).origin === self.location.origin && 'focus' in client) {
+                    return client.focus().then((focused) => (focused && 'navigate' in focused ? focused.navigate(target) : focused));
+                }
+            }
+            return self.clients.openWindow(target);
+        }),
+    );
 });

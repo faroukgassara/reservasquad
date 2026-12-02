@@ -8,7 +8,8 @@ export type NotificationType =
     | 'PROFESSOR_RESERVATION_CREATED'
     | 'STUDENT_PASS_APPLIED'
     | 'STUDENT_BUVETTE_ORDER'
-    | 'STUDENT_REWARD_REDEEMED';
+    | 'STUDENT_REWARD_REDEEMED'
+    | 'STUDENT_FEEDBACK_SUBMITTED';
 
 export interface AppNotification {
     id: string;
@@ -28,8 +29,14 @@ export interface AppNotification {
         number?: number;
         productName?: string;
         clientId?: string;
-        clientName?: string;
+        clientName?: string | null;
         total?: number;
+        /** Student reports: never carries the sender when anonymous. */
+        feedbackId?: string;
+        category?: string;
+        location?: string | null;
+        anonymous?: boolean;
+        message?: string | null;
         itemCount?: number;
         kind?: 'pass' | 'buvette' | 'presence-pass' | 'presence-buvette' | string;
         pointsCost?: number;

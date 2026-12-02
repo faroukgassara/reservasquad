@@ -1,4 +1,50 @@
 {
+  "feedback": {
+    "category": {
+      "WIFI": "Wi-Fi en panne",
+      "NOISE": "Bruit",
+      "AIR_CONDITIONING": "Climatisation",
+      "CLEANLINESS": "Propreté",
+      "EQUIPMENT": "Équipement",
+      "OTHER": "Autre"
+    },
+    "location": {
+      "SALLE_1": "Salle 1",
+      "SALLE_2": "Salle 2",
+      "SALLE_3": "Salle 3",
+      "BIBLIOTHEQUE": "Bibliothèque",
+      "BUVETTE": "Buvette",
+      "OPEN_SPACE": "Open space"
+    },
+    "status": {
+      "NEW": "Nouveau",
+      "IN_PROGRESS": "En cours",
+      "RESOLVED": "Résolu"
+    },
+    "admin": {
+      "title": "Réclamations",
+      "subtitle": "Les réclamations envoyées par les membres depuis leur espace.",
+      "all": "Tous",
+      "allCategories": "Toutes les catégories",
+      "categoryFilter": "Catégorie",
+      "empty": "Aucune réclamation ici.",
+      "anonymous": "Anonyme",
+      "take": "Prendre en charge",
+      "resolve": "Marquer résolu",
+      "reopen": "Rouvrir",
+      "reply": "Réponse",
+      "replyBy": "Réponse — {name}",
+      "replyLabel": "Réponse visible par le membre",
+      "replyPlaceholder": "Ex. : le routeur a été redémarré, merci pour votre réclamation.",
+      "replySave": "Enregistrer la réponse",
+      "replyAdd": "Répondre",
+      "replyEdit": "Modifier la réponse",
+      "updateFailed": "La réclamation n’a pas pu être mise à jour.",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "pageOf": "Page {page} sur {total}"
+    }
+  },
   "common": {
     "loading": "Chargement...",
     "error": "Erreur",
@@ -46,6 +92,8 @@
     "darkTheme": "Thème sombre",
     "language": "Langue",
     "theme": "Thème",
+    "installApp": "Installer l’application",
+    "installAppIos": "Pour installer : Partager → Sur l’écran d’accueil.",
     "brandLogoAlt": "Logo Biblio Squad",
     "userFallback": "Utilisateur",
     "imagePreview": "Aperçu",
@@ -165,6 +213,7 @@
     "dailyIncome": "Revenus journaliers",
     "users": "Utilisateurs",
     "auditLog": "Journal d'audit",
+    "feedback": "Réclamations",
     "recycleBin": "Corbeille",
     "closeMenu": "Fermer le menu",
     "openMenu": "Ouvrir le menu",
@@ -422,7 +471,8 @@
         "POS_ORDER": "Commande caisse",
         "POS_SUBSCRIPTION": "Abonnement",
         "POS_SALE_ORDER": "Commande vente",
-        "POS_INVOICE": "Facture"
+        "POS_INVOICE": "Facture",
+        "FEEDBACK": "Réclamation"
       },
       "actions": {
         "CREATE": "Création",
@@ -1322,6 +1372,16 @@
       "invoiceLine": "Facture {number}"
     },
     "clients": {
+      "pushTest": {
+        "button": "Notification test",
+        "sending": "Envoi…",
+        "title": "Notification test",
+        "sent": "{count, plural, one {Envoyée sur # appareil.} other {Envoyée sur # appareils.}}",
+        "noAccount": "Ce client n’a pas encore de compte dans l’espace membre.",
+        "noDevice": "Ce client n’a activé les notifications sur aucun appareil (Profil → Activer les notifications).",
+        "failed": "L’envoi a échoué sur tous ses appareils.",
+        "notConfigured": "Les notifications ne sont pas configurées sur ce serveur (clés VAPID manquantes dans le .env du backend)."
+      },
       "title": "Clients",
       "subtitle": "Comptes clients, crédits et leurs commandes en caisse.",
       "entranceQr": "QR d’entrée",
@@ -2087,6 +2147,8 @@
     "title": "Notifications",
     "bell": "Notifications",
     "bellUnread": "{count, plural, one {# notification non lue} other {# notifications non lues}}",
+    "studentFeedbackTitle": "Réclamation — {category}",
+    "studentFeedbackTitleRoom": "Réclamation — {category} · {room}",
     "markAllRead": "Tout marquer comme lu",
     "empty": "Aucune notification pour le moment.",
     "professorBookedTitle": "Nouvelle réservation de {professor}",
@@ -2138,6 +2200,98 @@
     "exportError": "Échec de l'exportation des numéros."
   },
   "espace": {
+    "push": {
+      "bannerTitle": "Activez les notifications",
+      "bannerBody": "Soyez prévenu(e) de vos points, récompenses et réponses, même quand l’app est fermée.",
+      "bannerDismiss": "Plus tard",
+      "title": "Notifications",
+      "offBody": "Recevez les nouvelles de Biblio Squad sur cet appareil, même quand l’application est fermée.",
+      "onBody": "Les notifications sont activées sur cet appareil.",
+      "deniedBody": "Les notifications sont bloquées pour ce site. Autorisez-les dans les réglages du navigateur, puis revenez ici.",
+      "iosBody": "Sur iPhone et iPad, ajoutez d’abord l’app à l’écran d’accueil (Partager → Sur l’écran d’accueil), puis ouvrez-la depuis l’icône.",
+      "enable": "Activer les notifications",
+      "disable": "Désactiver sur cet appareil",
+      "working": "Un instant…",
+      "enabledTitle": "Notifications activées",
+      "enabledBody": "Vous recevrez les notifications sur cet appareil.",
+      "error": {
+        "denied": "Les notifications ont été refusées. Vous pouvez les autoriser dans les réglages du navigateur.",
+        "no-worker": "Rechargez la page puis réessayez.",
+        "not-configured": "Les notifications ne sont pas encore disponibles. Réessayez plus tard.",
+        "failed": "Les notifications n’ont pas pu être activées. Réessayez."
+      }
+    },
+    "referral": {
+      "title": "Parrainage",
+      "subtitle": "Invitez vos amis : dès qu’un ami gagne son premier point, vous recevez {points} points.",
+      "step1": "Partagez votre lien avec un ami.",
+      "step2": "Il crée son compte avec ce lien.",
+      "step3": "Dès son premier achat ou abonnement, vous gagnez {points} points.",
+      "linkLabel": "Votre lien de parrainage",
+      "copy": "Copier le lien",
+      "copied": "Lien copié !",
+      "copyFailed": "Le lien n’a pas pu être copié. Sélectionnez-le pour le copier.",
+      "share": "Partager",
+      "shareTitle": "Rejoins-moi sur Biblio Squad",
+      "shareText": "Crée ton compte Biblio Squad avec mon lien : on y gagne tous les deux ({points} points pour moi).",
+      "rules": "Seuls les nouveaux clients comptent : un ami qui avait déjà des points avant ne compte pas. Une seule fois par ami.",
+      "friendsTitle": "{count, plural, =0 {Mes filleuls} one {Mon filleul (#)} other {Mes filleuls (#)}}",
+      "earned": "{points} points gagnés",
+      "friendsEmpty": "Aucun ami inscrit avec votre lien pour l’instant.",
+      "joinedOn": "Inscrit le {date}",
+      "friendRewarded": "+{points} points reçus",
+      "friendPending": "En attente de son premier point",
+      "loadFailed": "Votre parrainage n’a pas pu être chargé. Réessayez plus tard.",
+      "homeTitle": "Invitez vos amis",
+      "homeBody": "+{points} points pour chaque ami qui gagne son premier point.",
+      "registerBannerTitle": "Vous avez été invité(e) par un ami",
+      "registerBannerBody": "Créez votre compte : votre ami sera récompensé dès votre premier achat."
+    },
+    "credit": {
+      "title": "Mon crédit",
+      "subtitle": "Ce qui est noté à votre nom chez Biblio Squad.",
+      "remaining": "Reste à payer",
+      "total": "Total du crédit",
+      "paid": "Déjà payé",
+      "readOnlyHint": "Consultation uniquement : pour régler ou corriger un crédit, adressez-vous à l’accueil.",
+      "linesTitle": "{count, plural, one {# ligne} other {# lignes}}",
+      "lineFallback": "Crédit",
+      "statusPaid": "Payé",
+      "statusPartial": "Payé en partie",
+      "statusUnpaid": "À payer",
+      "paymentOn": "Paiement du {date}",
+      "lineRemaining": "Reste",
+      "empty": "Vous n’avez aucun crédit.",
+      "loadFailed": "Votre crédit n’a pas pu être chargé. Réessayez plus tard."
+    },
+    "feedback": {
+      "title": "Faire une réclamation",
+      "subtitle": "Un souci dans l’espace ? Prévenez l’administration en quelques secondes.",
+      "categoryLabel": "Quel est le problème ?",
+      "categoryRequired": "Choisissez le type de problème.",
+      "roomLabel": "Où ? (facultatif)",
+      "roomNone": "Pas précisé",
+      "messageLabel": "Détails (facultatif)",
+      "messageLabelRequired": "Détails",
+      "messagePlaceholder": "Ex. : le Wi-Fi coupe depuis 10 h, il fait très chaud près de la fenêtre…",
+      "messageRequired": "Décrivez le problème.",
+      "anonymousLabel": "Envoyer anonymement",
+      "anonymousHint": "L’administration ne verra pas votre nom. Vous pourrez toujours suivre cette réclamation ici.",
+      "send": "Envoyer la réclamation",
+      "sending": "Envoi…",
+      "sentTitle": "Merci !",
+      "sentBody": "Votre réclamation a été envoyée à l’administration.",
+      "sentAnonymous": "Votre réclamation anonyme a été envoyée à l’administration.",
+      "duplicate": "Vous avez déjà envoyé une réclamation pour ce problème : l’administration l’a bien reçue.",
+      "tooMany": "Trop de réclamations en peu de temps. Réessayez un peu plus tard.",
+      "sendFailed": "La réclamation n’a pas pu être envoyée. Réessayez.",
+      "mineTitle": "Mes réclamations",
+      "mineEmpty": "Aucune réclamation pour l’instant.",
+      "sentAnonymouslyTag": "Envoyé anonymement",
+      "staffReply": "Réponse de l’administration",
+      "homeTitle": "Un problème dans l’espace ?",
+      "homeBody": "Wi-Fi, bruit, climatisation… faites une réclamation à l’administration."
+    },
     "scan": {
       "button": "Scanner un QR",
       "title": "Scanner un QR code",
@@ -2157,6 +2311,7 @@
       "dismiss": "Fermer"
     },
     "nav": {
+      "credit": "Crédit",
       "label": "Navigation espace",
       "spaceLabel": "Espace membre",
       "home": "Accueil",
@@ -2346,6 +2501,7 @@
       "leading": "Vous êtes en tête",
       "historyBalanceAfter": "Solde {count}",
       "reasons": {
+        "REFERRAL": "Parrainage",
         "POS_PURCHASE": "Achat caisse",
         "REFUND": "Achat remboursé",
         "REWARD_CANCELLED": "Récompense annulée — points rendus",

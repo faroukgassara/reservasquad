@@ -30,6 +30,7 @@ type SidebarLabelKey =
     | 'dailyIncome'
     | 'users'
     | 'auditLog'
+    | 'feedback'
     | 'recycleBin'
     | 'settings';
 
@@ -205,9 +206,16 @@ export const NAV_MODULES: INavModule[] = [
         tone: 'warning',
         homeHref: Routes.Users.index,
         roles: ADMIN_ONLY,
-        pathPrefixes: [Routes.Users.index, Routes.AuditLog.index, Routes.RecycleBin.index, Routes.Settings.index],
+        pathPrefixes: [
+            Routes.Users.index,
+            Routes.Feedback.index,
+            Routes.AuditLog.index,
+            Routes.RecycleBin.index,
+            Routes.Settings.index,
+        ],
         items: [
             { id: 'users', icon: IconComponentsEnum.user, labelKey: 'users', href: Routes.Users.index },
+            { id: 'feedback', icon: IconComponentsEnum.message, labelKey: 'feedback', href: Routes.Feedback.index },
             { id: 'audit-log', icon: IconComponentsEnum.clock, labelKey: 'auditLog', href: Routes.AuditLog.index },
             { id: 'recycle-bin', icon: IconComponentsEnum.archive, labelKey: 'recycleBin', href: Routes.RecycleBin.index },
             { id: 'settings', icon: IconComponentsEnum.settings, labelKey: 'settings', href: Routes.Settings.index },

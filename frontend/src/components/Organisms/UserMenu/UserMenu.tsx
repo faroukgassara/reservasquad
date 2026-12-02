@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { signOut, useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
@@ -12,9 +12,49 @@ import Label from '@/components/Primitives/Label/Label';
 import LanguageSwitcher from '@/components/Primitives/LanguageSwitcher/LanguageSwitcher';
 import ThemeToggle from '@/components/Primitives/ThemeToggle/ThemeToggle';
 import { ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
+import { getPwaServerSnapshot, getPwaSnapshot, isIosDevice, promptPwaInstall, subscribePwa } from '@/lib/pwa';
 
 interface IUserMenu {
     name: string;
+}
+
+const subscribeNoop = () => () => undefined;
+
+/** "Install the app" for staff: the browser's own prompt, or the Share-sheet steps on iOS (which has none). */
+function InstallAppItem() {
+    const tCommon = useTranslations('common');
+    const pwa = useSyncExternalStore(subscribePwa, getPwaSnapshot, getPwaServerSnapshot);
+    const ios = useSyncExternalStore(subscribeNoop, isIosDevice, () => false);
+
+    if (pwa.isInstalled) return null;
+
+    if (pwa.canPrompt) {
+        return (
+            <button
+                type="button"
+                id="user-menu-install"
+                onClick={() => void promptPwaInstall()}
+                className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-start transition-colors hover:bg-gray-100"
+            >
+                <Icon name={IconComponentsEnum.arrowDown} size={ESize.sm} color="text-gray-700" />
+                <Label variant={EVariantLabel.bodySmall} color="text-gray-700" className="cursor-pointer font-medium">
+                    {tCommon('installApp')}
+                </Label>
+            </button>
+        );
+    }
+
+    if (ios) {
+        return (
+            <Div className="px-2 py-1.5">
+                <Label variant={EVariantLabel.caption} color="text-gray-500">
+                    {tCommon('installAppIos')}
+                </Label>
+            </Div>
+        );
+    }
+
+    return null;
 }
 
 const UserMenu = ({ name }: IUserMenu) => {
@@ -120,6 +160,8 @@ const UserMenu = ({ name }: IUserMenu) => {
                         </Label>
                         <ThemeToggle />
                     </Div>
+
+                    <InstallAppItem />
 
                     <button
                         type="button"

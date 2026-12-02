@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { signIn } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import Button from '@/components/Primitives/Button/Button';
@@ -22,7 +23,12 @@ const PHONE_PATTERN = /^\+?[\d\s-]{6,40}$/;
 export default function StudentRegisterPage() {
     const t = useTranslations();
     const tEspace = useTranslations('espace.register');
+    const tReferral = useTranslations('espace.referral');
     const router = useRouter();
+    // Opened from a friend's share link (?ref=CODE): the server checks the code when the account is created.
+    const searchParams = useSearchParams();
+    const rawReferral = searchParams.get('ref')?.trim().toUpperCase() ?? '';
+    const referralCode = /^[A-Z0-9]{6,16}$/.test(rawReferral) ? rawReferral : null;
     const { openToast } = useToast();
     const [submitting, setSubmitting] = useState(false);
     const [firstName, setFirstName] = useState('');
@@ -69,6 +75,7 @@ export default function StudentRegisterPage() {
                 phone: phone.trim(),
                 cin: cin.trim() || undefined,
                 password,
+                referralCode: referralCode ?? undefined,
             });
 
             // An existing till customer (same email) still confirms by email before signing in.
@@ -139,6 +146,17 @@ export default function StudentRegisterPage() {
                     <Label variant={EVariantLabel.bodySmall} color="text-gray-500" className="mt-1.5 block">
                         {tEspace('subtitle')}
                     </Label>
+
+                    {referralCode ? (
+                        <div className="mt-5 rounded-xl border border-success-100 bg-success-50 px-4 py-3">
+                            <Label variant={EVariantLabel.bodySmall} color="text-success-700" className="block font-semibold">
+                                {tReferral('registerBannerTitle')}
+                            </Label>
+                            <Label variant={EVariantLabel.caption} color="text-success-700" className="block">
+                                {tReferral('registerBannerBody')}
+                            </Label>
+                        </div>
+                    ) : null}
 
                     <form
                         className="mt-7 flex w-full flex-col gap-4"

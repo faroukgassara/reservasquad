@@ -7,13 +7,15 @@ export default function manifest(): MetadataRoute.Manifest {
     const linkHandling = { handle_links: 'preferred' } as Partial<MetadataRoute.Manifest>;
     return {
         ...linkHandling,
+        // Kept from when only the student space was installable: changing it would orphan existing installs.
         id: '/espace',
         // Reuse the open app window for such links instead of stacking new ones.
         launch_handler: { client_mode: ['navigate-existing', 'auto'] },
         name: 'Biblio Squad',
         short_name: 'Biblio Squad',
-        description: 'Votre carte d’accès, vos points et votre abonnement Biblio Squad.',
-        start_url: '/espace',
+        description: 'Biblio Squad : réservations, caisse, recettes et espace membre.',
+        // "/" sends each user to their own home (staff launcher, till, student space) or to the login.
+        start_url: '/',
         scope: '/',
         display: 'standalone',
         orientation: 'any',

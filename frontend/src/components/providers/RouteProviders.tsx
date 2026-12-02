@@ -12,6 +12,7 @@ import { ThemeProvider } from 'next-themes';
 import NextTopLoader from 'nextjs-toploader';
 import ToastProvider from '@/contexts/ToastContext';
 import AuthSessionListener from '@/components/providers/AuthSessionListener';
+import PwaInit from '@/components/providers/PwaInit';
 import WithChildren from '@/types/WithChildren';
 import 'react-toastify/dist/ReactToastify.css';
 
@@ -45,6 +46,7 @@ export default function RouteProviders({ children, session, locale, messages }: 
                             zIndex={13000}
                         />
                         <AuthSessionListener />
+                        <PwaInit />
                         <ToastProvider>
                             <ToastContainer style={{ zIndex: 12000 }} />
                             <ModalsProvider>

@@ -22,6 +22,7 @@ import { RegisterStudentDto } from 'src/dto/login/registerStudent.dto';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { normalizeEmail } from 'src/common/utils/email.util';
 import { isStrongPassword, PASSWORD_COMPLEXITY_MESSAGE } from 'src/common/constants/password-rules.constant';
+import { attachReferral } from 'src/component/student/student-referral';
 
 const PROFESSOR_INVITE_VALID_DAYS = 7;
 
@@ -453,6 +454,9 @@ export class AuthService {
           },
         });
       }
+
+      // Signed up from a friend's share link: remember who invited them (new customers only).
+      await attachReferral(tx, creditClient.id, dto.referralCode);
 
       return tx.user.create({
         data: {

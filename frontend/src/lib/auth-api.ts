@@ -25,6 +25,8 @@ export async function registerStudent(body: {
     phone: string;
     cin?: string;
     password: string;
+    /** From a friend's share link; unknown or ineligible codes are ignored by the server. */
+    referralCode?: string;
 }): Promise<{ email: string; activated: boolean }> {
     const headers = await CommonFunction.createHeaders({ withToken: false });
     const res = await api.post('/api/auth/register-student', body, headers);

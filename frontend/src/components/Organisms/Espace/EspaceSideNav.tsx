@@ -9,7 +9,7 @@ import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
 import EspaceAvatar from '@/components/Organisms/Espace/EspaceAvatar';
 import EspaceRailPreferences from '@/components/Organisms/Espace/EspaceRailPreferences';
-import { ESPACE_NAV_LINKS, isEspaceNavActive } from '@/components/Organisms/Espace/EspaceNavLinks';
+import { isEspaceNavActive, useEspaceNavLinks } from '@/components/Organisms/Espace/EspaceNavLinks';
 import { ESize, EVariantLabel } from '@/Enum/Enum';
 import { Link, usePathname } from '@/i18n/navigation';
 import { Routes } from '@/lib/routes';
@@ -18,6 +18,7 @@ export default function EspaceSideNav() {
     const t = useTranslations('espace');
     const tCommon = useTranslations('common');
     const pathname = usePathname();
+    const navLinks = useEspaceNavLinks();
     const { data: session } = useSession();
 
     return (
@@ -36,7 +37,7 @@ export default function EspaceSideNav() {
             </Link>
 
             <nav aria-label={t('nav.label')} className="mt-10 flex flex-1 flex-col gap-0.5">
-                {ESPACE_NAV_LINKS.map((link) => {
+                {navLinks.map((link) => {
                     const active = isEspaceNavActive(pathname, link.href);
                     return (
                         <Link

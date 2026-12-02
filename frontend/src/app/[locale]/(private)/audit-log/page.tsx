@@ -57,6 +57,7 @@ function entityLabel(
         'POS_SUBSCRIPTION',
         'POS_SALE_ORDER',
         'POS_INVOICE',
+        'FEEDBACK',
     ] as const;
     if ((known as readonly string[]).includes(entityType)) {
         return t(`entities.${entityType as (typeof known)[number]}`);
@@ -119,6 +120,7 @@ export default function AuditLogPage() {
             { value: 'POS_SESSION', label: t('entities.POS_SESSION') },
             { value: 'POS_PRODUCT', label: t('entities.POS_PRODUCT') },
             { value: 'POS_CATEGORY', label: t('entities.POS_CATEGORY') },
+            { value: 'FEEDBACK', label: t('entities.FEEDBACK') },
         ],
         [t],
     );

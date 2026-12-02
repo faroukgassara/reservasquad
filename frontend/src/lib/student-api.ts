@@ -363,6 +363,37 @@ export interface StudentPresenceSummary {
 export const fetchStudentPresence = () =>
     studentGet<StudentPresenceSummary>('presence', 'Failed to load presence rewards');
 
+/** The student's own credit (what they owe). Read-only: paying happens at the front desk. */
+export interface StudentCredit {
+    totalCredit: number;
+    totalPaid: number;
+    remaining: number;
+    credits: {
+        id: string;
+        date: string;
+        label: string | null;
+        quantity: number | null;
+        amount: number;
+        paid: number;
+        remaining: number;
+        payments: { id: string; date: string; amount: number }[];
+    }[];
+}
+
+export const STUDENT_CREDIT_QUERY_KEY = ['student-credit'] as const;
+
+/** Referral (parrainage): share code, invited friends, points earned from them. */
+export interface StudentReferral {
+    code: string | null;
+    rewardPoints: number;
+    earnedPoints: number;
+    friends: { id: string; name: string; joinedAt: string | null; rewardedAt: string | null }[];
+}
+
+export const fetchStudentReferral = () => studentGet<StudentReferral>('referral', 'Failed to load your referrals');
+
+export const fetchStudentCredit = () => studentGet<StudentCredit>('credit', 'Failed to load your credit');
+
 export async function claimStudentPresenceReward(body: {
     track: 'STAMP' | 'MONTHLY' | 'STREAK';
     tierKey: string;

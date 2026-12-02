@@ -40,6 +40,9 @@ model User {
   invoicePayments       InvoicePayment[]
   subscriptions         Subscription[]
   newslettersCreated    Newsletter[]
+  pushSubscriptions     PushSubscription[]
+  feedbacksCreated      Feedback[]             @relation("FeedbackCreatedBy")
+  feedbacksHandled      Feedback[]             @relation("FeedbackHandledBy")
 
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
@@ -177,6 +180,8 @@ enum EStudentPointReason {
   POS_PURCHASE
   REDEMPTION
   ADJUSTMENT
+  /// Inviter's bonus when a friend they referred earns their first point.
+  REFERRAL
 }
 
 enum ENotificationType {
@@ -184,6 +189,73 @@ enum ENotificationType {
   STUDENT_PASS_APPLIED
   STUDENT_BUVETTE_ORDER
   STUDENT_REWARD_REDEEMED
+  STUDENT_FEEDBACK_SUBMITTED
+}
+
+enum EFeedbackCategory {
+  WIFI
+  NOISE
+  AIR_CONDITIONING
+  CLEANLINESS
+  EQUIPMENT
+  OTHER
+}
+
+enum EFeedbackStatus {
+  NEW
+  IN_PROGRESS
+  RESOLVED
+}
+
+/// Places a student can point to in a report. Not the bookable rooms (Room): it covers the whole space.
+enum EFeedbackLocation {
+  SALLE_1
+  SALLE_2
+  SALLE_3
+  BIBLIOTHEQUE
+  BUVETTE
+  OPEN_SPACE
+}
+
+/// One browser / installed app that accepted push notifications (Web Push). A user can have several.
+model PushSubscription {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The push service URL for this device; unique per browser install.
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+/// A problem a student reports from their space (Wi-Fi down, noise, air conditioning…), handled by admins.
+model Feedback {
+  id         String             @id @default(uuid())
+  category   EFeedbackCategory
+  message    String?
+  location   EFeedbackLocation?
+  /// The sender is still stored (so they can follow it and so spam can be limited), but never shown to admins.
+  anonymous  Boolean            @default(false)
+  status     EFeedbackStatus    @default(NEW)
+  /// Shown to the student under their report.
+  staffReply String?
+
+  createdById String
+  createdBy   User    @relation("FeedbackCreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
+  handledById String?
+  handledBy   User?   @relation("FeedbackHandledBy", fields: [handledById], references: [id], onDelete: SetNull)
+
+  resolvedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([createdById, createdAt])
 }
 
 model Notification {
@@ -270,13 +342,13 @@ model ChargeCategory {
 }
 
 model IncomeLine {
-  id          String           @id @default(uuid())
-  date        DateTime         @db.Date
+  id          String          @id @default(uuid())
+  date        DateTime        @db.Date
   type        EIncomeLineType
   description String?
-  amount      Decimal          @db.Decimal(10, 2)
+  amount      Decimal         @db.Decimal(10, 2)
   categoryId  String?
-  category    ChargeCategory?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  category    ChargeCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -317,9 +389,18 @@ model CreditClient {
   /// Cached student points balance (ledger is source of truth for history).
   pointsBalance Decimal @default(0) @db.Decimal(12, 3)
 
-
   /// Stable token for the student-space invite QR (join / complete profile / sign-in).
   espaceToken String @unique @default(uuid())
+
+  /// Referral (parrainage): this student's share code, created the first time they open the invite page.
+  referralCode       String?        @unique
+  /// Who invited this customer. Only set for new customers (no points earned yet) signing up via a link.
+  referredById       String?
+  referredBy         CreditClient?  @relation("Referral", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals          CreditClient[] @relation("Referral")
+  referredAt         DateTime?
+  /// When the inviter got their points for this customer's first earned point (once per customer).
+  referralRewardedAt DateTime?
 
   credits              Credit[]
   posOrders            PosOrder[]
@@ -330,8 +411,8 @@ model CreditClient {
   presenceDays         StudentPresenceDay[]
   presenceClaims       StudentPresenceClaim[]
   user                 User?
-  newsletterOptOut     Boolean               @default(false)
-  newsletterToken      String?               @unique
+  newsletterOptOut     Boolean                @default(false)
+  newsletterToken      String?                @unique
   newsletterRecipients NewsletterRecipient[]
 
   createdAt DateTime  @default(now())
@@ -342,6 +423,7 @@ model CreditClient {
   @@index([email])
   @@index([phone])
   @@index([deletedAt])
+  @@index([referredById])
 }
 
 /// One calendar day of journalier présence (lifetime stamp source).
@@ -367,19 +449,19 @@ enum EPresenceTrack {
 
 /// Claimed présence reward tier (stamp / monthly / streak).
 model StudentPresenceClaim {
-  id        String         @id @default(uuid())
-  clientId  String
-  client    CreditClient   @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  track     EPresenceTrack
-  tierKey   String
+  id         String         @id @default(uuid())
+  clientId   String
+  client     CreditClient   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  track      EPresenceTrack
+  tierKey    String
   /// STAMP: "card:N" (legacy "lifetime" = card 0) · MONTHLY: "YYYY-MM" · STREAK: "streak:<first day>" (legacy: claim day)
-  periodKey String
+  periodKey  String
   rewardKind String
   productId  String?
   label      String?
   refType    String?
   refId      String?
-  createdAt  DateTime      @default(now())
+  createdAt  DateTime       @default(now())
 
   @@unique([clientId, track, tierKey, periodKey])
   @@index([clientId, track])
@@ -388,27 +470,27 @@ model StudentPresenceClaim {
 
 /// Admin-configurable présence reward tiers (single row id = "default").
 model PresenceRewardSettings {
-  id          String   @id @default("default")
-  enabled     Boolean  @default(true)
+  id           String   @id @default("default")
+  enabled      Boolean  @default(true)
   /// [{ key, threshold, rewardKind: "pass"|"buvette", productId, label }]
-  stampTiers  Json     @default("[]")
-  monthlyTiers Json    @default("[]")
-  streakTiers Json     @default("[]")
-  updatedAt   DateTime @default(now()) @updatedAt
-  updatedById String?
+  stampTiers   Json     @default("[]")
+  monthlyTiers Json     @default("[]")
+  streakTiers  Json     @default("[]")
+  updatedAt    DateTime @default(now()) @updatedAt
+  updatedById  String?
 }
 
 model StudentPointLedger {
-  id           String               @id @default(uuid())
+  id           String              @id @default(uuid())
   clientId     String
-  client       CreditClient         @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  delta        Decimal              @db.Decimal(12, 3)
-  balanceAfter Decimal              @db.Decimal(12, 3)
+  client       CreditClient        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  delta        Decimal             @db.Decimal(12, 3)
+  balanceAfter Decimal             @db.Decimal(12, 3)
   reason       EStudentPointReason
   refType      String?
   refId        String?
   note         String?
-  createdAt    DateTime             @default(now())
+  createdAt    DateTime            @default(now())
 
   @@unique([reason, refType, refId])
   @@index([clientId, createdAt])
@@ -576,14 +658,14 @@ model PosSession {
 
 /// Single row (id = "default"). Sessions open with defaultOpeningCash unless allowCashierOverride lets the cashier change it.
 model PosSettings {
-  id                       String    @id @default("default")
-  defaultOpeningCash       Decimal   @default(0) @db.Decimal(12, 3)
-  allowCashierOverride     Boolean   @default(false)
-  syncDailyIncome          Boolean   @default(false)
+  id                      String   @id @default("default")
+  defaultOpeningCash      Decimal  @default(0) @db.Decimal(12, 3)
+  allowCashierOverride    Boolean  @default(false)
+  syncDailyIncome         Boolean  @default(false)
   /// Student points + purchase ranking only count activity on/after this instant.
-  studentProgramStartedAt  DateTime  @default(now())
-  updatedAt                DateTime  @default(now()) @updatedAt
-  updatedById              String?
+  studentProgramStartedAt DateTime @default(now())
+  updatedAt               DateTime @default(now()) @updatedAt
+  updatedById             String?
 }
 
 model PosOrder {

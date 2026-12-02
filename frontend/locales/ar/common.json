@@ -1,4 +1,50 @@
 {
+    "feedback": {
+        "category": {
+            "WIFI": "انقطاع الواي فاي",
+            "NOISE": "ضجيج",
+            "AIR_CONDITIONING": "التكييف",
+            "CLEANLINESS": "النظافة",
+            "EQUIPMENT": "المعدات",
+            "OTHER": "أخرى"
+        },
+        "location": {
+            "SALLE_1": "القاعة 1",
+            "SALLE_2": "القاعة 2",
+            "SALLE_3": "القاعة 3",
+            "BIBLIOTHEQUE": "المكتبة",
+            "BUVETTE": "المقصف",
+            "OPEN_SPACE": "الفضاء المفتوح"
+        },
+        "status": {
+            "NEW": "جديد",
+            "IN_PROGRESS": "قيد المعالجة",
+            "RESOLVED": "تم الحل"
+        },
+        "admin": {
+            "title": "الشكاوى",
+            "subtitle": "الشكاوى التي أرسلها الأعضاء من فضائهم.",
+            "all": "الكل",
+            "allCategories": "كل الفئات",
+            "categoryFilter": "الفئة",
+            "empty": "لا توجد شكاوى هنا.",
+            "anonymous": "مجهول",
+            "take": "التكفل به",
+            "resolve": "تحديد كمحلول",
+            "reopen": "إعادة فتح",
+            "reply": "الرد",
+            "replyBy": "الرد — {name}",
+            "replyLabel": "رد يظهر للعضو",
+            "replyPlaceholder": "مثال: تمت إعادة تشغيل الموجّه، شكرًا على التنبيه.",
+            "replySave": "حفظ الرد",
+            "replyAdd": "الرد",
+            "replyEdit": "تعديل الرد",
+            "updateFailed": "تعذّر تحديث الشكوى.",
+            "previous": "السابق",
+            "next": "التالي",
+            "pageOf": "الصفحة {page} من {total}"
+        }
+    },
     "common": {
         "loading": "جاري التحميل...",
         "error": "خطأ",
@@ -46,6 +92,8 @@
     "darkTheme": "الوضع الداكن",
     "language": "اللغة",
     "theme": "المظهر",
+    "installApp": "تثبيت التطبيق",
+    "installAppIos": "للتثبيت: مشاركة ← إضافة إلى الشاشة الرئيسية.",
     "brandLogoAlt": "شعار Biblio Squad",
         "userFallback": "مستخدم",
         "imagePreview": "معاينة",
@@ -165,6 +213,7 @@
         "dailyIncome": "الدخل اليومي",
         "users": "المستخدمون",
         "auditLog": "سجل التدقيق",
+        "feedback": "الشكاوى",
     "recycleBin": "سلة المحذوفات",
         "closeMenu": "إغلاق القائمة",
         "openMenu": "فتح القائمة",
@@ -422,7 +471,8 @@
         "POS_ORDER": "طلب نقطة البيع",
         "POS_SUBSCRIPTION": "اشتراك",
         "POS_SALE_ORDER": "طلب بيع",
-        "POS_INVOICE": "فاتورة"
+        "POS_INVOICE": "فاتورة",
+        "FEEDBACK": "شكوى"
             },
             "actions": {
                 "CREATE": "إنشاء",
@@ -1322,6 +1372,16 @@
       "invoiceLine": "فاتورة {number}"
     },
     "clients": {
+      "pushTest": {
+          "button": "إشعار تجريبي",
+          "sending": "جارٍ الإرسال…",
+          "title": "إشعار تجريبي",
+          "sent": "{count, plural, one {أُرسل إلى جهاز واحد.} other {أُرسل إلى # أجهزة.}}",
+          "noAccount": "ليس لهذا العميل حساب في فضاء الأعضاء بعد.",
+          "noDevice": "لم يفعّل هذا العميل الإشعارات على أي جهاز (الملف الشخصي ← تفعيل الإشعارات).",
+          "failed": "فشل الإرسال على كل أجهزته.",
+          "notConfigured": "الإشعارات غير مُعدّة على هذا الخادم (مفاتيح VAPID غير موجودة في ملف .env للخادم)."
+      },
       "title": "العملاء",
       "subtitle": "حسابات العملاء وديونهم وطلباتهم في نقطة البيع.",
       "entranceQr": "رمز QR للدخول",
@@ -2087,6 +2147,8 @@
     "title": "الإشعارات",
     "bell": "الإشعارات",
     "bellUnread": "{count, plural, one {إشعار واحد غير مقروء} other {# إشعارات غير مقروءة}}",
+    "studentFeedbackTitle": "شكوى — {category}",
+    "studentFeedbackTitleRoom": "شكوى — {category} · {room}",
     "markAllRead": "تعليم الكل كمقروء",
     "empty": "لا توجد إشعارات بعد.",
     "professorBookedTitle": "حجز جديد من {professor}",
@@ -2138,6 +2200,98 @@
     "exportError": "فشل تصدير أرقام الهواتف."
     },
   "espace": {
+    "push": {
+        "bannerTitle": "فعّل الإشعارات",
+        "bannerBody": "ابقَ على اطلاع بنقاطك ومكافآتك والردود، حتى عندما يكون التطبيق مغلقًا.",
+        "bannerDismiss": "لاحقًا",
+        "title": "الإشعارات",
+        "offBody": "تلقَّ أخبار Biblio Squad على هذا الجهاز حتى عندما يكون التطبيق مغلقًا.",
+        "onBody": "الإشعارات مفعّلة على هذا الجهاز.",
+        "deniedBody": "الإشعارات محظورة لهذا الموقع. اسمح بها من إعدادات المتصفح ثم عد إلى هنا.",
+        "iosBody": "على iPhone وiPad، أضف التطبيق أولًا إلى الشاشة الرئيسية (مشاركة ← إضافة إلى الشاشة الرئيسية)، ثم افتحه من الأيقونة.",
+        "enable": "تفعيل الإشعارات",
+        "disable": "إيقافها على هذا الجهاز",
+        "working": "لحظة…",
+        "enabledTitle": "تم تفعيل الإشعارات",
+        "enabledBody": "ستصلك الإشعارات على هذا الجهاز.",
+        "error": {
+            "denied": "تم رفض الإشعارات. يمكنك السماح بها من إعدادات المتصفح.",
+            "no-worker": "أعد تحميل الصفحة ثم حاول مجددًا.",
+            "not-configured": "الإشعارات غير متاحة بعد. حاول لاحقًا.",
+            "failed": "تعذّر تفعيل الإشعارات. حاول مجددًا."
+        }
+    },
+    "referral": {
+        "title": "دعوة الأصدقاء",
+        "subtitle": "ادعُ أصدقاءك: بمجرد أن يربح صديقك أول نقطة، تحصل على {points} نقاط.",
+        "step1": "شارك رابطك مع صديق.",
+        "step2": "ينشئ حسابه بهذا الرابط.",
+        "step3": "عند أول شراء أو اشتراك له، تربح {points} نقاط.",
+        "linkLabel": "رابط الدعوة الخاص بك",
+        "copy": "نسخ الرابط",
+        "copied": "تم نسخ الرابط!",
+        "copyFailed": "تعذّر نسخ الرابط. حدّده لنسخه.",
+        "share": "مشاركة",
+        "shareTitle": "انضم إليّ في Biblio Squad",
+        "shareText": "أنشئ حسابك في Biblio Squad برابطي ({points} نقاط لي).",
+        "rules": "يُحتسب العملاء الجدد فقط: الصديق الذي لديه نقاط مسبقًا لا يُحتسب. مرة واحدة لكل صديق.",
+        "friendsTitle": "{count, plural, =0 {أصدقائي} one {صديقي (#)} other {أصدقائي (#)}}",
+        "earned": "{points} نقاط مكتسبة",
+        "friendsEmpty": "لم يسجّل أي صديق برابطك بعد.",
+        "joinedOn": "سجّل في {date}",
+        "friendRewarded": "+{points} نقاط مستلمة",
+        "friendPending": "في انتظار أول نقطة له",
+        "loadFailed": "تعذّر تحميل دعواتك. حاول لاحقًا.",
+        "homeTitle": "ادعُ أصدقاءك",
+        "homeBody": "+{points} نقاط عن كل صديق يربح أول نقطة.",
+        "registerBannerTitle": "دعاك أحد أصدقائك",
+        "registerBannerBody": "أنشئ حسابك: سيُكافأ صديقك عند أول شراء لك."
+    },
+    "credit": {
+        "title": "ديوني",
+        "subtitle": "ما هو مسجّل باسمك لدى Biblio Squad.",
+        "remaining": "المتبقي للدفع",
+        "total": "مجموع الدين",
+        "paid": "المدفوع",
+        "readOnlyHint": "للاطلاع فقط: للدفع أو لتصحيح دين، توجّه إلى الاستقبال.",
+        "linesTitle": "{count, plural, one {سطر واحد} other {# أسطر}}",
+        "lineFallback": "دين",
+        "statusPaid": "مدفوع",
+        "statusPartial": "مدفوع جزئيًا",
+        "statusUnpaid": "للدفع",
+        "paymentOn": "دفعة بتاريخ {date}",
+        "lineRemaining": "المتبقي",
+        "empty": "ليس لديك أي دين.",
+        "loadFailed": "تعذّر تحميل ديونك. حاول لاحقًا."
+    },
+    "feedback": {
+        "title": "تقديم شكوى",
+        "subtitle": "هل هناك مشكلة في الفضاء؟ أبلغ الإدارة في ثوانٍ.",
+        "categoryLabel": "ما هي المشكلة؟",
+        "categoryRequired": "اختر نوع المشكلة.",
+        "roomLabel": "أين؟ (اختياري)",
+        "roomNone": "غير محدد",
+        "messageLabel": "تفاصيل (اختياري)",
+        "messageLabelRequired": "تفاصيل",
+        "messagePlaceholder": "مثال: الواي فاي ينقطع منذ الساعة 10، الجو حار جدًا قرب النافذة…",
+        "messageRequired": "صف المشكلة.",
+        "anonymousLabel": "إرسال دون الكشف عن الهوية",
+        "anonymousHint": "لن ترى الإدارة اسمك. يمكنك دائمًا متابعة هذه الشكوى هنا.",
+        "send": "إرسال الشكوى",
+        "sending": "جارٍ الإرسال…",
+        "sentTitle": "شكرًا!",
+        "sentBody": "تم إرسال شكواك إلى الإدارة.",
+        "sentAnonymous": "تم إرسال شكواك المجهولة إلى الإدارة.",
+        "duplicate": "لقد أرسلت شكوى بخصوص هذه المشكلة من قبل: وصلت إلى الإدارة.",
+        "tooMany": "شكاوى كثيرة في وقت قصير. حاول مجددًا بعد قليل.",
+        "sendFailed": "تعذّر إرسال الشكوى. حاول مجددًا.",
+        "mineTitle": "شكاواي",
+        "mineEmpty": "لا توجد شكاوى بعد.",
+        "sentAnonymouslyTag": "أُرسل دون الكشف عن الهوية",
+        "staffReply": "رد الإدارة",
+        "homeTitle": "مشكلة في الفضاء؟",
+        "homeBody": "واي فاي، ضجيج، تكييف… قدّم شكوى للإدارة."
+    },
     "scan": {
       "button": "مسح رمز QR",
       "title": "مسح رمز QR",
@@ -2157,6 +2311,7 @@
       "dismiss": "إغلاق"
     },
     "nav": {
+      "credit": "الدين",
       "label": "تنقل مساحة العضو",
       "spaceLabel": "مساحة العضو",
       "home": "الرئيسية",
@@ -2346,6 +2501,7 @@
       "leading": "أنت في الصدارة",
       "historyBalanceAfter": "الرصيد {count}",
       "reasons": {
+        "REFERRAL": "دعوة صديق",
         "POS_PURCHASE": "شراء من الصندوق",
         "REFUND": "تم استرجاع الشراء",
         "REWARD_CANCELLED": "أُلغيت المكافأة — أُعيدت النقاط",

@@ -34,6 +34,8 @@ import {
     deleteCreditClient,
     deleteCreditPayment,
     fetchCreditClient,
+    PUSH_NOT_CONFIGURED,
+    sendClientPushTest,
     updateCreditClient,
     type CreditPaymentRecord,
     type CreditRecord,
@@ -160,6 +162,30 @@ export default function PosClientPage() {
         openToast(tCommon('success'), message, { type: EToastType.SUCCESS });
         closeModal();
     };
+
+    // Test push: tells the admin whether the client's devices got it, so the setup can be checked on the server.
+    const pushTestMutation = useMutation({
+        mutationFn: () => sendClientPushTest(clientId),
+        onSuccess: (result) => {
+            if (!result.hasAccount) {
+                openToast(tClients('pushTest.title'), tClients('pushTest.noAccount'), { type: EToastType.WARNING });
+            } else if (result.devices === 0 || result.sent + result.failed === 0) {
+                openToast(tClients('pushTest.title'), tClients('pushTest.noDevice'), { type: EToastType.WARNING });
+            } else if (result.sent > 0) {
+                openToast(tClients('pushTest.title'), tClients('pushTest.sent', { count: result.sent }), {
+                    type: EToastType.SUCCESS,
+                });
+            } else {
+                openToast(tCommon('error'), tClients('pushTest.failed'), { type: EToastType.ERROR });
+            }
+        },
+        onError: (error: Error) =>
+            openToast(
+                tCommon('error'),
+                error.message === PUSH_NOT_CONFIGURED ? tClients('pushTest.notConfigured') : error.message,
+                { type: EToastType.ERROR },
+            ),
+    });
 
     const updateClientMutation = useMutation({
         mutationFn: (body: Parameters<typeof updateCreditClient>[1]) => updateCreditClient(clientId, body),
@@ -500,6 +526,18 @@ export default function PosClientPage() {
                 disabled={!client}
                 onClick={() => open({ type: 'espace-qr' })}
             />
+            {isAdmin ? (
+                <Button
+                    id="pos-client-push-test"
+                    type={EButtonType.secondary}
+                    size={EButtonSize.medium}
+                    iconPosition="left"
+                    icon={{ name: IconComponentsEnum.bell, size: ESize.sm, color: 'text-primary-500' }}
+                    text={pushTestMutation.isPending ? tClients('pushTest.sending') : tClients('pushTest.button')}
+                    disabled={!client || pushTestMutation.isPending}
+                    onClick={() => pushTestMutation.mutate()}
+                />
+            ) : null}
             {isAdmin ? (
                 <Button
                     id="pos-client-password"

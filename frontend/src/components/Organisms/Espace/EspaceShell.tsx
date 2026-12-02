@@ -2,16 +2,21 @@
 
 import { useEffect } from 'react';
 import { MotionConfig } from 'framer-motion';
+import { useSession } from 'next-auth/react';
+import { syncPushSubscription } from '@/lib/push-notifications';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import EspaceBottomNav from '@/components/Organisms/Espace/EspaceBottomNav';
 import EspaceHeader from '@/components/Organisms/Espace/EspaceHeader';
 import EspaceSideNav from '@/components/Organisms/Espace/EspaceSideNav';
-import { initPwa } from '@/lib/pwa';
 
+// The service worker and install prompt are set up app-wide by PwaInit (RouteProviders).
 export default function EspaceShell({ children }: Readonly<{ children: React.ReactNode }>) {
+    const { status } = useSession();
+
+    // Phone already allowed notifications: re-attach it to whoever is signed in, without a prompt.
     useEffect(() => {
-        initPwa();
-    }, []);
+        if (status === 'authenticated') void syncPushSubscription();
+    }, [status]);
 
     return (
         <ProtectedRoute>

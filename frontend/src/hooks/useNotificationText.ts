@@ -2,6 +2,12 @@
 
 import { useCallback } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
+import {
+    FEEDBACK_CATEGORIES,
+    FEEDBACK_LOCATIONS,
+    type FeedbackCategory,
+    type FeedbackLocation,
+} from '@/lib/feedback-api';
 import { formatMoney } from '@/lib/money';
 import type { AppNotification } from '@/lib/notification-api';
 import { formatPortalDate, formatPortalTimeRange } from '@/lib/portal-api';
@@ -10,6 +16,7 @@ import { formatSaleNumber, formatSubscriptionNumber } from '@/lib/pos-api';
 /** Localised title/body for a stored notification (falls back to the server-side French text). */
 export function useNotificationText() {
     const t = useTranslations('notifications');
+    const tFeedback = useTranslations('feedback');
     const locale = useLocale();
 
     return useCallback(
@@ -89,8 +96,23 @@ export function useNotificationText() {
                     }),
                 };
             }
+            if (notification.type === 'STUDENT_FEEDBACK_SUBMITTED' && data?.category) {
+                const known = (FEEDBACK_CATEGORIES as readonly string[]).includes(data.category);
+                const category = known ? tFeedback(`category.${data.category as FeedbackCategory}`) : data.category;
+                const sender = data.anonymous || !data.clientName ? tFeedback('admin.anonymous') : data.clientName;
+                const place =
+                    data.location && (FEEDBACK_LOCATIONS as readonly string[]).includes(data.location)
+                        ? tFeedback(`location.${data.location as FeedbackLocation}`)
+                        : null;
+                return {
+                    title: place
+                        ? t('studentFeedbackTitleRoom', { category, room: place })
+                        : t('studentFeedbackTitle', { category }),
+                    body: data.message ? `${sender} · ${data.message}` : sender,
+                };
+            }
             return { title: notification.title, body: notification.body ?? '' };
         },
-        [t, locale],
+        [t, tFeedback, locale],
     );
 }

@@ -83,6 +83,28 @@ export class StudentController {
     }
   }
 
+  @Get('referral')
+  @swagger.ApiOperation({ summary: 'My referral code, invited friends and points earned' })
+  async myReferral(@Req() req: IRequest, @Res() res: Response) {
+    try {
+      const data = await this.studentService.myReferral(req.user.id);
+      return res.status(HttpStatus.OK).json({ statusCode: HttpStatus.OK, data });
+    } catch (error: unknown) {
+      return sendCaughtError(res, error);
+    }
+  }
+
+  @Get('credit')
+  @swagger.ApiOperation({ summary: 'My credit (what I owe): read-only' })
+  async myCredit(@Req() req: IRequest, @Res() res: Response) {
+    try {
+      const data = await this.studentService.myCredit(req.user.id);
+      return res.status(HttpStatus.OK).json({ statusCode: HttpStatus.OK, data });
+    } catch (error: unknown) {
+      return sendCaughtError(res, error);
+    }
+  }
+
   @Post('me/avatar')
   @swagger.ApiOperation({ summary: 'Upload student profile picture' })
   @swagger.ApiConsumes('multipart/form-data')

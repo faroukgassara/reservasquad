@@ -1,13 +1,8 @@
-import type { Metadata, Viewport } from 'next';
+import type { Viewport } from 'next';
 import EspaceShell from '@/components/Organisms/Espace/EspaceShell';
 
-export const metadata: Metadata = {
-    applicationName: 'Biblio Squad',
-    appleWebApp: { capable: true, title: 'Biblio Squad', statusBarStyle: 'default' },
-    icons: { apple: '/icons/apple-touch-icon.png' },
-    formatDetection: { telephone: false },
-};
-
+// App name, iOS home-screen and theme color come from the locale layout; the student space
+// also draws under the notch (its bottom nav pads itself with the safe-area insets).
 export const viewport: Viewport = {
     themeColor: '#253165',
     viewportFit: 'cover',

@@ -21,10 +21,19 @@ export class NotificationService {
 
   /** Stores a notification for every active staff member (ADMIN / USER) and pushes it in real time. */
   async notifyStaff(input: NotifyInput) {
+    await this.notifyRoles([ERole.ADMIN, ERole.USER], input);
+  }
+
+  /** Same as notifyStaff, for active admins only. */
+  async notifyAdmins(input: NotifyInput) {
+    await this.notifyRoles([ERole.ADMIN], input);
+  }
+
+  private async notifyRoles(roles: ERole[], input: NotifyInput) {
     try {
       const staff = await this.prismaService.user.findMany({
         where: {
-          role: { in: [ERole.ADMIN, ERole.USER] },
+          role: { in: roles },
           status: EStatus.ACTIVE,
           deletedAt: null,
           archivedAt: null,

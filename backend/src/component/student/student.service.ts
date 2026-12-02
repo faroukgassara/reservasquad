@@ -20,6 +20,8 @@ import * as bcrypt from 'bcrypt';
 import { IEnv } from 'src/common/env/env';
 import { normalizeEmail } from 'src/common/utils/email.util';
 import { formatAuditMoney } from 'src/common/utils/audit-format.util';
+import { StudentCreditView, toStudentCreditView } from './student-credit';
+import { friendDisplayName, generateReferralCode, REFERRAL_REWARD_POINTS } from './student-referral';
 import {
   ApplyStudentPassDto,
   ChangeStudentPasswordDto,
@@ -334,6 +336,87 @@ export class StudentService {
       data: { imageUrl: relativePath },
     });
     return this.me(userId);
+  }
+
+  /**
+   * Referral (parrainage): the student's share code (created on first visit), the friends who
+   * signed up with it and the points it earned them.
+   */
+  async myReferral(userId: string) {
+    const user = await this.resolveClient(userId);
+    if (!user.creditClient) {
+      return { code: null, rewardPoints: REFERRAL_REWARD_POINTS, earnedPoints: 0, friends: [] };
+    }
+    const clientId = user.creditClient.id;
+    const code = await this.ensureReferralCode(clientId);
+
+    const [friends, earned] = await Promise.all([
+      this.prisma.creditClient.findMany({
+        where: { referredById: clientId, deletedAt: null },
+        orderBy: { referredAt: 'desc' },
+        select: { id: true, firstName: true, lastName: true, referredAt: true, referralRewardedAt: true },
+      }),
+      this.prisma.studentPointLedger.aggregate({
+        where: { clientId, reason: EStudentPointReason.REFERRAL },
+        _sum: { delta: true },
+      }),
+    ]);
+
+    return {
+      code,
+      rewardPoints: REFERRAL_REWARD_POINTS,
+      earnedPoints: toPoints(earned._sum.delta ?? 0),
+      friends: friends.map((friend) => ({
+        id: friend.id,
+        name: friendDisplayName(friend.firstName, friend.lastName),
+        joinedAt: friend.referredAt,
+        rewardedAt: friend.referralRewardedAt,
+      })),
+    };
+  }
+
+  /** Gives the client a share code once; a clash with another code just draws a new one. */
+  private async ensureReferralCode(clientId: string): Promise<string> {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const current = await this.prisma.creditClient.findUniqueOrThrow({
+        where: { id: clientId },
+        select: { referralCode: true },
+      });
+      if (current.referralCode) return current.referralCode;
+      try {
+        await this.prisma.creditClient.updateMany({
+          where: { id: clientId, referralCode: null },
+          data: { referralCode: generateReferralCode() },
+        });
+      } catch (error: unknown) {
+        // P2002: the drawn code already belongs to someone else — draw again.
+        if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) throw error;
+      }
+    }
+    throw new ConflictException('Could not create a referral code, try again');
+  }
+
+  /** The student's own credit (what they owe), read-only. Staff previews without a client see none. */
+  async myCredit(userId: string): Promise<StudentCreditView> {
+    const user = await this.resolveClient(userId);
+    if (!user.creditClient) return toStudentCreditView([]);
+    const credits = await this.prisma.credit.findMany({
+      where: { clientId: user.creditClient.id, deletedAt: null },
+      select: {
+        id: true,
+        date: true,
+        amount: true,
+        description: true,
+        quantity: true,
+        product: { select: { name: true } },
+        payments: {
+          where: { deletedAt: null },
+          orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+          select: { id: true, date: true, amount: true },
+        },
+      },
+    });
+    return toStudentCreditView(credits);
   }
 
   async me(userId: string) {

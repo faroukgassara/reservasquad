@@ -11,7 +11,7 @@ import { EButtonType, ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/En
 import { fetchStudentPointsHistory, type StudentPointEvent } from '@/lib/student-api';
 import { useFormatPoints } from '@/components/Organisms/Espace/espacePoints';
 
-const KNOWN_REASONS = ['POS_PURCHASE', 'REDEMPTION', 'ADJUSTMENT'] as const;
+const KNOWN_REASONS = ['POS_PURCHASE', 'REDEMPTION', 'ADJUSTMENT', 'REFERRAL'] as const;
 type KnownReason = (typeof KNOWN_REASONS)[number];
 
 function isKnownReason(reason: string): reason is KnownReason {
@@ -73,6 +73,11 @@ export default function EspacePointsHistory() {
         if (row.refType === 'PosRefund') return t('classement.reasons.REFUND');
         if (row.refType === 'SaleOrderCancel' || row.refType === 'SubscriptionCancel') {
             return t('classement.reasons.REWARD_CANCELLED');
+        }
+        // Referral bonus: the ledger note holds the friend's first name.
+        if (row.reason === 'REFERRAL') {
+            const friend = row.label?.trim();
+            return friend ? `${t('classement.reasons.REFERRAL')} — ${friend}` : t('classement.reasons.REFERRAL');
         }
         return null;
     };

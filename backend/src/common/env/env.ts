@@ -27,6 +27,12 @@ export interface IEnv {
   ADMIN_PHONE: string
 
   UPLOAD_DIR: string
+
+  /** Web Push (VAPID) keys: one pair for every server that shares the database. */
+  VAPID_PUBLIC_KEY: string
+  VAPID_PRIVATE_KEY: string
+  /** Contact for push services, e.g. mailto:contact@example.com */
+  VAPID_SUBJECT: string
 }
 export const env = () => ({
   env: {
@@ -58,5 +64,9 @@ export const env = () => ({
     ADMIN_PHONE: process.env.ADMIN_PHONE,
 
     UPLOAD_DIR: process.env.UPLOAD_DIR,
+
+    VAPID_PUBLIC_KEY: process.env.VAPID_PUBLIC_KEY,
+    VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY,
+    VAPID_SUBJECT: process.env.VAPID_SUBJECT,
   },
 });

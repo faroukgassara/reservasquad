@@ -50,6 +50,9 @@ export const Routes = {
     AuditLog: {
         index: '/audit-log',
     },
+    Feedback: {
+        index: '/feedback',
+    },
     RecycleBin: {
         index: '/recycle-bin',
     },
@@ -69,6 +72,9 @@ export const Routes = {
         games: '/espace/games',
         game: (slug: string) => `/espace/games/${slug}`,
         profil: '/espace/profil',
+        signaler: '/espace/signaler',
+        credit: '/espace/credit',
+        parrainage: '/espace/parrainage',
         login: '/espace/login',
         register: '/espace/register',
         join: (token: string) => `/espace/join/${token}`,

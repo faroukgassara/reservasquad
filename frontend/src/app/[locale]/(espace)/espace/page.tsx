@@ -10,6 +10,7 @@ import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
 import EspaceGlyph from '@/components/Organisms/Espace/EspaceGlyphs';
 import EspaceInstallBanner from '@/components/Organisms/Espace/EspaceInstallBanner';
+import EspacePushBanner from '@/components/Organisms/Espace/EspacePushBanner';
 import EspaceScanButton from '@/components/Organisms/Espace/EspaceScanButton';
 import EspaceNextChallenge from '@/components/Organisms/Espace/EspaceNextChallenge';
 import EspacePassTicket from '@/components/Organisms/Espace/EspacePassTicket';
@@ -190,6 +191,9 @@ export default function EspaceHomePage() {
             <Div className="mt-5 empty:hidden">
                 <EspaceInstallBanner />
             </Div>
+            <Div className="mt-3 empty:hidden">
+                <EspacePushBanner />
+            </Div>
 
             {ready > 0 ? (
                 <motion.div
@@ -331,6 +335,44 @@ export default function EspaceHomePage() {
                         detailTone={rankTone}
                     />
                 </Div>
+
+                <Link
+                    href={Routes.Espace.parrainage}
+                    id="espace-home-referral"
+                    className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 tablet:col-span-6"
+                >
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-success-50">
+                        <Icon name={IconComponentsEnum.gift} size={ESize.sm} color="text-success-700" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                        <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="block font-semibold">
+                            {t('referral.homeTitle')}
+                        </Label>
+                        <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">
+                            {t('referral.homeBody', { points: 5 })}
+                        </Label>
+                    </span>
+                    <Icon name={IconComponentsEnum.chevronRight} size={ESize.sm} color="text-gray-400" className="rtl:rotate-180" />
+                </Link>
+
+                <Link
+                    href={Routes.Espace.signaler}
+                    id="espace-home-report"
+                    className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 tablet:col-span-6"
+                >
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-danger-50">
+                        <Icon name={IconComponentsEnum.message} size={ESize.sm} color="text-danger-600" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                        <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="block font-semibold">
+                            {t('feedback.homeTitle')}
+                        </Label>
+                        <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">
+                            {t('feedback.homeBody')}
+                        </Label>
+                    </span>
+                    <Icon name={IconComponentsEnum.chevronRight} size={ESize.sm} color="text-gray-400" className="rtl:rotate-180" />
+                </Link>
             </Div>
         </Div>
     );

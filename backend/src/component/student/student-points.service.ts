@@ -3,6 +3,7 @@ import { EStudentPointReason, Prisma } from 'src/generated/prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { round3 } from 'src/component/pos/pos.utils';
 import { pointsEarnedFor, toPoints } from './student-points.rules';
+import { REFERRAL_REWARD_POINTS } from './student-referral';
 
 const POS_SETTINGS_ID = 'default';
 
@@ -66,6 +67,50 @@ export class StudentPointsService {
         refId: order.id,
       },
     });
+
+    await this.awardReferralIfDue(tx, order.creditClientId);
+  }
+
+  /**
+   * Referral (parrainage): the first time a referred customer earns points, the student who invited
+   * them gets REFERRAL_REWARD_POINTS. Once per invited customer — the conditional update on
+   * referralRewardedAt and the ledger's unique (reason, refType, refId) both guard against twice.
+   * These points add to the balance only; the monthly ranking counts purchases (POS_PURCHASE).
+   */
+  async awardReferralIfDue(tx: Prisma.TransactionClient, friendClientId: string): Promise<boolean> {
+    const friend = await tx.creditClient.findUnique({
+      where: { id: friendClientId },
+      select: { firstName: true, referredById: true, referralRewardedAt: true },
+    });
+    if (!friend?.referredById || friend.referralRewardedAt) return false;
+
+    const marked = await tx.creditClient.updateMany({
+      where: { id: friendClientId, referralRewardedAt: null },
+      data: { referralRewardedAt: new Date() },
+    });
+    if (marked.count !== 1) return false;
+
+    const credited = await tx.creditClient.updateMany({
+      where: { id: friend.referredById, deletedAt: null },
+      data: { pointsBalance: { increment: REFERRAL_REWARD_POINTS } },
+    });
+    // The inviter's profile was deleted: nobody to credit, but the friend still counts as done.
+    if (credited.count !== 1) return false;
+
+    const balanceAfter = await this.readBalance(tx, friend.referredById);
+    await tx.studentPointLedger.create({
+      data: {
+        clientId: friend.referredById,
+        delta: REFERRAL_REWARD_POINTS,
+        balanceAfter,
+        reason: EStudentPointReason.REFERRAL,
+        refType: 'CreditClient',
+        refId: friendClientId,
+        // Just the friend's first name: the student space adds the translated "Referral" label.
+        note: friend.firstName,
+      },
+    });
+    return true;
   }
 
   /** Spend points for a reward redemption (negative ledger delta). */

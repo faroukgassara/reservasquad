@@ -37,4 +37,10 @@ export class RegisterStudentDto {
   @ApiProperty({ example: 'StrongPass1!' })
   @IsStudentPassword()
   password: string;
+
+  @ApiPropertyOptional({ example: 'K7M2QXPA', description: 'Referral code from a share link; ignored when unknown' })
+  @IsOptional()
+  @IsString()
+  @Length(0, 32)
+  referralCode?: string;
 }

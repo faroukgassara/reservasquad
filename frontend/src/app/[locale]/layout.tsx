@@ -4,7 +4,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { getMessages } from 'next-intl/server';
 import { routing } from '@/i18n/routing';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Bricolage_Grotesque, Cairo, IBM_Plex_Sans_Arabic, Inter } from 'next/font/google';
 import '@/app/globals.css';
 import RouteProviders from '@/components/providers/RouteProviders';
@@ -56,8 +56,17 @@ export async function generateMetadata({
 
   return {
     title: titlesByLocale[locale] || titlesByLocale.fr,
+    // Every page can be installed as the app (see app/manifest.ts); these cover iOS "Add to Home Screen".
+    applicationName: 'Biblio Squad',
+    appleWebApp: { capable: true, title: 'Biblio Squad', statusBarStyle: 'default' },
+    icons: { apple: '/icons/apple-touch-icon.png' },
+    formatDetection: { telephone: false },
   };
 }
+
+export const viewport: Viewport = {
+  themeColor: '#253165',
+};
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));

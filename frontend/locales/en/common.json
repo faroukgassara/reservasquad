@@ -1,4 +1,50 @@
 {
+    "feedback": {
+        "category": {
+            "WIFI": "Wi-Fi down",
+            "NOISE": "Noise",
+            "AIR_CONDITIONING": "Air conditioning",
+            "CLEANLINESS": "Cleanliness",
+            "EQUIPMENT": "Equipment",
+            "OTHER": "Other"
+        },
+        "location": {
+            "SALLE_1": "Room 1",
+            "SALLE_2": "Room 2",
+            "SALLE_3": "Room 3",
+            "BIBLIOTHEQUE": "Library",
+            "BUVETTE": "Snack bar",
+            "OPEN_SPACE": "Open space"
+        },
+        "status": {
+            "NEW": "New",
+            "IN_PROGRESS": "In progress",
+            "RESOLVED": "Resolved"
+        },
+        "admin": {
+            "title": "Complaints",
+            "subtitle": "Complaints members sent from their space.",
+            "all": "All",
+            "allCategories": "All categories",
+            "categoryFilter": "Category",
+            "empty": "No complaints here.",
+            "anonymous": "Anonymous",
+            "take": "Take it",
+            "resolve": "Mark resolved",
+            "reopen": "Reopen",
+            "reply": "Reply",
+            "replyBy": "Reply — {name}",
+            "replyLabel": "Reply shown to the member",
+            "replyPlaceholder": "E.g. the router was restarted, thanks for letting us know.",
+            "replySave": "Save reply",
+            "replyAdd": "Reply",
+            "replyEdit": "Edit reply",
+            "updateFailed": "The complaint couldn’t be updated.",
+            "previous": "Previous",
+            "next": "Next",
+            "pageOf": "Page {page} of {total}"
+        }
+    },
     "common": {
         "loading": "Loading...",
         "error": "Error",
@@ -46,6 +92,8 @@
     "darkTheme": "Dark theme",
     "language": "Language",
     "theme": "Theme",
+    "installApp": "Install the app",
+    "installAppIos": "To install: Share → Add to Home Screen.",
         "brandLogoAlt": "Biblio Squad Logo",
         "userFallback": "User",
         "imagePreview": "Preview",
@@ -165,6 +213,7 @@
         "dailyIncome": "Daily income",
         "users": "Users",
         "auditLog": "Audit log",
+        "feedback": "Complaints",
     "recycleBin": "Recycle bin",
         "closeMenu": "Close menu",
         "openMenu": "Open menu",
@@ -422,7 +471,8 @@
         "POS_ORDER": "POS order",
         "POS_SUBSCRIPTION": "Subscription",
         "POS_SALE_ORDER": "Sale order",
-        "POS_INVOICE": "Invoice"
+        "POS_INVOICE": "Invoice",
+        "FEEDBACK": "Complaint"
             },
             "actions": {
                 "CREATE": "Create",
@@ -1322,6 +1372,16 @@
       "invoiceLine": "Invoice {number}"
     },
     "clients": {
+      "pushTest": {
+          "button": "Test notification",
+          "sending": "Sending…",
+          "title": "Test notification",
+          "sent": "{count, plural, one {Sent to # device.} other {Sent to # devices.}}",
+          "noAccount": "This client has no member-space account yet.",
+          "noDevice": "This client hasn’t turned on notifications on any device (Profile → Turn on notifications).",
+          "failed": "Sending failed on all their devices.",
+          "notConfigured": "Notifications aren’t set up on this server (VAPID keys missing from the backend .env)."
+      },
       "title": "Clients",
       "subtitle": "Client accounts, credits and their point of sale orders.",
       "entranceQr": "Entrance QR",
@@ -2087,6 +2147,8 @@
     "title": "Notifications",
     "bell": "Notifications",
     "bellUnread": "{count, plural, one {# unread notification} other {# unread notifications}}",
+    "studentFeedbackTitle": "Complaint — {category}",
+    "studentFeedbackTitleRoom": "Complaint — {category} · {room}",
     "markAllRead": "Mark all as read",
     "empty": "No notifications yet.",
     "professorBookedTitle": "New booking by {professor}",
@@ -2138,6 +2200,98 @@
     "exportError": "Failed to export phone numbers."
     },
   "espace": {
+    "push": {
+        "bannerTitle": "Turn on notifications",
+        "bannerBody": "Hear about your points, rewards and replies, even when the app is closed.",
+        "bannerDismiss": "Later",
+        "title": "Notifications",
+        "offBody": "Get Biblio Squad news on this device, even when the app is closed.",
+        "onBody": "Notifications are on for this device.",
+        "deniedBody": "Notifications are blocked for this site. Allow them in your browser settings, then come back.",
+        "iosBody": "On iPhone and iPad, first add the app to your home screen (Share → Add to Home Screen), then open it from the icon.",
+        "enable": "Turn on notifications",
+        "disable": "Turn off on this device",
+        "working": "One moment…",
+        "enabledTitle": "Notifications on",
+        "enabledBody": "You will get notifications on this device.",
+        "error": {
+            "denied": "Notifications were declined. You can allow them in your browser settings.",
+            "no-worker": "Reload the page and try again.",
+            "not-configured": "Notifications aren’t available yet. Please try again later.",
+            "failed": "Notifications couldn’t be turned on. Please try again."
+        }
+    },
+    "referral": {
+        "title": "Invite friends",
+        "subtitle": "Invite your friends: as soon as a friend earns their first point, you get {points} points.",
+        "step1": "Share your link with a friend.",
+        "step2": "They create their account with that link.",
+        "step3": "On their first purchase or subscription, you earn {points} points.",
+        "linkLabel": "Your referral link",
+        "copy": "Copy link",
+        "copied": "Link copied!",
+        "copyFailed": "The link couldn’t be copied. Select it to copy it.",
+        "share": "Share",
+        "shareTitle": "Join me on Biblio Squad",
+        "shareText": "Create your Biblio Squad account with my link ({points} points for me).",
+        "rules": "Only new customers count: a friend who already had points doesn’t. Once per friend.",
+        "friendsTitle": "{count, plural, =0 {My friends} one {My friend (#)} other {My friends (#)}}",
+        "earned": "{points} points earned",
+        "friendsEmpty": "No friend has signed up with your link yet.",
+        "joinedOn": "Joined {date}",
+        "friendRewarded": "+{points} points received",
+        "friendPending": "Waiting for their first point",
+        "loadFailed": "Your referrals couldn’t be loaded. Please try again later.",
+        "homeTitle": "Invite your friends",
+        "homeBody": "+{points} points for each friend who earns their first point.",
+        "registerBannerTitle": "A friend invited you",
+        "registerBannerBody": "Create your account: your friend is rewarded on your first purchase."
+    },
+    "credit": {
+        "title": "My credit",
+        "subtitle": "What is on your tab at Biblio Squad.",
+        "remaining": "Left to pay",
+        "total": "Total credit",
+        "paid": "Already paid",
+        "readOnlyHint": "View only: to pay or correct a credit, please ask at the front desk.",
+        "linesTitle": "{count, plural, one {# line} other {# lines}}",
+        "lineFallback": "Credit",
+        "statusPaid": "Paid",
+        "statusPartial": "Partly paid",
+        "statusUnpaid": "To pay",
+        "paymentOn": "Payment on {date}",
+        "lineRemaining": "Left",
+        "empty": "You have no credit.",
+        "loadFailed": "Your credit couldn’t be loaded. Please try again later."
+    },
+    "feedback": {
+        "title": "Make a complaint",
+        "subtitle": "Something wrong in the space? Let the admin team know in seconds.",
+        "categoryLabel": "What’s the problem?",
+        "categoryRequired": "Pick the kind of problem.",
+        "roomLabel": "Where? (optional)",
+        "roomNone": "Not specified",
+        "messageLabel": "Details (optional)",
+        "messageLabelRequired": "Details",
+        "messagePlaceholder": "E.g. the Wi-Fi keeps dropping since 10am, it’s very hot by the window…",
+        "messageRequired": "Describe the problem.",
+        "anonymousLabel": "Send anonymously",
+        "anonymousHint": "The admin team won’t see your name. You can still follow this complaint here.",
+        "send": "Send complaint",
+        "sending": "Sending…",
+        "sentTitle": "Thank you!",
+        "sentBody": "Your complaint was sent to the admin team.",
+        "sentAnonymous": "Your anonymous complaint was sent to the admin team.",
+        "duplicate": "You already sent a complaint about this problem: the admin team has it.",
+        "tooMany": "Too many complaints in a short time. Please try again a bit later.",
+        "sendFailed": "Your complaint couldn’t be sent. Please try again.",
+        "mineTitle": "My complaints",
+        "mineEmpty": "No complaints yet.",
+        "sentAnonymouslyTag": "Sent anonymously",
+        "staffReply": "Reply from the admin team",
+        "homeTitle": "A problem in the space?",
+        "homeBody": "Wi-Fi, noise, air conditioning… send a complaint to the admin team."
+    },
     "scan": {
       "button": "Scan a QR",
       "title": "Scan a QR code",
@@ -2157,6 +2311,7 @@
       "dismiss": "Dismiss"
     },
     "nav": {
+      "credit": "Credit",
       "label": "Member space navigation",
       "spaceLabel": "Member space",
       "home": "Home",
@@ -2346,6 +2501,7 @@
       "leading": "You lead the board",
       "historyBalanceAfter": "Balance {count}",
       "reasons": {
+        "REFERRAL": "Referral",
         "POS_PURCHASE": "Till purchase",
         "REFUND": "Purchase refunded",
         "REWARD_CANCELLED": "Reward cancelled — points returned",

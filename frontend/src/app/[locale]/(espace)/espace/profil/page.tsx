@@ -11,6 +11,7 @@ import Input from '@/components/Primitives/Input/Input';
 import Label from '@/components/Primitives/Label/Label';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import EspaceAvatar from '@/components/Organisms/Espace/EspaceAvatar';
+import EspacePushSettings from '@/components/Organisms/Espace/EspacePushSettings';
 import { useToast } from '@/contexts/ToastContext';
 import { EButtonType, EInputType, ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import {
@@ -443,6 +444,8 @@ export default function EspaceProfilPage() {
                 </Div>
 
                 <InstallApp />
+
+                <EspacePushSettings />
 
                 <Button
                     id="espace-profil-signout"
