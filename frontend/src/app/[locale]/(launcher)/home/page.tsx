@@ -13,6 +13,7 @@ import { ModuleId, moduleItemsForRole, modulesForRole } from '@/lib/navigation';
 import { fetchTodaySnapshot } from '@/lib/reservation-api';
 import { fetchCurrentPosSession, fetchPosLowStockProducts } from '@/lib/pos-api';
 import { fetchDailyIncomeSummary, formatMoney } from '@/lib/daily-income-api';
+import { dayFirstLocale } from '@/lib/date-utils';
 
 export default function LauncherPage() {
     const t = useTranslations('launcher');
@@ -96,7 +97,7 @@ export default function LauncherPage() {
         admin: { isLoading: false, stats: [] },
     };
 
-    const todayLabel = new Intl.DateTimeFormat(locale, {
+    const todayLabel = new Intl.DateTimeFormat(dayFirstLocale(locale), {
         weekday: 'long',
         day: 'numeric',
         month: 'long',

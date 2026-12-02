@@ -3,6 +3,7 @@ import { FileUploadService } from 'src/common/common-services/file-upload.servic
 import { PrismaModule } from 'src/prisma/prisma.module';
 import { NotificationModule } from '../notification/notification.module';
 import { AuthModule } from '../auth/auth.module';
+import { PushModule } from '../push/push.module';
 import { PresenceRewardsSettingsController } from './presence-rewards-settings.controller';
 import { StudentController } from './student.controller';
 import { StudentJoinController } from './student-join.controller';
@@ -11,7 +12,7 @@ import { StudentPresenceService } from './student-presence.service';
 import { StudentService } from './student.service';
 
 @Module({
-  imports: [PrismaModule, NotificationModule, AuthModule],
+  imports: [PrismaModule, NotificationModule, AuthModule, PushModule],
   controllers: [StudentController, StudentJoinController, PresenceRewardsSettingsController],
   providers: [StudentService, StudentPointsService, StudentPresenceService, FileUploadService],
   exports: [StudentPointsService, StudentPresenceService],

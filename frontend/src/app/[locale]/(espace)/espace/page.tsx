@@ -3,14 +3,14 @@
 import type { ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
 import EspaceGlyph from '@/components/Organisms/Espace/EspaceGlyphs';
 import EspaceInstallBanner from '@/components/Organisms/Espace/EspaceInstallBanner';
-import EspacePushBanner from '@/components/Organisms/Espace/EspacePushBanner';
+import EspacePushPrompt from '@/components/Organisms/Espace/EspacePushPrompt';
 import EspaceScanButton from '@/components/Organisms/Espace/EspaceScanButton';
 import EspaceNextChallenge from '@/components/Organisms/Espace/EspaceNextChallenge';
 import EspacePassTicket from '@/components/Organisms/Espace/EspacePassTicket';
@@ -21,6 +21,7 @@ import { EButtonType, ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/En
 import { Link } from '@/i18n/navigation';
 import { Routes } from '@/lib/routes';
 import { fetchStudentLeaderboard, fetchStudentMe, fetchStudentPresence } from '@/lib/student-api';
+import { formatDateNumeric } from '@/lib/date-utils';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const rewardsHref = (tab: 'challenges' | 'shop' | 'ranking') => `${Routes.Espace.classement}?tab=${tab}`;
@@ -92,7 +93,6 @@ function StatTile({
 
 export default function EspaceHomePage() {
     const t = useTranslations('espace');
-    const locale = useLocale();
     const formatPoints = useFormatPoints();
     const { data, isLoading, error, refetch, isFetching } = useQuery({
         queryKey: ['student-me'],
@@ -130,7 +130,7 @@ export default function EspaceHomePage() {
     const streak = presence?.currentStreak ?? 0;
     const ready = claimableCount(presence ?? undefined);
     const hasActivePass = Boolean(subscription?.isActive);
-    const endLabel = subscription?.endDate ? new Date(subscription.endDate).toLocaleDateString(locale) : '';
+    const endLabel = subscription?.endDate ? formatDateNumeric(subscription.endDate) : '';
 
     const boardEntries = boardQuery.data?.entries ?? [];
     const rival = rivalFor(boardEntries, profile.clientId);
@@ -191,9 +191,7 @@ export default function EspaceHomePage() {
             <Div className="mt-5 empty:hidden">
                 <EspaceInstallBanner />
             </Div>
-            <Div className="mt-3 empty:hidden">
-                <EspacePushBanner />
-            </Div>
+            <EspacePushPrompt />
 
             {ready > 0 ? (
                 <motion.div

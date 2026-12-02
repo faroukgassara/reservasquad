@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { signOut } from 'next-auth/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
 import Icon from '@/components/Primitives/Icon/Icon';
@@ -28,6 +28,7 @@ import {
     updateStudentProfile,
     uploadStudentAvatar,
 } from '@/lib/student-api';
+import { formatDateNumeric } from '@/lib/date-utils';
 
 const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp,image/gif';
 
@@ -77,7 +78,6 @@ export default function EspaceProfilPage() {
     const t = useTranslations('espace');
     const tAuth = useTranslations('auth');
     const tCommon = useTranslations('common');
-    const locale = useLocale();
     const { openToast } = useToast();
     const queryClient = useQueryClient();
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -325,7 +325,7 @@ export default function EspaceProfilPage() {
                                 color="text-gray-900"
                                 className="min-w-0 break-words text-end"
                             >
-                                {new Date(subscription.endDate).toLocaleDateString(locale)}
+                                {formatDateNumeric(subscription.endDate)}
                             </Label>
                         </Div>
                     ) : null}

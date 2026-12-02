@@ -15,6 +15,8 @@ import {
 } from 'src/generated/prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { NotificationService } from '../notification/notification.service';
+import { rewardReadyPush } from '../push/push.messages';
+import { PushService } from '../push/push.service';
 import {
   buildDocumentLines,
   ESPACE_PRESENCE_REWARD_NOTE,
@@ -95,6 +97,7 @@ export class StudentPresenceService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notificationService: NotificationService,
+    private readonly pushService: PushService,
   ) {}
 
   async getSettings(): Promise<PresenceRewardConfig> {
@@ -184,6 +187,7 @@ export class StudentPresenceService {
       if (isNonEarningPresenceNote(subscription.note)) return;
 
       const day = toDateOnly(tunisDayKey(subscription.activatedAt ?? subscription.startDate ?? new Date()));
+      const readyBefore = await this.readyRewards(subscription.clientId);
       await this.prisma.studentPresenceDay.create({
         data: {
           clientId: subscription.clientId,
@@ -191,12 +195,48 @@ export class StudentPresenceService {
           subscriptionId: subscription.id,
         },
       });
+      await this.announceNewRewards(subscription.clientId, readyBefore);
     } catch (err: unknown) {
       const code = err && typeof err === 'object' && 'code' in err ? (err as { code?: string }).code : undefined;
       if (code === 'P2002') return;
       const detail = err instanceof Error ? err.stack ?? err.message : String(err);
       this.logger.error(`Failed to record presence for subscription ${subscription.id}`, detail);
     }
+  }
+
+  /**
+   * Rewards the student could claim right now, by "TRACK:tierKey" → what they win.
+   * Null when push is off (nothing to announce, so no need to compute it). Never throws.
+   */
+  private async readyRewards(clientId: string): Promise<Map<string, string> | null> {
+    if (!this.pushService.getPublicKey()) return null;
+    try {
+      const summary = await this.getSummary(clientId);
+      const ready = new Map<string, string>();
+      const tracks = [
+        ['STAMP', summary.stamp.tiers],
+        ['MONTHLY', summary.monthly.tiers],
+        ['STREAK', summary.streak.tiers],
+      ] as const;
+      for (const [track, tiers] of tracks) {
+        for (const tier of tiers) {
+          if (tier.claimable && !tier.claimed) ready.set(`${track}:${tier.key}`, tier.reward?.name || tier.label);
+        }
+      }
+      return ready;
+    } catch (err: unknown) {
+      this.logger.warn(`Could not read ready rewards for ${clientId}: ${err instanceof Error ? err.message : String(err)}`);
+      return null;
+    }
+  }
+
+  /** The new presence day unlocked a reward: tell the student it's waiting at the till. */
+  private async announceNewRewards(clientId: string, before: Map<string, string> | null): Promise<void> {
+    if (!before) return;
+    const after = await this.readyRewards(clientId);
+    if (!after) return;
+    const unlocked = [...after].filter(([key]) => !before.has(key)).map(([, label]) => label);
+    if (unlocked.length > 0) this.pushService.notifyClient(clientId, rewardReadyPush(unlocked));
   }
 
   async getSummary(clientId: string) {

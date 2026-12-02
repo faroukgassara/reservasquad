@@ -65,7 +65,7 @@ export default function ReservationDailyMonthChart({
     );
 
     const fullDateFormatter = useMemo(() => {
-        const localeTag = locale === 'ar' ? 'ar-TN' : locale === 'en' ? 'en-US' : 'fr-FR';
+        const localeTag = locale === 'ar' ? 'ar-TN' : locale === 'en' ? 'en-GB' : 'fr-FR';
         return new Intl.DateTimeFormat(localeTag, {
             weekday: 'long',
             day: 'numeric',

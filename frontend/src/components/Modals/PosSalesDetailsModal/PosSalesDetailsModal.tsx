@@ -7,12 +7,12 @@ import { useTranslations } from 'next-intl';
 import Modal from '@/components/Primitives/Modal/Modal';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
-import Input from '@/components/Primitives/Input/Input';
+import DateTimeField from '@/components/Primitives/DatePicker/DateTimeField';
 import { useCurrentModal } from '@/contexts/ModalContext';
 import { useToast } from '@/contexts/ToastContext';
 import { usePosPdfLabels } from '@/hooks/usePosPdfLabels';
 import { fetchSalesDetails } from '@/lib/pos-api';
-import { EButtonSize, EButtonType, EInputType, ESize, EToastType, IconComponentsEnum } from '@/Enum/Enum';
+import { EButtonSize, EButtonType, ESize, EToastType, IconComponentsEnum } from '@/Enum/Enum';
 
 interface PosSalesDetailsModalProps {
     /** Pre-fills the period with this session; the report then covers exactly its orders. */
@@ -68,15 +68,13 @@ export default function PosSalesDetailsModal({ session }: Readonly<PosSalesDetai
             <Div className="space-y-4">
                 <form.Field name="from" validators={{ onSubmit: ({ value }) => (value ? undefined : t('dateRequired')) }}>
                     {({ state, handleChange }) => (
-                        <Input
+                        <DateTimeField
                             id="sales-details-from"
                             label={t('from')}
-                            type={EInputType.datetimeLocal}
                             value={state.value}
-                            onChange={(e) => handleChange(e.target.value)}
+                            onChange={handleChange}
                             required
-                            hintText={state.meta.errors?.[0] ? String(state.meta.errors[0]) : undefined}
-                            error={!!state.meta.errors?.length}
+                            error={state.meta.errors?.[0] ? String(state.meta.errors[0]) : undefined}
                         />
                     )}
                 </form.Field>
@@ -90,15 +88,13 @@ export default function PosSalesDetailsModal({ session }: Readonly<PosSalesDetai
                     }}
                 >
                     {({ state, handleChange }) => (
-                        <Input
+                        <DateTimeField
                             id="sales-details-to"
                             label={t('to')}
-                            type={EInputType.datetimeLocal}
                             value={state.value}
-                            onChange={(e) => handleChange(e.target.value)}
+                            onChange={handleChange}
                             required
-                            hintText={state.meta.errors?.[0] ? String(state.meta.errors[0]) : undefined}
-                            error={!!state.meta.errors?.length}
+                            error={state.meta.errors?.[0] ? String(state.meta.errors[0]) : undefined}
                         />
                     )}
                 </form.Field>

@@ -26,7 +26,6 @@ type SidebarLabelKey =
     | 'articles'
     | 'categories'
     | 'analytics'
-    | 'newsletters'
     | 'dailyIncome'
     | 'users'
     | 'auditLog'
@@ -173,13 +172,6 @@ export const NAV_MODULES: INavModule[] = [
                         roles: ADMIN_ONLY,
                     },
                 ],
-            },
-            {
-                id: 'newsletters',
-                icon: IconComponentsEnum.message,
-                labelKey: 'newsletters',
-                href: Routes.Pos.newsletters,
-                roles: ADMIN_ONLY,
             },
         ],
     },

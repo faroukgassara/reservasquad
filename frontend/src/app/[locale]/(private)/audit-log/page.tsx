@@ -58,6 +58,8 @@ function entityLabel(
         'POS_SALE_ORDER',
         'POS_INVOICE',
         'FEEDBACK',
+        'ANNOUNCEMENT',
+        'IN_APP_MESSAGE',
     ] as const;
     if ((known as readonly string[]).includes(entityType)) {
         return t(`entities.${entityType as (typeof known)[number]}`);
@@ -121,6 +123,8 @@ export default function AuditLogPage() {
             { value: 'POS_PRODUCT', label: t('entities.POS_PRODUCT') },
             { value: 'POS_CATEGORY', label: t('entities.POS_CATEGORY') },
             { value: 'FEEDBACK', label: t('entities.FEEDBACK') },
+            { value: 'ANNOUNCEMENT', label: t('entities.ANNOUNCEMENT') },
+            { value: 'IN_APP_MESSAGE', label: t('entities.IN_APP_MESSAGE') },
         ],
         [t],
     );

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 import Div from '@/components/Primitives/Div/Div';
 import Icon from '@/components/Primitives/Icon/Icon';
@@ -17,16 +17,16 @@ import {
     markNotificationRead,
     type AppNotification,
 } from '@/lib/notification-api';
+import { formatDateTimeNumeric } from '@/lib/date-utils';
 
 const STAFF_ROLES = new Set(['ADMIN', 'USER']);
 
-function formatWhen(iso: string, locale: string): string {
-    return new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
+function formatWhen(iso: string): string {
+    return formatDateTimeNumeric(iso);
 }
 
 export default function NotificationBell() {
     const t = useTranslations('notifications');
-    const locale = useLocale();
     const { data: session } = useSession();
     const isStaff = STAFF_ROLES.has(session?.user?.role ?? '');
     const queryClient = useQueryClient();
@@ -92,7 +92,7 @@ export default function NotificationBell() {
                             </Label>
                         ) : null}
                         <Label variant={EVariantLabel.caption} color="text-gray-400">
-                            {formatWhen(notification.createdAt, locale)}
+                            {formatWhen(notification.createdAt)}
                         </Label>
                     </Div>
                 </button>

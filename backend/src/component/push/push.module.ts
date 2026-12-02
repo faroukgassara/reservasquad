@@ -1,13 +1,13 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from 'src/prisma/prisma.module';
-import { PushBackofficeController, PushController } from './push.controller';
+import { PushController } from './push.controller';
 import { PushService } from './push.service';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [PushController, PushBackofficeController],
+  controllers: [PushController],
   providers: [PushService],
-  // The student events (réclamation reply, referral, points, reward ready) will call sendToUser.
+  // Used by the student events: points earned, referral, réclamation update, presence reward ready.
   exports: [PushService],
 })
 export class PushModule {}

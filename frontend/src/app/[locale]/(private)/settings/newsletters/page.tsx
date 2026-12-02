@@ -6,6 +6,7 @@ import { useSession } from 'next-auth/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
+import SettingsFrame from '@/components/Organisms/Settings/SettingsFrame';
 import OrganismTable from '@/components/Organisms/OrganismTable/OrganismTable';
 import ConfirmationModal from '@/components/Modals/ConfirmationModal/ConfirmationModal';
 import Button from '@/components/Primitives/Button/Button';
@@ -220,7 +221,7 @@ export default function PosNewslettersPage() {
             {
                 label: tCommon('edit'),
                 iconName: IconComponentsEnum.edit,
-                onClick: (row) => router.push(Routes.Pos.newsletter(row.id)),
+                onClick: (row) => router.push(Routes.Settings.newsletter(row.id)),
             },
             {
                 label: tCommon('delete'),
@@ -276,10 +277,11 @@ export default function PosNewslettersPage() {
                         iconPosition="left"
                         icon={{ name: IconComponentsEnum.plus, size: ESize.sm, color: 'text-white' }}
                         text={t('new')}
-                        onClick={() => router.push(Routes.Pos.newsletter('new'))}
+                        onClick={() => router.push(Routes.Settings.newsletter('new'))}
                     />
                 }
                 mainSection={
+                    <SettingsFrame>
                     <Div className="space-y-4">
                         <Div className="flex justify-end">
                             <Dropdown
@@ -311,9 +313,10 @@ export default function PosNewslettersPage() {
                             page={page}
                             totalRows={data?.meta?.total ?? 0}
                             onPageChange={setPage}
-                            onClickRow={(row) => router.push(Routes.Pos.newsletter(row.id))}
+                            onClickRow={(row) => router.push(Routes.Settings.newsletter(row.id))}
                         />
                     </Div>
+                    </SettingsFrame>
                 }
             />
         </>

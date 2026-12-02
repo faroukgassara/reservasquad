@@ -8,6 +8,7 @@ import Label from '@/components/Primitives/Label/Label';
 import { ProgressBar } from '@/components/Organisms/Espace/EspaceProgress';
 import { EVariantLabel } from '@/Enum/Enum';
 import type { StudentMe } from '@/lib/student-api';
+import { dayFirstLocale } from '@/lib/date-utils';
 
 const DAY_MS = 86_400_000;
 
@@ -53,8 +54,8 @@ export default function EspacePassTicket({
     const totalDays = Math.max(1, Math.round((end - start) / DAY_MS));
     const daysLeft = Math.max(0, Math.ceil((end - now) / DAY_MS));
     const dateOptions = { day: 'numeric', month: 'short' } as const;
-    const startLabel = new Date(subscription.startDate).toLocaleDateString(locale, dateOptions);
-    const endLabel = new Date(subscription.endDate).toLocaleDateString(locale, dateOptions);
+    const startLabel = new Date(subscription.startDate).toLocaleDateString(dayFirstLocale(locale), dateOptions);
+    const endLabel = new Date(subscription.endDate).toLocaleDateString(dayFirstLocale(locale), dateOptions);
 
     const durationLabel =
         subscription.duration && subscription.unit

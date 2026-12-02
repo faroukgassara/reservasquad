@@ -48,6 +48,33 @@ export function tunisMidnight(year: number, monthIndex: number, day: number): Da
   return new Date(utcMidnight - tunisOffsetMs(new Date(utcMidnight)));
 }
 
+/** The instant Tunis clocks show the given date and time (monthIndex is 0-based). */
+export function tunisWallClock(year: number, monthIndex: number, day: number, hour: number, minute: number): Date {
+  const asUtc = Date.UTC(year, monthIndex, day, hour, minute);
+  return new Date(asUtc - tunisOffsetMs(new Date(asUtc)));
+}
+
+/**
+ * "YYYY-MM-DDTHH:mm" read as Tunis wall-clock time. Null when malformed or impossible
+ * (month 13, 25:00, 30 February…), which Date.UTC would otherwise silently roll over.
+ */
+export function parseTunisWallClock(value: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
+  if (!match) return null;
+  const [year, month, day, hour, minute] = match.slice(1).map(Number);
+  const check = new Date(Date.UTC(year, month - 1, day, hour, minute));
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day ||
+    check.getUTCHours() !== hour ||
+    check.getUTCMinutes() !== minute
+  ) {
+    return null;
+  }
+  return tunisWallClock(year, month - 1, day, hour, minute);
+}
+
 /** The current Tunis calendar month as [start, end) instants. */
 export function tunisMonthRange(now: Date = new Date()): { start: Date; end: Date } {
   const [year, month] = tunisDayKey(now).split('-').map(Number);

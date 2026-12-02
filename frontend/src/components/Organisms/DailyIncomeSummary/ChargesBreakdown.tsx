@@ -23,6 +23,7 @@ import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { formatMoney, type IncomeLineRecord } from '@/lib/daily-income-api';
 import colors from '@/theme/colors';
 import { EButtonSize, EButtonType, ESize, EVariantLabel } from '@/Enum/Enum';
+import { dayFirstLocale } from '@/lib/date-utils';
 
 interface ICategoryRow {
     key: string;
@@ -372,7 +373,7 @@ export default function ChargesBreakdown({
 
     const { categories, investments, chargesTotal, timeBuckets } = useMemo(() => {
         const tag = localeTag(locale);
-        const dayFormatter = new Intl.DateTimeFormat(tag, { weekday: 'long', day: 'numeric', month: 'long' });
+        const dayFormatter = new Intl.DateTimeFormat(dayFirstLocale(tag), { weekday: 'long', day: 'numeric', month: 'long' });
         const monthShortFormatter = new Intl.DateTimeFormat(tag, { month: 'short', year: '2-digit' });
         const monthLongFormatter = new Intl.DateTimeFormat(tag, { month: 'long', year: 'numeric' });
 

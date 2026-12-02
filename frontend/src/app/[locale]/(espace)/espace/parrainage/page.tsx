@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
 import Label from '@/components/Primitives/Label/Label';
@@ -11,6 +11,7 @@ import { useToast } from '@/contexts/ToastContext';
 import { EButtonType, EToastType, EVariantLabel } from '@/Enum/Enum';
 import { Routes } from '@/lib/routes';
 import { fetchStudentReferral } from '@/lib/student-api';
+import { formatDateNumeric } from '@/lib/date-utils';
 
 const subscribeNoop = () => () => undefined;
 const canNativeShare = () => typeof navigator !== 'undefined' && typeof navigator.share === 'function';
@@ -24,7 +25,6 @@ function shareLinkFor(code: string) {
 export default function EspaceParrainagePage() {
     const t = useTranslations('espace.referral');
     const tCommon = useTranslations('common');
-    const locale = useLocale();
     const { openToast } = useToast();
     const [copied, setCopied] = useState(false);
     const nativeShare = useSyncExternalStore(subscribeNoop, canNativeShare, () => false);
@@ -33,7 +33,6 @@ export default function EspaceParrainagePage() {
 
     const link = data?.code ? shareLinkFor(data.code) : '';
     const points = data?.rewardPoints ?? 5;
-    const dateFormat = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' });
 
     const copy = async () => {
         try {
@@ -139,7 +138,7 @@ export default function EspaceParrainagePage() {
                                         </Label>
                                         {friend.joinedAt ? (
                                             <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">
-                                                {t('joinedOn', { date: dateFormat.format(new Date(friend.joinedAt)) })}
+                                                {t('joinedOn', { date: formatDateNumeric(friend.joinedAt) })}
                                             </Label>
                                         ) : null}
                                     </Div>

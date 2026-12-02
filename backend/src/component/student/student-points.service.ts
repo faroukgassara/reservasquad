@@ -1,7 +1,9 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { EStudentPointReason, Prisma } from 'src/generated/prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { round3 } from 'src/component/pos/pos.utils';
+import { pointsEarnedPush, referralRewardPush } from '../push/push.messages';
+import { PushService } from '../push/push.service';
 import { pointsEarnedFor, toPoints } from './student-points.rules';
 import { REFERRAL_REWARD_POINTS } from './student-referral';
 
@@ -9,10 +11,31 @@ const POS_SETTINGS_ID = 'default';
 
 type DbClient = Prisma.TransactionClient | PrismaService;
 
+/** What a paid order gave, so the student (and their inviter) can be notified once it is saved. */
+export interface PointsAward {
+  clientId: string;
+  orderId: string;
+  points: number;
+  balanceAfter: number;
+  referral: ReferralAward | null;
+}
+
+export interface ReferralAward {
+  referrerClientId: string;
+  friendClientId: string;
+  friendFirstName: string;
+  points: number;
+  balanceAfter: number;
+}
+
 @Injectable()
 export class StudentPointsService {
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    // Optional so unit tests can build the service with a database stub only.
+    @Optional() private readonly pushService?: PushService,
+  ) {}
 
   async getProgramStartedAt(): Promise<Date> {
     const settings = await this.prisma.posSettings.findUnique({
@@ -28,6 +51,7 @@ export class StudentPointsService {
    * not at all — points can no longer be lost silently after a sale went through.
    * No-op when the order has no client, is before program start, or yields 0 points.
    * A second award for the same order fails on the ledger's unique key.
+   * Returns what was awarded (null when nothing was): pass it to notifyAward after the commit.
    */
   async awardPosPurchase(
     tx: Prisma.TransactionClient,
@@ -38,14 +62,14 @@ export class StudentPointsService {
       createdAt: Date;
       status: string;
     },
-  ): Promise<void> {
-    if (!order.creditClientId || order.status !== 'PAID') return;
+  ): Promise<PointsAward | null> {
+    if (!order.creditClientId || order.status !== 'PAID') return null;
 
     const startedAt = await this.getProgramStartedAt();
-    if (order.createdAt < startedAt) return;
+    if (order.createdAt < startedAt) return null;
 
     const delta = pointsEarnedFor(Number(order.total));
-    if (delta <= 0) return;
+    if (delta <= 0) return null;
 
     // Atomic increment: a redemption running at the same moment can't be overwritten by a stale
     // "balance + delta" write. The update locks the row until commit, so the balance read back
@@ -54,7 +78,7 @@ export class StudentPointsService {
       where: { id: order.creditClientId, deletedAt: null },
       data: { pointsBalance: { increment: delta } },
     });
-    if (updated.count !== 1) return;
+    if (updated.count !== 1) return null;
     const balanceAfter = await this.readBalance(tx, order.creditClientId);
 
     await tx.studentPointLedger.create({
@@ -68,7 +92,24 @@ export class StudentPointsService {
       },
     });
 
-    await this.awardReferralIfDue(tx, order.creditClientId);
+    const referral = await this.referralAwardFor(tx, order.creditClientId);
+    return { clientId: order.creditClientId, orderId: order.id, points: delta, balanceAfter, referral };
+  }
+
+  /**
+   * Phone notifications for an award, once its transaction is committed (never before: a rolled
+   * back sale must not announce points). Background and best effort; see PushService.notifyClient.
+   */
+  notifyAward(award: PointsAward | null): void {
+    if (!award || !this.pushService) return;
+    this.pushService.notifyClient(award.clientId, pointsEarnedPush(award.orderId, award.points, award.balanceAfter));
+    const { referral } = award;
+    if (referral) {
+      this.pushService.notifyClient(
+        referral.referrerClientId,
+        referralRewardPush(referral.friendClientId, referral.friendFirstName, referral.points, referral.balanceAfter),
+      );
+    }
   }
 
   /**
@@ -78,24 +119,31 @@ export class StudentPointsService {
    * These points add to the balance only; the monthly ranking counts purchases (POS_PURCHASE).
    */
   async awardReferralIfDue(tx: Prisma.TransactionClient, friendClientId: string): Promise<boolean> {
+    return (await this.referralAwardFor(tx, friendClientId)) !== null;
+  }
+
+  private async referralAwardFor(
+    tx: Prisma.TransactionClient,
+    friendClientId: string,
+  ): Promise<ReferralAward | null> {
     const friend = await tx.creditClient.findUnique({
       where: { id: friendClientId },
       select: { firstName: true, referredById: true, referralRewardedAt: true },
     });
-    if (!friend?.referredById || friend.referralRewardedAt) return false;
+    if (!friend?.referredById || friend.referralRewardedAt) return null;
 
     const marked = await tx.creditClient.updateMany({
       where: { id: friendClientId, referralRewardedAt: null },
       data: { referralRewardedAt: new Date() },
     });
-    if (marked.count !== 1) return false;
+    if (marked.count !== 1) return null;
 
     const credited = await tx.creditClient.updateMany({
       where: { id: friend.referredById, deletedAt: null },
       data: { pointsBalance: { increment: REFERRAL_REWARD_POINTS } },
     });
     // The inviter's profile was deleted: nobody to credit, but the friend still counts as done.
-    if (credited.count !== 1) return false;
+    if (credited.count !== 1) return null;
 
     const balanceAfter = await this.readBalance(tx, friend.referredById);
     await tx.studentPointLedger.create({
@@ -110,7 +158,13 @@ export class StudentPointsService {
         note: friend.firstName,
       },
     });
-    return true;
+    return {
+      referrerClientId: friend.referredById,
+      friendClientId,
+      friendFirstName: friend.firstName,
+      points: REFERRAL_REWARD_POINTS,
+      balanceAfter,
+    };
   }
 
   /** Spend points for a reward redemption (negative ledger delta). */

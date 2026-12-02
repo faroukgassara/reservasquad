@@ -232,7 +232,7 @@ export default function PosNewsletterDetailPage() {
         onSuccess: (created) => {
             void queryClient.invalidateQueries({ queryKey: ['newsletters'] });
             openToast(tCommon('success'), t('saveSuccess'), { type: EToastType.SUCCESS });
-            router.push(Routes.Pos.newsletter(created.id));
+            router.push(Routes.Settings.newsletter(created.id));
         },
         onError: (err: Error) => {
             openToast(tCommon('error'), err.message, { type: EToastType.ERROR });
@@ -349,7 +349,7 @@ export default function PosNewsletterDetailPage() {
             size={EButtonSize.medium}
             iconPosition="only"
             icon={{ name: IconComponentsEnum.arrowLeft, size: ESize.md, color: 'text-primary-600' }}
-            onClick={() => router.push(Routes.Pos.newsletters)}
+            onClick={() => router.push(Routes.Settings.newsletters)}
             aria-label={tCommon('back')}
             className="mt-0.5 shrink-0 border-none bg-gray-100 hover:bg-gray-100 hover:opacity-70"
         />

@@ -1,4 +1,5 @@
 import type { useTranslations } from 'next-intl';
+import { formatDateTimeNumeric } from '@/lib/date-utils';
 
 type ReservationsT = ReturnType<typeof useTranslations<'admin.reservations'>>;
 
@@ -27,8 +28,5 @@ export function mapReservationConflictMessage(message: string, t: ReservationsT)
 function formatConflictAt(iso: string): string {
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return iso;
-    return date.toLocaleString(undefined, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    });
+    return formatDateTimeNumeric(date);
 }

@@ -21,7 +21,6 @@ export const ROUTE_POLICIES: IRoutePolicy[] = [
     { route: '/caisse/products', policy: { anyRoles: ['ADMIN'] } },
     { route: '/caisse/categories', policy: { anyRoles: ['ADMIN'] } },
     { route: '/caisse/analytics', policy: { anyRoles: ['ADMIN'] } },
-    { route: '/caisse/newsletters', policy: { anyRoles: ['ADMIN'] } },
     { route: Routes.Portal.index, policy: { anyRoles: ['PROFESSOR'] } },
     // Students + staff (preview / support) may open the student space.
     { route: Routes.Espace.index, policy: { anyRoles: ['STUDENT', 'ADMIN', 'USER'] } },

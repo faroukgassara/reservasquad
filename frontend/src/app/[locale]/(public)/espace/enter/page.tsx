@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import BrandLogo from '@/components/Primitives/BrandLogo/BrandLogo';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
@@ -21,6 +21,7 @@ import {
     fetchStudentEnter,
     type StudentPass,
 } from '@/lib/student-api';
+import { formatDateNumeric } from '@/lib/date-utils';
 
 function PassDurationLabel({ pass }: Readonly<{ pass: StudentPass }>) {
     const t = useTranslations('espace.passes');
@@ -41,7 +42,6 @@ function PassDurationLabel({ pass }: Readonly<{ pass: StudentPass }>) {
 export default function EspaceEnterPage() {
     const t = useTranslations('espace.enter');
     const tCommon = useTranslations('common');
-    const locale = useLocale();
     const { openToast } = useToast();
     const queryClient = useQueryClient();
     const { status: sessionStatus } = useSession();
@@ -142,7 +142,7 @@ export default function EspaceEnterPage() {
                         </Label>
                         <Label variant={EVariantLabel.bodySmall} color="text-primary-100" className="mt-3 block">
                             {t('activeUntil', {
-                                date: new Date(subscription.endDate).toLocaleDateString(locale),
+                                date: formatDateNumeric(subscription.endDate),
                             })}
                         </Label>
                         <Link

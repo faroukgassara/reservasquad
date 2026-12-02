@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
 import FeedbackStatusPill from '@/components/Organisms/Feedback/FeedbackStatusPill';
 import Button from '@/components/Primitives/Button/Button';
@@ -26,6 +26,7 @@ import {
     type FeedbackStatus,
 } from '@/lib/feedback-api';
 import { Routes } from '@/lib/routes';
+import { formatDateTimeNumeric } from '@/lib/date-utils';
 
 const PER_PAGE = 20;
 type StatusTab = FeedbackStatus | 'ALL';
@@ -33,7 +34,6 @@ type StatusTab = FeedbackStatus | 'ALL';
 function FeedbackCard({ item }: Readonly<{ item: AdminFeedback }>) {
     const t = useTranslations('feedback');
     const tCommon = useTranslations('common');
-    const locale = useLocale();
     const { openToast } = useToast();
     const queryClient = useQueryClient();
     const [replyOpen, setReplyOpen] = useState(false);
@@ -48,7 +48,7 @@ function FeedbackCard({ item }: Readonly<{ item: AdminFeedback }>) {
         onError: () => openToast(tCommon('error'), t('admin.updateFailed'), { type: EToastType.ERROR }),
     });
 
-    const created = new Date(item.createdAt).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
+    const created = formatDateTimeNumeric(item.createdAt);
     const who = item.anonymous ? t('admin.anonymous') : (item.sender?.name ?? '—');
 
     return (

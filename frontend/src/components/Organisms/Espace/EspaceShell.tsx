@@ -7,6 +7,7 @@ import { syncPushSubscription } from '@/lib/push-notifications';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import EspaceBottomNav from '@/components/Organisms/Espace/EspaceBottomNav';
 import EspaceHeader from '@/components/Organisms/Espace/EspaceHeader';
+import EspaceMessagePopup from '@/components/Organisms/Espace/EspaceMessagePopup';
 import EspaceSideNav from '@/components/Organisms/Espace/EspaceSideNav';
 
 // The service worker and install prompt are set up app-wide by PwaInit (RouteProviders).
@@ -32,6 +33,7 @@ export default function EspaceShell({ children }: Readonly<{ children: React.Rea
                         <div className="fixed inset-x-0 bottom-0 z-20 laptop:hidden">
                             <EspaceBottomNav />
                         </div>
+                        <EspaceMessagePopup />
                     </div>
                 </div>
             </MotionConfig>

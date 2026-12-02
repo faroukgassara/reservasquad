@@ -68,6 +68,7 @@ import {
     ITableColumn,
 } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
 import { EToastType, IconComponentsEnum } from '@/Enum/Enum';
+import { formatDateNumeric, formatDateTimeNumeric } from '@/lib/date-utils';
 
 type BinTab =
     | 'reservations'
@@ -107,17 +108,12 @@ type DeletedProfessor = ProfessorRecord & { deletedAt?: string | null };
 
 function formatDateTime(value?: string | null): string {
     if (!value) return '—';
-    return new Date(value).toLocaleString(undefined, {
-        dateStyle: 'short',
-        timeStyle: 'short',
-    });
+    return formatDateTimeNumeric(value);
 }
 
 function formatDateOnly(value?: string | null): string {
     if (!value) return '—';
-    return new Date(value).toLocaleDateString(undefined, {
-        dateStyle: 'short',
-    });
+    return formatDateNumeric(value);
 }
 
 export default function RecycleBinPage() {

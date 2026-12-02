@@ -33,6 +33,7 @@ import {
     type PresenceRewardTierInput,
 } from '@/lib/pos-api';
 import { Routes } from '@/lib/routes';
+import SettingsFrame, { useSettingsSection } from '@/components/Organisms/Settings/SettingsFrame';
 import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
 import {
     EButtonSize,
@@ -45,7 +46,6 @@ import {
     IconComponentsEnum,
 } from '@/Enum/Enum';
 
-type SettingsTab = 'allocation' | 'caisse' | 'presence';
 type PresenceTierTrack = 'stampTiers' | 'monthlyTiers' | 'streakTiers';
 
 const emptyPresenceTier = (prefix: string): PresenceRewardTierInput => ({
@@ -680,67 +680,13 @@ function PresenceSettingsForm({
     );
 }
 
-function SettingsNav({
-    active,
-    onChange,
-}: Readonly<{ active: SettingsTab; onChange: (tab: SettingsTab) => void }>) {
-    const t = useTranslations('settings');
-    const items: { id: SettingsTab; icon: IconComponentsEnum; title: string; hint: string }[] = [
-        { id: 'allocation', icon: IconComponentsEnum.layers, title: t('nav.allocation'), hint: t('nav.allocationHint') },
-        { id: 'caisse', icon: IconComponentsEnum.shoppingCart, title: t('nav.caisse'), hint: t('nav.caisseHint') },
-        { id: 'presence', icon: IconComponentsEnum.calendar, title: t('nav.presence'), hint: t('nav.presenceHint') },
-    ];
-
-    return (
-        <nav
-            aria-label={t('title')}
-            className="flex gap-2 overflow-x-auto lg:sticky lg:top-24 lg:flex-col lg:gap-1 lg:overflow-visible"
-        >
-            {items.map((item) => {
-                const isActive = item.id === active;
-                return (
-                    <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => onChange(item.id)}
-                        aria-current={isActive ? 'page' : undefined}
-                        className={`group flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-start transition-colors lg:w-full ${
-                            isActive ? 'bg-white shadow-sm ring-1 ring-gray-200' : 'hover:bg-gray-50'
-                        }`}
-                    >
-                        <Div
-                            className={`flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors ${
-                                isActive ? 'bg-primary-500' : 'bg-gray-100 group-hover:bg-gray-200'
-                            }`}
-                        >
-                            <Icon name={item.icon} size={ESize.sm} color={isActive ? 'text-white' : 'text-gray-500'} />
-                        </Div>
-                        <Div className="flex min-w-0 flex-col">
-                            <Label
-                                variant={EVariantLabel.bodySmall}
-                                color={isActive ? 'text-gray-900' : 'text-gray-600'}
-                                className="font-semibold!"
-                            >
-                                {item.title}
-                            </Label>
-                            <Label variant={EVariantLabel.caption} color="text-gray-500" className="hidden lg:block">
-                                {item.hint}
-                            </Label>
-                        </Div>
-                    </button>
-                );
-            })}
-        </nav>
-    );
-}
-
 export default function SettingsPage() {
     const t = useTranslations('settings');
     const tCommon = useTranslations('common');
     const router = useRouter();
     const { isAllowed } = useAuthorization();
     const isAdmin = isAllowed({ anyRoles: ['ADMIN'] });
-    const [activeTab, setActiveTab] = useState<SettingsTab>('allocation');
+    const activeTab = useSettingsSection();
 
     useEffect(() => {
         if (!isAdmin) router.replace(Routes.Launcher);
@@ -814,9 +760,7 @@ export default function SettingsPage() {
             );
         }
         return (
-            <Div className="mx-auto grid w-full max-w-6xl gap-4 lg:grid-cols-[15rem_1fr] lg:items-start lg:gap-8">
-                <SettingsNav active={activeTab} onChange={setActiveTab} />
-                <Div className="min-w-0">
+            <SettingsFrame>
                     <Div className={activeTab === 'allocation' ? '' : 'hidden'}>
                         <DailyIncomeSettingsForm settings={incomeSettings} />
                     </Div>
@@ -826,8 +770,7 @@ export default function SettingsPage() {
                     <Div className={activeTab === 'presence' ? '' : 'hidden'}>
                         <PresenceSettingsForm settings={presenceSettings} products={posProducts} />
                     </Div>
-                </Div>
-            </Div>
+            </SettingsFrame>
         );
     };
 

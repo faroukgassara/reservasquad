@@ -30,6 +30,8 @@ export class PosSaleOrderController {
   constructor(private readonly saleOrderService: PosSaleOrderService) {}
 
   @Get('list')
+  // Cashiers at the register (payable documents, reward hand-over).
+  @Roles({ roles: ['ADMIN', 'USER'] })
   @swagger.ApiOperation({ summary: 'List quotations and sale orders' })
   @ApiPaginationQuery({ defaultPage: 1, defaultPerPage: 10, maxPerPage: 100 })
   async list(
@@ -77,6 +79,8 @@ export class PosSaleOrderController {
   }
 
   @Get(':id')
+  // Cashiers at the register (payable documents, reward hand-over).
+  @Roles({ roles: ['ADMIN', 'USER'] })
   @swagger.ApiOperation({ summary: 'Quotation / sale order detail' })
   async getOne(@Res() res: Response, @Param('id') id: string) {
     try {
@@ -128,6 +132,8 @@ export class PosSaleOrderController {
   }
 
   @Post(':id/hand-over')
+  // Cashiers at the register (payable documents, reward hand-over).
+  @Roles({ roles: ['ADMIN', 'USER'] })
   @swagger.ApiOperation({ summary: 'Mark a student-space reward order as handed over to the student' })
   async handOver(@Res() res: Response, @Req() req: IRequest, @Param('id') id: string) {
     try {

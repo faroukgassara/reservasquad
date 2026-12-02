@@ -41,6 +41,8 @@ model User {
   subscriptions         Subscription[]
   newslettersCreated    Newsletter[]
   pushSubscriptions     PushSubscription[]
+  announcementsSent     Announcement[]
+  inAppMessagesCreated  InAppMessage[]
   feedbacksCreated      Feedback[]             @relation("FeedbackCreatedBy")
   feedbacksHandled      Feedback[]             @relation("FeedbackHandledBy")
 
@@ -231,6 +233,67 @@ model PushSubscription {
   updatedAt DateTime @updatedAt
 
   @@index([userId])
+}
+
+enum EAnnouncementAudience {
+  ALL
+  SELECTED
+}
+
+enum EAnnouncementStatus {
+  SCHEDULED
+  SENDING
+  SENT
+  CANCELLED
+}
+
+/// A push notification an admin wrote and sent by hand (Annonces). Counts only: who was chosen is not kept.
+model Announcement {
+  id              String                @id @default(uuid())
+  title           String
+  body            String
+  /// Student-space page opened on tap.
+  url             String
+  audience        EAnnouncementAudience
+  /// Clients that could receive it when it was sent.
+  targetCount     Int
+  clientsReached  Int                   @default(0)
+  devicesSent     Int                   @default(0)
+  devicesFailed   Int                   @default(0)
+  createdById     String
+  createdBy       User                  @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt       DateTime              @default(now())
+  status          EAnnouncementStatus   @default(SENT)
+  /// Set for a scheduled announcement: when the job sends it.
+  scheduledAt     DateTime?
+  sentAt          DateTime?
+  cancelledAt     DateTime?
+  /// Chosen clients of a scheduled SELECTED announcement; emptied once sent or cancelled.
+  targetClientIds String[]              @default([])
+
+  @@index([createdAt])
+  @@index([status, scheduledAt])
+}
+
+/// A pop-up message shown in the student app between startsAt and endsAt (Messages).
+model InAppMessage {
+  id              String                @id @default(uuid())
+  title           String
+  /// Sanitized HTML.
+  body            String
+  audience        EAnnouncementAudience
+  /// Chosen clients when audience is SELECTED.
+  targetClientIds String[]              @default([])
+  startsAt        DateTime
+  endsAt          DateTime
+  /// Set when an admin removes it early.
+  withdrawnAt     DateTime?
+  createdById     String
+  createdBy       User                  @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt       DateTime              @default(now())
+
+  @@index([startsAt])
+  @@index([endsAt])
 }
 
 /// A problem a student reports from their space (Wi-Fi down, noise, air conditioning…), handled by admins.

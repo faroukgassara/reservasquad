@@ -14,3 +14,15 @@ export function sanitizeNewsletterHtml(dirty: string): string {
     }
     return dirty;
 }
+
+/**
+ * Pop-up messages shown inside the app: same as above, minus `class` (the app's own CSS must not
+ * apply to message content). Empty during server rendering: messages only render in the browser.
+ */
+export function sanitizeMessageHtml(dirty: string): string {
+    if (!dirty || typeof window === 'undefined') return '';
+    return DOMPurify.sanitize(dirty, {
+        ADD_ATTR: ['target', 'download'],
+        FORBID_ATTR: ['class'],
+    });
+}

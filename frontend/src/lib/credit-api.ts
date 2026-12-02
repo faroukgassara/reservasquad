@@ -157,28 +157,6 @@ export async function setClientPassword(id: string, password: string): Promise<{
     return unwrapData<{ created: boolean; email: string }>(res.data as { data?: { created: boolean; email: string } });
 }
 
-export const PUSH_NOT_CONFIGURED = 'PUSH_NOT_CONFIGURED';
-
-export interface ClientPushTestResult {
-    hasAccount: boolean;
-    /** Devices with notifications turned on. */
-    devices: number;
-    sent: number;
-    /** Devices the push service reported as gone (forgotten). */
-    removed: number;
-    failed: number;
-}
-
-/** Admin: sends a test push notification to every device of the client's account. */
-export async function sendClientPushTest(id: string): Promise<ClientPushTestResult> {
-    const headers = await CommonFunction.createHeaders({ withToken: true });
-    const res = await api.post(`/api/credits/clients/${id}/push-test`, {}, headers);
-    // 503: the server has no VAPID keys yet (the page explains it).
-    if (res.status === 503) throw new Error(PUSH_NOT_CONFIGURED);
-    if (!isSuccess(res.status)) throw errorFrom(res.data, 'Failed to send the test notification');
-    return unwrapData<ClientPushTestResult>(res.data as { data?: ClientPushTestResult });
-}
-
 export interface CreditClientInput {
     firstName: string;
     lastName: string;

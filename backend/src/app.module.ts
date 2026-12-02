@@ -24,6 +24,8 @@ import { PortalModule } from './component/portal/portal.module';
 import { StudentModule } from './component/student/student.module';
 import { FeedbackModule } from './component/feedback/feedback.module';
 import { PushModule } from './component/push/push.module';
+import { AnnouncementModule } from './component/announcement/announcement.module';
+import { InAppMessageModule } from './component/in-app-message/in-app-message.module';
 
 @Module({
   imports: [
@@ -50,6 +52,8 @@ import { PushModule } from './component/push/push.module';
     StudentModule,
     FeedbackModule,
     PushModule,
+    AnnouncementModule,
+    InAppMessageModule,
   ],
   controllers: [AppController],
   providers: [

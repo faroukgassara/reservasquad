@@ -59,7 +59,7 @@ export function formatTime(iso: string, locale: string): string {
 }
 
 export function formatDayLabel(date: Date, locale: string): string {
-    return date.toLocaleDateString(locale, {
+    return date.toLocaleDateString(dayFirstLocale(locale), {
         weekday: 'short',
         day: 'numeric',
         month: 'short',
@@ -75,7 +75,7 @@ export function formatMonthShort(date: Date, locale: string): string {
 }
 
 export function formatDayMonth(date: Date, locale: string): string {
-    return date.toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+    return date.toLocaleDateString(dayFirstLocale(locale), { day: 'numeric', month: 'short' });
 }
 
 export function formatMonthLabel(date: Date, locale: string): string {
@@ -90,3 +90,36 @@ export function monthNames(locale: string): string[] {
     return Array.from({ length: 12 }, (_, i) => formatter.format(new Date(2024, i, 1)));
 }
 
+
+/** Numeric dates are always day/month/year (jj/mm/aaaa), whatever the app language. */
+const NUMERIC_DATE = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const NUMERIC_DATE_TIME = new Intl.DateTimeFormat('fr-FR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+});
+
+/** "02/12/2026". Empty for a missing or invalid value. */
+export function formatDateNumeric(value: string | number | Date | null | undefined): string {
+    if (value === null || value === undefined || value === '') return '';
+    const date = value instanceof Date ? value : new Date(value);
+    return Number.isNaN(date.getTime()) ? '' : NUMERIC_DATE.format(date);
+}
+
+/** "02/12/2026 14:30". Empty for a missing or invalid value. */
+export function formatDateTimeNumeric(value: string | number | Date | null | undefined): string {
+    if (value === null || value === undefined || value === '') return '';
+    const date = value instanceof Date ? value : new Date(value);
+    return Number.isNaN(date.getTime()) ? '' : NUMERIC_DATE_TIME.format(date).replace(',', '');
+}
+
+/**
+ * Locale for dates written with month names: English as en-GB, so the day still comes first
+ * ("2 December", not "December 2"). French and Arabic already put the day first.
+ */
+export function dayFirstLocale(locale: string): string {
+    return locale === 'en' || locale.startsWith('en-') ? 'en-GB' : locale;
+}

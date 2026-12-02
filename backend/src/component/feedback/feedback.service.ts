@@ -12,6 +12,8 @@ import { PaginationData } from 'src/common/pagination/types';
 import { CreateFeedbackDto, FetchFeedbacksDto, UpdateFeedbackDto } from 'src/dto/feedback/feedback.dto';
 import { AuditService } from '../audit/audit.service';
 import { NotificationService } from '../notification/notification.service';
+import { feedbackUpdatePush } from '../push/push.messages';
+import { PushService } from '../push/push.service';
 import {
   cleanText,
   FEEDBACK_CATEGORY_LABELS_FR,
@@ -49,6 +51,7 @@ export class FeedbackService {
     private readonly prisma: PrismaService,
     private readonly notificationService: NotificationService,
     private readonly auditService: AuditService,
+    private readonly pushService: PushService,
   ) {}
 
   /** The student's own recent reports. */
@@ -186,6 +189,13 @@ export class FeedbackService {
         summary: `Réclamation ${FEEDBACK_CATEGORY_LABELS_FR[current.category]} : ${changes.join(', ')}`,
       });
     }
+
+    // Tell the student who sent it (anonymous only hides them from admins, not from themself).
+    const push = feedbackUpdatePush(updated, {
+      status: status !== current.status,
+      reply: staffReply !== current.staffReply,
+    });
+    if (push) this.pushService.notifyUser(updated.createdById, push);
 
     return this.toAdminView(updated);
   }

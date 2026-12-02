@@ -1,10 +1,13 @@
-import { BadRequestException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as webpush from 'web-push';
 import { IEnv } from 'src/common/env/env';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { SubscribePushDto } from 'src/dto/push/push.dto';
 import { isAllowedPushEndpoint, isExpiredSubscriptionStatus, PushPayload } from './push.rules';
+
+/** A push service that doesn't answer within this is counted as failed (sends wait for every phone). */
+export const PUSH_SEND_TIMEOUT_MS = 10_000;
 
 export interface PushSendResult {
   /** Devices that had notifications turned on. */
@@ -42,7 +45,8 @@ export class PushService {
     return this.publicKey;
   }
 
-  private assertConfigured() {
+  /** Throws 503 when the server has no VAPID keys (callers that must tell the admin). */
+  assertConfigured() {
     if (!this.publicKey) throw new ServiceUnavailableException('Push notifications are not configured on this server');
   }
 
@@ -70,6 +74,35 @@ export class PushService {
     return { removed: removed.count };
   }
 
+  /**
+   * For app events (points, réclamation reply, …): sends in the background, after the event is
+   * saved. Does nothing when the server has no VAPID keys and never throws, so a push problem can
+   * never fail or slow down the sale or update that triggered it.
+   */
+  notifyUser(userId: string | null | undefined, payload: PushPayload): void {
+    if (!this.publicKey || !userId) return;
+    void this.sendToUser(userId, payload).catch((error: unknown) => this.logFailure(error));
+  }
+
+  /** Same as notifyUser, for a customer: reaches the student-space account linked to them, if any. */
+  notifyClient(clientId: string | null | undefined, payload: PushPayload): void {
+    if (!this.publicKey || !clientId) return;
+    void this.prisma.creditClient
+      .findFirst({
+        where: { id: clientId, deletedAt: null },
+        select: { user: { select: { id: true, deletedAt: true } } },
+      })
+      .then((client) => {
+        if (client?.user && !client.user.deletedAt) return this.sendToUser(client.user.id, payload);
+        return undefined;
+      })
+      .catch((error: unknown) => this.logFailure(error));
+  }
+
+  private logFailure(error: unknown) {
+    this.logger.warn(`Push notification not sent: ${error instanceof Error ? error.message : String(error)}`);
+  }
+
   /** Sends to every device of a user. Never throws for a single bad device. */
   async sendToUser(userId: string, payload: PushPayload): Promise<PushSendResult> {
     this.assertConfigured();
@@ -83,7 +116,7 @@ export class PushService {
           await webpush.sendNotification(
             { endpoint: subscription.endpoint, keys: { p256dh: subscription.p256dh, auth: subscription.auth } },
             body,
-            { TTL: 60 * 60 * 24, urgency: 'normal' },
+            { TTL: 60 * 60 * 24, urgency: 'normal', timeout: PUSH_SEND_TIMEOUT_MS },
           );
           result.sent += 1;
         } catch (error: unknown) {
@@ -99,25 +132,5 @@ export class PushService {
       }),
     );
     return result;
-  }
-
-  /** Admin test button: pushes a test notification to the account linked to a customer. */
-  async sendTestToClient(clientId: string) {
-    this.assertConfigured();
-    const client = await this.prisma.creditClient.findFirst({
-      where: { id: clientId, deletedAt: null },
-      select: { user: { select: { id: true, deletedAt: true } } },
-    });
-    if (!client) throw new NotFoundException('Client not found');
-    if (!client.user || client.user.deletedAt) {
-      return { hasAccount: false, devices: 0, sent: 0, removed: 0, failed: 0 };
-    }
-    const sent = await this.sendToUser(client.user.id, {
-      title: 'Biblio Squad',
-      body: 'Notification de test : si vous voyez ce message, les notifications fonctionnent sur cet appareil.',
-      url: '/espace',
-      tag: 'test',
-    });
-    return { hasAccount: true, ...sent };
   }
 }

@@ -1,6 +1,7 @@
 import { Api } from '@/common/StandardApi/api';
 import { CommonFunction } from '@/common/Function/Function';
 import { HttpStatus } from '@/common/StandardApi/interfaces/EHttpStatus';
+import { dayFirstLocale } from '@/lib/date-utils';
 
 const api = new Api();
 
@@ -162,7 +163,7 @@ export function toDateInput(date: Date): string {
 }
 
 export function formatPortalDate(iso: string, locale: string): string {
-    return new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(iso));
+    return new Intl.DateTimeFormat(dayFirstLocale(locale), { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(iso));
 }
 
 export function formatPortalTimeRange(startIso: string, endIso: string, locale: string): string {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import Div from '@/components/Primitives/Div/Div';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
@@ -9,6 +9,7 @@ import Skeleton from '@/components/Primitives/Skeleton/Skeleton';
 import { ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { formatMoney } from '@/lib/money';
 import { fetchStudentCredit, STUDENT_CREDIT_QUERY_KEY, type StudentCredit } from '@/lib/student-api';
+import { formatDateNumeric } from '@/lib/date-utils';
 
 type CreditLine = StudentCredit['credits'][number];
 
@@ -37,11 +38,9 @@ function LineStatus({ line }: Readonly<{ line: CreditLine }>) {
 
 export default function EspaceCreditPage() {
     const t = useTranslations('espace.credit');
-    const locale = useLocale();
     const { data, isLoading, isError } = useQuery({ queryKey: STUDENT_CREDIT_QUERY_KEY, queryFn: fetchStudentCredit });
 
-    const dateFormat = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' });
-    const formatDate = (value: string) => dateFormat.format(new Date(value));
+    const formatDate = (value: string) => formatDateNumeric(value);
     const owes = (data?.remaining ?? 0) > 0;
 
     return (

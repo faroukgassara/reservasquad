@@ -41,8 +41,6 @@ export const Routes = {
         subscription: (id: string) => `/caisse/subscriptions/${id}`,
         newSubscriptionFor: (clientId: string) => `/caisse/subscriptions/new?client=${clientId}`,
         analytics: '/caisse/analytics',
-        newsletters: '/caisse/newsletters',
-        newsletter: (id: string) => `/caisse/newsletters/${id}`,
     },
     Users: {
         index: '/users',
@@ -58,6 +56,14 @@ export const Routes = {
     },
     Settings: {
         index: '/settings',
+        /** Répartition / Caisse / Présences: sections of the settings page itself. */
+        section: (tab: 'allocation' | 'caisse' | 'presence') => `/settings?tab=${tab}`,
+        /** Push notifications (formerly « Annonces »). */
+        notifications: '/settings/notifications',
+        /** Pop-up messages in the student app (formerly « Messages »). */
+        announcements: '/settings/annonces',
+        newsletters: '/settings/newsletters',
+        newsletter: (id: string) => `/settings/newsletters/${id}`,
     },
     Portal: {
         index: '/portal',

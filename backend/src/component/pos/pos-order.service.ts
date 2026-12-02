@@ -690,12 +690,14 @@ export class PosOrderService {
       }
 
       // Same transaction as the sale: either both are saved or neither is.
-      await this.studentPointsService.awardPosPurchase(tx, created);
+      const pointsAward = await this.studentPointsService.awardPosPurchase(tx, created);
 
-      return { created, presenceSubscriptionIds };
+      return { created, presenceSubscriptionIds, pointsAward };
     }, { maxWait: 10000, timeout: 30000 });
 
     const order = txResult.created;
+    // Committed: now the student (and whoever invited them) can be told about their points.
+    this.studentPointsService.notifyAward(txResult.pointsAward);
     await this.recordPresenceForSubscriptions(txResult.presenceSubscriptionIds);
 
     const clientPart = order.creditClient

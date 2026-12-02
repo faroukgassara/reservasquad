@@ -33,6 +33,8 @@ export class PosInvoiceController {
   constructor(private readonly invoiceService: PosInvoiceService) {}
 
   @Get('list')
+  // Cashiers at the register (payable documents, reward hand-over).
+  @Roles({ roles: ['ADMIN', 'USER'] })
   @swagger.ApiOperation({ summary: 'List invoices and credit notes' })
   @ApiPaginationQuery({ defaultPage: 1, defaultPerPage: 10, maxPerPage: 100 })
   async list(

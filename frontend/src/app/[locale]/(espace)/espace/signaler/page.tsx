@@ -24,6 +24,7 @@ import {
     type FeedbackCategory,
     type FeedbackLocation,
 } from '@/lib/feedback-api';
+import { dayFirstLocale } from '@/lib/date-utils';
 
 const NO_LOCATION = '';
 
@@ -82,7 +83,7 @@ export default function EspaceSignalerPage() {
         ...FEEDBACK_LOCATIONS.map((value) => ({ value, label: tLocation(value) })),
     ];
 
-    const dateFormat = new Intl.DateTimeFormat(locale, {
+    const dateFormat = new Intl.DateTimeFormat(dayFirstLocale(locale), {
         day: 'numeric',
         month: 'short',
         hour: '2-digit',

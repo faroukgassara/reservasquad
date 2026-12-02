@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
 import Icon from '@/components/Primitives/Icon/Icon';
@@ -10,6 +10,7 @@ import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { EButtonType, ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { fetchStudentPointsHistory, type StudentPointEvent } from '@/lib/student-api';
 import { useFormatPoints } from '@/components/Organisms/Espace/espacePoints';
+import { formatDateNumeric } from '@/lib/date-utils';
 
 const KNOWN_REASONS = ['POS_PURCHASE', 'REDEMPTION', 'ADJUSTMENT', 'REFERRAL'] as const;
 type KnownReason = (typeof KNOWN_REASONS)[number];
@@ -20,7 +21,6 @@ function isKnownReason(reason: string): reason is KnownReason {
 
 export default function EspacePointsHistory() {
     const t = useTranslations('espace');
-    const locale = useLocale();
     const formatPoints = useFormatPoints();
     const historyQuery = useQuery({
         queryKey: ['student-points-history'],
@@ -86,11 +86,7 @@ export default function EspacePointsHistory() {
         <ul className="space-y-1">
             {rows.map((row) => {
                 const gain = row.delta >= 0;
-                const date = new Date(row.createdAt).toLocaleDateString(locale, {
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric',
-                });
+                const date = formatDateNumeric(row.createdAt);
                 const correction = correctionLabel(row);
                 const label = correction ?? row.label;
                 const hasLabel = Boolean(label?.trim());
