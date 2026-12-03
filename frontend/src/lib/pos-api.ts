@@ -873,6 +873,11 @@ export interface Subscription {
     deletedAt?: string | null;
 }
 
+/** One-day library passes (demi-journée / journée complet) — not multi-day abonnements. */
+export function isDayPass(subscription: Pick<Subscription, 'duration' | 'unit'>): boolean {
+    return subscription.duration === 1 && subscription.unit === 'DAY';
+}
+
 export interface SubscriptionDetail extends Subscription {
     createdBy: PosUserRef | null;
     renewedFrom: { id: string; number: number } | null;
@@ -924,12 +929,15 @@ export function subscriptionEndDate(startDate: string, duration: number, unit: S
 }
 
 export function subscriptionDisplayStatus(
-    subscription: Pick<Subscription, 'status' | 'endDate'>,
+    subscription: Pick<Subscription, 'status' | 'endDate' | 'duration' | 'unit'>,
 ): SubscriptionDisplayStatus {
     if (subscription.status === 'CANCELLED') return 'CANCELLED';
+    if (subscription.status === 'DRAFT') return 'DRAFT';
     const today = todayInput();
     const end = toDateInput(subscription.endDate);
     if (end < today) return 'EXPIRED';
+    // A 1-day pass ends today by design — never show "expires soon".
+    if (isDayPass(subscription)) return 'ACTIVE';
     const limit = toDateInput(addUtcDays(new Date(`${today}T00:00:00Z`), SUBSCRIPTION_EXPIRING_DAYS));
     return end <= limit ? 'EXPIRING' : 'ACTIVE';
 }

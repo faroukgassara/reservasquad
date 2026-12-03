@@ -386,6 +386,10 @@ export const STUDENT_CREDIT_QUERY_KEY = ['student-credit'] as const;
 export interface StudentReferral {
     code: string | null;
     rewardPoints: number;
+    inviteLimit: number;
+    invitesUsed: number;
+    invitesRemaining: number;
+    canInvite: boolean;
     earnedPoints: number;
     friends: { id: string; name: string; joinedAt: string | null; rewardedAt: string | null }[];
 }

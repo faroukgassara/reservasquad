@@ -40,21 +40,39 @@ export class NotificationService {
         },
         select: { id: true },
       });
-      if (staff.length === 0) return;
+      if (staff.length === 0) {
+        this.logger.warn(`notifyRoles(${roles.join(',')}): no active staff to notify for ${input.type}`);
+        return;
+      }
 
-      const created = await this.prismaService.notification.createManyAndReturn({
-        data: staff.map((user) => ({
-          userId: user.id,
-          type: input.type,
-          title: input.title,
-          body: input.body ?? null,
-          data: input.data ?? Prisma.JsonNull,
-        })),
-      });
+      const rows = staff.map((user) => ({
+        userId: user.id,
+        type: input.type,
+        title: input.title,
+        body: input.body ?? null,
+        data: input.data ?? Prisma.JsonNull,
+      }));
+
+      let created: { id: string; userId: string; type: ENotificationType; title: string; body: string | null; data: Prisma.JsonValue; readAt: Date | null; createdAt: Date }[];
+      try {
+        created = await this.prismaService.notification.createManyAndReturn({ data: rows });
+      } catch (error) {
+        // Some drivers/environments flake on createManyAndReturn — fall back so the till still rings.
+        this.logger.warn(
+          `createManyAndReturn failed for ${input.type}; falling back to create()`,
+          error instanceof Error ? error.message : String(error),
+        );
+        created = [];
+        for (const row of rows) {
+          created.push(await this.prismaService.notification.create({ data: row }));
+        }
+      }
 
       for (const notification of created) {
         this.gateway.emitToUser(notification.userId, notification);
       }
+      // Bell list refresh even if a per-user socket room was missed on this instance.
+      this.gateway.emitStaffRefresh();
     } catch (error) {
       // A failed notification must never roll back the action that triggered it.
       this.logger.error('Failed to notify staff', error instanceof Error ? error.stack : String(error));

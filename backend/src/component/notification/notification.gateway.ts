@@ -72,4 +72,10 @@ export class NotificationGateway implements OnGatewayConnection {
     }
     this.server.to(SOCKET_ROOMS.user(userId)).emit(SOCKET_EVENTS.NOTIFICATION_NEW, payload);
   }
+
+  /** Ask every connected staff client to refresh the bell (covers missed per-user emits). */
+  emitStaffRefresh() {
+    if (!this.server) return;
+    this.server.to(SOCKET_ROOMS.STAFF).emit(SOCKET_EVENTS.NOTIFICATION_REFRESH);
+  }
 }

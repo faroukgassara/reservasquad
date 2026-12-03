@@ -429,6 +429,11 @@ export class AuthService {
 
     const passwordHash = await bcrypt.hash(dto.password, 12);
 
+    // Existing till customer: keep their caisse identity. Form values only fill blanks.
+    const accountFirstName = (client?.firstName?.trim() || firstName);
+    const accountLastName = (client?.lastName?.trim() || lastName);
+    const accountPhone = (client?.phone?.replaceAll(/\s+/g, '') || phone);
+
     const user = await this.prismaService.$transaction(async (tx) => {
       const creditClient =
         client ??
@@ -449,8 +454,9 @@ export class AuthService {
             ...(client.email ? {} : { email }),
             ...(client.phone || !phone ? {} : { phone }),
             ...(client.cin || !cin ? {} : { cin }),
-            firstName: client.firstName || firstName,
-            lastName: client.lastName || lastName,
+            // Never replace a known caisse name with whatever was typed at signup.
+            firstName: client.firstName?.trim() || firstName,
+            lastName: client.lastName?.trim() || lastName,
           },
         });
       }
@@ -460,10 +466,10 @@ export class AuthService {
 
       return tx.user.create({
         data: {
-          firstName,
-          lastName,
+          firstName: accountFirstName,
+          lastName: accountLastName,
           email,
-          phone,
+          phone: accountPhone,
           password: passwordHash,
           status: EStatus.ACTIVE,
           imageUrl: '',

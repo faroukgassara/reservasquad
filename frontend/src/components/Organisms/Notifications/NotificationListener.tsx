@@ -60,16 +60,23 @@ export default function NotificationListener() {
             // token lives (1 day). getSession() refreshes an expired token, so a reconnect after a
             // backend restart or a network drop never presents a stale one.
             auth: (send) => {
-                void getSession().then((current) => {
-                    send({ token: (current as { accessToken?: string } | null)?.accessToken ?? '' });
-                });
+                void getSession()
+                    .then((current) => {
+                        send({ token: (current as { accessToken?: string } | null)?.accessToken ?? '' });
+                    })
+                    .catch(() => send({ token: '' }));
             },
             transports: ['websocket', 'polling'],
+            reconnection: true,
+            reconnectionAttempts: Infinity,
+            reconnectionDelay: 2_000,
+            reconnectionDelayMax: 30_000,
         });
 
         let retryTimer: ReturnType<typeof setTimeout> | undefined;
         let rejections = 0;
         let connectedBefore = false;
+        const seenToastIds = new Set<string>();
 
         socket.on('connect', () => {
             rejections = 0;
@@ -87,14 +94,37 @@ export default function NotificationListener() {
             retryTimer = setTimeout(() => socket.connect(), delay);
         });
 
+        socket.on('connect_error', () => {
+            // Auth/handshake failures: schedule a manual retry with backoff.
+            if (socket.active) return;
+            const delay = RETRY_DELAYS_MS[Math.min(rejections, RETRY_DELAYS_MS.length - 1)];
+            rejections += 1;
+            clearTimeout(retryTimer);
+            retryTimer = setTimeout(() => socket.connect(), delay);
+        });
+
         socket.on('notification:new', (notification: AppNotification) => {
             refreshPosData();
+            if (seenToastIds.has(notification.id)) return;
+            seenToastIds.add(notification.id);
             const { title, body } = toText(notification);
-            openToast(title, body, { type: EToastType.INFO, duration: false });
+            openToast(title, body, { type: EToastType.INFO, duration: false }, notification.id);
         });
+
+        // Fired to the whole staff room after notifies — keeps the badge fresh if the per-user
+        // toast event was missed (e.g. tab briefly offline on the same Nest instance).
+        socket.on('notification:refresh', () => {
+            refreshPosData();
+        });
+
+        const onVisible = () => {
+            if (document.visibilityState === 'visible') refreshPosData();
+        };
+        document.addEventListener('visibilitychange', onVisible);
 
         return () => {
             clearTimeout(retryTimer);
+            document.removeEventListener('visibilitychange', onVisible);
             socket.disconnect();
         };
     }, [signedIn, isStaff, openToast, queryClient, toText]);

@@ -42,7 +42,7 @@ interface PosCartContextValue extends PosCartState {
         client: PosClientRef;
         /**
          * Settling a whole sale order: one cart line per product (e.g. "American 1 × 1,700")
-         * instead of a single "Règlement S00002" line. Their totals must add up to `amount`.
+         * instead of a single settlement line. Their totals must add up to `amount`.
          */
         items?: { saleOrderLineId: string; name: string; quantity: number; unitPrice: number }[];
     }) => void;

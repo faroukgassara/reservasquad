@@ -44,6 +44,8 @@ export interface PayableDocument {
     id: string;
     number: string;
     caption: string;
+    /** Cart / till line name — product or items, never a generic "Règlement". */
+    label: string;
     client: PosClientRef;
     total: number;
     amountPaid: number;
@@ -103,6 +105,7 @@ async function fetchPayableDocuments(
         return data.map((subscription) => ({
             id: subscription.id,
             number: formatSubscriptionNumber(subscription.number),
+            label: subscription.productName,
             caption:
                 subscription.note === 'ESPACE_REWARD'
                     ? `${subscription.productName} · points`
@@ -117,20 +120,25 @@ async function fetchPayableDocuments(
     }
     if (source === 'saleOrder') {
         const { data } = await fetchSaleOrders(params);
-        return data.map((order) => ({
-            id: order.id,
-            number: formatSaleNumber(order.number),
-            caption: saleOrderCaption(order, captions),
-            client: order.client,
-            total: toAmount(order.total),
-            amountPaid: toAmount(order.amountPaid),
-            isReward: isRewardNote(order.note),
-        }));
+        return data.map((order) => {
+            const items = saleOrderItemsLabel(order.lines);
+            return {
+                id: order.id,
+                number: formatSaleNumber(order.number),
+                label: items || formatSaleNumber(order.number),
+                caption: saleOrderCaption(order, captions),
+                client: order.client,
+                total: toAmount(order.total),
+                amountPaid: toAmount(order.amountPaid),
+                isReward: isRewardNote(order.note),
+            };
+        });
     }
     const { data } = await fetchInvoices(params);
     return data.map((invoice) => ({
         id: invoice.id,
         number: invoice.displayNumber,
+        label: invoice.displayNumber,
         caption: formatPosDate(invoice.invoiceDate),
         client: invoice.client,
         total: toAmount(invoice.total),

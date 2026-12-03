@@ -21,7 +21,12 @@ import { IEnv } from 'src/common/env/env';
 import { normalizeEmail } from 'src/common/utils/email.util';
 import { formatAuditMoney } from 'src/common/utils/audit-format.util';
 import { StudentCreditView, toStudentCreditView } from './student-credit';
-import { friendDisplayName, generateReferralCode, REFERRAL_REWARD_POINTS } from './student-referral';
+import {
+  friendDisplayName,
+  generateReferralCode,
+  REFERRAL_MAX_INVITES,
+  REFERRAL_REWARD_POINTS,
+} from './student-referral';
 import {
   ApplyStudentPassDto,
   ChangeStudentPasswordDto,
@@ -345,7 +350,16 @@ export class StudentService {
   async myReferral(userId: string) {
     const user = await this.resolveClient(userId);
     if (!user.creditClient) {
-      return { code: null, rewardPoints: REFERRAL_REWARD_POINTS, earnedPoints: 0, friends: [] };
+      return {
+        code: null,
+        rewardPoints: REFERRAL_REWARD_POINTS,
+        inviteLimit: REFERRAL_MAX_INVITES,
+        invitesUsed: 0,
+        invitesRemaining: REFERRAL_MAX_INVITES,
+        canInvite: true,
+        earnedPoints: 0,
+        friends: [],
+      };
     }
     const clientId = user.creditClient.id;
     const code = await this.ensureReferralCode(clientId);
@@ -362,9 +376,16 @@ export class StudentService {
       }),
     ]);
 
+    const invitesUsed = friends.length;
+    const invitesRemaining = Math.max(0, REFERRAL_MAX_INVITES - invitesUsed);
+
     return {
       code,
       rewardPoints: REFERRAL_REWARD_POINTS,
+      inviteLimit: REFERRAL_MAX_INVITES,
+      invitesUsed,
+      invitesRemaining,
+      canInvite: invitesRemaining > 0,
       earnedPoints: toPoints(earned._sum.delta ?? 0),
       friends: friends.map((friend) => ({
         id: friend.id,
@@ -492,13 +513,38 @@ export class StudentService {
       subscription && subscription.status === ESubscriptionStatus.ACTIVE && endDate && endDate >= today,
     );
 
+    // CreditClient is the source of truth (same data as caisse → Clients).
+    const profileFirstName = client.firstName || user.firstName;
+    const profileLastName = client.lastName || user.lastName;
+    const profileEmail = client.email || user.email;
+    const profilePhone = client.phone || user.phone;
+
+    // Heal a User row that drifted from the linked client (e.g. old self-register claim).
+    // Email stays the login identity on User; name/phone follow the caisse client.
+    if (
+      user.firstName !== profileFirstName ||
+      user.lastName !== profileLastName ||
+      (user.phone ?? null) !== (profilePhone ?? null)
+    ) {
+      void this.prisma.user
+        .update({
+          where: { id: user.id },
+          data: {
+            firstName: profileFirstName,
+            lastName: profileLastName,
+            phone: profilePhone,
+          },
+        })
+        .catch(() => undefined);
+    }
+
     return {
       profile: {
         id: user.id,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        email: user.email,
-        phone: user.phone,
+        firstName: profileFirstName,
+        lastName: profileLastName,
+        email: profileEmail,
+        phone: profilePhone,
         imageUrl: user.imageUrl || null,
         clientId: client.id,
         cin: client.cin,

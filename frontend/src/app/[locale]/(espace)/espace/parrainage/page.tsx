@@ -33,8 +33,13 @@ export default function EspaceParrainagePage() {
 
     const link = data?.code ? shareLinkFor(data.code) : '';
     const points = data?.rewardPoints ?? 5;
+    const inviteLimit = data?.inviteLimit ?? 3;
+    const invitesUsed = data?.invitesUsed ?? 0;
+    const invitesRemaining = data?.invitesRemaining ?? Math.max(0, inviteLimit - invitesUsed);
+    const canInvite = data?.canInvite ?? invitesRemaining > 0;
 
     const copy = async () => {
+        if (!canInvite || !link) return;
         try {
             await navigator.clipboard.writeText(link);
             setCopied(true);
@@ -45,6 +50,7 @@ export default function EspaceParrainagePage() {
     };
 
     const share = async () => {
+        if (!canInvite || !link) return;
         try {
             await navigator.share({ title: t('shareTitle'), text: t('shareText', { points }), url: link });
         } catch {
@@ -88,27 +94,42 @@ export default function EspaceParrainagePage() {
                         <Label variant={EVariantLabel.caption} color="text-gray-500" className="mt-5 block font-medium">
                             {t('linkLabel')}
                         </Label>
-                        <Div className="mt-1.5 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5">
-                            <span className="block select-all break-all font-mono text-sm text-gray-900">{link}</span>
-                        </Div>
-                        <Div className="mt-3 flex flex-wrap gap-2">
-                            <Button
-                                id="espace-referral-copy"
-                                type={EButtonType.primary}
-                                text={copied ? t('copied') : t('copy')}
-                                onClick={() => void copy()}
-                            />
-                            {nativeShare ? (
-                                <Button
-                                    id="espace-referral-share"
-                                    type={EButtonType.secondary}
-                                    text={t('share')}
-                                    onClick={() => void share()}
-                                />
-                            ) : null}
-                        </Div>
+                        {canInvite ? (
+                            <>
+                                <Div className="mt-1.5 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5">
+                                    <span className="block select-all break-all font-mono text-sm text-gray-900">{link}</span>
+                                </Div>
+                                <Div className="mt-3 flex flex-wrap gap-2">
+                                    <Button
+                                        id="espace-referral-copy"
+                                        type={EButtonType.primary}
+                                        text={copied ? t('copied') : t('copy')}
+                                        onClick={() => void copy()}
+                                    />
+                                    {nativeShare ? (
+                                        <Button
+                                            id="espace-referral-share"
+                                            type={EButtonType.secondary}
+                                            text={t('share')}
+                                            onClick={() => void share()}
+                                        />
+                                    ) : null}
+                                </Div>
+                            </>
+                        ) : (
+                            <Label variant={EVariantLabel.bodySmall} color="text-warning-700" className="mt-2 block">
+                                {t('limitReached', { limit: inviteLimit })}
+                            </Label>
+                        )}
                         <Label variant={EVariantLabel.caption} color="text-gray-500" className="mt-3 block">
-                            {t('rules')}
+                            {t('slots', {
+                                remaining: invitesRemaining,
+                                used: invitesUsed,
+                                limit: inviteLimit,
+                            })}
+                        </Label>
+                        <Label variant={EVariantLabel.caption} color="text-gray-500" className="mt-1 block">
+                            {t('rules', { limit: inviteLimit })}
                         </Label>
                     </Div>
 

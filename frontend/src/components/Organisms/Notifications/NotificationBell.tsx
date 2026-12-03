@@ -38,7 +38,9 @@ export default function NotificationBell() {
         queryKey: ['notifications'],
         queryFn: () => fetchNotifications(1, 15),
         enabled: isStaff,
-        refetchInterval: 5 * 60 * 1000,
+        // Socket toasts can miss on reconnect / multi-instance; poll while the tab is open.
+        refetchInterval: (query) => (query.state.dataUpdatedAt && document.visibilityState === 'hidden' ? false : 20_000),
+        refetchOnWindowFocus: true,
     });
 
     const refresh = () => void queryClient.invalidateQueries({ queryKey: ['notifications'] });
@@ -83,11 +85,11 @@ export default function NotificationBell() {
                         className={twMerge('mt-1.5 size-2 shrink-0 rounded-full', isUnread ? 'bg-primary-500' : 'bg-transparent')}
                     />
                     <Div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="font-semibold">
+                        <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="line-clamp-2 font-semibold">
                             {title}
                         </Label>
                         {body ? (
-                            <Label variant={EVariantLabel.caption} color="text-gray-600">
+                            <Label variant={EVariantLabel.caption} color="text-gray-600" className="line-clamp-2">
                                 {body}
                             </Label>
                         ) : null}
@@ -109,11 +111,11 @@ export default function NotificationBell() {
                 aria-haspopup="dialog"
                 aria-expanded={open}
                 onClick={() => setOpen((value) => !value)}
-                className="relative flex size-11 cursor-pointer items-center justify-center rounded-full border border-gray-200 bg-white transition-colors hover:bg-gray-50 sm:size-10"
+                className="relative flex size-11 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white transition-colors hover:bg-gray-50 sm:size-10"
             >
                 <Icon name={IconComponentsEnum.bell} size={ESize.sm} color="text-gray-700" />
                 {unread > 0 ? (
-                    <span className="absolute -end-1 -top-1 flex min-w-5 items-center justify-center rounded-full bg-accent-500 px-1">
+                    <span className="absolute -end-1 -top-1 z-10 flex min-w-5 items-center justify-center rounded-full bg-accent-500 px-1 ring-2 ring-white">
                         <Label variant={EVariantLabel.caption} color="text-white" className="font-semibold tabular-nums">
                             {unread > 99 ? '99+' : unread}
                         </Label>
@@ -125,17 +127,24 @@ export default function NotificationBell() {
                 <div
                     role="dialog"
                     aria-label={t('title')}
-                    className="absolute end-0 top-full z-50 mt-2 w-96 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg"
+                    className={twMerge(
+                        // Mobile: pin to the viewport so the panel never clips past the left/right edges
+                        // (absolute end-0 under a mid-header bell overflows left on narrow screens).
+                        'fixed inset-x-3 z-50 max-h-[min(24rem,calc(100dvh-5.5rem))] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg',
+                        'top-[calc(env(safe-area-inset-top)+4.25rem)]',
+                        // Desktop / tablet: classic dropdown under the bell.
+                        'sm:absolute sm:inset-x-auto sm:end-0 sm:top-full sm:mt-2 sm:w-96 sm:max-h-none',
+                    )}
                 >
                     <Div className="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-3">
-                        <Label variant={EVariantLabel.h6} color="text-gray-900">
+                        <Label variant={EVariantLabel.h6} color="text-gray-900" className="min-w-0 truncate">
                             {t('title')}
                         </Label>
                         {unread > 0 ? (
                             <button
                                 type="button"
                                 onClick={() => readAll.mutate()}
-                                className="min-h-11 cursor-pointer rounded-md px-2 transition-colors hover:bg-gray-50 sm:min-h-0 sm:py-1"
+                                className="min-h-11 shrink-0 cursor-pointer rounded-md px-2 transition-colors hover:bg-gray-50 sm:min-h-0 sm:py-1"
                             >
                                 <Label variant={EVariantLabel.caption} color="text-primary-600" className="font-semibold">
                                     {t('markAllRead')}

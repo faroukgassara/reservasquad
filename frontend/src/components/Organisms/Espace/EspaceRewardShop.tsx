@@ -60,11 +60,11 @@ function RewardCard({
 
     return (
         <li
-            className={`flex flex-col rounded-2xl border border-gray-200 bg-white p-3.5 transition-[border-color,box-shadow] duration-200 ${
+            className={`flex min-w-0 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white p-3.5 transition-[border-color,box-shadow] duration-200 ${
                 enough ? 'hover:border-primary-100 hover:shadow-md' : ''
             }`}
         >
-            <Div className="flex items-start justify-between gap-2">
+            <Div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
                 <span
                     className={`relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl ${
                         enough ? 'bg-primary-25' : 'bg-gray-50'
@@ -86,8 +86,8 @@ function RewardCard({
                         />
                     )}
                 </span>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-(--espace-gold)/20 py-1 pe-2.5 ps-1.5 text-xs font-semibold tabular-nums text-warning-800">
-                    <EspaceGlyph name="coin" className="size-4 text-(--espace-gold)" />
+                <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-(--espace-gold)/20 py-1 pe-2.5 ps-1.5 text-xs font-semibold tabular-nums text-warning-800">
+                    <EspaceGlyph name="coin" className="size-4 shrink-0 text-(--espace-gold)" />
                     {t('rewardsPoints', { count: formatPoints(item.pointsCost) })}
                 </span>
             </Div>

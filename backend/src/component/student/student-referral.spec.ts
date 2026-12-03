@@ -7,6 +7,7 @@ import {
   friendDisplayName,
   generateReferralCode,
   normalizeReferralCode,
+  REFERRAL_MAX_INVITES,
   REFERRAL_REWARD_POINTS,
 } from './student-referral';
 
@@ -32,7 +33,13 @@ describe('referral codes', () => {
 });
 
 describe('canAttachReferral (new customers only)', () => {
-  const base = { referrerId: 'a', friendId: 'b', friendReferredById: null, friendHasEarnedPoints: false };
+  const base = {
+    referrerId: 'a',
+    friendId: 'b',
+    friendReferredById: null,
+    friendHasEarnedPoints: false,
+    referrerInviteCount: 0,
+  };
 
   it('accepts a brand-new customer', () => {
     expect(canAttachReferral(base)).toBe(true);
@@ -43,6 +50,11 @@ describe('canAttachReferral (new customers only)', () => {
     expect(canAttachReferral({ ...base, friendReferredById: 'c' })).toBe(false);
     expect(canAttachReferral({ ...base, friendHasEarnedPoints: true })).toBe(false);
   });
+
+  it(`refuses when the inviter already has ${REFERRAL_MAX_INVITES} friends`, () => {
+    expect(canAttachReferral({ ...base, referrerInviteCount: REFERRAL_MAX_INVITES })).toBe(false);
+    expect(canAttachReferral({ ...base, referrerInviteCount: REFERRAL_MAX_INVITES - 1 })).toBe(true);
+  });
 });
 
 describe('attachReferral', () => {
@@ -50,12 +62,15 @@ describe('attachReferral', () => {
 
   beforeEach(() => {
     tx = {
-      creditClient: { findFirst: jest.fn(), findUnique: jest.fn(), updateMany: jest.fn() },
+      creditClient: { findFirst: jest.fn(), findUnique: jest.fn(), updateMany: jest.fn(), count: jest.fn() },
       studentPointLedger: { count: jest.fn() },
     };
     tx.creditClient.findFirst.mockResolvedValue({ id: 'inviter' });
     tx.creditClient.findUnique.mockResolvedValue({ referredById: null });
     tx.studentPointLedger.count.mockResolvedValue(0);
+    tx.creditClient.count
+      .mockResolvedValueOnce(0)
+      .mockResolvedValueOnce(1);
     tx.creditClient.updateMany.mockResolvedValue({ count: 1 });
   });
 
@@ -81,6 +96,29 @@ describe('attachReferral', () => {
     await expect(attachReferral(tx, 'friend', 'K7M2QXPA')).resolves.toBe(false);
     await expect(attachReferral(tx, 'friend', undefined)).resolves.toBe(false);
     expect(tx.creditClient.updateMany).not.toHaveBeenCalled();
+  });
+
+  it(`refuses a 4th invite when the inviter already has ${REFERRAL_MAX_INVITES}`, async () => {
+    tx.creditClient.count.mockReset();
+    tx.creditClient.count.mockResolvedValue(REFERRAL_MAX_INVITES);
+    await expect(attachReferral(tx, 'friend', 'K7M2QXPA')).resolves.toBe(false);
+    expect(tx.creditClient.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('rolls back if concurrent sign-ups push the inviter over the limit', async () => {
+    tx.creditClient.count.mockReset();
+    tx.creditClient.count
+      .mockResolvedValueOnce(REFERRAL_MAX_INVITES - 1)
+      .mockResolvedValueOnce(REFERRAL_MAX_INVITES + 1);
+    await expect(attachReferral(tx, 'friend', 'K7M2QXPA')).resolves.toBe(false);
+    expect(tx.creditClient.updateMany).toHaveBeenNthCalledWith(1, {
+      where: { id: 'friend', referredById: null },
+      data: { referredById: 'inviter', referredAt: expect.any(Date) },
+    });
+    expect(tx.creditClient.updateMany).toHaveBeenNthCalledWith(2, {
+      where: { id: 'friend', referredById: 'inviter' },
+      data: { referredById: null, referredAt: null },
+    });
   });
 });
 

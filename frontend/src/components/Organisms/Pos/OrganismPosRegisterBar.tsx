@@ -42,7 +42,7 @@ export default function OrganismPosRegisterBar({
     const initials = `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
 
     return (
-        <header className="flex w-full shrink-0 items-center justify-between gap-3 border-b border-gray-200 bg-white px-3 py-2 sm:px-4">
+        <header className="flex w-full shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-gray-200 bg-white px-3 py-2 sm:gap-3 sm:px-4">
             {/* Left section: Logo + Tabs */}
             <Div className="flex shrink-0 items-center gap-2 sm:gap-3">
                 <Link href={Routes.Pos.index} className="hidden shrink-0 items-center min-[400px]:flex">
@@ -88,7 +88,7 @@ export default function OrganismPosRegisterBar({
             </Div>
 
             {/* Right section: Session info, Controls, Action buttons & Avatar */}
-            <Div className="flex shrink-0 items-center gap-2">
+            <Div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                 <Div className="hidden items-center gap-2 rounded-full border border-success-200 bg-success-50 px-3 py-1 lg:flex shrink-0">
                     <span className="size-2 rounded-full bg-success-500" />
                     <Label variant={EVariantLabel.caption} color="text-success-700" className="font-medium whitespace-nowrap">

@@ -32,6 +32,9 @@ import {
 import { formatAuditDate, formatAuditMoney } from 'src/common/utils/audit-format.util';
 
 const EXPIRING_DAYS = 7;
+
+/** Demi-journée / journée complet — one calendar day, not a renewable abonnement. */
+const DAY_PASS: Prisma.SubscriptionWhereInput = { duration: 1, unit: 'DAY' };
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type SubscriptionCardState = 'DRAFT' | 'CANCELLED' | 'UPCOMING' | 'VALID' | 'EXPIRED';
@@ -68,7 +71,11 @@ function stateWhere(state: SubscriptionState): Prisma.SubscriptionWhereInput {
   const today = todayDateOnly();
   if (state === 'expired') return { status: 'ACTIVE', endDate: { lt: today } };
   if (state === 'expiring') {
-    return { status: 'ACTIVE', endDate: { gte: today, lte: addDays(today, EXPIRING_DAYS) } };
+    return {
+      status: 'ACTIVE',
+      endDate: { gte: today, lte: addDays(today, EXPIRING_DAYS) },
+      NOT: DAY_PASS,
+    };
   }
   return { status: 'ACTIVE', endDate: { gte: today } };
 }
@@ -149,8 +156,11 @@ export class PosSubscriptionService {
     const search = query.search?.trim();
     const digits = search?.replace(/^(abn|s)/i, '');
     const searchNumber = digits && /^\d+$/.test(digits) ? Number(digits) : undefined;
+    // Payable till picker still needs 1-day passes; the Abonnements page does not.
+    const excludeDayPasses = !query.payable;
     const where: Prisma.SubscriptionWhereInput = {
       deletedAt: null,
+      ...(excludeDayPasses && { NOT: DAY_PASS }),
       ...(query.status && { status: query.status }),
       ...(query.state && stateWhere(query.state)),
       ...(query.clientId && { clientId: query.clientId }),
@@ -183,11 +193,12 @@ export class PosSubscriptionService {
   }
 
   async summary() {
+    const base: Prisma.SubscriptionWhereInput = { deletedAt: null, NOT: DAY_PASS };
     const [all, running, expiring, expired] = await Promise.all([
-      this.prismaService.subscription.count({ where: { deletedAt: null } }),
-      this.prismaService.subscription.count({ where: { deletedAt: null, ...stateWhere('running') } }),
-      this.prismaService.subscription.count({ where: { deletedAt: null, ...stateWhere('expiring') } }),
-      this.prismaService.subscription.count({ where: { deletedAt: null, ...stateWhere('expired') } }),
+      this.prismaService.subscription.count({ where: base }),
+      this.prismaService.subscription.count({ where: { ...base, ...stateWhere('running') } }),
+      this.prismaService.subscription.count({ where: { ...base, ...stateWhere('expiring') } }),
+      this.prismaService.subscription.count({ where: { ...base, ...stateWhere('expired') } }),
     ]);
     return { all, running, expiring, expired };
   }
@@ -200,6 +211,7 @@ export class PosSubscriptionService {
 
     const where: Prisma.SubscriptionWhereInput = {
       deletedAt: null,
+      NOT: DAY_PASS,
       ...(productId && { productId }),
       ...(startDate && { startDate: { gte: startDate } }),
       ...(endDate && { startDate: { lte: endDate } }),
@@ -225,6 +237,7 @@ export class PosSubscriptionService {
     const activeWhere: Prisma.SubscriptionWhereInput = {
       deletedAt: null,
       status: 'ACTIVE',
+      NOT: DAY_PASS,
       startDate: { lte: today },
       endDate: { gte: today },
       ...(productId && { productId }),
@@ -234,12 +247,14 @@ export class PosSubscriptionService {
       deletedAt: null,
       status: 'ACTIVE',
       endDate: { gte: today, lte: addDays(today, EXPIRING_DAYS) },
+      NOT: DAY_PASS,
       ...(productId && { productId }),
     };
 
     const expiredWhere: Prisma.SubscriptionWhereInput = {
       deletedAt: null,
       status: 'ACTIVE',
+      NOT: DAY_PASS,
       endDate: { lt: today },
       ...(productId && { productId }),
     };
@@ -858,6 +873,7 @@ export class PosSubscriptionService {
         status: 'ACTIVE',
         deletedAt: null,
         remindedAt: null,
+        NOT: DAY_PASS,
         endDate: {
           gte: tomorrow,
           lte: tomorrowEnd,

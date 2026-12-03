@@ -244,7 +244,8 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
     };
 
     const documentLine = ({ document, amount, kind }: { document: PayableDocument; amount: number; kind: DocumentPaymentKind }) => ({
-        name: t(kind === 'settle' ? 'saleOrderSettleLine' : 'saleOrderDepositLine', { number: document.number }),
+        // Always the product / items name — never a generic "Règlement / Settlement {number}".
+        name: kind === 'settle' ? document.label : t('saleOrderDepositLine', { number: document.number }),
         creditRemainder: kind === 'deposit',
         amount,
         client: document.client,
@@ -253,7 +254,7 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
     /**
      * A whole sale order (e.g. a student's snack-bar order) goes into the cart as its products,
      * like a normal sale. Deposits, partly paid orders, or items that don't add up exactly to
-     * what is owed keep the single "Règlement S…" line.
+     * what is owed keep a single line named after the products.
      */
     const addSaleOrder = async (selection: { document: PayableDocument; amount: number; kind: DocumentPaymentKind }) => {
         const fallback = () => cart.addDocumentLine({ saleOrderId: selection.document.id, ...documentLine(selection) });

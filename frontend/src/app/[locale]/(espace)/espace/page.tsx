@@ -347,7 +347,7 @@ export default function EspaceHomePage() {
                             {t('referral.homeTitle')}
                         </Label>
                         <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">
-                            {t('referral.homeBody', { points: 5 })}
+                            {t('referral.homeBody', { points: 5, limit: 3 })}
                         </Label>
                     </span>
                     <Icon name={IconComponentsEnum.chevronRight} size={ESize.sm} color="text-gray-400" className="rtl:rotate-180" />

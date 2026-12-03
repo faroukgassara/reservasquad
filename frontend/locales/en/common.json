@@ -2360,7 +2360,9 @@
         "share": "Share",
         "shareTitle": "Join me on Biblio Squad",
         "shareText": "Create your Biblio Squad account with my link ({points} points for me).",
-        "rules": "Only new customers count: a friend who already had points doesn’t. Once per friend.",
+        "rules": "Maximum {limit} friends. Only new customers count: a friend who already had points doesn’t. Once per friend.",
+        "slots": "{remaining, plural, =0 {No invites left ({used}/{limit})} one {# invite left ({used}/{limit})} other {# invites left ({used}/{limit})}}",
+        "limitReached": "You’ve already invited {limit} friends — that’s the maximum.",
         "friendsTitle": "{count, plural, =0 {My friends} one {My friend (#)} other {My friends (#)}}",
         "earned": "{points} points earned",
         "friendsEmpty": "No friend has signed up with your link yet.",
@@ -2369,7 +2371,7 @@
         "friendPending": "Waiting for their first point",
         "loadFailed": "Your referrals couldn’t be loaded. Please try again later.",
         "homeTitle": "Invite your friends",
-        "homeBody": "+{points} points for each friend who earns their first point.",
+        "homeBody": "+{points} points per friend (max. {limit}).",
         "registerBannerTitle": "A friend invited you",
         "registerBannerBody": "Create your account: your friend is rewarded on your first purchase."
     },
@@ -2670,7 +2672,7 @@
       "lastName": "Last name",
       "email": "Email",
       "phone": "Phone",
-      "cin": "ID",
+      "cin": "CIN",
       "points": "Points",
       "rank": "Rank",
       "subscription": "Membership",
@@ -2697,7 +2699,7 @@
       "validation": {
         "firstName": "First name is required",
         "lastName": "Last name is required",
-        "cin": "ID must be 8 digits",
+        "cin": "CIN must be 8 digits",
         "currentPassword": "Current password is required"
       },
       "installTitle": "Install the app",
