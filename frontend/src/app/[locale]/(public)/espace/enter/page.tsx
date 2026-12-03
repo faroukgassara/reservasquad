@@ -5,6 +5,7 @@ import { useSession } from 'next-auth/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import ConfirmationModal from '@/components/Modals/ConfirmationModal/ConfirmationModal';
+import EspacePassClaimQr from '@/components/Organisms/Espace/EspacePassClaimQr';
 import BrandLogo from '@/components/Primitives/BrandLogo/BrandLogo';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
@@ -185,13 +186,22 @@ export default function EspaceEnterPage() {
                     </Div>
                 ) : null}
 
-                {!subscription && todayApplication ? (
+                {!subscription && todayApplication?.claimQrPayload && !todayApplication.claimTokenUsed ? (
+                    <EspacePassClaimQr
+                        productName={todayApplication.productName}
+                        total={todayApplication.total}
+                        qrPayload={todayApplication.claimQrPayload}
+                        expiresAt={todayApplication.claimExpiresAt ?? null}
+                    />
+                ) : null}
+
+                {!subscription && todayApplication && (todayApplication.claimTokenUsed || !todayApplication.claimQrPayload) ? (
                     <Div className="mt-6 rounded-2xl border border-gray-200 bg-white px-5 py-6">
                         <Label variant={EVariantLabel.h5} color="text-gray-900" className="block">
-                            {t('pendingTitle')}
+                            {todayApplication.claimTokenUsed ? t('scannedTitle') : t('pendingTitle')}
                         </Label>
                         <Label variant={EVariantLabel.bodySmall} color="text-gray-500" className="mt-1 block">
-                            {t('pendingBody')}
+                            {todayApplication.claimTokenUsed ? t('scannedBody') : t('pendingBody')}
                         </Label>
                         <Div className="mt-4 border-t border-gray-100 pt-4">
                             <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="block">

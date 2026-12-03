@@ -1034,6 +1034,11 @@ model Subscription {
   activatedAt    DateTime?
   remindedAt     DateTime?
 
+  /// One-time QR shown after "Demander ce pass"; staff scans it at the till.
+  claimToken          String?   @unique
+  claimTokenExpiresAt DateTime?
+  claimTokenUsedAt    DateTime?
+
   invoices      Invoice[]
   posOrderLines PosOrderLine[]
 
@@ -1046,6 +1051,7 @@ model Subscription {
   @@index([status])
   @@index([endDate])
   @@index([deletedAt])
+  @@index([claimToken])
 }
 
 enum ENewsletterCategory {

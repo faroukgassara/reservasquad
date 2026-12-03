@@ -22,6 +22,14 @@ export const ESPACE_REWARD_NOTE = 'ESPACE_REWARD';
 /** Fully settled by présence (journalier days) rewards — exclude from cash / money revenue. */
 export const ESPACE_PRESENCE_REWARD_NOTE = 'ESPACE_PRESENCE_REWARD';
 
+/**
+ * Prefix embedded in the student pass-request QR so the till HID scanner
+ * can ignore unrelated barcodes. Payload = `${ESPACE_PASS_CLAIM_PREFIX}${token}`.
+ */
+export const ESPACE_PASS_CLAIM_PREFIX = 'BS-PASS:';
+/** How long the student QR stays scannable at reception. */
+export const ESPACE_PASS_CLAIM_TTL_MS = 30 * 60 * 1000;
+
 const RESERVED_NOTE_MARKERS = [
   ESPACE_ENTER_NOTE,
   ESPACE_BUVETTE_NOTE,

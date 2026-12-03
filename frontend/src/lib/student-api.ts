@@ -155,6 +155,11 @@ export interface StudentEnterApplication {
     amountPaid: number;
     startDate: string;
     endDate: string;
+    /** True after the reception till has scanned the request QR. */
+    claimTokenUsed?: boolean;
+    /** Full QR payload (`BS-PASS:…`) while awaiting scan; null once used/expired without refresh. */
+    claimQrPayload?: string | null;
+    claimExpiresAt?: string | null;
 }
 
 export interface StudentEnterState {
@@ -180,6 +185,8 @@ export async function applyStudentPass(productId: string): Promise<{
     total: number;
     startDate: string;
     endDate: string;
+    claimQrPayload: string;
+    claimExpiresAt: string;
 }> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post('/api/student/passes/apply', { productId }, headers);
@@ -200,6 +207,8 @@ export async function applyStudentPass(productId: string): Promise<{
                 total: number;
                 startDate: string;
                 endDate: string;
+                claimQrPayload: string;
+                claimExpiresAt: string;
             };
         }
     ).data;

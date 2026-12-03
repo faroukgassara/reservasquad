@@ -11,6 +11,7 @@ import {
   Max,
   MaxLength,
   Min,
+  MinLength,
 } from 'class-validator';
 import { EDiscountType, ESubscriptionStatus } from 'src/generated/prisma/client';
 
@@ -99,6 +100,15 @@ export class FetchSubscriptionsDto {
   @IsString()
   @MaxLength(100)
   search?: string;
+}
+
+/** HID / QR payload from the student pass-request screen (optional `BS-PASS:` prefix). */
+export class ClaimPassDto {
+  @ApiProperty({ example: 'BS-PASS:a1b2c3…' })
+  @IsString()
+  @MinLength(16)
+  @MaxLength(120)
+  token!: string;
 }
 
 export class SubscriptionAnalyticsQueryDto {

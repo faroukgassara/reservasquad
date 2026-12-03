@@ -5,6 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { randomBytes } from 'node:crypto';
 import {
   ENotificationType,
   ERole,
@@ -42,6 +43,8 @@ import {
   buildDocumentLines,
   ESPACE_BUVETTE_NOTE,
   ESPACE_ENTER_NOTE,
+  ESPACE_PASS_CLAIM_PREFIX,
+  ESPACE_PASS_CLAIM_TTL_MS,
   ESPACE_REWARD_NOTE,
   formatOrderNumber,
   formatSaleNumber,
@@ -66,6 +69,15 @@ import { pointsCostFor, toPoints } from './student-points.rules';
 const AVATAR_UPLOAD_TYPE = 'student-avatars';
 
 export { ESPACE_BUVETTE_NOTE, ESPACE_ENTER_NOTE, ESPACE_REWARD_NOTE };
+
+function newPassClaimToken(): { token: string; qrPayload: string; expiresAt: Date } {
+  const token = randomBytes(24).toString('hex');
+  return {
+    token,
+    qrPayload: `${ESPACE_PASS_CLAIM_PREFIX}${token}`,
+    expiresAt: new Date(Date.now() + ESPACE_PASS_CLAIM_TTL_MS),
+  };
+}
 
 
 // Months start at midnight Tunis time, not UTC: purchases between 00:00 and 01:00 on the 1st
@@ -671,9 +683,49 @@ export class StudentService {
         startDate: true,
         endDate: true,
         createdAt: true,
+        claimToken: true,
+        claimTokenExpiresAt: true,
+        claimTokenUsedAt: true,
+        note: true,
       },
     });
     return recent.find((row) => tunisDayKey(row.createdAt) === todayKey) ?? null;
+  }
+
+  /**
+   * Ensures a pending ESPACE_ENTER draft still has a live QR token for the student screen
+   * (rotates when missing or expired, never after a successful till scan).
+   */
+  private async ensureLiveClaimQr(
+    application: NonNullable<Awaited<ReturnType<StudentService['findTodayEspaceApplication']>>>,
+  ): Promise<{ qrPayload: string; expiresAt: string } | null> {
+    if (application.note !== ESPACE_ENTER_NOTE) return null;
+    if (application.status !== ESubscriptionStatus.DRAFT) return null;
+    if (application.claimTokenUsedAt) return null;
+
+    const now = Date.now();
+    const stillValid =
+      application.claimToken &&
+      application.claimTokenExpiresAt &&
+      application.claimTokenExpiresAt.getTime() > now;
+
+    if (stillValid && application.claimToken && application.claimTokenExpiresAt) {
+      return {
+        qrPayload: `${ESPACE_PASS_CLAIM_PREFIX}${application.claimToken}`,
+        expiresAt: application.claimTokenExpiresAt.toISOString(),
+      };
+    }
+
+    const fresh = newPassClaimToken();
+    await this.prisma.subscription.update({
+      where: { id: application.id },
+      data: {
+        claimToken: fresh.token,
+        claimTokenExpiresAt: fresh.expiresAt,
+        claimTokenUsedAt: null,
+      },
+    });
+    return { qrPayload: fresh.qrPayload, expiresAt: fresh.expiresAt.toISOString() };
   }
 
   private async findActiveMembership(clientId: string, db: Prisma.TransactionClient | PrismaService = this.prisma) {
@@ -776,6 +828,7 @@ export class StudentService {
 
     const activeSubscription = me.subscription?.isActive ? me.subscription : null;
     const todayApplication = await this.findTodayEspaceApplication(me.profile.clientId);
+    const claimQr = todayApplication ? await this.ensureLiveClaimQr(todayApplication) : null;
     const canApply = !activeSubscription && !todayApplication;
     const passes = canApply ? await this.listPasses() : [];
 
@@ -796,6 +849,9 @@ export class StudentService {
             amountPaid: Number(todayApplication.amountPaid),
             startDate: todayApplication.startDate,
             endDate: todayApplication.endDate,
+            claimTokenUsed: Boolean(todayApplication.claimTokenUsedAt),
+            claimQrPayload: claimQr?.qrPayload ?? null,
+            claimExpiresAt: claimQr?.expiresAt ?? null,
           }
         : null,
       canApply,
@@ -803,7 +859,10 @@ export class StudentService {
     };
   }
 
-  /** Create an unpaid DRAFT subscription for till payment (max one per Tunis calendar day). */
+  /**
+   * Create an unpaid DRAFT subscription + one-time QR for the till.
+   * The draft stays hidden from the payable picker until staff scans the QR.
+   */
   async applyPass(userId: string, dto: ApplyStudentPassDto) {
     const user = await this.resolveClient(userId);
     if (!user.creditClient) {
@@ -843,6 +902,7 @@ export class StudentService {
     const endDate = periodEnd(startDate, duration, unit);
     const unitPrice = Number(product.price);
     const total = round3(unitPrice);
+    const claim = newPassClaimToken();
 
     const subscription = await this.prisma.subscription.create({
       data: {
@@ -866,6 +926,9 @@ export class StudentService {
         note: ESPACE_ENTER_NOTE,
         createdById: userId,
         activatedAt: null,
+        claimToken: claim.token,
+        claimTokenExpiresAt: claim.expiresAt,
+        claimTokenUsedAt: null,
       },
       select: {
         id: true,
@@ -878,21 +941,6 @@ export class StudentService {
       },
     });
 
-    const clientName = `${user.creditClient.firstName} ${user.creditClient.lastName}`.trim();
-    await this.notificationService.notifyStaff({
-      type: ENotificationType.STUDENT_PASS_APPLIED,
-      title: `Demande de pass — ${clientName}`,
-      body: `${subscription.productName} · ${formatSubscriptionNumber(subscription.number)} · ${formatAuditMoney(total)}`,
-      data: {
-        subscriptionId: subscription.id,
-        number: subscription.number,
-        productName: subscription.productName,
-        clientId,
-        clientName,
-        total,
-      },
-    });
-
     return {
       subscriptionId: subscription.id,
       number: subscription.number,
@@ -901,6 +949,8 @@ export class StudentService {
       total,
       startDate: subscription.startDate,
       endDate: subscription.endDate,
+      claimQrPayload: claim.qrPayload,
+      claimExpiresAt: claim.expiresAt.toISOString(),
     };
   }
 

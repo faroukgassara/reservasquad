@@ -155,7 +155,7 @@ export default function EspaceNotificationBell({ tone = 'default' }: Readonly<Es
                       role="dialog"
                       aria-label={t('title')}
                       style={panelStyle}
-                      className="flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-[oklch(1_0_0)] shadow-lg"
+                      className="flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg"
                   >
                       <Div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-4 py-3">
                           <Label variant={EVariantLabel.h6} color="text-gray-900" className="min-w-0 truncate">

@@ -956,6 +956,19 @@ export const fetchSubscriptions = (params: {
         'Failed to fetch subscriptions',
     );
 
+/** Redeem a student pass-request QR scanned at the till (HID keyboard wedge). */
+export const claimPassQr = (token: string) =>
+    posPost<{
+        id: string;
+        number: string;
+        label: string;
+        caption: string;
+        client: PosClientRef;
+        total: number;
+        amountPaid: number;
+        isReward: boolean;
+    }>('subscriptions/claim', { token }, 'Failed to redeem pass QR');
+
 export interface SubscriptionSummary {
     all: number;
     running: number;

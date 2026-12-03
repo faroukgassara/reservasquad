@@ -1,10 +1,16 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { IEnv } from 'src/common/env/env';
 import { FileUploadService } from 'src/common/common-services/file-upload.service';
 import { EmailService } from 'src/common/email/email.service';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { Prisma } from 'src/generated/prisma/client';
+import { ENotificationType, ESubscriptionStatus, Prisma } from 'src/generated/prisma/client';
 import { ProxyPrismaModel } from 'src/common/pagination/proxy';
 import { PaginationData } from 'src/common/pagination/types';
 import {
@@ -15,10 +21,12 @@ import {
   SubscriptionState,
 } from 'src/dto/pos/posSubscription.dto';
 import { AuditService } from '../audit/audit.service';
+import { NotificationService } from '../notification/notification.service';
 import { StudentPresenceService } from '../student/student-presence.service';
 import { StudentPointsService } from '../student/student-points.service';
 import {
   addDays,
+  ESPACE_PASS_CLAIM_PREFIX,
   formatSubscriptionNumber,
   isPointsSettledDocument,
   periodEnd,
@@ -93,6 +101,7 @@ export class PosSubscriptionService {
     private readonly configService: ConfigService,
     private readonly presenceService: StudentPresenceService,
     private readonly studentPointsService: StudentPointsService,
+    private readonly notificationService: NotificationService,
   ) {
     this.config = this.configService.get<IEnv>('env');
   }
@@ -165,15 +174,23 @@ export class PosSubscriptionService {
       ...(query.state && stateWhere(query.state)),
       ...(query.clientId && { clientId: query.clientId }),
       ...(query.payable && {
-        OR: [
+        AND: [
           {
-            status: { in: ['DRAFT', 'ACTIVE'] },
-            amountPaid: { lt: this.prismaService.subscription.fields.total },
+            OR: [
+              {
+                status: { in: ['DRAFT', 'ACTIVE'] },
+                amountPaid: { lt: this.prismaService.subscription.fields.total },
+              },
+              {
+                // Fully points-paid (or otherwise settled) drafts awaiting staff activation.
+                status: 'DRAFT',
+                amountPaid: { gte: this.prismaService.subscription.fields.total },
+              },
+            ],
           },
+          // Hide student pass requests until their QR has been scanned at the till.
           {
-            // Fully points-paid (or otherwise settled) drafts awaiting staff activation.
-            status: 'DRAFT',
-            amountPaid: { gte: this.prismaService.subscription.fields.total },
+            OR: [{ claimToken: null }, { claimTokenUsedAt: { not: null } }],
           },
         ],
       }),
@@ -201,6 +218,82 @@ export class PosSubscriptionService {
       this.prismaService.subscription.count({ where: { ...base, ...stateWhere('expired') } }),
     ]);
     return { all, running, expiring, expired };
+  }
+
+  /**
+   * Redeem a student pass-request QR (HID scanner / manual paste).
+   * Marks the claim token used once, then returns a payable document for the till cart.
+   */
+  async claimPassQr(rawInput: string) {
+    const trimmed = rawInput.trim();
+    const token = trimmed.startsWith(ESPACE_PASS_CLAIM_PREFIX)
+      ? trimmed.slice(ESPACE_PASS_CLAIM_PREFIX.length).trim()
+      : trimmed;
+    if (!token || token.length < 16) {
+      throw new BadRequestException('Invalid pass QR code');
+    }
+
+    const claimed = await this.prismaService.$transaction(async (tx) => {
+      const subscription = await tx.subscription.findFirst({
+        where: { claimToken: token, deletedAt: null },
+        include: { client: { select: clientSelect } },
+      });
+      if (!subscription) {
+        throw new NotFoundException('Unknown or invalid pass QR code');
+      }
+      if (subscription.claimTokenUsedAt) {
+        throw new ConflictException('This pass QR code was already used');
+      }
+      if (
+        subscription.claimTokenExpiresAt &&
+        subscription.claimTokenExpiresAt.getTime() <= Date.now()
+      ) {
+        throw new BadRequestException('This pass QR code has expired — ask the student to refresh it');
+      }
+      if (subscription.status !== ESubscriptionStatus.DRAFT) {
+        throw new BadRequestException('This pass request is no longer pending');
+      }
+
+      const marked = await tx.subscription.updateMany({
+        where: { id: subscription.id, claimTokenUsedAt: null, claimToken: token },
+        data: { claimTokenUsedAt: new Date() },
+      });
+      if (marked.count === 0) {
+        throw new ConflictException('This pass QR code was already used');
+      }
+
+      return subscription;
+    });
+
+    const total = Number(claimed.total);
+    const amountPaid = Number(claimed.amountPaid);
+    const clientName = `${claimed.client.firstName} ${claimed.client.lastName}`.trim();
+
+    await this.notificationService.notifyStaff({
+      type: ENotificationType.STUDENT_PASS_APPLIED,
+      title: `Pass scanné — ${clientName}`,
+      body: `${claimed.productName} · ${formatSubscriptionNumber(claimed.number)} · ${formatAuditMoney(total)}`,
+      data: {
+        subscriptionId: claimed.id,
+        number: claimed.number,
+        productName: claimed.productName,
+        clientId: claimed.clientId,
+        clientName,
+        total,
+        kind: 'pass',
+      },
+    });
+
+    return {
+      id: claimed.id,
+      number: formatSubscriptionNumber(claimed.number),
+      label: claimed.productName,
+      caption: claimed.productName,
+      client: claimed.client,
+      total,
+      amountPaid,
+      isReward: false,
+    };
   }
 
   async analytics(query: SubscriptionAnalyticsQueryDto) {

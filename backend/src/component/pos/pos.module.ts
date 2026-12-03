@@ -23,10 +23,11 @@ import { PosMenuController } from './pos-menu.controller';
 import { PosSettingsController } from './pos-settings.controller';
 import { PosSubscriptionService } from './pos-subscription.service';
 import { SubscriptionReminderCronService } from './subscription-reminder.cron';
+import { NotificationModule } from '../notification/notification.module';
 import { StudentModule } from '../student/student.module';
 
 @Module({
-  imports: [PrismaModule, AuditModule, DailyIncomeModule, EmailModule, StudentModule],
+  imports: [PrismaModule, AuditModule, DailyIncomeModule, EmailModule, StudentModule, NotificationModule],
   controllers: [
     PosCatalogController,
     PosSessionController,

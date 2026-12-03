@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
@@ -26,9 +26,11 @@ import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { cartLineTotal, PosCartProvider, usePosCart } from '@/contexts/PosCartContext';
 import { useModal } from '@/contexts/ModalContext';
 import { useToast } from '@/contexts/ToastContext';
+import { useHidScanner } from '@/hooks/useHidScanner';
 import { EButtonSize, EButtonType, ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { formatMoney } from '@/lib/daily-income-api';
 import {
+    claimPassQr,
     closePosSession,
     createPosOrder,
     fetchAvailablePosProducts,
@@ -54,6 +56,9 @@ import {
     setAfficheurConnectionLostHandler,
 } from '@/lib/pos-afficheur';
 import { Routes } from '@/lib/routes';
+
+/** Must match backend `ESPACE_PASS_CLAIM_PREFIX` — Digipos HID wedge types this then Enter. */
+const PASS_CLAIM_PREFIX = 'BS-PASS:';
 
 type RegisterScreen = 'products' | 'payment' | 'receipt';
 type MobileView = 'products' | 'order';
@@ -111,6 +116,50 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
     });
 
     const onError = (error: Error) => openToast(tCommon('error'), error.message, { type: EToastType.ERROR });
+
+    const claimInFlightRef = useRef(false);
+    const claimPassMutation = useMutation({
+        mutationFn: (token: string) => claimPassQr(token),
+        onSuccess: (document) => {
+            const remaining = round3(document.total - document.amountPaid);
+            cart.addDocumentLine({
+                subscriptionId: document.id,
+                name: document.label,
+                amount: remaining,
+                client: document.client,
+            });
+            void queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
+            void queryClient.invalidateQueries({ queryKey: ['subscriptions', 'payable', ''] });
+            setMobileView('order');
+            openToast(
+                tCommon('success'),
+                t('passQrClaimed', {
+                    name: personName(document.client),
+                    pass: document.label,
+                    total: formatMoney(remaining),
+                }),
+                { type: EToastType.SUCCESS },
+            );
+        },
+        onError: (error: Error) => {
+            openToast(tCommon('error'), error.message || t('passQrClaimFailed'), { type: EToastType.ERROR });
+        },
+        onSettled: () => {
+            claimInFlightRef.current = false;
+        },
+    });
+
+    useHidScanner(
+        (code) => {
+            if (claimInFlightRef.current || claimPassMutation.isPending) return;
+            claimInFlightRef.current = true;
+            claimPassMutation.mutate(code);
+        },
+        {
+            enabled: screen === 'products',
+            prefix: PASS_CLAIM_PREFIX,
+        },
+    );
 
     useEffect(() => {
         setAfficheurConnectionLostHandler(() => {
@@ -346,6 +395,20 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
                         </Label>
                     </button>
                     <Div className="flex h-full min-h-0 flex-1 flex-col">
+                        <Div className="flex shrink-0 items-center gap-2 border-b border-gray-100 bg-gray-25 px-4 py-2">
+                            <Icon
+                                name={IconComponentsEnum.search}
+                                size={ESize.sm}
+                                color={claimPassMutation.isPending ? 'text-primary-500' : 'text-gray-400'}
+                            />
+                            <Label
+                                variant={EVariantLabel.caption}
+                                color={claimPassMutation.isPending ? 'text-primary-600' : 'text-gray-500'}
+                                className="block"
+                            >
+                                {claimPassMutation.isPending ? t('passQrScanning') : t('passQrHint')}
+                            </Label>
+                        </Div>
                         <OrganismPosOrderPanel
                             onPay={() => setScreen('payment')}
                             onPickInvoice={() => invoiceModal.openModal()}
