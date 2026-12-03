@@ -7,18 +7,27 @@ import { useEffect, useRef } from 'react';
  * the barcode/QR payload very quickly, then send Enter. This hook buffers
  * keystrokes that arrive in a short window and flushes on Enter.
  *
- * Ignores input while the user is typing in a real text field (except our
- * optional capture target), so cashiers can still use search boxes normally.
+ * Also catches scans while focus is in the product search (or any input): human
+ * typing is slow enough that the buffer resets between keys; a wedge burst is not.
+ * Chrome DevTools focus still cannot be intercepted — click the caisse page first.
  */
 
-const DEFAULT_IDLE_MS = 50;
+const DEFAULT_IDLE_MS = 80;
 const MIN_CODE_LENGTH = 8;
 
-function isEditableTarget(target: EventTarget | null): boolean {
-    if (!(target instanceof HTMLElement)) return false;
-    if (target.isContentEditable) return true;
-    const tag = target.tagName;
-    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+function isTextField(target: EventTarget | null): target is HTMLInputElement | HTMLTextAreaElement {
+    return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
+}
+
+function scrubScannedText(target: HTMLInputElement | HTMLTextAreaElement, code: string) {
+    const value = target.value;
+    if (!value.includes(code)) return;
+    const next = value.split(code).join('');
+    const proto = target instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+    if (setter) setter.call(target, next);
+    else target.value = next;
+    target.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 export function useHidScanner(
@@ -44,17 +53,16 @@ export function useHidScanner(
             lastKeyAtRef.current = 0;
         };
 
-        const flush = () => {
-            const code = (bufferRef.current ?? '').trim();
+        const flush = (event: KeyboardEvent, code: string) => {
             reset();
-            if (code.length < MIN_CODE_LENGTH) return;
-            if (prefix && !code.startsWith(prefix)) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (isTextField(event.target)) scrubScannedText(event.target, code);
             onScanRef.current?.(code);
         };
 
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.ctrlKey || event.altKey || event.metaKey) return;
-            if (isEditableTarget(event.target)) return;
 
             const now = Date.now();
             if (lastKeyAtRef.current && now - lastKeyAtRef.current > idleMs) {
@@ -63,12 +71,11 @@ export function useHidScanner(
             lastKeyAtRef.current = now;
 
             if (event.key === 'Enter') {
-                if ((bufferRef.current ?? '').length >= MIN_CODE_LENGTH) {
-                    event.preventDefault();
-                    flush();
-                } else {
-                    reset();
-                }
+                const code = (bufferRef.current ?? '').trim();
+                const isScan =
+                    code.length >= MIN_CODE_LENGTH && (!prefix || code.startsWith(prefix));
+                if (isScan) flush(event, code);
+                else reset();
                 return;
             }
 
