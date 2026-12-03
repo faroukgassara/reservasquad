@@ -98,3 +98,16 @@ export function rewardReadyPush(labels: string[]): PushPayload {
     tag: 'presence-reward',
   };
 }
+
+/**
+ * 15:00 Tunis: Demi-journée (JOUR) is over — offer Supplément nuit at reception.
+ * `dayKey` (YYYY-MM-DD) keeps the push tag unique per day so a restart can replace, not stack.
+ */
+export function demiJourEndPush(dayKey: string): PushPayload {
+  return {
+    title: 'Fin de la demi-journée',
+    body: 'Votre pass Jour se termine à 15h. Pour rester ce soir, prenez le Supplément nuit à l’accueil.',
+    url: '/espace',
+    tag: `demi-jour-end-${dayKey}`,
+  };
+}

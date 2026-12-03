@@ -1717,7 +1717,14 @@
       "invalidAmount": "Enter a positive amount",
       "amountExceeds": "The amount cannot exceed {value}",
       "addToOrder": "Add to order",
-      "depositCreditHint": "The rest of {value} will be added to the client's credit."
+      "depositCreditHint": "The rest of {value} will be added to the client's credit.",
+      "cancelOrder": "Cancel the order",
+      "cancelOrderTitle": "Cancel this order?",
+      "cancelOrderHint": "Stock taken at confirmation will be restored. This cannot be undone from the till.",
+      "cancelOrderConfirm": "Cancel the order",
+      "keepOrder": "Keep it",
+      "cancelledOrder": "Order cancelled",
+      "cancelOrderFailed": "Could not cancel this order"
     },
     "invoicePicker": {
       "title": "Invoices",
@@ -1893,7 +1900,14 @@
       "activate": "Activate",
       "activatePaidHint": "This subscription is already paid (points or deposit). Activate it to make it valid.",
       "activated": "Subscription activated",
-      "activateFailed": "Could not activate this subscription"
+      "activateFailed": "Could not activate this subscription",
+      "cancel": "Cancel the subscription",
+      "cancelTitle": "Cancel this subscription?",
+      "cancelHint": "Linked draft invoices will be cancelled. This cannot be undone from the till.",
+      "cancelConfirm": "Cancel the subscription",
+      "keep": "Keep it",
+      "cancelled": "Subscription cancelled",
+      "cancelFailed": "Could not cancel this subscription"
     },
     "subscriptionReminderModal": {
       "title": "Subscription Expiry Reminder",
@@ -2507,7 +2521,10 @@
       "apply": "Request this pass",
       "applySuccess": "Request sent — pay at reception.",
       "applyFailed": "Could not send the request.",
-      "dayLimitHint": "Limit: one request per person per day (midnight to midnight)."
+      "dayLimitHint": "Limit: one request per person per day (midnight to midnight).",
+      "confirmJourTitle": "Demi-journée (JOUR)",
+      "confirmJourBody": "This pass is only valid from 8:00 am to 3:00 pm. After 3:00 pm you will need a Supplément nuit to stay. Do you want to continue?",
+      "confirmJourSubmit": "Request this pass"
     },
     "enterPrint": {
       "title": "Scan to enter the member space",

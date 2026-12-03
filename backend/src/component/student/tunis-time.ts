@@ -28,9 +28,23 @@ export function tunisDayKey(at: Date = new Date()): string {
   return dayKeyFormat.format(at);
 }
 
+function tunisParts(at: Date): Record<string, string> {
+  return Object.fromEntries(partsFormat.formatToParts(at).map((part) => [part.type, part.value]));
+}
+
+/** Tunis wall-clock hour (0–23) of an instant. */
+export function tunisHour(at: Date = new Date()): number {
+  return Number(tunisParts(at).hour);
+}
+
+/** Tunis wall-clock minute (0–59) of an instant. */
+export function tunisMinute(at: Date = new Date()): number {
+  return Number(tunisParts(at).minute);
+}
+
 /** How far Tunis wall-clock time is ahead of UTC at a given instant, in ms. */
 function tunisOffsetMs(at: Date): number {
-  const parts = Object.fromEntries(partsFormat.formatToParts(at).map((part) => [part.type, part.value]));
+  const parts = tunisParts(at);
   const wallClockAsUtc = Date.UTC(
     Number(parts.year),
     Number(parts.month) - 1,

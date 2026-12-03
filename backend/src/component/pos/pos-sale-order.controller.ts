@@ -145,6 +145,8 @@ export class PosSaleOrderController {
   }
 
   @Post(':id/cancel')
+  // Cashiers at the register (wrong / abandoned unpaid orders).
+  @Roles({ roles: ['ADMIN', 'USER'] })
   @swagger.ApiOperation({ summary: 'Cancel a quotation or sale order' })
   async cancel(@Res() res: Response, @Req() req: IRequest, @Param('id') id: string) {
     try {

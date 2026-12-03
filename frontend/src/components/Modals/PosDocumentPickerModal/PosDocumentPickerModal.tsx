@@ -168,6 +168,7 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
     const [amount, setAmount] = useState('');
     const [amountError, setAmountError] = useState<string | null>(null);
     const [confirmUndo, setConfirmUndo] = useState(false);
+    const [confirmCancel, setConfirmCancel] = useState(false);
     const { isAllowed } = useAuthorization();
 
     useEffect(() => {
@@ -222,18 +223,34 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
         },
     });
 
-    // Same roles as the backend: orders are cancelled by admins, passes by admins and cashiers.
+    // Same roles as the backend: cashiers (USER) and admins can cancel unpaid docs at the till.
+    const canStaffCancel = isAllowed({ anyRoles: ['ADMIN', 'USER'] });
     const canUndoReward =
         !!selected?.isReward &&
         (needsHandOverOnly || needsActivationOnly) &&
-        isAllowed({ anyRoles: source === 'subscription' ? ['ADMIN', 'USER'] : ['ADMIN'] });
-    const undoMutation = useMutation({
-        mutationFn: async (id: string): Promise<void> => {
+        canStaffCancel &&
+        (source === 'subscription' || source === 'saleOrder');
+    // Unpaid abonnement / commande: cancel instead of collecting payment.
+    const canCancelDocument =
+        canStaffCancel &&
+        (source === 'subscription' || source === 'saleOrder') &&
+        !!selected &&
+        !selected.isReward &&
+        selected.amountPaid <= 0.0005;
+    const cancelMutation = useMutation({
+        mutationFn: async (id: string): Promise<'reward' | 'document'> => {
             if (source === 'subscription') await cancelSubscription(id);
             else await cancelSaleOrder(id);
+            return selected?.isReward ? 'reward' : 'document';
         },
-        onSuccess: async () => {
-            openToast(tCommon('success'), t('undoneReward'), { type: EToastType.SUCCESS });
+        onSuccess: async (kind) => {
+            const successMessage =
+                kind === 'reward'
+                    ? t('undoneReward')
+                    : source === 'subscription'
+                      ? tSubscription('cancelled')
+                      : t('cancelledOrder');
+            openToast(tCommon('success'), successMessage, { type: EToastType.SUCCESS });
             await Promise.all([
                 queryClient.invalidateQueries({ queryKey: ['sale-orders'] }),
                 queryClient.invalidateQueries({ queryKey: ['sale-orders-picker'] }),
@@ -243,10 +260,16 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
             closeModal();
         },
         onError: (error: Error) => {
-            openToast(tCommon('error'), error.message || t('undoRewardFailed'), { type: EToastType.ERROR });
+            const fallback =
+                confirmUndo
+                    ? t('undoRewardFailed')
+                    : source === 'subscription'
+                      ? tSubscription('cancelFailed')
+                      : t('cancelOrderFailed');
+            openToast(tCommon('error'), error.message || fallback, { type: EToastType.ERROR });
         },
     });
-    const busy = activateMutation.isPending || handOverMutation.isPending || undoMutation.isPending;
+    const busy = activateMutation.isPending || handOverMutation.isPending || cancelMutation.isPending;
 
     const depositCreditHint = (document: PayableDocument) => {
         const value = Number(amount.replace(',', '.'));
@@ -256,8 +279,8 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
 
     const confirm = () => {
         if (!selected) return;
-        if (confirmUndo) {
-            undoMutation.mutate(selected.id);
+        if (confirmUndo || confirmCancel) {
+            cancelMutation.mutate(selected.id);
             return;
         }
         if (needsActivationOnly) {
@@ -286,6 +309,26 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
         onSelect({ document: selected, amount: round3(value), kind });
         closeModal();
     };
+
+    const dangerConfirm = confirmUndo || confirmCancel;
+    const backLabel = confirmUndo
+        ? t('keepReward')
+        : confirmCancel
+          ? source === 'subscription'
+            ? tSubscription('keep')
+            : t('keepOrder')
+          : tCommon('back');
+    const primaryLabel = confirmUndo
+        ? t('undoRewardConfirm')
+        : confirmCancel
+          ? source === 'subscription'
+            ? tSubscription('cancelConfirm')
+            : t('cancelOrderConfirm')
+          : needsActivationOnly
+            ? tSubscription('activate')
+            : needsHandOverOnly
+              ? t('handOver')
+              : t('addToOrder');
 
     return (
         <Modal
@@ -316,6 +359,15 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
                                 </Label>
                                 <Label variant={EVariantLabel.caption} color="text-danger-700" className="mt-1 block">
                                     {t('undoRewardHint')}
+                                </Label>
+                            </Div>
+                        ) : confirmCancel ? (
+                            <Div className="rounded-lg border border-danger-100 bg-danger-50 px-4 py-3">
+                                <Label variant={EVariantLabel.bodySmall} color="text-danger-700" className="block font-semibold">
+                                    {source === 'subscription' ? tSubscription('cancelTitle') : t('cancelOrderTitle')}
+                                </Label>
+                                <Label variant={EVariantLabel.caption} color="text-danger-700" className="mt-1 block">
+                                    {source === 'subscription' ? tSubscription('cancelHint') : t('cancelOrderHint')}
                                 </Label>
                             </Div>
                         ) : needsActivationOnly ? (
@@ -369,8 +421,12 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
                                 id="pos-document-back"
                                 type={EButtonType.secondary}
                                 size={EButtonSize.medium}
-                                text={confirmUndo ? t('keepReward') : tCommon('back')}
-                                onClick={() => (confirmUndo ? setConfirmUndo(false) : setSelected(null))}
+                                text={backLabel}
+                                onClick={() => {
+                                    if (confirmUndo) setConfirmUndo(false);
+                                    else if (confirmCancel) setConfirmCancel(false);
+                                    else setSelected(null);
+                                }}
                                 className="flex-1"
                                 disabled={busy}
                             />
@@ -378,21 +434,13 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
                                 id="pos-document-confirm"
                                 type={EButtonType.primary}
                                 size={EButtonSize.medium}
-                                text={
-                                    confirmUndo
-                                        ? t('undoRewardConfirm')
-                                        : needsActivationOnly
-                                        ? tSubscription('activate')
-                                        : needsHandOverOnly
-                                          ? t('handOver')
-                                          : t('addToOrder')
-                                }
+                                text={primaryLabel}
                                 onClick={confirm}
                                 isLoading={busy}
-                                className={twMerge('flex-1', confirmUndo && 'bg-danger-600 hover:bg-danger-700')}
+                                className={twMerge('flex-1', dangerConfirm && 'bg-danger-600 hover:bg-danger-700')}
                             />
                         </Div>
-                        {canUndoReward && !confirmUndo ? (
+                        {canUndoReward && !dangerConfirm ? (
                             <button
                                 type="button"
                                 id="pos-document-undo-reward"
@@ -401,6 +449,17 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
                                 className="mx-auto block cursor-pointer text-sm font-medium text-danger-600 underline-offset-2 hover:underline disabled:opacity-50"
                             >
                                 {t('undoReward')}
+                            </button>
+                        ) : null}
+                        {canCancelDocument && !dangerConfirm ? (
+                            <button
+                                type="button"
+                                id="pos-document-cancel"
+                                onClick={() => setConfirmCancel(true)}
+                                disabled={busy}
+                                className="mx-auto block cursor-pointer text-sm font-medium text-danger-600 underline-offset-2 hover:underline disabled:opacity-50"
+                            >
+                                {source === 'subscription' ? tSubscription('cancel') : t('cancelOrder')}
                             </button>
                         ) : null}
                     </Div>
@@ -431,6 +490,7 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
                                     onClick={() => {
                                         setSelected(document);
                                         setConfirmUndo(false);
+                                        setConfirmCancel(false);
                                         setKind('settle');
                                         setAmount('');
                                         setAmountError(null);

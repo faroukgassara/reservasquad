@@ -4,6 +4,8 @@ import { PrismaModule } from 'src/prisma/prisma.module';
 import { NotificationModule } from '../notification/notification.module';
 import { AuthModule } from '../auth/auth.module';
 import { PushModule } from '../push/push.module';
+import { DemiJourNudgeCronService } from './demi-jour-nudge.cron';
+import { DemiJourNudgeService } from './demi-jour-nudge.service';
 import { PresenceRewardsSettingsController } from './presence-rewards-settings.controller';
 import { StudentController } from './student.controller';
 import { StudentJoinController } from './student-join.controller';
@@ -14,7 +16,14 @@ import { StudentService } from './student.service';
 @Module({
   imports: [PrismaModule, NotificationModule, AuthModule, PushModule],
   controllers: [StudentController, StudentJoinController, PresenceRewardsSettingsController],
-  providers: [StudentService, StudentPointsService, StudentPresenceService, FileUploadService],
+  providers: [
+    StudentService,
+    StudentPointsService,
+    StudentPresenceService,
+    FileUploadService,
+    DemiJourNudgeService,
+    DemiJourNudgeCronService,
+  ],
   exports: [StudentPointsService, StudentPresenceService],
 })
 export class StudentModule {}

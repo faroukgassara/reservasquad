@@ -57,6 +57,8 @@ export interface StudentPass {
     imageUrl: string | null;
     duration: number | null;
     unit: 'DAY' | 'WEEK' | 'MONTH' | 'YEAR' | null;
+    /** Tunis wall-clock window for single-day reception passes, e.g. "08:00–15:00". */
+    hours?: string | null;
 }
 
 export interface StudentLeaderboardEntry {

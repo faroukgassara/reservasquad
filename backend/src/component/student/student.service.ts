@@ -54,6 +54,11 @@ import { FileUploadService } from 'src/common/common-services/file-upload.servic
 import { NotificationService } from '../notification/notification.service';
 import { lockClientRow, StudentPointsService } from './student-points.service';
 import { tunisDayKey, tunisMonthRange } from './tunis-time';
+import {
+  classifyTimedDayPass,
+  hoursLabelForWindow,
+  isTimedDayPassAvailableNow,
+} from './student-pass-windows';
 import { STUDENT_MAX_PENDING_BUVETTE_ORDERS, STUDENT_MAX_QTY_PER_LINE, takeStock } from './student-stock';
 import { AuthService } from '../auth/auth.service';
 import { pointsCostFor, toPoints } from './student-points.rules';
@@ -612,14 +617,36 @@ export class StudentService {
       },
     });
 
-    return products.map((product) => ({
-      id: product.id,
-      name: product.name,
-      price: Number(product.price),
-      imageUrl: product.imageUrl,
-      duration: product.subscriptionDuration,
-      unit: product.subscriptionUnit,
-    }));
+    const now = new Date();
+    return products
+      .map((product) => {
+        const window = classifyTimedDayPass(
+          product.name,
+          product.subscriptionDuration,
+          product.subscriptionUnit,
+        );
+        return {
+          id: product.id,
+          name: product.name,
+          price: Number(product.price),
+          imageUrl: product.imageUrl,
+          duration: product.subscriptionDuration,
+          unit: product.subscriptionUnit,
+          hours: window ? hoursLabelForWindow(window) : null,
+          window,
+        };
+      })
+      .filter((pass) => !pass.window || isTimedDayPassAvailableNow(pass.window, now))
+      .map(({ window: _window, ...pass }) => pass);
+  }
+
+  private ensurePassInHours(name: string, duration: number | null | undefined, unit: string | null | undefined) {
+    const window = classifyTimedDayPass(name, duration, unit);
+    if (window && !isTimedDayPassAvailableNow(window)) {
+      throw new BadRequestException(
+        `This pass is only available ${hoursLabelForWindow(window)} (Tunis time)`,
+      );
+    }
   }
 
   /** Today's enter or reward pass (DRAFT/ACTIVE), Tunis calendar day. */
@@ -809,6 +836,7 @@ export class StudentService {
     if (!product) {
       throw new BadRequestException('This pass is not available');
     }
+    this.ensurePassInHours(product.name, product.subscriptionDuration, product.subscriptionUnit);
 
     const duration = product.subscriptionDuration ?? 1;
     const unit = (product.subscriptionUnit ?? ESubscriptionUnit.DAY) as ESubscriptionUnit;
@@ -1248,6 +1276,7 @@ export class StudentService {
       if (!product) {
         throw new BadRequestException('This pass is not available');
       }
+      this.ensurePassInHours(product.name, product.subscriptionDuration, product.subscriptionUnit);
 
       const duration = product.subscriptionDuration ?? 1;
       const unit = (product.subscriptionUnit ?? ESubscriptionUnit.DAY) as ESubscriptionUnit;

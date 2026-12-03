@@ -1717,7 +1717,14 @@
       "invalidAmount": "Saisissez un montant positif",
       "amountExceeds": "Le montant ne peut pas dépasser {value}",
       "addToOrder": "Ajouter à la commande",
-      "depositCreditHint": "Le reste de {value} sera ajouté au crédit du client."
+      "depositCreditHint": "Le reste de {value} sera ajouté au crédit du client.",
+      "cancelOrder": "Annuler la commande",
+      "cancelOrderTitle": "Annuler cette commande ?",
+      "cancelOrderHint": "Le stock pris à la confirmation sera restauré. Cette action ne peut pas être annulée depuis la caisse.",
+      "cancelOrderConfirm": "Annuler la commande",
+      "keepOrder": "Garder",
+      "cancelledOrder": "Commande annulée",
+      "cancelOrderFailed": "Impossible d’annuler cette commande"
     },
     "invoicePicker": {
       "title": "Factures",
@@ -1893,7 +1900,14 @@
       "activate": "Activer",
       "activatePaidHint": "Cet abonnement est déjà réglé (points ou acompte). Activez-le pour le rendre valide.",
       "activated": "Abonnement activé",
-      "activateFailed": "Impossible d'activer cet abonnement"
+      "activateFailed": "Impossible d'activer cet abonnement",
+      "cancel": "Annuler l'abonnement",
+      "cancelTitle": "Annuler cet abonnement ?",
+      "cancelHint": "Les factures brouillon liées seront annulées. Cette action ne peut pas être annulée depuis la caisse.",
+      "cancelConfirm": "Annuler l'abonnement",
+      "keep": "Garder",
+      "cancelled": "Abonnement annulé",
+      "cancelFailed": "Impossible d’annuler cet abonnement"
     },
     "subscriptionReminderModal": {
       "title": "Rappel d'échéance d'abonnement",
@@ -2507,7 +2521,10 @@
       "apply": "Demander ce pass",
       "applySuccess": "Demande envoyée — payez à l’accueil.",
       "applyFailed": "Impossible d’envoyer la demande.",
-      "dayLimitHint": "Limite : une demande par personne et par jour (minuit à minuit)."
+      "dayLimitHint": "Limite : une demande par personne et par jour (minuit à minuit).",
+      "confirmJourTitle": "Demi-journée (JOUR)",
+      "confirmJourBody": "Ce pass est valable uniquement de 8h à 15h. Après 15h, il faudra un Supplément nuit pour rester. Continuer ?",
+      "confirmJourSubmit": "Demander ce pass"
     },
     "enterPrint": {
       "title": "Scannez pour entrer dans l’espace",

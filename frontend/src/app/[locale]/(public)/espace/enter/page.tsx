@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import ConfirmationModal from '@/components/Modals/ConfirmationModal/ConfirmationModal';
 import BrandLogo from '@/components/Primitives/BrandLogo/BrandLogo';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
@@ -12,7 +13,7 @@ import LanguageSwitcher from '@/components/Primitives/LanguageSwitcher/LanguageS
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import ThemeToggle from '@/components/Primitives/ThemeToggle/ThemeToggle';
 import { useToast } from '@/contexts/ToastContext';
-import { EButtonType, ESize, EToastType, EVariantLabel } from '@/Enum/Enum';
+import { EButtonType, ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
 import { Routes } from '@/lib/routes';
@@ -23,8 +24,25 @@ import {
 } from '@/lib/student-api';
 import { formatDateNumeric } from '@/lib/date-utils';
 
+/** Demi-journée (JOUR): 08:00–15:00 — needs an explicit hours warning before applying. */
+function isDemiJourPass(pass: StudentPass): boolean {
+    if (pass.hours === '08:00–15:00') return true;
+    const n = pass.name
+        .normalize('NFD')
+        .replace(/\p{M}/gu, '')
+        .toLowerCase();
+    return n.includes('demi') && !n.includes('nuit') && !/\b\d+\s*j\b/.test(n);
+}
+
 function PassDurationLabel({ pass }: Readonly<{ pass: StudentPass }>) {
     const t = useTranslations('espace.passes');
+    if (pass.hours) {
+        return (
+            <Label variant={EVariantLabel.caption} color="text-gray-500">
+                {pass.hours}
+            </Label>
+        );
+    }
     if (!pass.duration || !pass.unit) {
         return (
             <Label variant={EVariantLabel.caption} color="text-gray-500">
@@ -46,6 +64,7 @@ export default function EspaceEnterPage() {
     const queryClient = useQueryClient();
     const { status: sessionStatus } = useSession();
     const [applyingId, setApplyingId] = useState<string | null>(null);
+    const [pendingJourPass, setPendingJourPass] = useState<StudentPass | null>(null);
 
     useEffect(() => {
         if (sessionStatus === 'unauthenticated') {
@@ -70,8 +89,20 @@ export default function EspaceEnterPage() {
         onError: (error: Error) => {
             openToast(tCommon('error'), error.message || t('applyFailed'), { type: EToastType.ERROR });
         },
-        onSettled: () => setApplyingId(null),
+        onSettled: () => {
+            setApplyingId(null);
+            setPendingJourPass(null);
+        },
     });
+
+    const requestPass = (pass: StudentPass) => {
+        if (isDemiJourPass(pass)) {
+            setPendingJourPass(pass);
+            return;
+        }
+        setApplyingId(pass.id);
+        applyMutation.mutate(pass.id);
+    };
 
     if (sessionStatus === 'loading' || sessionStatus === 'unauthenticated') {
         return (
@@ -230,10 +261,7 @@ export default function EspaceEnterPage() {
                                             className="mt-4 w-full justify-center"
                                             isLoading={applyingId === pass.id && applyMutation.isPending}
                                             disabled={applyMutation.isPending}
-                                            onClick={() => {
-                                                setApplyingId(pass.id);
-                                                applyMutation.mutate(pass.id);
-                                            }}
+                                            onClick={() => requestPass(pass)}
                                         />
                                     </li>
                                 ))}
@@ -245,6 +273,29 @@ export default function EspaceEnterPage() {
                     </section>
                 ) : null}
             </div>
+
+            {pendingJourPass ? (
+                <ConfirmationModal
+                    overlay
+                    icon={IconComponentsEnum.alert}
+                    iconBgColor="bg-warning-100"
+                    iconColor="text-warning-700"
+                    title={t('confirmJourTitle')}
+                    description={t('confirmJourBody')}
+                    cancelBtnText={tCommon('cancel')}
+                    submitBtnText={t('confirmJourSubmit')}
+                    isLoading={applyMutation.isPending}
+                    onCancel={() => {
+                        if (applyMutation.isPending) return;
+                        setPendingJourPass(null);
+                    }}
+                    onSubmit={() => {
+                        if (applyMutation.isPending || !pendingJourPass) return;
+                        setApplyingId(pendingJourPass.id);
+                        applyMutation.mutate(pendingJourPass.id);
+                    }}
+                />
+            ) : null}
         </div>
     );
 }
