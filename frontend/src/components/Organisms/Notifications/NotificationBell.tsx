@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import { useSession } from 'next-auth/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
@@ -20,6 +21,8 @@ import {
 import { formatDateTimeNumeric } from '@/lib/date-utils';
 
 const STAFF_ROLES = new Set(['ADMIN', 'USER']);
+const PANEL_WIDTH = 384; // sm:w-96
+const PANEL_GAP = 8;
 
 function formatWhen(iso: string): string {
     return formatDateTimeNumeric(iso);
@@ -32,7 +35,9 @@ export default function NotificationBell() {
     const queryClient = useQueryClient();
     const toText = useNotificationText();
     const [open, setOpen] = useState(false);
-    const containerRef = useRef<HTMLDivElement>(null);
+    const [panelStyle, setPanelStyle] = useState<CSSProperties>({});
+    const buttonRef = useRef<HTMLButtonElement>(null);
+    const panelRef = useRef<HTMLDivElement>(null);
 
     const { data, isLoading } = useQuery({
         queryKey: ['notifications'],
@@ -47,19 +52,51 @@ export default function NotificationBell() {
     const readOne = useMutation({ mutationFn: markNotificationRead, onSuccess: refresh });
     const readAll = useMutation({ mutationFn: markAllNotificationsRead, onSuccess: refresh });
 
+    const placePanel = () => {
+        const button = buttonRef.current;
+        if (!button) return;
+        const rect = button.getBoundingClientRect();
+        const viewportWidth = window.innerWidth;
+        const margin = 12;
+        const width = Math.min(PANEL_WIDTH, viewportWidth - margin * 2);
+        // Prefer aligning the panel's end edge with the bell; clamp into the viewport.
+        let left = rect.right - width;
+        left = Math.min(Math.max(left, margin), viewportWidth - width - margin);
+        const top = rect.bottom + PANEL_GAP;
+        setPanelStyle({
+            position: 'fixed',
+            top,
+            left,
+            width,
+            zIndex: 60,
+        });
+    };
+
+    useLayoutEffect(() => {
+        if (!open) return;
+        placePanel();
+    }, [open]);
+
     useEffect(() => {
         if (!open) return;
         const onPointerDown = (event: MouseEvent) => {
-            if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
+            const target = event.target as Node;
+            if (buttonRef.current?.contains(target) || panelRef.current?.contains(target)) return;
+            setOpen(false);
         };
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.key === 'Escape') setOpen(false);
         };
+        const onReposition = () => placePanel();
         document.addEventListener('mousedown', onPointerDown);
         document.addEventListener('keydown', onKeyDown);
+        window.addEventListener('resize', onReposition);
+        window.addEventListener('scroll', onReposition, true);
         return () => {
             document.removeEventListener('mousedown', onPointerDown);
             document.removeEventListener('keydown', onKeyDown);
+            window.removeEventListener('resize', onReposition);
+            window.removeEventListener('scroll', onReposition, true);
         };
     }, [open]);
 
@@ -102,9 +139,56 @@ export default function NotificationBell() {
         );
     };
 
+    const panel =
+        open && typeof document !== 'undefined'
+            ? createPortal(
+                  <div
+                      ref={panelRef}
+                      role="dialog"
+                      aria-label={t('title')}
+                      style={panelStyle}
+                      className="max-h-[min(24rem,calc(100dvh-5.5rem))] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg"
+                  >
+                      <Div className="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-3">
+                          <Label variant={EVariantLabel.h6} color="text-gray-900" className="min-w-0 truncate">
+                              {t('title')}
+                          </Label>
+                          {unread > 0 ? (
+                              <button
+                                  type="button"
+                                  onClick={() => readAll.mutate()}
+                                  className="min-h-11 shrink-0 cursor-pointer rounded-md px-2 transition-colors hover:bg-gray-50 sm:min-h-0 sm:py-1"
+                              >
+                                  <Label variant={EVariantLabel.caption} color="text-primary-600" className="font-semibold">
+                                      {t('markAllRead')}
+                                  </Label>
+                              </button>
+                          ) : null}
+                      </Div>
+                      <Div className="max-h-96 overflow-y-auto">
+                          {isLoading ? (
+                              <Div className="flex justify-center py-8">
+                                  <Spinner color="text-primary-500" size={ESize.md} />
+                              </Div>
+                          ) : items.length === 0 ? (
+                              <Div className="px-4 py-8 text-center">
+                                  <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
+                                      {t('empty')}
+                                  </Label>
+                              </Div>
+                          ) : (
+                              <ul className="divide-y divide-gray-100">{items.map(renderItem)}</ul>
+                          )}
+                      </Div>
+                  </div>,
+                  document.body,
+              )
+            : null;
+
     return (
-        <div ref={containerRef} className="relative shrink-0">
+        <div className="relative shrink-0">
             <button
+                ref={buttonRef}
                 type="button"
                 id="notification-bell"
                 aria-label={unread > 0 ? t('bellUnread', { count: unread }) : t('bell')}
@@ -122,53 +206,7 @@ export default function NotificationBell() {
                     </span>
                 ) : null}
             </button>
-
-            {open ? (
-                <div
-                    role="dialog"
-                    aria-label={t('title')}
-                    className={twMerge(
-                        // Mobile: pin to the viewport so the panel never clips past the left/right edges
-                        // (absolute end-0 under a mid-header bell overflows left on narrow screens).
-                        'fixed inset-x-3 z-50 max-h-[min(24rem,calc(100dvh-5.5rem))] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg',
-                        'top-[calc(env(safe-area-inset-top)+4.25rem)]',
-                        // Desktop / tablet: classic dropdown under the bell.
-                        'sm:absolute sm:inset-x-auto sm:end-0 sm:top-full sm:mt-2 sm:w-96 sm:max-h-none',
-                    )}
-                >
-                    <Div className="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-3">
-                        <Label variant={EVariantLabel.h6} color="text-gray-900" className="min-w-0 truncate">
-                            {t('title')}
-                        </Label>
-                        {unread > 0 ? (
-                            <button
-                                type="button"
-                                onClick={() => readAll.mutate()}
-                                className="min-h-11 shrink-0 cursor-pointer rounded-md px-2 transition-colors hover:bg-gray-50 sm:min-h-0 sm:py-1"
-                            >
-                                <Label variant={EVariantLabel.caption} color="text-primary-600" className="font-semibold">
-                                    {t('markAllRead')}
-                                </Label>
-                            </button>
-                        ) : null}
-                    </Div>
-                    <Div className="max-h-96 overflow-y-auto">
-                        {isLoading ? (
-                            <Div className="flex justify-center py-8">
-                                <Spinner color="text-primary-500" size={ESize.md} />
-                            </Div>
-                        ) : items.length === 0 ? (
-                            <Div className="px-4 py-8 text-center">
-                                <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
-                                    {t('empty')}
-                                </Label>
-                            </Div>
-                        ) : (
-                            <ul className="divide-y divide-gray-100">{items.map(renderItem)}</ul>
-                        )}
-                    </Div>
-                </div>
-            ) : null}
+            {panel}
         </div>
     );
 }
