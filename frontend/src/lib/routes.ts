@@ -106,3 +106,11 @@ export const PublicRoutes = [
     '/espace/join',
     '/newsletter/unsubscribe',
 ] as const;
+
+/** Only allow same-origin relative paths under /espace/enter (entrance QR return). */
+export function safeEspaceEnterCallback(callbackUrl: string | null | undefined): string | null {
+    const url = callbackUrl?.trim();
+    if (!url || !url.startsWith('/') || url.startsWith('//')) return null;
+    if (url === Routes.Espace.enter || url.startsWith(`${Routes.Espace.enter}/`)) return url;
+    return null;
+}

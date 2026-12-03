@@ -3,14 +3,16 @@ import { Routes } from '@/lib/routes';
 export const ENTRANCE_QR_FILENAME = 'biblio-squad-entree-qr.png';
 
 /**
- * Public link printed at reception: students scan it to sign in and choose a pass.
+ * Public link printed at reception: students scan it to create / claim an account.
+ * After register they return to /espace/enter to choose a pass (callbackUrl).
  * Uses the configured public site address, so a QR made from a staff machine on another
  * address (localhost, a LAN IP) still points students to the real site.
  */
 export function entranceUrl(): string {
     const configured = process.env.NEXT_PUBLIC_FRONT_URL?.trim().replace(/\/$/, '');
     const origin = configured || window.location.origin;
-    return `${origin}${Routes.Espace.enter}`;
+    const callback = encodeURIComponent(Routes.Espace.enter);
+    return `${origin}${Routes.Espace.register}?callbackUrl=${callback}`;
 }
 
 /** Generates the entrance QR (print quality) and downloads it as biblio-squad-entree-qr.png. */

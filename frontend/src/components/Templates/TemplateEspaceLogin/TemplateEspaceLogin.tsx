@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { AnyFieldApi, AnyFormState } from '@tanstack/react-form';
 import Input from '@/components/Primitives/Input/Input';
@@ -12,11 +13,16 @@ import LanguageSwitcher from '@/components/Primitives/LanguageSwitcher/LanguageS
 import Label from '@/components/Primitives/Label/Label';
 import { ITemplateLogin } from '@/interfaces';
 import { EButtonSize, EButtonType, EInputType, EVariantLabel } from '@/Enum/Enum';
-import { Routes } from '@/lib/routes';
+import { Routes, safeEspaceEnterCallback } from '@/lib/routes';
 
 const TemplateEspaceLogin: React.FC<ITemplateLogin> = ({ form }) => {
     const t = useTranslations();
     const tLogin = useTranslations('espace.login');
+    const searchParams = useSearchParams();
+    const enterCallback = safeEspaceEnterCallback(searchParams.get('callbackUrl'));
+    const registerHref = enterCallback
+        ? `${Routes.Espace.register}?callbackUrl=${encodeURIComponent(enterCallback)}`
+        : Routes.Espace.register;
 
     return (
         <div className="grid min-h-dvh bg-white transition-colors duration-200 laptop:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
@@ -135,7 +141,7 @@ const TemplateEspaceLogin: React.FC<ITemplateLogin> = ({ form }) => {
 
                     <Label variant={EVariantLabel.bodySmall} color="text-gray-500" className="mt-6 block text-center">
                         {tLogin('noAccount')}{' '}
-                        <Link href={Routes.Espace.register} className="font-semibold text-primary-600">
+                        <Link href={registerHref} className="font-semibold text-primary-600">
                             {tLogin('createAccount')}
                         </Link>
                     </Label>

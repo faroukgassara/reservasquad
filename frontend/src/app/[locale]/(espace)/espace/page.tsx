@@ -11,7 +11,6 @@ import Label from '@/components/Primitives/Label/Label';
 import EspaceGlyph from '@/components/Organisms/Espace/EspaceGlyphs';
 import EspaceInstallBanner from '@/components/Organisms/Espace/EspaceInstallBanner';
 import EspacePushPrompt from '@/components/Organisms/Espace/EspacePushPrompt';
-import EspaceScanButton from '@/components/Organisms/Espace/EspaceScanButton';
 import EspaceNextChallenge from '@/components/Organisms/Espace/EspaceNextChallenge';
 import EspacePassTicket from '@/components/Organisms/Espace/EspacePassTicket';
 import { CountUp } from '@/components/Organisms/Espace/EspaceProgress';
@@ -174,18 +173,15 @@ export default function EspaceHomePage() {
                         {streak > 1 ? t('home.subtitleStreak', { count: streak }) : t('home.subtitle')}
                     </Label>
                 </Div>
-                <Div className="flex flex-wrap items-center gap-2">
-                    {streak > 0 ? (
-                        <Link
-                            href={rewardsHref('challenges')}
-                            className="inline-flex items-center gap-1.5 rounded-full bg-accent-25 py-1.5 pe-3.5 ps-2.5 text-sm font-semibold text-accent-600 tabular-nums transition-colors hover:bg-accent-50"
-                        >
-                            <EspaceGlyph name="flame" className="size-5" />
-                            {t('home.streakChip', { count: streak })}
-                        </Link>
-                    ) : null}
-                    <EspaceScanButton />
-                </Div>
+                {streak > 0 ? (
+                    <Link
+                        href={rewardsHref('challenges')}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-accent-25 py-1.5 pe-3.5 ps-2.5 text-sm font-semibold text-accent-600 tabular-nums transition-colors hover:bg-accent-50"
+                    >
+                        <EspaceGlyph name="flame" className="size-5" />
+                        {t('home.streakChip', { count: streak })}
+                    </Link>
+                ) : null}
             </motion.div>
 
             <Div className="mt-5 empty:hidden">
@@ -271,20 +267,19 @@ export default function EspaceHomePage() {
                                 <Label variant={EVariantLabel.caption} color="text-gray-400" className="mt-3 block">
                                     {t('home.lastPlan', { name: subscription.productName })}
                                 </Label>
-                            ) : (
-                                <Link
-                                    href={Routes.Espace.enter}
-                                    className="ds-btn mt-5 inline-flex items-center gap-1.5 rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-600"
-                                >
-                                    {t('home.openEnter')}
-                                    <Icon
-                                        name={IconComponentsEnum.chevronRight}
-                                        size={ESize.xs}
-                                        color="text-white"
-                                        className="rtl:rotate-180"
-                                    />
-                                </Link>
-                            )}
+                            ) : null}
+                            <Link
+                                href={Routes.Espace.enter}
+                                className="ds-btn mt-5 inline-flex items-center gap-1.5 rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-600"
+                            >
+                                {t('home.openEnter')}
+                                <Icon
+                                    name={IconComponentsEnum.chevronRight}
+                                    size={ESize.xs}
+                                    color="text-white"
+                                    className="rtl:rotate-180"
+                                />
+                            </Link>
                         </motion.section>
                     )}
                 </Div>

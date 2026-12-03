@@ -2420,16 +2420,6 @@
         "homeTitle": "A problem in the space?",
         "homeBody": "Wi-Fi, noise, air conditioning… send a complaint to the admin team."
     },
-    "scan": {
-      "button": "Scan a QR",
-      "title": "Scan a QR code",
-      "close": "Close",
-      "starting": "Starting the camera…",
-      "hint": "Point the camera at the Space QR or the Entrance QR.",
-      "denied": "Camera access was refused. Allow the camera for this site in your browser settings, then try again.",
-      "unavailable": "No camera is available on this device.",
-      "notOurs": "This QR code is not a Biblio Squad code."
-    },
     "install": {
       "title": "Install the Biblio Squad app",
       "body": "Open your space from your home screen, full screen, like an app.",

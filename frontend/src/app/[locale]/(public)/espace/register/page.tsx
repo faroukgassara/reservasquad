@@ -14,7 +14,7 @@ import { useToast } from '@/contexts/ToastContext';
 import { EButtonSize, EButtonType, EInputType, EToastType, EVariantLabel } from '@/Enum/Enum';
 import { Link, useRouter } from '@/i18n/navigation';
 import { registerStudent } from '@/lib/auth-api';
-import { Routes } from '@/lib/routes';
+import { Routes, safeEspaceEnterCallback } from '@/lib/routes';
 import { navigateHomeForRole, waitForSessionRole } from '@/lib/session-home';
 
 /** At least 6 digits once spaces, dashes and a leading + are ignored. */
@@ -29,6 +29,10 @@ export default function StudentRegisterPage() {
     const searchParams = useSearchParams();
     const rawReferral = searchParams.get('ref')?.trim().toUpperCase() ?? '';
     const referralCode = /^[A-Z0-9]{6,16}$/.test(rawReferral) ? rawReferral : null;
+    const enterCallback = safeEspaceEnterCallback(searchParams.get('callbackUrl'));
+    const loginHref = enterCallback
+        ? `${Routes.Espace.login}?callbackUrl=${encodeURIComponent(enterCallback)}`
+        : Routes.Espace.login;
     const { openToast } = useToast();
     const [submitting, setSubmitting] = useState(false);
     const [firstName, setFirstName] = useState('');
@@ -81,17 +85,21 @@ export default function StudentRegisterPage() {
             // An existing till customer (same email) still confirms by email before signing in.
             if (!result.activated) {
                 openToast(t('common.success'), tEspace('success'), { type: EToastType.SUCCESS });
-                router.push(Routes.Espace.login);
+                router.push(loginHref);
                 return;
             }
 
             // New student: the account is active, so sign in with the password just chosen.
             const signedIn = await signIn('credentials', { email: result.email, password, redirect: false });
             if (signedIn?.error) {
-                router.push(Routes.Espace.login);
+                router.push(loginHref);
                 return;
             }
             openToast(t('common.success'), tEspace('signedIn'), { type: EToastType.SUCCESS });
+            if (enterCallback) {
+                window.location.assign(enterCallback);
+                return;
+            }
             navigateHomeForRole(await waitForSessionRole());
         } catch (error) {
             openToast(t('common.error'), error instanceof Error ? error.message : tEspace('failed'), {
@@ -123,7 +131,7 @@ export default function StudentRegisterPage() {
 
             <div className="flex min-h-dvh flex-col laptop:min-h-0 laptop:overflow-y-auto">
                 <header className="flex items-center justify-between gap-3 px-5 pt-4 sm:px-8 sm:pt-6">
-                    <Link href={Routes.Espace.login} aria-label={t('common.brandLogoAlt')} className="shrink-0">
+                    <Link href={loginHref} aria-label={t('common.brandLogoAlt')} className="shrink-0">
                         <BrandLogo
                             alt={t('common.brandLogoAlt')}
                             width={150}
@@ -259,7 +267,7 @@ export default function StudentRegisterPage() {
                     <div className="mt-6 flex flex-col items-center gap-2 text-center">
                         <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
                             {tEspace('haveAccount')}{' '}
-                            <Link href={Routes.Espace.login} className="font-semibold text-primary-600">
+                            <Link href={loginHref} className="font-semibold text-primary-600">
                                 {t('auth.signIn')}
                             </Link>
                         </Label>

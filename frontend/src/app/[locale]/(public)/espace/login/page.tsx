@@ -11,7 +11,7 @@ import { FormSchema } from '@/common/Data/FormSchema';
 import { FormDefaultData } from '@/common/Data/FormDefaultData';
 import { useToast } from '@/contexts/ToastContext';
 import { EToastType } from '@/Enum/Enum';
-import { Routes } from '@/lib/routes';
+import { Routes, safeEspaceEnterCallback } from '@/lib/routes';
 import { navigateHomeForRole, waitForSessionRole } from '@/lib/session-home';
 
 export default function EspaceLoginPage() {
@@ -58,14 +58,7 @@ export default function EspaceLoginPage() {
             }
             failedAttemptsRef.current = 0;
             const role = await waitForSessionRole();
-            const callbackUrl = searchParams.get('callbackUrl')?.trim();
-            const safeCallback =
-                callbackUrl &&
-                callbackUrl.startsWith('/') &&
-                !callbackUrl.startsWith('//') &&
-                (callbackUrl === Routes.Espace.enter || callbackUrl.startsWith(`${Routes.Espace.enter}/`))
-                    ? callbackUrl
-                    : null;
+            const safeCallback = safeEspaceEnterCallback(searchParams.get('callbackUrl'));
             if (safeCallback && (role === 'STUDENT' || !role)) {
                 window.location.assign(safeCallback);
                 return;

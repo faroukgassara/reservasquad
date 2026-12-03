@@ -12,18 +12,19 @@ export default function EspaceEnterPrintPage() {
     const t = useTranslations('espace.enterPrint');
     const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
 
-    const enterUrl = useMemo(() => {
+    const registerUrl = useMemo(() => {
         if (typeof window === 'undefined') return '';
-        return `${window.location.origin}${Routes.Espace.enter}`;
+        const callback = encodeURIComponent(Routes.Espace.enter);
+        return `${window.location.origin}${Routes.Espace.register}?callbackUrl=${callback}`;
     }, []);
 
     useEffect(() => {
-        if (!enterUrl) return;
+        if (!registerUrl) return;
         let cancelled = false;
         import('qrcode')
             .then((mod) => {
                 const QRCode = mod.default || mod;
-                return QRCode.toDataURL(enterUrl, {
+                return QRCode.toDataURL(registerUrl, {
                     width: 1024,
                     margin: 2,
                     errorCorrectionLevel: 'H',
@@ -38,7 +39,7 @@ export default function EspaceEnterPrintPage() {
         return () => {
             cancelled = true;
         };
-    }, [enterUrl]);
+    }, [registerUrl]);
 
     return (
         <div className="min-h-dvh bg-white px-6 py-10 text-center print:px-0 print:py-8">
@@ -65,7 +66,7 @@ export default function EspaceEnterPrintPage() {
                 </div>
 
                 <Label variant={EVariantLabel.caption} color="text-gray-400" className="break-all">
-                    {enterUrl}
+                    {registerUrl}
                 </Label>
 
                 <Button
