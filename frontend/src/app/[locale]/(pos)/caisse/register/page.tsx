@@ -26,7 +26,7 @@ import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { cartLineTotal, PosCartProvider, usePosCart } from '@/contexts/PosCartContext';
 import { useModal } from '@/contexts/ModalContext';
 import { useToast } from '@/contexts/ToastContext';
-import { useHidScanner } from '@/hooks/useHidScanner';
+import { normalizePassClaimScan, useHidScanner } from '@/hooks/useHidScanner';
 import { EButtonSize, EButtonType, ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { formatMoney } from '@/lib/daily-income-api';
 import {
@@ -158,6 +158,10 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
         {
             enabled: screen === 'products',
             prefix: PASS_CLAIM_PREFIX,
+            onIgnoredScan: (raw) => {
+                if (!/pass/i.test(raw) && raw.length < 24) return;
+                openToast(tCommon('error'), t('passQrClaimFailed'), { type: EToastType.ERROR });
+            },
         },
     );
 
@@ -395,19 +399,44 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
                         </Label>
                     </button>
                     <Div className="flex h-full min-h-0 flex-1 flex-col">
-                        <Div className="flex shrink-0 items-center gap-2 border-b border-gray-100 bg-gray-25 px-4 py-2">
+                        <Div className="flex shrink-0 items-center gap-2 border-b border-gray-100 bg-gray-25 px-3 py-2">
                             <Icon
                                 name={IconComponentsEnum.search}
                                 size={ESize.sm}
                                 color={claimPassMutation.isPending ? 'text-primary-500' : 'text-gray-400'}
                             />
-                            <Label
-                                variant={EVariantLabel.caption}
-                                color={claimPassMutation.isPending ? 'text-primary-600' : 'text-gray-500'}
-                                className="block"
-                            >
-                                {claimPassMutation.isPending ? t('passQrScanning') : t('passQrHint')}
-                            </Label>
+                            <input
+                                id="pos-pass-qr-capture"
+                                type="text"
+                                autoComplete="off"
+                                autoCorrect="off"
+                                spellCheck={false}
+                                disabled={claimPassMutation.isPending}
+                                placeholder={
+                                    claimPassMutation.isPending ? t('passQrScanning') : t('passQrHint')
+                                }
+                                aria-label={t('passQrHint')}
+                                className="min-w-0 flex-1 bg-transparent text-xs text-gray-700 outline-none placeholder:text-gray-400"
+                                onKeyDown={(event) => {
+                                    if (event.key !== 'Enter') return;
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    const raw = event.currentTarget.value.trim();
+                                    event.currentTarget.value = '';
+                                    const code = normalizePassClaimScan(raw);
+                                    if (!code) {
+                                        if (raw.length >= 8) {
+                                            openToast(tCommon('error'), t('passQrClaimFailed'), {
+                                                type: EToastType.ERROR,
+                                            });
+                                        }
+                                        return;
+                                    }
+                                    if (claimInFlightRef.current || claimPassMutation.isPending) return;
+                                    claimInFlightRef.current = true;
+                                    claimPassMutation.mutate(code);
+                                }}
+                            />
                         </Div>
                         <OrganismPosOrderPanel
                             onPay={() => setScreen('payment')}

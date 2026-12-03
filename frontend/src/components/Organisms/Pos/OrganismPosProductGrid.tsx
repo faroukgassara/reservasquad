@@ -111,6 +111,8 @@ export default function OrganismPosProductGrid({
 
     const handleSearchEnter = () => {
         if (!query) return;
+        // Pass-request QR payloads must not be treated as product barcodes (avoids cart +1).
+        if (/bs[-_.]?pass/i.test(query) || query.length >= 24) return;
         const exact = products.find(
             (p) => p.barcode?.toLowerCase() === query || p.reference?.toLowerCase() === query,
         );
