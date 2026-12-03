@@ -22,7 +22,7 @@ export function GameShell({ slug, panels }: GameShellProps) {
   const mode = selectedMode ?? (roomParam && game.modes.includes("duel") ? "duel" : game.modes[0]);
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
+    <div className={`mx-auto flex w-full flex-col gap-6 ${slug === "chkobba" ? "max-w-2xl" : "max-w-xl"}`}>
       <Header icon={game.icon} title={t(game.title)} tagline={t(game.tagline)} showBackLink />
       <main className="flex flex-col gap-6">
         <ModeTabs modes={game.modes} value={mode} onChange={setSelectedMode} />

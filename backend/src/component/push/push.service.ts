@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, Logger, ServiceUnavailableException } 
 import { ConfigService } from '@nestjs/config';
 import * as webpush from 'web-push';
 import { IEnv } from 'src/common/env/env';
+import { ENotificationType, Prisma } from 'src/generated/prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { SubscribePushDto } from 'src/dto/push/push.dto';
 import { isAllowedPushEndpoint, isExpiredSubscriptionStatus, PushPayload } from './push.rules';
@@ -75,40 +76,87 @@ export class PushService {
   }
 
   /**
-   * For app events (points, réclamation reply, …): sends in the background, after the event is
-   * saved. Does nothing when the server has no VAPID keys and never throws, so a push problem can
-   * never fail or slow down the sale or update that triggered it.
+   * For app events (points, réclamation reply, …): stores the student inbox row, then sends
+   * push in the background. Inbox is written even when VAPID is off or every device fails.
    */
   notifyUser(userId: string | null | undefined, payload: PushPayload): void {
-    if (!this.publicKey || !userId) return;
-    void this.sendToUser(userId, payload).catch((error: unknown) => this.logFailure(error));
+    if (!userId) return;
+    void this.deliverQuietly(userId, payload);
   }
 
   /** Same as notifyUser, for a customer: reaches the student-space account linked to them, if any. */
   notifyClient(clientId: string | null | undefined, payload: PushPayload): void {
-    if (!this.publicKey || !clientId) return;
+    if (!clientId) return;
     void this.prisma.creditClient
       .findFirst({
         where: { id: clientId, deletedAt: null },
         select: { user: { select: { id: true, deletedAt: true } } },
       })
       .then((client) => {
-        if (client?.user && !client.user.deletedAt) return this.sendToUser(client.user.id, payload);
+        if (client?.user && !client.user.deletedAt) return this.deliverQuietly(client.user.id, payload);
         return undefined;
       })
       .catch((error: unknown) => this.logFailure(error));
+  }
+
+  private async deliverQuietly(userId: string, payload: PushPayload) {
+    await this.recordInbox(userId, payload);
+    if (!this.publicKey) return;
+    try {
+      await this.sendPushOnly(userId, payload);
+    } catch (error: unknown) {
+      this.logFailure(error);
+    }
   }
 
   private logFailure(error: unknown) {
     this.logger.warn(`Push notification not sent: ${error instanceof Error ? error.message : String(error)}`);
   }
 
-  /** Sends to every device of a user. Never throws for a single bad device. */
+  /**
+   * Stores the student inbox (when `inboxType` is set), then pushes to every device.
+   * Used by announcements / demi-jour cron — throws 503 when VAPID is missing.
+   */
   async sendToUser(userId: string, payload: PushPayload): Promise<PushSendResult> {
+    await this.recordInbox(userId, payload);
     this.assertConfigured();
+    return this.sendPushOnly(userId, payload);
+  }
+
+  /** Student-space inbox history: survives missed / denied push. Never throws. */
+  private async recordInbox(userId: string, payload: PushPayload): Promise<void> {
+    if (!payload.inboxType) return;
+    try {
+      await this.prisma.notification.create({
+        data: {
+          userId,
+          type: payload.inboxType as ENotificationType,
+          title: payload.title,
+          body: payload.body,
+          data: {
+            url: payload.url ?? null,
+            tag: payload.tag ?? null,
+          } as Prisma.InputJsonValue,
+        },
+      });
+    } catch (error: unknown) {
+      this.logger.error(
+        `Student inbox not stored for ${userId}`,
+        error instanceof Error ? error.stack : String(error),
+      );
+    }
+  }
+
+  /** Sends to every device of a user. Never throws for a single bad device. */
+  private async sendPushOnly(userId: string, payload: PushPayload): Promise<PushSendResult> {
     const subscriptions = await this.prisma.pushSubscription.findMany({ where: { userId } });
     const result: PushSendResult = { devices: subscriptions.length, sent: 0, removed: 0, failed: 0 };
-    const body = JSON.stringify(payload);
+    const body = JSON.stringify({
+      title: payload.title,
+      body: payload.body,
+      url: payload.url,
+      tag: payload.tag,
+    });
 
     await Promise.all(
       subscriptions.map(async (subscription) => {

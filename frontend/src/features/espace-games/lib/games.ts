@@ -37,6 +37,14 @@ export const GAMES = [
     description: "tikiDescription",
     modes: ["local", "duel"],
   },
+  {
+    slug: "chkobba",
+    icon: "🃏",
+    title: "chkTitle",
+    tagline: "chkTagline",
+    description: "chkDescription",
+    modes: ["local", "duel"],
+  },
 ] as const satisfies readonly GameInfo[];
 
 export type GameSlug = (typeof GAMES)[number]["slug"];

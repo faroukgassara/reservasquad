@@ -2340,6 +2340,15 @@
         "close": "Close",
         "dontShowAgain": "Don’t show again"
     },
+    "inbox": {
+        "title": "Notifications",
+        "empty": "No notifications yet.",
+        "loadFailed": "Could not load notifications.",
+        "retry": "Try again",
+        "markAllRead": "Mark all as read",
+        "bell": "Notifications",
+        "bellUnread": "{count, plural, one {# unread notification} other {# unread notifications}}"
+    },
     "push": {
         "bannerTitle": "Turn on notifications",
         "bannerBody": "Hear about your points, rewards and replies, even when the app is closed.",

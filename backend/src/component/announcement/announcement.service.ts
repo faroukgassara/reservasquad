@@ -270,7 +270,13 @@ export class AnnouncementService {
 
   /** Pushes to the recipients, then saves the counts on the row (now SENT) and logs it. */
   private async deliverTo(row: DeliverableRow, recipients: Recipient[]) {
-    const payload = { title: row.title, body: row.body, url: row.url, tag: `announcement-${row.id}` };
+    const payload = {
+      title: row.title,
+      body: row.body,
+      url: row.url,
+      tag: `announcement-${row.id}`,
+      inboxType: 'STUDENT_ANNOUNCEMENT' as const,
+    };
 
     let clientsReached = 0;
     let devicesSent = 0;

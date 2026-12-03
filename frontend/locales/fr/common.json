@@ -2340,6 +2340,15 @@
       "close": "Fermer",
       "dontShowAgain": "Ne plus afficher"
     },
+    "inbox": {
+      "title": "Notifications",
+      "empty": "Aucune notification pour le moment.",
+      "loadFailed": "Impossible de charger les notifications.",
+      "retry": "Réessayer",
+      "markAllRead": "Tout marquer comme lu",
+      "bell": "Notifications",
+      "bellUnread": "{count, plural, one {# notification non lue} other {# notifications non lues}}"
+    },
     "push": {
       "bannerTitle": "Activez les notifications",
       "bannerBody": "Soyez prévenu(e) de vos points, récompenses et réponses, même quand l’app est fermée.",

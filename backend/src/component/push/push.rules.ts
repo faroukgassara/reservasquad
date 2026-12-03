@@ -25,6 +25,15 @@ export function isExpiredSubscriptionStatus(statusCode: number | undefined): boo
   return statusCode === 404 || statusCode === 410;
 }
 
+/** Student inbox row kinds — persisted even when Web Push fails or is off. */
+export type StudentInboxType =
+  | 'STUDENT_POINTS_EARNED'
+  | 'STUDENT_REFERRAL_REWARD'
+  | 'STUDENT_FEEDBACK_UPDATE'
+  | 'STUDENT_REWARD_READY'
+  | 'STUDENT_DEMI_JOUR_END'
+  | 'STUDENT_ANNOUNCEMENT';
+
 export interface PushPayload {
   title: string;
   body: string;
@@ -32,4 +41,9 @@ export interface PushPayload {
   url?: string;
   /** Same tag replaces an older notification instead of stacking. */
   tag?: string;
+  /**
+   * When set, a Notification row is stored for the student so they can reopen it
+   * in the app later (even without a successful push delivery).
+   */
+  inboxType?: StudentInboxType;
 }

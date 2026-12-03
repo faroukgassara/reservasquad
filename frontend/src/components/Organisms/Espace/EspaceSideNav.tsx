@@ -8,6 +8,7 @@ import logoOnDark from '@/assets/images/bibliosquad-logo-dark.png';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
 import EspaceAvatar from '@/components/Organisms/Espace/EspaceAvatar';
+import EspaceNotificationBell from '@/components/Organisms/Espace/EspaceNotificationBell';
 import EspaceRailPreferences from '@/components/Organisms/Espace/EspaceRailPreferences';
 import { isEspaceNavActive, useEspaceNavLinks } from '@/components/Organisms/Espace/EspaceNavLinks';
 import { ESize, EVariantLabel } from '@/Enum/Enum';
@@ -71,7 +72,10 @@ export default function EspaceSideNav() {
                 })}
             </nav>
 
-            <EspaceRailPreferences className="mb-3 mt-auto px-1" />
+            <div className="mb-2 mt-auto flex justify-end px-1">
+                <EspaceNotificationBell tone="onDark" />
+            </div>
+            <EspaceRailPreferences className="mb-3 px-1" />
 
             <Link
                 href={Routes.Espace.profil}

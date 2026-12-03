@@ -27,6 +27,7 @@ export function pointsEarnedPush(orderId: string, points: number, balanceAfter: 
     body: `Merci pour votre achat ! Nouveau solde : ${formatPointsFr(balanceAfter)}.`,
     url: '/espace/classement',
     tag: `points-${orderId}`,
+    inboxType: 'STUDENT_POINTS_EARNED',
   };
 }
 
@@ -43,6 +44,7 @@ export function referralRewardPush(
     body: `${friend} a fait son premier achat. Nouveau solde : ${formatPointsFr(balanceAfter)}.`,
     url: '/espace/parrainage',
     tag: `referral-${friendClientId}`,
+    inboxType: 'STUDENT_REFERRAL_REWARD',
   };
 }
 
@@ -82,6 +84,7 @@ export function feedbackUpdatePush(
     url: '/espace/signaler',
     // Each update of the same réclamation replaces the previous notification.
     tag: `feedback-${feedback.id}`,
+    inboxType: 'STUDENT_FEEDBACK_UPDATE',
   };
 }
 
@@ -96,6 +99,7 @@ export function rewardReadyPush(labels: string[]): PushPayload {
     body: excerpt(body),
     url: '/espace/classement',
     tag: 'presence-reward',
+    inboxType: 'STUDENT_REWARD_READY',
   };
 }
 
@@ -109,5 +113,6 @@ export function demiJourEndPush(dayKey: string): PushPayload {
     body: 'Votre pass Jour se termine à 15h. Pour rester ce soir, prenez le Supplément nuit à l’accueil.',
     url: '/espace',
     tag: `demi-jour-end-${dayKey}`,
+    inboxType: 'STUDENT_DEMI_JOUR_END',
   };
 }

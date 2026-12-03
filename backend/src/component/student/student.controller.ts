@@ -3,6 +3,8 @@ import {
   Controller,
   Get,
   HttpStatus,
+  Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Query,
@@ -19,6 +21,7 @@ import { Roles } from 'src/common/decorator/roles.decorator';
 import { openApiResponse } from 'src/common/decorator/open-api.decorator';
 import { sendCaughtError } from 'src/common/utils/caught-error.util';
 import { assertValidImageFile, validateImgOnly } from 'src/common/validators/file.validator';
+import { FetchNotificationsDto } from 'src/dto/notification/fetchNotifications.dto';
 import {
   ApplyStudentPassDto,
   ChangeStudentPasswordDto,
@@ -30,6 +33,7 @@ import {
 } from 'src/dto/student/student.dto';
 import { ClaimPresenceRewardDto } from 'src/dto/student/presence.dto';
 import { IRequest } from 'src/interface/request/request.interface';
+import { NotificationService } from '../notification/notification.service';
 import { StudentPresenceService } from './student-presence.service';
 import { StudentService } from './student.service';
 
@@ -48,7 +52,65 @@ export class StudentController {
   constructor(
     private readonly studentService: StudentService,
     private readonly presenceService: StudentPresenceService,
+    private readonly notificationService: NotificationService,
   ) {}
+
+  @Get('notifications')
+  @Roles({ roles: ['STUDENT'] })
+  @swagger.ApiOperation({ summary: 'Student notification center (newest first)' })
+  async listNotifications(@Req() req: IRequest, @Res() res: Response, @Query() query: FetchNotificationsDto) {
+    try {
+      const data = await this.notificationService.listStudent(
+        req.user.id,
+        query.page ?? 1,
+        query.perPage ?? 20,
+        query.unreadOnly ?? false,
+      );
+      return res.status(HttpStatus.OK).json({ statusCode: HttpStatus.OK, data });
+    } catch (error: unknown) {
+      return sendCaughtError(res, error);
+    }
+  }
+
+  @Get('notifications/unread-count')
+  @Roles({ roles: ['STUDENT'] })
+  @swagger.ApiOperation({ summary: 'Count unread student notifications' })
+  async unreadNotifications(@Req() req: IRequest, @Res() res: Response) {
+    try {
+      const data = await this.notificationService.unreadCountStudent(req.user.id);
+      return res.status(HttpStatus.OK).json({ statusCode: HttpStatus.OK, data });
+    } catch (error: unknown) {
+      return sendCaughtError(res, error);
+    }
+  }
+
+  @Post('notifications/read-all')
+  @Roles({ roles: ['STUDENT'] })
+  @swagger.ApiOperation({ summary: 'Mark all student notifications as read' })
+  async markAllNotificationsRead(@Req() req: IRequest, @Res() res: Response) {
+    try {
+      const data = await this.notificationService.markAllReadStudent(req.user.id);
+      return res.status(HttpStatus.OK).json({ statusCode: HttpStatus.OK, data });
+    } catch (error: unknown) {
+      return sendCaughtError(res, error);
+    }
+  }
+
+  @Post('notifications/:id/read')
+  @Roles({ roles: ['STUDENT'] })
+  @swagger.ApiOperation({ summary: 'Mark one student notification as read' })
+  async markNotificationRead(
+    @Req() req: IRequest,
+    @Res() res: Response,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    try {
+      const data = await this.notificationService.markReadStudent(req.user.id, id);
+      return res.status(HttpStatus.OK).json({ statusCode: HttpStatus.OK, data });
+    } catch (error: unknown) {
+      return sendCaughtError(res, error);
+    }
+  }
 
   @Get('me')
   @swagger.ApiOperation({ summary: 'Student profile, subscription, points' })
