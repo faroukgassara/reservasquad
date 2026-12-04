@@ -969,6 +969,18 @@ export const claimPassQr = (token: string) =>
         isReward: boolean;
     }>('subscriptions/claim', { token }, 'Failed to redeem pass QR');
 
+/** Scan home membership QR → validate access and record today’s pointage. */
+export const checkInMembershipCard = (token: string) =>
+    posPost<{
+        subscriptionId: string;
+        number: string;
+        productName: string;
+        client: PosClientRef;
+        recorded: boolean;
+        alreadyCheckedIn: boolean;
+        earnsPresence: boolean;
+    }>('subscriptions/check-in', { token }, 'Failed to check in membership card');
+
 export interface SubscriptionSummary {
     all: number;
     running: number;

@@ -111,6 +111,17 @@ export class ClaimPassDto {
   token!: string;
 }
 
+/** HID payload from the home membership QR (full card URL or raw cardToken UUID). */
+export class CheckInCardDto {
+  @ApiProperty({
+    example: 'https://example.com/api/public/subscription-cards/a1b2c3d4-…',
+  })
+  @IsString()
+  @MinLength(8)
+  @MaxLength(500)
+  token!: string;
+}
+
 export class SubscriptionAnalyticsQueryDto {
   @ApiPropertyOptional({ example: '2026-01-01' })
   @IsOptional()

@@ -30,6 +30,17 @@ export const ESPACE_PASS_CLAIM_PREFIX = 'BS-PASS:';
 /** How long the student QR stays scannable at reception. */
 export const ESPACE_PASS_CLAIM_TTL_MS = 30 * 60 * 1000;
 
+const MEMBERSHIP_CARD_UUID =
+  /(?:subscription-cards\/)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i;
+
+/** Extract cardToken from a home-QR URL or a bare UUID typed by the HID wedge. */
+export function extractMembershipCardToken(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const match = trimmed.match(MEMBERSHIP_CARD_UUID);
+  return match?.[1]?.toLowerCase() ?? null;
+}
+
 const RESERVED_NOTE_MARKERS = [
   ESPACE_ENTER_NOTE,
   ESPACE_BUVETTE_NOTE,

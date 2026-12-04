@@ -26,10 +26,11 @@ import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { cartLineTotal, PosCartProvider, usePosCart } from '@/contexts/PosCartContext';
 import { useModal } from '@/contexts/ModalContext';
 import { useToast } from '@/contexts/ToastContext';
-import { normalizePassClaimScan, useHidScanner } from '@/hooks/useHidScanner';
+import { classifyPosScan, useHidScanner } from '@/hooks/useHidScanner';
 import { EButtonSize, EButtonType, ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { formatMoney } from '@/lib/daily-income-api';
 import {
+    checkInMembershipCard,
     claimPassQr,
     closePosSession,
     createPosOrder,
@@ -57,9 +58,6 @@ import {
 } from '@/lib/pos-afficheur';
 import { Routes } from '@/lib/routes';
 
-/** Must match backend `ESPACE_PASS_CLAIM_PREFIX` — Digipos HID wedge types this then Enter. */
-const PASS_CLAIM_PREFIX = 'BS-PASS:';
-
 type RegisterScreen = 'products' | 'payment' | 'receipt';
 type MobileView = 'products' | 'order';
 
@@ -74,6 +72,7 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
     const [mobileView, setMobileView] = useState<MobileView>('products');
     const [lastOrder, setLastOrder] = useState<PosOrderDetail | null>(null);
     const [afficheurConnected, setAfficheurConnected] = useState(() => isAfficheurConnected());
+    const passScanRef = useRef<HTMLInputElement>(null);
 
     const clientModal = useModal();
     const invoiceModal = useModal();
@@ -117,7 +116,11 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
 
     const onError = (error: Error) => openToast(tCommon('error'), error.message, { type: EToastType.ERROR });
 
-    const claimInFlightRef = useRef(false);
+    const scanInFlightRef = useRef(false);
+    const refocusScan = () => {
+        requestAnimationFrame(() => passScanRef.current?.focus({ preventScroll: true }));
+    };
+
     const claimPassMutation = useMutation({
         mutationFn: (token: string) => claimPassQr(token),
         onSuccess: (document) => {
@@ -140,30 +143,111 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
                 }),
                 { type: EToastType.SUCCESS },
             );
+            refocusScan();
         },
         onError: (error: Error) => {
             openToast(tCommon('error'), error.message || t('passQrClaimFailed'), { type: EToastType.ERROR });
+            refocusScan();
         },
         onSettled: () => {
-            claimInFlightRef.current = false;
+            scanInFlightRef.current = false;
         },
     });
 
+    const checkInMutation = useMutation({
+        mutationFn: (token: string) => checkInMembershipCard(token),
+        onSuccess: (result) => {
+            const name = personName(result.client);
+            let message = t('membershipCheckedIn', { name, pass: result.productName });
+            if (result.alreadyCheckedIn) {
+                message = t('membershipAlreadyCheckedIn', { name, pass: result.productName });
+            } else if (!result.earnsPresence) {
+                message = t('membershipAccessOnly', { name, pass: result.productName });
+            }
+            openToast(tCommon('success'), message, { type: EToastType.SUCCESS });
+            refocusScan();
+        },
+        onError: (error: Error) => {
+            openToast(tCommon('error'), error.message || t('membershipCheckInFailed'), {
+                type: EToastType.ERROR,
+            });
+            refocusScan();
+        },
+        onSettled: () => {
+            scanInFlightRef.current = false;
+        },
+    });
+
+    const scanBusy = claimPassMutation.isPending || checkInMutation.isPending;
+
+    const handleClassifiedScan = (result: ReturnType<typeof classifyPosScan>) => {
+        if (!result || scanInFlightRef.current || scanBusy) return;
+        scanInFlightRef.current = true;
+        if (passScanRef.current) passScanRef.current.value = '';
+        if (result.kind === 'pass-claim') {
+            claimPassMutation.mutate(result.code);
+            return;
+        }
+        checkInMutation.mutate(result.token);
+    };
+
+    const submitCaptureScan = (raw: string) => {
+        const classified = classifyPosScan(raw);
+        if (!classified) {
+            if (raw.trim().length >= 8) {
+                openToast(tCommon('error'), t('passQrClaimFailed'), { type: EToastType.ERROR });
+            }
+            return;
+        }
+        handleClassifiedScan(classified);
+    };
+
     useHidScanner(
-        (code) => {
-            if (claimInFlightRef.current || claimPassMutation.isPending) return;
-            claimInFlightRef.current = true;
-            claimPassMutation.mutate(code);
+        (result) => {
+            handleClassifiedScan(result);
         },
         {
             enabled: screen === 'products',
-            prefix: PASS_CLAIM_PREFIX,
             onIgnoredScan: (raw) => {
-                if (!/pass/i.test(raw) && raw.length < 24) return;
+                if (!/pass|subscription-cards|[0-9a-f-]{36}/i.test(raw) && raw.length < 24) return;
                 openToast(tCommon('error'), t('passQrClaimFailed'), { type: EToastType.ERROR });
             },
         },
     );
+
+    // Digipos HID wedge needs a focused text field. Keep the capture input focused
+    // whenever the vente screen is open, unless the cashier is typing in product search
+    // or a modal dialog.
+    useEffect(() => {
+        if (screen !== 'products') return;
+
+        const shouldKeepForeignFocus = (el: Element | null) => {
+            if (!(el instanceof HTMLElement)) return false;
+            if (el.id === 'pos-pass-qr-capture') return true;
+            if (el.id === 'pos-product-search') return true;
+            if (el.closest('[data-pos-keep-focus]')) return true;
+            if (el.closest('[role="dialog"]')) return true;
+            return false;
+        };
+
+        const focusCapture = () => {
+            if (scanBusy) return;
+            if (shouldKeepForeignFocus(document.activeElement)) return;
+            passScanRef.current?.focus({ preventScroll: true });
+        };
+
+        focusCapture();
+        const onFocusIn = () => {
+            // If focus landed on a product tile / random button, steal it back.
+            window.setTimeout(focusCapture, 0);
+        };
+        window.addEventListener('focusin', onFocusIn);
+        const intervalId = window.setInterval(focusCapture, 1500);
+        return () => {
+            window.removeEventListener('focusin', onFocusIn);
+            window.clearInterval(intervalId);
+        };
+    }, [screen, scanBusy]);
 
     useEffect(() => {
         setAfficheurConnectionLostHandler(() => {
@@ -363,7 +447,47 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
         }
         const canPay = cart.lines.length > 0 && cart.lines.every((l) => l.quantity !== 0) && cart.total >= 0;
         return (
-            <Div className="flex min-h-0 flex-1 flex-col tablet:flex-row">
+            <Div className="flex min-h-0 flex-1 flex-col">
+                <Div className="flex shrink-0 items-center gap-2 border-b border-gray-100 bg-gray-25 px-3 py-2">
+                    <Icon
+                        name={IconComponentsEnum.search}
+                        size={ESize.sm}
+                        color={scanBusy ? 'text-primary-500' : 'text-gray-400'}
+                    />
+                    <input
+                        ref={passScanRef}
+                        id="pos-pass-qr-capture"
+                        type="text"
+                        autoComplete="off"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        disabled={scanBusy}
+                        placeholder={scanBusy ? t('passQrScanning') : t('passQrHint')}
+                        aria-label={t('passQrHint')}
+                        className="min-w-0 flex-1 bg-transparent text-xs text-gray-700 outline-none placeholder:text-gray-400"
+                        onBlur={() => {
+                            window.setTimeout(() => {
+                                if (screen !== 'products') return;
+                                const active = document.activeElement;
+                                if (active instanceof HTMLElement) {
+                                    if (active.id === 'pos-product-search') return;
+                                    if (active.closest('[data-pos-keep-focus]')) return;
+                                    if (active.closest('[role="dialog"]')) return;
+                                }
+                                passScanRef.current?.focus({ preventScroll: true });
+                            }, 0);
+                        }}
+                        onKeyDown={(event) => {
+                            if (event.key !== 'Enter') return;
+                            event.preventDefault();
+                            event.stopPropagation();
+                            const raw = event.currentTarget.value.trim();
+                            event.currentTarget.value = '';
+                            submitCaptureScan(raw);
+                        }}
+                    />
+                </Div>
+                <Div className="flex min-h-0 flex-1 flex-col tablet:flex-row">
                 <Div
                     className={twMerge(
                         'min-h-0 flex-1 flex-col tablet:flex',
@@ -399,45 +523,6 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
                         </Label>
                     </button>
                     <Div className="flex h-full min-h-0 flex-1 flex-col">
-                        <Div className="flex shrink-0 items-center gap-2 border-b border-gray-100 bg-gray-25 px-3 py-2">
-                            <Icon
-                                name={IconComponentsEnum.search}
-                                size={ESize.sm}
-                                color={claimPassMutation.isPending ? 'text-primary-500' : 'text-gray-400'}
-                            />
-                            <input
-                                id="pos-pass-qr-capture"
-                                type="text"
-                                autoComplete="off"
-                                autoCorrect="off"
-                                spellCheck={false}
-                                disabled={claimPassMutation.isPending}
-                                placeholder={
-                                    claimPassMutation.isPending ? t('passQrScanning') : t('passQrHint')
-                                }
-                                aria-label={t('passQrHint')}
-                                className="min-w-0 flex-1 bg-transparent text-xs text-gray-700 outline-none placeholder:text-gray-400"
-                                onKeyDown={(event) => {
-                                    if (event.key !== 'Enter') return;
-                                    event.preventDefault();
-                                    event.stopPropagation();
-                                    const raw = event.currentTarget.value.trim();
-                                    event.currentTarget.value = '';
-                                    const code = normalizePassClaimScan(raw);
-                                    if (!code) {
-                                        if (raw.length >= 8) {
-                                            openToast(tCommon('error'), t('passQrClaimFailed'), {
-                                                type: EToastType.ERROR,
-                                            });
-                                        }
-                                        return;
-                                    }
-                                    if (claimInFlightRef.current || claimPassMutation.isPending) return;
-                                    claimInFlightRef.current = true;
-                                    claimPassMutation.mutate(code);
-                                }}
-                            />
-                        </Div>
                         <OrganismPosOrderPanel
                             onPay={() => setScreen('payment')}
                             onPickInvoice={() => invoiceModal.openModal()}
@@ -479,6 +564,7 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
                         />
                     </Div>
                 ) : null}
+                </Div>
             </Div>
         );
     };

@@ -1363,10 +1363,14 @@
       "afficheurUnsupported": "Open the register in Chrome over HTTPS.",
       "afficheurConnectFailed": "Could not connect the customer display: {message}",
       "afficheurLost": "Customer display disconnected. Click Connect display.",
-      "passQrHint": "Scan the student pass QR to add it to the cart.",
-      "passQrScanning": "Validating pass QR…",
+      "passQrHint": "Scan a pass-request QR or the member card (check-in).",
+      "passQrScanning": "Validating QR…",
       "passQrClaimed": "Pass added — {name} · {pass} · {total}",
-      "passQrClaimFailed": "Could not validate this pass QR."
+      "passQrClaimFailed": "Could not validate this QR.",
+      "membershipCheckedIn": "Checked in — {name} · {pass}",
+      "membershipAlreadyCheckedIn": "Already checked in today — {name} · {pass}",
+      "membershipAccessOnly": "Access OK — {name} · {pass}",
+      "membershipCheckInFailed": "Could not check in this card."
     },
     "client": {
       "title": "Client",

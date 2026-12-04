@@ -1363,10 +1363,14 @@
       "afficheurUnsupported": "Ouvrez la caisse dans Chrome, en HTTPS.",
       "afficheurConnectFailed": "Connexion à l’afficheur impossible : {message}",
       "afficheurLost": "Connexion à l’afficheur perdue. Cliquez sur Connecter l’afficheur.",
-      "passQrHint": "Scannez le QR pass étudiant pour l’ajouter au panier.",
+      "passQrHint": "Scannez un QR pass (demande) ou la carte membre (pointage).",
       "passQrScanning": "Validation du QR en cours…",
       "passQrClaimed": "Pass ajouté — {name} · {pass} · {total}",
-      "passQrClaimFailed": "Impossible de valider ce QR pass."
+      "passQrClaimFailed": "Impossible de valider ce QR.",
+      "membershipCheckedIn": "Pointage OK — {name} · {pass}",
+      "membershipAlreadyCheckedIn": "Déjà pointé aujourd’hui — {name} · {pass}",
+      "membershipAccessOnly": "Accès OK — {name} · {pass}",
+      "membershipCheckInFailed": "Impossible de pointer cette carte."
     },
     "client": {
       "title": "Client",

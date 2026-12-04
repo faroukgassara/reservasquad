@@ -27,6 +27,7 @@ import { StudentPointsService } from '../student/student-points.service';
 import {
   addDays,
   ESPACE_PASS_CLAIM_PREFIX,
+  extractMembershipCardToken,
   formatSubscriptionNumber,
   isPointsSettledDocument,
   periodEnd,
@@ -293,6 +294,52 @@ export class PosSubscriptionService {
       total,
       amountPaid,
       isReward: false,
+    };
+  }
+
+  /**
+   * Digipos scan of the home membership QR → validate access + record today's pointage.
+   * Payload is the public card URL or the raw cardToken UUID.
+   */
+  async checkInByCardScan(rawInput: string) {
+    const token = extractMembershipCardToken(rawInput);
+    if (!token) {
+      throw new BadRequestException('Invalid membership QR code');
+    }
+
+    const subscription = await this.prismaService.subscription.findFirst({
+      where: { cardToken: token, deletedAt: null },
+      include: { client: { select: clientSelect } },
+    });
+    if (!subscription) {
+      throw new NotFoundException('Unknown membership card');
+    }
+
+    const today = todayDateOnly();
+    if (subscription.status !== ESubscriptionStatus.ACTIVE) {
+      throw new BadRequestException('This membership is not active');
+    }
+    if (subscription.startDate > today) {
+      throw new BadRequestException('This membership has not started yet');
+    }
+    if (subscription.endDate < today) {
+      throw new BadRequestException('This membership has expired');
+    }
+
+    const presence = await this.presenceService.recordReceptionCheckIn({
+      clientId: subscription.clientId,
+      subscriptionId: subscription.id,
+      note: subscription.note,
+    });
+
+    return {
+      subscriptionId: subscription.id,
+      number: formatSubscriptionNumber(subscription.number),
+      productName: subscription.productName,
+      client: subscription.client,
+      recorded: presence.recorded,
+      alreadyCheckedIn: presence.alreadyCheckedIn,
+      earnsPresence: presence.earnsPresence,
     };
   }
 

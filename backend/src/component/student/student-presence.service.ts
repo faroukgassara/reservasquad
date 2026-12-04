@@ -205,6 +205,43 @@ export class StudentPresenceService {
   }
 
   /**
+   * Reception Digipos scan of the member-card QR (home / abonnement).
+   * One présence day per Tunis calendar day; reward/free passes validate access only.
+   */
+  async recordReceptionCheckIn(input: {
+    clientId: string;
+    subscriptionId: string;
+    note: string | null;
+  }): Promise<{ recorded: boolean; alreadyCheckedIn: boolean; earnsPresence: boolean }> {
+    const earnsPresence = !isNonEarningPresenceNote(input.note);
+    if (!earnsPresence) {
+      return { recorded: false, alreadyCheckedIn: false, earnsPresence: false };
+    }
+
+    const day = toDateOnly(tunisDayKey());
+    try {
+      const readyBefore = await this.readyRewards(input.clientId);
+      await this.prisma.studentPresenceDay.create({
+        data: {
+          clientId: input.clientId,
+          day,
+          subscriptionId: input.subscriptionId,
+        },
+      });
+      await this.announceNewRewards(input.clientId, readyBefore);
+      return { recorded: true, alreadyCheckedIn: false, earnsPresence: true };
+    } catch (err: unknown) {
+      const code = err && typeof err === 'object' && 'code' in err ? (err as { code?: string }).code : undefined;
+      if (code === 'P2002') {
+        return { recorded: false, alreadyCheckedIn: true, earnsPresence: true };
+      }
+      const detail = err instanceof Error ? err.stack ?? err.message : String(err);
+      this.logger.error(`Failed reception check-in for subscription ${input.subscriptionId}`, detail);
+      throw err;
+    }
+  }
+
+  /**
    * Rewards the student could claim right now, by "TRACK:tierKey" → what they win.
    * Null when push is off (nothing to announce, so no need to compute it). Never throws.
    */

@@ -7,11 +7,13 @@ import { useEffect, useRef } from 'react';
  * the barcode/QR payload very quickly, then send Enter.
  *
  * Important: after a burst, Enter must always be swallowed — otherwise the focused
- * product button receives it and the cart does +1 instead of claiming the pass.
+ * product button receives it and the cart does +1 instead of handling the QR.
  */
 
 const DEFAULT_IDLE_MS = 100;
 const MIN_BURST_LENGTH = 8;
+const CARD_UUID =
+    /(?:subscription-cards\/)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i;
 
 function isTextField(target: EventTarget | null): target is HTMLInputElement | HTMLTextAreaElement {
     return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
@@ -35,23 +37,42 @@ export function normalizePassClaimScan(raw: string): string | null {
     if (/^BS-PASS:/i.test(s)) return s.startsWith('BS-PASS:') ? s : `BS-PASS:${s.slice(s.indexOf(':') + 1)}`;
     const labeled = s.match(/^BS[-_.\s]?PASS\s*[:./=\-]+\s*([a-f0-9]+)$/i);
     if (labeled?.[1] && labeled[1].length >= 32) return `BS-PASS:${labeled[1]}`;
-    const hex = s.match(/[a-f0-9]{40,64}/i)?.[0];
-    if (hex) return `BS-PASS:${hex}`;
+    // Bare long hex only when it is clearly a claim token (not a UUID).
+    if (/^[a-f0-9]{40,64}$/i.test(s)) return `BS-PASS:${s}`;
+    return null;
+}
+
+/** Home membership QR → cardToken UUID (from full URL or bare UUID). */
+export function normalizeMembershipCardScan(raw: string): string | null {
+    const s = raw.trim();
+    if (s.length < MIN_BURST_LENGTH) return null;
+    if (/^BS-PASS:/i.test(s)) return null;
+    const match = s.match(CARD_UUID);
+    return match?.[1]?.toLowerCase() ?? null;
+}
+
+export type PosScanResult =
+    | { kind: 'pass-claim'; code: string }
+    | { kind: 'membership-card'; token: string };
+
+export function classifyPosScan(raw: string): PosScanResult | null {
+    const pass = normalizePassClaimScan(raw);
+    if (pass) return { kind: 'pass-claim', code: pass };
+    const card = normalizeMembershipCardScan(raw);
+    if (card) return { kind: 'membership-card', token: card };
     return null;
 }
 
 export function useHidScanner(
-    onScan: (code: string) => void,
+    onScan: (result: PosScanResult) => void,
     options: {
         enabled?: boolean;
-        /** Only accept payloads that start with this prefix (e.g. `BS-PASS:`). */
-        prefix?: string;
         idleMs?: number;
-        /** Fired when a scanner-like burst was swallowed but did not match a pass QR. */
+        /** Fired when a scanner-like burst was swallowed but did not match a known QR. */
         onIgnoredScan?: (raw: string) => void;
     } = {},
 ) {
-    const { enabled = true, prefix, idleMs = DEFAULT_IDLE_MS, onIgnoredScan } = options;
+    const { enabled = true, idleMs = DEFAULT_IDLE_MS, onIgnoredScan } = options;
     const bufferRef = useRef<string>('');
     const lastKeyAtRef = useRef(0);
     const onScanRef = useRef(onScan);
@@ -90,12 +111,9 @@ export function useHidScanner(
                 // Always consume Enter after a wedge burst so focused product tiles don't +1.
                 swallowEnter(event, raw);
 
-                const normalized = normalizePassClaimScan(raw);
-                const accepted =
-                    normalized &&
-                    (!prefix || normalized.startsWith(prefix) || raw.startsWith(prefix));
-                if (accepted && normalized) {
-                    onScanRef.current?.(normalized);
+                const classified = classifyPosScan(raw);
+                if (classified) {
+                    onScanRef.current?.(classified);
                     return;
                 }
                 onIgnoredRef.current?.(raw);
@@ -109,5 +127,5 @@ export function useHidScanner(
 
         window.addEventListener('keydown', onKeyDown, true);
         return () => window.removeEventListener('keydown', onKeyDown, true);
-    }, [enabled, prefix, idleMs]);
+    }, [enabled, idleMs]);
 }

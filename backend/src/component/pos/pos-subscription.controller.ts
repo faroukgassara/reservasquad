@@ -12,6 +12,7 @@ import { PaginationData } from 'src/common/pagination/types';
 import { sendCaughtError } from 'src/common/utils/caught-error.util';
 import { IRequest } from 'src/interface/request/request.interface';
 import {
+  CheckInCardDto,
   ClaimPassDto,
   FetchSubscriptionsDto,
   RenewSubscriptionDto,
@@ -127,6 +128,21 @@ export class PosSubscriptionController {
       const dto = await validateBody(ClaimPassDto, body, res);
       if (!dto) return;
       const data = await this.subscriptionService.claimPassQr(dto.token);
+      return res.status(HttpStatus.OK).json({ statusCode: HttpStatus.OK, data });
+    } catch (error: unknown) {
+      return sendCaughtError(res, error);
+    }
+  }
+
+  @Post('check-in')
+  @swagger.ApiOperation({
+    summary: 'Scan home membership QR (HID) → validate access and record today’s pointage',
+  })
+  async checkInCard(@Res() res: Response, @Body() body: CheckInCardDto) {
+    try {
+      const dto = await validateBody(CheckInCardDto, body, res);
+      if (!dto) return;
+      const data = await this.subscriptionService.checkInByCardScan(dto.token);
       return res.status(HttpStatus.OK).json({ statusCode: HttpStatus.OK, data });
     } catch (error: unknown) {
       return sendCaughtError(res, error);
