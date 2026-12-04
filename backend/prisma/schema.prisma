@@ -667,6 +667,7 @@ model PosProduct {
   subscriptionUnit     ESubscriptionUnit?
 
   stockEntries   PosStockEntry[]
+  barcodes       PosProductBarcode[]
   orderLines     PosOrderLine[]
   saleOrderLines SaleOrderLine[]
   invoiceLines   InvoiceLine[]
@@ -681,6 +682,18 @@ model PosProduct {
   @@index([categoryId])
   @@index([barcode])
   @@index([deletedAt])
+}
+
+/// Extra barcodes for a product (primary lives on PosProduct.barcode; till matches any).
+model PosProductBarcode {
+  id        String     @id @default(uuid())
+  productId String
+  product   PosProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  code      String
+  createdAt DateTime   @default(now())
+
+  @@unique([code])
+  @@index([productId])
 }
 
 model PosStockEntry {

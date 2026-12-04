@@ -52,12 +52,18 @@ export interface PosProductFormValues {
   cost: string
   categoryId: string
   reference: string
-  barcode: string
+  barcodes: string[]
   availableInPos: boolean
   minStock: string
   taxRate: string
   isSubscription: boolean
   subscriptionDuration: string
+}
+
+function initialBarcodes(product: PosProduct | null): string[] {
+  if (!product) return []
+  if (product.barcodes?.length) return [...product.barcodes]
+  return product.barcode ? [product.barcode] : []
 }
 
 const UNIT_DAYS: Record<SubscriptionUnit, number> = { DAY: 1, WEEK: 7, MONTH: 30, YEAR: 365 }
@@ -125,6 +131,87 @@ function ToggleRow({
         </Label>
       </Div>
       <Toggle id={id} checked={checked} onChange={onChange} />
+    </Div>
+  )
+}
+
+function BarcodesField({
+  codes,
+  onChange,
+  label,
+  hint,
+  addLabel,
+  placeholder,
+}: Readonly<{
+  codes: string[]
+  onChange: (codes: string[]) => void
+  label: string
+  hint: string
+  addLabel: string
+  placeholder: string
+}>) {
+  const [draft, setDraft] = useState('')
+
+  const addCode = () => {
+    const trimmed = draft.trim()
+    if (!trimmed) return
+    const exists = codes.some((c) => c.toLowerCase() === trimmed.toLowerCase())
+    if (!exists) onChange([...codes, trimmed])
+    setDraft('')
+  }
+
+  return (
+    <Div className="space-y-2">
+      <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="font-medium">
+        {label}
+      </Label>
+      {codes.length > 0 ? (
+        <Div className="flex flex-wrap gap-2">
+          {codes.map((code) => (
+            <Div
+              key={code}
+              className="inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1"
+            >
+              <Label variant={EVariantLabel.caption} color="text-gray-900">
+                {code}
+              </Label>
+              <Icon
+                name={IconComponentsEnum.close}
+                size={ESize.sm}
+                color="text-gray-500"
+                handleClick={() => onChange(codes.filter((c) => c !== code))}
+              />
+            </Div>
+          ))}
+        </Div>
+      ) : null}
+      <Div className="flex items-end gap-2">
+        <Div className="min-w-0 flex-1">
+          <Input
+            id="pos-product-barcode-draft"
+            label=""
+            value={draft}
+            placeholder={placeholder}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                addCode()
+              }
+            }}
+          />
+        </Div>
+        <Button
+          text={addLabel}
+          type={EButtonType.secondary}
+          size={EButtonSize.medium}
+          onClick={addCode}
+          disabled={!draft.trim()}
+        />
+      </Div>
+      <Label variant={EVariantLabel.caption} color="text-gray-500">
+        {hint}
+      </Label>
     </Div>
   )
 }
@@ -417,7 +504,7 @@ export default function OrganismPosProductForm({
       cost: product ? String(toAmount(product.cost)) : '0',
       categoryId: product?.categoryId ?? NO_CATEGORY,
       reference: product?.reference ?? '',
-      barcode: product?.barcode ?? '',
+      barcodes: initialBarcodes(product),
       availableInPos: product?.availableInPos ?? true,
       minStock: product?.minStock !== null && product?.minStock !== undefined ? String(toAmount(product.minStock)) : '10',
       taxRate: String(toAmount(product?.taxRate)),
@@ -701,13 +788,15 @@ export default function OrganismPosProductForm({
                   />
                 )}
               </form.Field>
-              <form.Field name="barcode">
+              <form.Field name="barcodes">
                 {({ state, handleChange }) => (
-                  <Input
-                    id="pos-product-barcode"
-                    label={t('barcode')}
-                    value={state.value}
-                    onChange={(e) => handleChange(e.target.value)}
+                  <BarcodesField
+                    codes={state.value}
+                    onChange={handleChange}
+                    label={t('barcodes')}
+                    hint={t('barcodesHint')}
+                    addLabel={t('barcodeAdd')}
+                    placeholder={t('barcodePlaceholder')}
                   />
                 )}
               </form.Field>

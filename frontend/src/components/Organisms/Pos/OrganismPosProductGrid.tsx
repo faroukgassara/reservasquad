@@ -12,7 +12,13 @@ import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { formatMoney } from '@/lib/daily-income-api';
 import { getMediaUrl } from '@/lib/media-url';
-import { toAmount, type PosCategory, type PosProduct } from '@/lib/pos-api';
+import {
+    posProductBarcodes,
+    posProductMatchesCode,
+    toAmount,
+    type PosCategory,
+    type PosProduct,
+} from '@/lib/pos-api';
 
 interface IOrganismPosProductGrid {
     products: PosProduct[];
@@ -104,7 +110,12 @@ export default function OrganismPosProductGrid({
             products.filter((p) => {
                 if (categoryId && p.categoryId !== categoryId) return false;
                 if (!query) return true;
-                return [p.name, p.barcode, p.reference].some((v) => v?.toLowerCase().includes(query));
+                const codes = posProductBarcodes(p);
+                return (
+                    p.name.toLowerCase().includes(query) ||
+                    p.reference?.toLowerCase().includes(query) ||
+                    codes.some((c) => c.toLowerCase().includes(query))
+                );
             }),
         [products, categoryId, query],
     );
@@ -113,9 +124,7 @@ export default function OrganismPosProductGrid({
         if (!query) return;
         // Pass-request QR payloads must not be treated as product barcodes (avoids cart +1).
         if (/bs[-_.]?pass/i.test(query) || query.length >= 24) return;
-        const exact = products.find(
-            (p) => p.barcode?.toLowerCase() === query || p.reference?.toLowerCase() === query,
-        );
+        const exact = products.find((p) => posProductMatchesCode(p, query));
         const match = exact ?? (visibleProducts.length === 1 ? visibleProducts[0] : null);
         if (match) {
             onAdd(match);

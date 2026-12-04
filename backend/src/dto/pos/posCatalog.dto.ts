@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsEnum,
   IsIn,
@@ -119,11 +121,22 @@ export class CreatePosProductDto {
   @Min(0)
   minStock?: number | null;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ description: 'Primary barcode (kept for compat; prefer barcodes[])' })
   @IsOptional()
   @IsString()
   @MaxLength(100)
   barcode?: string | null;
+
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'All barcodes for this product (first becomes primary). Replaces barcode when set.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  @MaxLength(100, { each: true })
+  barcodes?: string[];
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -204,11 +217,22 @@ export class UpdatePosProductDto {
   @Min(0)
   minStock?: number | null;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ description: 'Primary barcode (kept for compat; prefer barcodes[])' })
   @IsOptional()
   @IsString()
   @MaxLength(100)
   barcode?: string | null;
+
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'All barcodes for this product (first becomes primary). Replaces barcode when set.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  @MaxLength(100, { each: true })
+  barcodes?: string[];
 
   @ApiPropertyOptional()
   @IsOptional()

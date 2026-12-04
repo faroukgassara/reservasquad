@@ -22,12 +22,43 @@ const PRODUCT_IMAGES_TYPE = 'pos-products';
 
 const categorySelect = { id: true, name: true, imageUrl: true } satisfies Prisma.PosCategorySelect;
 
+const productInclude = {
+  category: { select: categorySelect },
+  barcodes: { select: { code: true }, orderBy: { createdAt: 'asc' as const } },
+} satisfies Prisma.PosProductInclude;
+
+type ProductWithBarcodes = Prisma.PosProductGetPayload<{ include: typeof productInclude }>;
+
 function isBase64DataUrl(value: string): boolean {
   return value.startsWith('data:image/') && value.includes(';base64,');
 }
 
 function trimOrNull(value?: string | null): string | null {
   return value?.trim() || null;
+}
+
+/** Dedupe case-insensitively; first entry becomes the primary barcode. */
+function normalizeBarcodes(barcodes?: string[] | null, fallback?: string | null): string[] {
+  const raw = barcodes?.length ? barcodes : fallback ? [fallback] : [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const value of raw) {
+    const trimmed = value?.trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(trimmed);
+  }
+  return out;
+}
+
+function mapProduct(product: ProductWithBarcodes) {
+  const { barcodes, ...rest } = product;
+  return {
+    ...rest,
+    barcodes: barcodes.map((b) => b.code),
+  };
 }
 
 /** A product is a subscription only when both duration and unit are set. */
@@ -71,9 +102,9 @@ export class PosCatalogService {
     await this.auditService.log({ entityType, entityId, action, userId: actorId, summary });
   }
 
-  /** Barcode / reference must be unique among non-deleted products so till scans resolve to one item. */
+  /** Reference must be unique among non-deleted products. */
   private async assertUniqueProductCode(
-    field: 'barcode' | 'reference',
+    field: 'reference',
     value: string | null | undefined,
     excludeId?: string,
   ) {
@@ -88,10 +119,53 @@ export class PosCatalogService {
       select: { id: true, name: true },
     });
     if (!existing) return;
-    const label = field === 'barcode' ? 'barcode' : 'reference';
     throw new BadRequestException(
-      `Another product already uses this ${label} ("${existing.name}"). Choose a different ${label}.`,
+      `Another product already uses this reference ("${existing.name}"). Choose a different reference.`,
     );
+  }
+
+  /** Every barcode must be unique across active products (case-insensitive). */
+  private async assertUniqueBarcodes(codes: string[], excludeProductId?: string) {
+    for (const code of codes) {
+      const onTable = await this.prismaService.posProductBarcode.findFirst({
+        where: {
+          code: { equals: code, mode: 'insensitive' },
+          ...(excludeProductId ? { productId: { not: excludeProductId } } : {}),
+          product: { deletedAt: null },
+        },
+        select: { product: { select: { name: true } } },
+      });
+      if (onTable) {
+        throw new BadRequestException(
+          `Another product already uses this barcode ("${onTable.product.name}"). Choose a different barcode.`,
+        );
+      }
+      const onPrimary = await this.prismaService.posProduct.findFirst({
+        where: {
+          deletedAt: null,
+          ...(excludeProductId ? { id: { not: excludeProductId } } : {}),
+          barcode: { equals: code, mode: 'insensitive' },
+        },
+        select: { name: true },
+      });
+      if (onPrimary) {
+        throw new BadRequestException(
+          `Another product already uses this barcode ("${onPrimary.name}"). Choose a different barcode.`,
+        );
+      }
+    }
+  }
+
+  private async replaceProductBarcodes(
+    tx: Prisma.TransactionClient,
+    productId: string,
+    codes: string[],
+  ) {
+    await tx.posProductBarcode.deleteMany({ where: { productId } });
+    if (!codes.length) return;
+    await tx.posProductBarcode.createMany({
+      data: codes.map((code) => ({ productId, code })),
+    });
   }
 
   private async assertCategory(categoryId?: string | null) {
@@ -201,6 +275,7 @@ export class PosCatalogService {
           { name: { contains: search, mode: 'insensitive' } },
           { barcode: { contains: search, mode: 'insensitive' } },
           { reference: { contains: search, mode: 'insensitive' } },
+          { barcodes: { some: { code: { contains: search, mode: 'insensitive' } } } },
         ],
       }),
     };
@@ -208,7 +283,7 @@ export class PosCatalogService {
     if (query.lowStockOnly) {
       const allMatching = await this.prismaService.posProduct.findMany({
         where,
-        include: { category: { select: categorySelect } },
+        include: productInclude,
         orderBy: orderBy?.length ? orderBy : [{ name: 'asc' }],
       });
       const filtered = allMatching.filter((p) => {
@@ -220,7 +295,7 @@ export class PosCatalogService {
       const page = pagination.page ?? 1;
       const perPage = pagination.perPage ?? 10;
       const start = (page - 1) * perPage;
-      const paginatedData = filtered.slice(start, start + perPage);
+      const paginatedData = filtered.slice(start, start + perPage).map(mapProduct);
       return {
         data: paginatedData,
         meta: {
@@ -235,10 +310,14 @@ export class PosCatalogService {
     }
 
     const proxied = ProxyPrismaModel(this.prismaService.posProduct as any);
-    return proxied.findManyPaginated(
-      { where, orderBy, include: { category: { select: categorySelect } } },
+    const result = await proxied.findManyPaginated(
+      { where, orderBy, include: productInclude },
       pagination,
     );
+    return {
+      ...result,
+      data: (result.data as ProductWithBarcodes[]).map(mapProduct),
+    };
   }
 
   async getLowStockProducts(limit = 10) {
@@ -249,7 +328,7 @@ export class PosCatalogService {
         availableInPos: true,
         stockQty: { gt: 0 },
       },
-      include: { category: { select: categorySelect } },
+      include: productInclude,
       orderBy: { name: 'asc' },
     });
 
@@ -266,7 +345,8 @@ export class PosCatalogService {
         const diffB = Number(b.stockQty) - minB;
         if (diffA !== diffB) return diffA - diffB;
         return Number(a.stockQty) - Number(b.stockQty);
-      });
+      })
+      .map(mapProduct);
 
     return {
       total: lowStock.length,
@@ -275,11 +355,12 @@ export class PosCatalogService {
   }
 
   async listAvailableProducts() {
-    return this.prismaService.posProduct.findMany({
+    const products = await this.prismaService.posProduct.findMany({
       where: { deletedAt: null, availableInPos: true, subscriptionDuration: null },
       orderBy: { name: 'asc' },
-      include: { category: { select: categorySelect } },
+      include: productInclude,
     });
+    return products.map(mapProduct);
   }
 
   /**
@@ -350,50 +431,58 @@ export class PosCatalogService {
           { name: { contains: search, mode: 'insensitive' } },
           { barcode: { contains: search, mode: 'insensitive' } },
           { reference: { contains: search, mode: 'insensitive' } },
+          { barcodes: { some: { code: { contains: search, mode: 'insensitive' } } } },
         ],
       }),
     };
-    return this.prismaService.posProduct.findMany({
+    const products = await this.prismaService.posProduct.findMany({
       where,
       orderBy: [{ category: { name: 'asc' } }, { name: 'asc' }],
-      include: { category: { select: categorySelect } },
+      include: productInclude,
     });
+    return products.map(mapProduct);
   }
 
   async getProductById(id: string) {
     const product = await this.prismaService.posProduct.findFirst({
       where: { id, deletedAt: null },
-      include: { category: { select: categorySelect } },
+      include: productInclude,
     });
     if (!product) throw new NotFoundException('Product not found');
-    return product;
+    return mapProduct(product);
   }
 
   async createProduct(dto: CreatePosProductDto, actorId?: string) {
     await this.assertCategory(dto.categoryId);
-    const barcode = trimOrNull(dto.barcode);
+    const codes = normalizeBarcodes(dto.barcodes, dto.barcode);
     const reference = trimOrNull(dto.reference);
-    await this.assertUniqueProductCode('barcode', barcode);
+    await this.assertUniqueBarcodes(codes);
     await this.assertUniqueProductCode('reference', reference);
     const period = subscriptionPeriod(dto);
-    const product = await this.prismaService.posProduct.create({
-      data: {
-        name: dto.name.trim(),
-        categoryId: dto.categoryId || null,
-        price: dto.price,
-        cost: dto.cost ?? 0,
-        ...(dto.type && { type: dto.type }),
-        availableInPos: !period.subscriptionDuration && (dto.availableInPos ?? true),
-        ...(dto.minStock !== undefined && {
-          minStock: dto.minStock !== null ? dto.minStock : null,
-        }),
-        barcode,
-        reference,
-        imageUrl: await this.resolveImage(PRODUCT_IMAGES_TYPE, dto.imageUrl),
-        taxRate: dto.taxRate ?? 0,
-        ...period,
-      },
+    const imageUrl = await this.resolveImage(PRODUCT_IMAGES_TYPE, dto.imageUrl);
+    const productId = await this.prismaService.$transaction(async (tx) => {
+      const created = await tx.posProduct.create({
+        data: {
+          name: dto.name.trim(),
+          categoryId: dto.categoryId || null,
+          price: dto.price,
+          cost: dto.cost ?? 0,
+          ...(dto.type && { type: dto.type }),
+          availableInPos: !period.subscriptionDuration && (dto.availableInPos ?? true),
+          ...(dto.minStock !== undefined && {
+            minStock: dto.minStock !== null ? dto.minStock : null,
+          }),
+          barcode: codes[0] ?? null,
+          reference,
+          imageUrl,
+          taxRate: dto.taxRate ?? 0,
+          ...period,
+        },
+      });
+      await this.replaceProductBarcodes(tx, created.id, codes);
+      return created.id;
     });
+    const product = await this.getProductById(productId);
     await this.log(POS_AUDIT.product, product.id, 'CREATE', `Produit caisse "${product.name}" créé · Prix : ${formatAuditMoney(product.price)}`, actorId);
     return product;
   }
@@ -401,9 +490,11 @@ export class PosCatalogService {
   async updateProduct(id: string, dto: UpdatePosProductDto, actorId?: string) {
     const existing = await this.getProductById(id);
     if (dto.categoryId !== undefined) await this.assertCategory(dto.categoryId);
-    if (dto.barcode !== undefined) {
-      await this.assertUniqueProductCode('barcode', trimOrNull(dto.barcode), id);
-    }
+    const syncBarcodes = dto.barcodes !== undefined || dto.barcode !== undefined;
+    const codes = syncBarcodes
+      ? normalizeBarcodes(dto.barcodes, dto.barcode)
+      : undefined;
+    if (codes) await this.assertUniqueBarcodes(codes, id);
     if (dto.reference !== undefined) {
       await this.assertUniqueProductCode('reference', trimOrNull(dto.reference), id);
     }
@@ -419,7 +510,7 @@ export class PosCatalogService {
       ...(dto.minStock !== undefined && {
         minStock: dto.minStock !== null ? dto.minStock : null,
       }),
-      ...(dto.barcode !== undefined && { barcode: trimOrNull(dto.barcode) }),
+      ...(codes && { barcode: codes[0] ?? null }),
       ...(dto.reference !== undefined && { reference: trimOrNull(dto.reference) }),
       ...(dto.taxRate !== undefined && { taxRate: dto.taxRate }),
       ...(periodChanged && subscriptionPeriod(dto)),
@@ -428,14 +519,15 @@ export class PosCatalogService {
     if (dto.imageUrl !== undefined) {
       data.imageUrl = await this.resolveImage(PRODUCT_IMAGES_TYPE, dto.imageUrl);
     }
-    const product = await this.prismaService.$transaction(async (tx) => {
-      const updated = await tx.posProduct.update({ where: { id }, data });
+    await this.prismaService.$transaction(async (tx) => {
+      await tx.posProduct.update({ where: { id }, data });
+      if (codes) await this.replaceProductBarcodes(tx, id, codes);
       if (dto.cost !== undefined) {
         const firstCost = await this.firstKnownCost(tx, id, dto.cost);
         if (firstCost !== null) await this.fillUnknownUnitCosts(tx, id, firstCost);
       }
-      return updated;
     });
+    const product = await this.getProductById(id);
     await this.log(POS_AUDIT.product, product.id, 'UPDATE', `Produit caisse "${product.name}" modifié · Prix : ${formatAuditMoney(product.price)}`, actorId);
     return product;
   }
@@ -453,10 +545,10 @@ export class PosCatalogService {
   async getDeletedProductById(id: string) {
     const product = await this.prismaService.posProduct.findFirst({
       where: { id, deletedAt: { not: null } },
-      include: { category: { select: categorySelect } },
+      include: productInclude,
     });
     if (!product) throw new NotFoundException('Deleted product not found');
-    return product;
+    return mapProduct(product);
   }
 
   async listDeletedProducts(
@@ -473,27 +565,32 @@ export class PosCatalogService {
           { name: { contains: search, mode: 'insensitive' } },
           { barcode: { contains: search, mode: 'insensitive' } },
           { reference: { contains: search, mode: 'insensitive' } },
+          { barcodes: { some: { code: { contains: search, mode: 'insensitive' } } } },
         ],
       }),
     };
     const proxied = ProxyPrismaModel(this.prismaService.posProduct as any);
-    return proxied.findManyPaginated(
+    const result = await proxied.findManyPaginated(
       {
         where,
-        include: { category: { select: categorySelect } },
+        include: productInclude,
         orderBy: orderBy?.length ? orderBy : [{ deletedAt: 'desc' }],
       },
       pagination,
     );
+    return {
+      ...result,
+      data: (result.data as ProductWithBarcodes[]).map(mapProduct),
+    };
   }
 
   async restoreProduct(id: string, actorId?: string) {
-    const existing = await this.getDeletedProductById(id);
-    const restored = await this.prismaService.posProduct.update({
+    await this.getDeletedProductById(id);
+    await this.prismaService.posProduct.update({
       where: { id },
       data: { deletedAt: null },
-      include: { category: { select: categorySelect } },
     });
+    const restored = await this.getProductById(id);
     await this.log(
       POS_AUDIT.product,
       restored.id,

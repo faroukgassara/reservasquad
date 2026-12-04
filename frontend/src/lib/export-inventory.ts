@@ -361,7 +361,8 @@ export function exportInventoryCsv(params: {
 
     const rows = products.map((p) => {
         const stock = toAmount(p.stockQty);
-        const ref = p.barcode || p.reference || '';
+        const codes = p.barcodes?.length ? p.barcodes : p.barcode ? [p.barcode] : [];
+        const ref = codes.join(' / ') || p.reference || '';
 
         return [
             escapeCsv(p.name),

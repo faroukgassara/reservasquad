@@ -43,6 +43,7 @@ import {
     fetchSaleOrders,
     fetchSubscriptions,
     personName,
+    posProductMatchesCode,
     round3,
     toAmount,
     type PosOrderDetail,
@@ -181,14 +182,8 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
     const scanBusy = claimPassMutation.isPending || checkInMutation.isPending;
 
     const findProductByCode = (code: string) => {
-        const needle = code.trim().toLowerCase();
-        if (!needle) return null;
-        return (
-            products.find(
-                (p) =>
-                    p.barcode?.toLowerCase() === needle || p.reference?.toLowerCase() === needle,
-            ) ?? null
-        );
+        if (!code.trim()) return null;
+        return products.find((p) => posProductMatchesCode(p, code)) ?? null;
     };
 
     const handleClassifiedScan = (result: ReturnType<typeof classifyPosScan>) => {

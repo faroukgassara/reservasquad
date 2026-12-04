@@ -36,11 +36,29 @@ export interface PosProduct {
     stockQty: Money;
     minStock?: Money | null;
     barcode: string | null;
+    /** All barcodes (primary first). Till scans match any entry. */
+    barcodes?: string[];
     reference: string | null;
     taxRate: Money;
     subscriptionDuration: number | null;
     subscriptionUnit: SubscriptionUnit | null;
     deletedAt?: string | null;
+}
+
+/** Primary + extra barcodes (deduped), for search and HID matching. */
+export function posProductBarcodes(product: Pick<PosProduct, 'barcode' | 'barcodes'>): string[] {
+    if (product.barcodes?.length) return product.barcodes;
+    return product.barcode ? [product.barcode] : [];
+}
+
+export function posProductMatchesCode(
+    product: Pick<PosProduct, 'barcode' | 'barcodes' | 'reference'>,
+    code: string,
+): boolean {
+    const needle = code.trim().toLowerCase();
+    if (!needle) return false;
+    if (product.reference?.toLowerCase() === needle) return true;
+    return posProductBarcodes(product).some((b) => b.toLowerCase() === needle);
 }
 
 export interface PosProductInput {
@@ -52,7 +70,8 @@ export interface PosProductInput {
     type: PosProductType;
     availableInPos: boolean;
     minStock?: number | null;
-    barcode: string | null;
+    barcode?: string | null;
+    barcodes?: string[];
     reference: string | null;
     taxRate: number;
     subscriptionDuration: number | null;
