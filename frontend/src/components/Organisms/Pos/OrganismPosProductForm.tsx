@@ -202,6 +202,7 @@ function BarcodesField({
           />
         </Div>
         <Button
+          id="pos-product-barcode-add-button"
           text={addLabel}
           type={EButtonType.secondary}
           size={EButtonSize.medium}
