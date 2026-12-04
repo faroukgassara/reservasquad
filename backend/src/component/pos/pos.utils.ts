@@ -30,15 +30,26 @@ export const ESPACE_PASS_CLAIM_PREFIX = 'BS-PASS:';
 /** How long the student QR stays scannable at reception. */
 export const ESPACE_PASS_CLAIM_TTL_MS = 30 * 60 * 1000;
 
-const MEMBERSHIP_CARD_UUID =
-  /(?:subscription-cards\/)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i;
+/**
+ * Short Digipos-friendly payload for the home / printed membership QR.
+ * Prefer this over the long public card URL (dense QR + AZERTY wedge issues).
+ * Payload = `${ESPACE_MEMBERSHIP_CARD_PREFIX}${cardToken}`.
+ */
+export const ESPACE_MEMBERSHIP_CARD_PREFIX = 'BS-CARD:';
 
-/** Extract cardToken from a home-QR URL or a bare UUID typed by the HID wedge. */
+const MEMBERSHIP_CARD_UUID =
+  /(?:BS-CARD:|subscription-cards\/)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i;
+
+/** Extract cardToken from BS-CARD:…, a public card URL, or a bare UUID. */
 export function extractMembershipCardToken(raw: string): string | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
   const match = trimmed.match(MEMBERSHIP_CARD_UUID);
   return match?.[1]?.toLowerCase() ?? null;
+}
+
+export function membershipCardQrPayload(cardToken: string): string {
+  return `${ESPACE_MEMBERSHIP_CARD_PREFIX}${cardToken}`;
 }
 
 const RESERVED_NOTE_MARKERS = [

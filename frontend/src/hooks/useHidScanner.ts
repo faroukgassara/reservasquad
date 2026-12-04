@@ -11,9 +11,11 @@ import { useEffect, useRef } from 'react';
  */
 
 const DEFAULT_IDLE_MS = 100;
-const MIN_BURST_LENGTH = 8;
+/** Minimum wedge burst length before we treat Enter as a scan (covers short product codes). */
+const MIN_BURST_LENGTH = 4;
+const MIN_PRODUCT_CODE_LENGTH = 4;
 const CARD_UUID =
-    /(?:subscription-cards\/)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i;
+    /(?:BS-CARD:|subscription-cards\/)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i;
 
 function isTextField(target: EventTarget | null): target is HTMLInputElement | HTMLTextAreaElement {
     return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
@@ -42,24 +44,40 @@ export function normalizePassClaimScan(raw: string): string | null {
     return null;
 }
 
-/** Home membership QR → cardToken UUID (from full URL or bare UUID). */
+/** Home membership QR → cardToken UUID (`BS-CARD:…`, public URL, or bare UUID). */
 export function normalizeMembershipCardScan(raw: string): string | null {
     const s = raw.trim();
-    if (s.length < MIN_BURST_LENGTH) return null;
+    if (s.length < 8) return null;
     if (/^BS-PASS:/i.test(s)) return null;
     const match = s.match(CARD_UUID);
     return match?.[1]?.toLowerCase() ?? null;
 }
 
+/** Manufacturer / shelf barcode or product reference typed by the HID wedge. */
+export function normalizeProductCodeScan(raw: string): string | null {
+    const s = raw.trim();
+    if (s.length < MIN_PRODUCT_CODE_LENGTH) return null;
+    if (/^BS-PASS:/i.test(s)) return null;
+    if (/^BS-CARD:/i.test(s)) return null;
+    if (/^https?:\/\//i.test(s)) return null;
+    if (/subscription-cards\//i.test(s)) return null;
+    // Bare UUIDs belong to membership cards, not product codes.
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s)) return null;
+    return s;
+}
+
 export type PosScanResult =
     | { kind: 'pass-claim'; code: string }
-    | { kind: 'membership-card'; token: string };
+    | { kind: 'membership-card'; token: string }
+    | { kind: 'product-code'; code: string };
 
 export function classifyPosScan(raw: string): PosScanResult | null {
     const pass = normalizePassClaimScan(raw);
     if (pass) return { kind: 'pass-claim', code: pass };
     const card = normalizeMembershipCardScan(raw);
     if (card) return { kind: 'membership-card', token: card };
+    const product = normalizeProductCodeScan(raw);
+    if (product) return { kind: 'product-code', code: product };
     return null;
 }
 

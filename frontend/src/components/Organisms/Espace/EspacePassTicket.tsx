@@ -27,19 +27,24 @@ export default function EspacePassTicket({
     // Read the clock once on mount so render stays pure.
     const [now] = useState(() => Date.now());
 
-    const cardUrl = subscription.cardUrl ?? null;
-    const qrCode = qr && qr.source === cardUrl ? qr.dataUrl : null;
+    // Short Digipos payload — full cardUrl is too dense / AZERTY-hostile for till scanners.
+    const qrPayload = subscription.cardToken ? `BS-CARD:${subscription.cardToken}` : null;
+    const qrCode = qr && qr.source === qrPayload ? qr.dataUrl : null;
 
     useEffect(() => {
-        if (!cardUrl) return;
+        if (!qrPayload) return;
         let cancelled = false;
         import('qrcode')
             .then((mod) => {
                 const QRCode = mod.default || mod;
-                return QRCode.toDataURL(cardUrl, { width: 512, margin: 1, errorCorrectionLevel: 'M' });
+                return QRCode.toDataURL(qrPayload, {
+                    width: 512,
+                    margin: 2,
+                    errorCorrectionLevel: 'H',
+                });
             })
             .then((dataUrl) => {
-                if (!cancelled) setQr({ source: cardUrl, dataUrl });
+                if (!cancelled) setQr({ source: qrPayload, dataUrl });
             })
             .catch(() => {
                 if (!cancelled) setQr(null);
@@ -47,7 +52,7 @@ export default function EspacePassTicket({
         return () => {
             cancelled = true;
         };
-    }, [cardUrl]);
+    }, [qrPayload]);
 
     const start = new Date(subscription.startDate).getTime();
     const end = new Date(subscription.endDate).getTime();

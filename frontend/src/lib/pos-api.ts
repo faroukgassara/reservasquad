@@ -1123,6 +1123,13 @@ export function subscriptionCardUrl(cardToken: string): string {
     return `${window.location.origin}/api/public/subscription-cards/${cardToken}`;
 }
 
+/** Digipos-friendly home / printed membership QR (short, not a full URL). */
+export const MEMBERSHIP_CARD_QR_PREFIX = 'BS-CARD:';
+
+export function membershipCardQrPayload(cardToken: string): string {
+    return `${MEMBERSHIP_CARD_QR_PREFIX}${cardToken}`;
+}
+
 // Company info printed on documents
 
 export const COMPANY = {

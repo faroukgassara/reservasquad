@@ -180,10 +180,41 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
 
     const scanBusy = claimPassMutation.isPending || checkInMutation.isPending;
 
+    const findProductByCode = (code: string) => {
+        const needle = code.trim().toLowerCase();
+        if (!needle) return null;
+        return (
+            products.find(
+                (p) =>
+                    p.barcode?.toLowerCase() === needle || p.reference?.toLowerCase() === needle,
+            ) ?? null
+        );
+    };
+
     const handleClassifiedScan = (result: ReturnType<typeof classifyPosScan>) => {
         if (!result || scanInFlightRef.current || scanBusy) return;
-        scanInFlightRef.current = true;
         if (passScanRef.current) passScanRef.current.value = '';
+
+        if (result.kind === 'product-code') {
+            const match = findProductByCode(result.code);
+            if (!match) {
+                openToast(tCommon('error'), t('productBarcodeUnknown', { code: result.code }), {
+                    type: EToastType.ERROR,
+                });
+                refocusScan();
+                return;
+            }
+            cart.addProduct(match);
+            openToast(
+                tCommon('success'),
+                t('productBarcodeAdded', { name: match.name }),
+                { type: EToastType.SUCCESS },
+            );
+            refocusScan();
+            return;
+        }
+
+        scanInFlightRef.current = true;
         if (result.kind === 'pass-claim') {
             claimPassMutation.mutate(result.code);
             return;
@@ -194,7 +225,7 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
     const submitCaptureScan = (raw: string) => {
         const classified = classifyPosScan(raw);
         if (!classified) {
-            if (raw.trim().length >= 8) {
+            if (raw.trim().length >= 4) {
                 openToast(tCommon('error'), t('passQrClaimFailed'), { type: EToastType.ERROR });
             }
             return;
@@ -209,7 +240,7 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
         {
             enabled: screen === 'products',
             onIgnoredScan: (raw) => {
-                if (!/pass|subscription-cards|[0-9a-f-]{36}/i.test(raw) && raw.length < 24) return;
+                if (raw.trim().length < 4) return;
                 openToast(tCommon('error'), t('passQrClaimFailed'), { type: EToastType.ERROR });
             },
         },
@@ -448,45 +479,39 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
         const canPay = cart.lines.length > 0 && cart.lines.every((l) => l.quantity !== 0) && cart.total >= 0;
         return (
             <Div className="flex min-h-0 flex-1 flex-col">
-                <Div className="flex shrink-0 items-center gap-2 border-b border-gray-100 bg-gray-25 px-3 py-2">
-                    <Icon
-                        name={IconComponentsEnum.search}
-                        size={ESize.sm}
-                        color={scanBusy ? 'text-primary-500' : 'text-gray-400'}
-                    />
-                    <input
-                        ref={passScanRef}
-                        id="pos-pass-qr-capture"
-                        type="text"
-                        autoComplete="off"
-                        autoCorrect="off"
-                        spellCheck={false}
-                        disabled={scanBusy}
-                        placeholder={scanBusy ? t('passQrScanning') : t('passQrHint')}
-                        aria-label={t('passQrHint')}
-                        className="min-w-0 flex-1 bg-transparent text-xs text-gray-700 outline-none placeholder:text-gray-400"
-                        onBlur={() => {
-                            window.setTimeout(() => {
-                                if (screen !== 'products') return;
-                                const active = document.activeElement;
-                                if (active instanceof HTMLElement) {
-                                    if (active.id === 'pos-product-search') return;
-                                    if (active.closest('[data-pos-keep-focus]')) return;
-                                    if (active.closest('[role="dialog"]')) return;
-                                }
-                                passScanRef.current?.focus({ preventScroll: true });
-                            }, 0);
-                        }}
-                        onKeyDown={(event) => {
-                            if (event.key !== 'Enter') return;
-                            event.preventDefault();
-                            event.stopPropagation();
-                            const raw = event.currentTarget.value.trim();
-                            event.currentTarget.value = '';
-                            submitCaptureScan(raw);
-                        }}
-                    />
-                </Div>
+                {/* Visually hidden: Digipos needs a focused text field; feedback is via toasts only. */}
+                <input
+                    ref={passScanRef}
+                    id="pos-pass-qr-capture"
+                    type="text"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    disabled={scanBusy}
+                    aria-label={t('passQrHint')}
+                    tabIndex={0}
+                    className="sr-only"
+                    onBlur={() => {
+                        window.setTimeout(() => {
+                            if (screen !== 'products') return;
+                            const active = document.activeElement;
+                            if (active instanceof HTMLElement) {
+                                if (active.id === 'pos-product-search') return;
+                                if (active.closest('[data-pos-keep-focus]')) return;
+                                if (active.closest('[role="dialog"]')) return;
+                            }
+                            passScanRef.current?.focus({ preventScroll: true });
+                        }, 0);
+                    }}
+                    onKeyDown={(event) => {
+                        if (event.key !== 'Enter') return;
+                        event.preventDefault();
+                        event.stopPropagation();
+                        const raw = event.currentTarget.value.trim();
+                        event.currentTarget.value = '';
+                        submitCaptureScan(raw);
+                    }}
+                />
                 <Div className="flex min-h-0 flex-1 flex-col tablet:flex-row">
                 <Div
                     className={twMerge(

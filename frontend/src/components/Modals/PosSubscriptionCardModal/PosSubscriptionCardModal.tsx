@@ -11,6 +11,7 @@ import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { useToast } from '@/contexts/ToastContext';
 import {
     formatSubscriptionNumber,
+    membershipCardQrPayload,
     personName,
     subscriptionCardUrl,
     type Subscription,
@@ -27,6 +28,7 @@ export default function PosSubscriptionCardModal({ subscription }: Readonly<PosS
     const { openToast } = useToast();
     const [qrCode, setQrCode] = useState<string | null>(null);
     const cardUrl = subscriptionCardUrl(subscription.cardToken);
+    const qrPayload = membershipCardQrPayload(subscription.cardToken);
     const number = formatSubscriptionNumber(subscription.number);
 
     useEffect(() => {
@@ -34,7 +36,8 @@ export default function PosSubscriptionCardModal({ subscription }: Readonly<PosS
         import('qrcode')
             .then((QRCodeModule) => {
                 const QRCode = QRCodeModule.default || QRCodeModule;
-                return QRCode.toDataURL(cardUrl, { width: 512, margin: 2, errorCorrectionLevel: 'M' });
+                // Short BS-CARD: payload for Digipos; cardUrl stays available via “Open / Copy”.
+                return QRCode.toDataURL(qrPayload, { width: 512, margin: 2, errorCorrectionLevel: 'H' });
             })
             .then((data) => {
                 if (!cancelled) setQrCode(data);
@@ -45,7 +48,7 @@ export default function PosSubscriptionCardModal({ subscription }: Readonly<PosS
         return () => {
             cancelled = true;
         };
-    }, [cardUrl, openToast, tCommon]);
+    }, [qrPayload, openToast, tCommon]);
 
     const handleCopy = () => {
         navigator.clipboard

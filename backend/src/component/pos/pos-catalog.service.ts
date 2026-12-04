@@ -71,6 +71,29 @@ export class PosCatalogService {
     await this.auditService.log({ entityType, entityId, action, userId: actorId, summary });
   }
 
+  /** Barcode / reference must be unique among non-deleted products so till scans resolve to one item. */
+  private async assertUniqueProductCode(
+    field: 'barcode' | 'reference',
+    value: string | null | undefined,
+    excludeId?: string,
+  ) {
+    const trimmed = value?.trim();
+    if (!trimmed) return;
+    const existing = await this.prismaService.posProduct.findFirst({
+      where: {
+        deletedAt: null,
+        ...(excludeId ? { id: { not: excludeId } } : {}),
+        [field]: { equals: trimmed, mode: 'insensitive' },
+      },
+      select: { id: true, name: true },
+    });
+    if (!existing) return;
+    const label = field === 'barcode' ? 'barcode' : 'reference';
+    throw new BadRequestException(
+      `Another product already uses this ${label} ("${existing.name}"). Choose a different ${label}.`,
+    );
+  }
+
   private async assertCategory(categoryId?: string | null) {
     if (!categoryId) return;
     const category = await this.prismaService.posCategory.findFirst({
@@ -348,6 +371,10 @@ export class PosCatalogService {
 
   async createProduct(dto: CreatePosProductDto, actorId?: string) {
     await this.assertCategory(dto.categoryId);
+    const barcode = trimOrNull(dto.barcode);
+    const reference = trimOrNull(dto.reference);
+    await this.assertUniqueProductCode('barcode', barcode);
+    await this.assertUniqueProductCode('reference', reference);
     const period = subscriptionPeriod(dto);
     const product = await this.prismaService.posProduct.create({
       data: {
@@ -360,8 +387,8 @@ export class PosCatalogService {
         ...(dto.minStock !== undefined && {
           minStock: dto.minStock !== null ? dto.minStock : null,
         }),
-        barcode: trimOrNull(dto.barcode),
-        reference: trimOrNull(dto.reference),
+        barcode,
+        reference,
         imageUrl: await this.resolveImage(PRODUCT_IMAGES_TYPE, dto.imageUrl),
         taxRate: dto.taxRate ?? 0,
         ...period,
@@ -374,6 +401,12 @@ export class PosCatalogService {
   async updateProduct(id: string, dto: UpdatePosProductDto, actorId?: string) {
     const existing = await this.getProductById(id);
     if (dto.categoryId !== undefined) await this.assertCategory(dto.categoryId);
+    if (dto.barcode !== undefined) {
+      await this.assertUniqueProductCode('barcode', trimOrNull(dto.barcode), id);
+    }
+    if (dto.reference !== undefined) {
+      await this.assertUniqueProductCode('reference', trimOrNull(dto.reference), id);
+    }
     const periodChanged = dto.subscriptionDuration !== undefined || dto.subscriptionUnit !== undefined;
     const isSubscription = periodChanged ? !!subscriptionPeriod(dto).subscriptionDuration : !!existing.subscriptionDuration;
     const data: Prisma.PosProductUncheckedUpdateInput = {

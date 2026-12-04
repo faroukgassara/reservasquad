@@ -6,8 +6,8 @@ import {
     formatPosDate,
     formatSaleNumber,
     formatSubscriptionNumber,
+    membershipCardQrPayload,
     personName,
-    subscriptionCardUrl,
     toAmount,
     type DocumentClient,
     type DocumentLine,
@@ -1082,7 +1082,11 @@ async function drawMemberCardQr(
     labels: PosPdfLabels,
     top: number,
 ): Promise<number> {
-    const qrCode = await QRCode.toDataURL(subscriptionCardUrl(subscription.cardToken), { margin: 1, width: 320 });
+    const qrCode = await QRCode.toDataURL(membershipCardQrPayload(subscription.cardToken), {
+        margin: 1,
+        width: 320,
+        errorCorrectionLevel: 'H',
+    });
     const padding = 2.5;
     const height = MEMBER_CARD_QR_SIZE + padding * 2;
     doc.setFillColor(...SUB_FOOTER_FILL);
