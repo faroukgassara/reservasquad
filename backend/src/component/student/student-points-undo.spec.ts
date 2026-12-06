@@ -7,7 +7,8 @@ describe('StudentPointsService corrections', () => {
 
   beforeEach(() => {
     tx = {
-      studentPointLedger: { findFirst: jest.fn(), create: jest.fn() },
+      studentPointLedger: { findFirst: jest.fn(), findMany: jest.fn<any>().mockResolvedValue([]), create: jest.fn() },
+      posOrder: { findMany: jest.fn<any>().mockResolvedValue([]) },
       creditClient: {
         update: jest.fn(),
         findUniqueOrThrow: jest.fn<any>().mockResolvedValue({ pointsBalance: '0' }),
@@ -82,6 +83,20 @@ describe('StudentPointsService corrections', () => {
       tx.studentPointLedger.findFirst.mockResolvedValue(null);
       expect(await service.reverseForRefund(tx, { id: 'r', total: -40 }, 'order-1')).toBe(0);
       expect(tx.creditClient.update).not.toHaveBeenCalled();
+    });
+
+    it('a later refund only takes the points still left from that sale', async () => {
+      tx.studentPointLedger.findFirst.mockResolvedValue({ clientId: 'c1', delta: '10' });
+      tx.posOrder.findMany.mockResolvedValue([{ id: 'refund-1' }]);
+      tx.studentPointLedger.findMany.mockResolvedValue([{ delta: '-6' }]);
+
+      const taken = await service.reverseForRefund(tx, { id: 'refund-2', total: -8 }, 'order-1');
+
+      expect(taken).toBe(4);
+      expect(tx.creditClient.update).toHaveBeenCalledWith({
+        where: { id: 'c1' },
+        data: { pointsBalance: { decrement: 4 } },
+      });
     });
   });
 });

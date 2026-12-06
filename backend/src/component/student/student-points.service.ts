@@ -226,9 +226,26 @@ export class StudentPointsService {
       where: { reason: EStudentPointReason.POS_PURCHASE, refType: 'PosOrder', refId: originalOrderId },
     });
     // The sale earned nothing (no client, or before the programme started): nothing to take back.
+    // Covers a commande, an abonnement, and a pass journalier: all of them earn on the till ticket.
     if (!earned) return 0;
 
-    const amount = Math.min(pointsEarnedFor(Math.abs(Number(refund.total))), toPoints(earned.delta));
+    const earlierRefunds = await tx.posOrder.findMany({
+      where: { refundOfId: originalOrderId, id: { not: refund.id } },
+      select: { id: true },
+    });
+    const alreadyTaken = earlierRefunds.length
+      ? await tx.studentPointLedger.findMany({
+          where: {
+            reason: EStudentPointReason.ADJUSTMENT,
+            refType: 'PosRefund',
+            refId: { in: earlierRefunds.map((row) => row.id) },
+          },
+          select: { delta: true },
+        })
+      : [];
+    const taken = round3(alreadyTaken.reduce((sum, row) => sum + Math.abs(toPoints(row.delta)), 0));
+    const remaining = round3(toPoints(earned.delta) - taken);
+    const amount = Math.min(pointsEarnedFor(Math.abs(toPoints(refund.total))), remaining);
     if (amount <= 0) return 0;
 
     await tx.creditClient.update({

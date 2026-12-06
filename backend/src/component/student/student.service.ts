@@ -750,21 +750,37 @@ export class StudentService {
 
   /** Monthly leaderboard metric: points earned from till purchases (not DT spend). */
   private async monthlyPurchasePoints(from: Date, to: Date, take?: number): Promise<MonthlyPointsRow[]> {
-    const rows = await this.prisma.studentPointLedger.groupBy({
-      by: ['clientId'],
-      where: {
-        reason: EStudentPointReason.POS_PURCHASE,
-        createdAt: { gte: from, lt: to },
-        delta: { gt: 0 },
-      },
-      _sum: { delta: true },
-      orderBy: { _sum: { delta: 'desc' } },
-      ...(take ? { take } : {}),
-    });
-    return rows.map((row) => ({
-      clientId: row.clientId,
-      points: toPoints(row._sum.delta),
-    }));
+    const [purchases, refunds] = await Promise.all([
+      this.prisma.studentPointLedger.groupBy({
+        by: ['clientId'],
+        where: {
+          reason: EStudentPointReason.POS_PURCHASE,
+          createdAt: { gte: from, lt: to },
+          delta: { gt: 0 },
+        },
+        _sum: { delta: true },
+      }),
+      this.prisma.studentPointLedger.groupBy({
+        by: ['clientId'],
+        where: {
+          reason: EStudentPointReason.ADJUSTMENT,
+          refType: 'PosRefund',
+          createdAt: { gte: from, lt: to },
+          delta: { lt: 0 },
+        },
+        _sum: { delta: true },
+      }),
+    ]);
+    const net = new Map<string, number>();
+    for (const row of purchases) net.set(row.clientId, toPoints(row._sum.delta));
+    for (const row of refunds) {
+      net.set(row.clientId, round3((net.get(row.clientId) ?? 0) + toPoints(row._sum.delta)));
+    }
+    const ranked = [...net.entries()]
+      .map(([clientId, points]) => ({ clientId, points: round3(points) }))
+      .filter((row) => row.points > 0)
+      .sort((a, b) => b.points - a.points);
+    return take ? ranked.slice(0, take) : ranked;
   }
 
   /**

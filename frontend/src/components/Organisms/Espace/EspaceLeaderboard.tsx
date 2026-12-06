@@ -156,9 +156,10 @@ export default function EspaceLeaderboard({
     });
 
     const entries = boardQuery.data?.entries ?? [];
-    const podium = entries.filter((entry) => entry.value > 0).slice(0, 3);
+    const top = entries.slice(0, 10);
+    const podium = top.filter((entry) => entry.value > 0).slice(0, 3);
     const podiumIds = new Set(podium.map((entry) => entry.clientId));
-    const rest = entries.filter((entry) => !podiumIds.has(entry.clientId));
+    const rest = top.filter((entry) => !podiumIds.has(entry.clientId));
 
     const formatValue = (entry: Pick<StudentLeaderboardEntry, 'unit' | 'value'>) =>
         entry.unit === 'pts'
