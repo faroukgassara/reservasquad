@@ -17,6 +17,7 @@ type SidebarLabelKey =
     | 'management'
     | 'reports'
     | 'caisseHome'
+    | 'presence'
     | 'sessions'
     | 'subscriptions'
     | 'billing'
@@ -28,6 +29,7 @@ type SidebarLabelKey =
     | 'analytics'
     | 'dailyIncome'
     | 'users'
+    | 'studentSpace'
     | 'auditLog'
     | 'feedback'
     | 'recycleBin'
@@ -105,6 +107,7 @@ export const NAV_MODULES: INavModule[] = [
         pathPrefixes: [Routes.Pos.index],
         items: [
             { id: 'caisse-home', icon: IconComponentsEnum.home, labelKey: 'caisseHome', href: Routes.Pos.index, exact: true },
+            { id: 'presence', icon: IconComponentsEnum.userCheck, labelKey: 'presence', href: Routes.Pos.presence },
             {
                 id: 'sessions',
                 icon: IconComponentsEnum.clock,
@@ -200,6 +203,7 @@ export const NAV_MODULES: INavModule[] = [
         roles: ADMIN_ONLY,
         pathPrefixes: [
             Routes.Users.index,
+            Routes.StudentSpace.index,
             Routes.Feedback.index,
             Routes.AuditLog.index,
             Routes.RecycleBin.index,
@@ -207,6 +211,7 @@ export const NAV_MODULES: INavModule[] = [
         ],
         items: [
             { id: 'users', icon: IconComponentsEnum.user, labelKey: 'users', href: Routes.Users.index },
+            { id: 'student-space', icon: IconComponentsEnum.star, labelKey: 'studentSpace', href: Routes.StudentSpace.index },
             { id: 'feedback', icon: IconComponentsEnum.message, labelKey: 'feedback', href: Routes.Feedback.index },
             { id: 'audit-log', icon: IconComponentsEnum.clock, labelKey: 'auditLog', href: Routes.AuditLog.index },
             { id: 'recycle-bin', icon: IconComponentsEnum.archive, labelKey: 'recycleBin', href: Routes.RecycleBin.index },

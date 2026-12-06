@@ -275,6 +275,27 @@ export function personName(person: { firstName: string; lastName: string } | nul
     return person ? `${person.firstName} ${person.lastName}`.trim() : '—';
 }
 
+export type PresenceKind = 'DAY_PASS' | 'SUBSCRIPTION';
+
+export interface PresenceEntry {
+    id: string;
+    clientId: string;
+    name: string;
+    phone: string | null;
+    arrivedAt: string;
+    passName: string | null;
+    passNumber: string | null;
+    kind: PresenceKind | null;
+}
+
+export interface PresenceList {
+    day: string;
+    count: number;
+    entries: PresenceEntry[];
+}
+
+export const fetchPresenceToday = () => posGet<PresenceList>('presence', 'Failed to load presence');
+
 export function toAmount(value: Money | null | undefined): number {
     const amount = Number(value ?? 0);
     return Number.isNaN(amount) ? 0 : amount;

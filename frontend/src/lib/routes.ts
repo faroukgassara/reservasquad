@@ -25,6 +25,7 @@ export const Routes = {
     },
     Pos: {
         index: '/caisse',
+        presence: '/caisse/presence',
         register: '/caisse/register',
         sessions: '/caisse/sessions',
         session: (id: string) => `/caisse/sessions/${id}`,
@@ -44,6 +45,10 @@ export const Routes = {
     },
     Users: {
         index: '/users',
+    },
+    StudentSpace: {
+        index: '/student-space',
+        show: (id: string) => `/student-space/${id}`,
     },
     AuditLog: {
         index: '/audit-log',

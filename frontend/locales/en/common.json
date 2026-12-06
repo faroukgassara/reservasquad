@@ -336,6 +336,7 @@
     "credits": "Credits",
         "dailyIncome": "Daily income",
         "users": "Users",
+        "studentSpace": "Student space",
         "auditLog": "Audit log",
         "feedback": "Complaints",
     "recycleBin": "Recycle bin",
@@ -353,6 +354,7 @@
     },
     "reports": "Reports",
     "caisseHome": "POS home",
+    "presence": "Attendance",
     "sessions": "Sessions",
     "subscriptions": "Subscriptions",
     "billing": "Sales & invoices",
@@ -576,6 +578,58 @@
             "adminCannotDeactivate": "An administrator account cannot be deactivated.",
             "modalCreateTitle": "Add user",
             "modalEditTitle": "Edit user"
+        },
+        "studentSpace": {
+            "title": "Student space",
+            "subtitle": "Student accounts, points and activity",
+            "empty": "No students",
+            "open": "View",
+            "back": "Back",
+            "loadError": "This student could not be loaded.",
+            "clientFile": "Client file",
+            "activate": "Activate",
+            "deactivate": "Deactivate",
+            "confirmActivate": "This student will be able to sign in again.",
+            "confirmDeactivate": "This student will no longer be able to sign in.",
+            "statusSaved": "Account updated.",
+            "pointsSaved": "Points updated.",
+            "pointsInvalid": "Enter a valid points balance.",
+            "noteRequired": "Say why the balance is changing (at least 3 characters).",
+            "subscription": "Current membership",
+            "noSubscription": "No active membership",
+            "subscriptionLine": "{name} ({number}), until {date}",
+            "presence": "Presence days",
+            "presenceMonth": "{count} day(s) this month",
+            "referrals": "Referrals",
+            "adjustTitle": "Correct points",
+            "adjustHint": "The new balance replaces the current one. The reason stays in the history.",
+            "newBalance": "New balance",
+            "note": "Reason",
+            "notePlaceholder": "e.g. correction after a refund",
+            "history": "Points history",
+            "historyEmpty": "No points activity",
+            "balanceAfter": "Balance {count}",
+            "stats": {
+                "accounts": "Accounts",
+                "active": "Active accounts",
+                "joined": "New this month",
+                "points": "Points in circulation",
+                "earned": "Points earned this month",
+                "spent": "Points spent this month"
+            },
+            "columns": {
+                "points": "Points",
+                "monthly": "Points this month",
+                "joined": "Joined"
+            },
+            "reasons": {
+                "POS_PURCHASE": "Till purchase",
+                "REDEMPTION": "Reward redeemed",
+                "ADJUSTMENT": "Adjustment",
+                "REFERRAL": "Referral",
+                "REFUND": "Purchase refunded",
+                "REWARD_CANCELLED": "Reward cancelled"
+            }
         },
         "auditLog": {
             "title": "Audit log",
@@ -1078,6 +1132,17 @@
   "pos": {
     "title": "Point of Sale",
     "backToApp": "Back to app",
+    "presence": {
+      "title": "Attendance list",
+      "subtitle": "People who checked in at the centre today",
+      "inCentre": "In the centre",
+      "empty": "Nobody has checked in today",
+      "pass": "Pass",
+      "kind": "Type",
+      "arrived": "Arrived",
+      "dayPass": "Day pass",
+      "subscription": "Membership"
+    },
     "nav": {
       "dashboard": "Dashboard",
       "sessions": "Sessions",

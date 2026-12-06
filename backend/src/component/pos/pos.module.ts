@@ -20,6 +20,7 @@ import { PosReportService } from './pos-report.service';
 import { PosSubscriptionController } from './pos-subscription.controller';
 import { PosSubscriptionCardController } from './pos-subscription-card.controller';
 import { PosMenuController } from './pos-menu.controller';
+import { PosPresenceController } from './pos-presence.controller';
 import { PosSettingsController } from './pos-settings.controller';
 import { PosSubscriptionService } from './pos-subscription.service';
 import { SubscriptionReminderCronService } from './subscription-reminder.cron';
@@ -39,6 +40,7 @@ import { StudentModule } from '../student/student.module';
     PosSubscriptionCardController,
     PosMenuController,
     PosSettingsController,
+    PosPresenceController,
   ],
   providers: [
     PosCatalogService,

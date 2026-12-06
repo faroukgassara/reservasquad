@@ -706,4 +706,45 @@ export class StudentPresenceService {
       summary: await this.getSummary(clientId),
     };
   }
+
+  /** People who checked in today (card scan or day pass). One row per person. */
+  async listPresentToday() {
+    const dayKey = tunisDayKey();
+    const day = toDateOnly(dayKey);
+    const rows = await this.prisma.studentPresenceDay.findMany({
+      where: { day },
+      orderBy: { createdAt: 'asc' },
+      include: {
+        client: { select: { id: true, firstName: true, lastName: true, phone: true } },
+      },
+    });
+
+    const subscriptionIds = [...new Set(rows.map((row) => row.subscriptionId).filter((id): id is string => !!id))];
+    const subscriptions = subscriptionIds.length
+      ? await this.prisma.subscription.findMany({
+          where: { id: { in: subscriptionIds } },
+          select: { id: true, number: true, productName: true, duration: true, unit: true },
+        })
+      : [];
+    const subById = new Map(subscriptions.map((sub) => [sub.id, sub]));
+
+    return {
+      day: dayKey,
+      count: rows.length,
+      entries: rows.map((row) => {
+        const pass = row.subscriptionId ? subById.get(row.subscriptionId) : undefined;
+        const dayPass = pass ? isJournalierPass(pass.duration, pass.unit) : false;
+        return {
+          id: row.id,
+          clientId: row.client.id,
+          name: `${row.client.firstName} ${row.client.lastName}`.trim(),
+          phone: row.client.phone,
+          arrivedAt: row.createdAt,
+          passName: pass?.productName ?? null,
+          passNumber: pass ? formatSubscriptionNumber(pass.number) : null,
+          kind: pass ? (dayPass ? 'DAY_PASS' : 'SUBSCRIPTION') : null,
+        };
+      }),
+    };
+  }
 }

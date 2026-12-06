@@ -336,6 +336,7 @@
     "credits": "Crédits",
     "dailyIncome": "Revenus journaliers",
     "users": "Utilisateurs",
+    "studentSpace": "Espace étudiant",
     "auditLog": "Journal d'audit",
     "feedback": "Réclamations",
     "recycleBin": "Corbeille",
@@ -353,6 +354,7 @@
     },
     "reports": "Rapports",
     "caisseHome": "Accueil caisse",
+    "presence": "Présences",
     "sessions": "Sessions",
     "subscriptions": "Abonnements",
     "billing": "Ventes & factures",
@@ -576,6 +578,58 @@
       "adminCannotDeactivate": "Un compte administrateur ne peut pas être désactivé.",
       "modalCreateTitle": "Ajouter un utilisateur",
       "modalEditTitle": "Modifier l'utilisateur"
+    },
+    "studentSpace": {
+      "title": "Espace étudiant",
+      "subtitle": "Comptes, points et activité des étudiants",
+      "empty": "Aucun étudiant",
+      "open": "Voir",
+      "back": "Retour",
+      "loadError": "Impossible de charger cet étudiant.",
+      "clientFile": "Fiche client",
+      "activate": "Activer",
+      "deactivate": "Désactiver",
+      "confirmActivate": "Cet étudiant pourra à nouveau se connecter.",
+      "confirmDeactivate": "Cet étudiant ne pourra plus se connecter.",
+      "statusSaved": "Compte mis à jour.",
+      "pointsSaved": "Points mis à jour.",
+      "pointsInvalid": "Saisissez un solde de points valide.",
+      "noteRequired": "Indiquez pourquoi le solde change (3 caractères minimum).",
+      "subscription": "Abonnement en cours",
+      "noSubscription": "Aucun abonnement actif",
+      "subscriptionLine": "{name} ({number}), jusqu’au {date}",
+      "presence": "Jours de présence",
+      "presenceMonth": "{count} jour(s) ce mois-ci",
+      "referrals": "Filleuls",
+      "adjustTitle": "Corriger les points",
+      "adjustHint": "Le nouveau solde remplace le solde actuel. La raison reste dans l’historique.",
+      "newBalance": "Nouveau solde",
+      "note": "Raison",
+      "notePlaceholder": "Ex. correction après remboursement",
+      "history": "Historique des points",
+      "historyEmpty": "Aucun mouvement de points",
+      "balanceAfter": "Solde {count}",
+      "stats": {
+        "accounts": "Comptes",
+        "active": "Comptes actifs",
+        "joined": "Nouveaux ce mois",
+        "points": "Points en circulation",
+        "earned": "Points gagnés ce mois",
+        "spent": "Points dépensés ce mois"
+      },
+      "columns": {
+        "points": "Points",
+        "monthly": "Points ce mois",
+        "joined": "Inscrit le"
+      },
+      "reasons": {
+        "POS_PURCHASE": "Achat caisse",
+        "REDEMPTION": "Échange récompense",
+        "ADJUSTMENT": "Ajustement",
+        "REFERRAL": "Parrainage",
+        "REFUND": "Achat remboursé",
+        "REWARD_CANCELLED": "Récompense annulée"
+      }
     },
     "auditLog": {
       "title": "Journal d'audit",
@@ -1078,6 +1132,17 @@
   "pos": {
     "title": "Caisse",
     "backToApp": "Retour à l'application",
+    "presence": {
+      "title": "Liste de présence",
+      "subtitle": "Personnes pointées aujourd’hui dans le centre",
+      "inCentre": "Dans le centre",
+      "empty": "Personne n’est pointée aujourd’hui",
+      "pass": "Pass",
+      "kind": "Type",
+      "arrived": "Arrivée",
+      "dayPass": "Pass journalier",
+      "subscription": "Abonnement"
+    },
     "nav": {
       "dashboard": "Tableau de bord",
       "sessions": "Sessions",
