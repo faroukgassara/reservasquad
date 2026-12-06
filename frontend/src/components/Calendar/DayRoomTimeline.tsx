@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { twMerge } from 'tailwind-merge';
 import Div from '@/components/Primitives/Div/Div';
 import Label from '@/components/Primitives/Label/Label';
 import { EVariantLabel } from '@/Enum/Enum';
@@ -104,58 +105,67 @@ export default function DayRoomTimeline({
     if (!model) return null;
 
     return (
-        <Div className="space-y-8 overflow-x-auto pb-2" onClick={(event) => event.stopPropagation()}>
-            <Div style={{ minWidth: Math.max(640, model.span * 1.6) }} className="space-y-8">
+        <Div className="space-y-4 overflow-x-auto" onClick={(event) => event.stopPropagation()}>
+            <Div style={{ minWidth: Math.max(280, model.span) }} className="space-y-4">
                 {model.rows.map((row) => (
-                    <Div key={row.id} className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-4">
-                        <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="pt-6 font-semibold">
+                    <Div key={row.id} className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-end gap-3 sm:grid-cols-[7rem_minmax(0,1fr)]">
+                        <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="mb-1.5 truncate">
                             {row.name}
                         </Label>
-                        <Div className="relative mx-6 h-16">
-                            {model.ticks.map((tick) => (
-                                <Div
-                                    key={`${row.id}-${tick}`}
-                                    className="absolute top-0 flex -translate-x-1/2 flex-col items-center"
-                                    style={{ left: `${model.toPct(tick)}%` }}
-                                >
-                                    <Label variant={EVariantLabel.caption} color="text-gray-500" className="tabular-nums">
-                                        {formatMinute(tick, locale)}
-                                    </Label>
-                                    <Div className="mt-0.5 h-2 w-px bg-gray-900" />
-                                </Div>
-                            ))}
-                            <Div className="absolute inset-x-0 top-7 border-t-2 border-gray-900" />
-                            {model.showNow ? (
-                                <Div
-                                    className="absolute top-5 h-6 w-0.5 bg-accent-500"
-                                    style={{ left: `${model.toPct(model.nowMin)}%` }}
-                                />
-                            ) : null}
-                            {row.bookings.map((booking) => {
-                                const left = model.toPct(booking.startMin);
-                                const width = Math.max(model.toPct(booking.endMin) - left, 0);
-                                const range = `${formatMinute(booking.startMin, locale)} – ${formatMinute(booking.endMin, locale)}`;
+                        <Div className="relative">
+                            {model.ticks.map((tick) => {
+                                const at = model.toPct(tick);
                                 return (
-                                    <button
-                                        key={booking.event.id}
-                                        type="button"
-                                        title={`${booking.fullName} · ${range}`}
-                                        aria-label={`${booking.fullName} · ${range}`}
-                                        disabled={!onEdit}
-                                        onClick={() => onEdit?.(booking.event)}
-                                        className="absolute top-8 flex h-7 items-center justify-center overflow-hidden px-1 enabled:cursor-pointer disabled:opacity-100"
-                                        style={{ left: `${left}%`, width: `${width}%` }}
+                                    <Div
+                                        key={`${row.id}-${tick}`}
+                                        className={twMerge(
+                                            'absolute top-0',
+                                            at <= 8 ? 'translate-x-0' : at >= 92 ? '-translate-x-full' : '-translate-x-1/2',
+                                        )}
+                                        style={{ left: `${at}%` }}
                                     >
-                                        <Label
-                                            variant={EVariantLabel.bodySmall}
-                                            color={booking.event.isPaid ? 'text-gray-900' : 'text-accent-600'}
-                                            className="truncate font-medium"
-                                        >
-                                            {booking.name}
+                                        <Label variant={EVariantLabel.caption} color="text-gray-500" className="tabular-nums">
+                                            {formatMinute(tick, locale)}
                                         </Label>
-                                    </button>
+                                    </Div>
                                 );
                             })}
+                            <Div className="relative mt-5 h-8">
+                                <Div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-gray-200" />
+                                {model.showNow ? (
+                                    <Div
+                                        className="absolute top-1 bottom-1 z-20 w-0.5 rounded-full bg-gray-900"
+                                        style={{ left: `${model.toPct(model.nowMin)}%` }}
+                                    />
+                                ) : null}
+                                {row.bookings.map((booking) => {
+                                    const left = model.toPct(booking.startMin);
+                                    const width = Math.max(model.toPct(booking.endMin) - left, 0);
+                                    const range = `${formatMinute(booking.startMin, locale)} – ${formatMinute(booking.endMin, locale)}`;
+                                    return (
+                                        <button
+                                            key={booking.event.id}
+                                            type="button"
+                                            title={`${booking.fullName} · ${range}`}
+                                            aria-label={`${booking.fullName} · ${range}`}
+                                            disabled={!onEdit}
+                                            onClick={() => onEdit?.(booking.event)}
+                                            className={twMerge(
+                                                'absolute top-0 z-10 flex h-8 items-center justify-center overflow-hidden rounded-lg px-2',
+                                                'enabled:cursor-pointer disabled:opacity-100',
+                                                booking.event.isPaid
+                                                    ? 'bg-primary-600 enabled:hover:bg-primary-700'
+                                                    : 'bg-accent-500 enabled:hover:bg-accent-600',
+                                            )}
+                                            style={{ left: `${left}%`, width: `${width}%` }}
+                                        >
+                                            <Label variant={EVariantLabel.bodySmall} color="text-white" className="truncate">
+                                                {booking.name}
+                                            </Label>
+                                        </button>
+                                    );
+                                })}
+                            </Div>
                         </Div>
                     </Div>
                 ))}

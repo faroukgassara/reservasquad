@@ -17,6 +17,7 @@ import PosDocumentPickerModal, {
     type DocumentPaymentKind,
     type PayableDocument,
 } from '@/components/Modals/PosDocumentPickerModal/PosDocumentPickerModal';
+import PosPresenceModal from '@/components/Modals/PosPresenceModal/PosPresenceModal';
 import PosSessionOrdersModal from '@/components/Modals/PosSessionOrdersModal/PosSessionOrdersModal';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
@@ -62,6 +63,23 @@ import { Routes } from '@/lib/routes';
 type RegisterScreen = 'products' | 'payment' | 'receipt';
 type MobileView = 'products' | 'order';
 
+const SCAN_CAPTURE_ID = 'pos-pass-qr-capture';
+const FORM_FIELD_SELECTOR = 'input, textarea, select, [contenteditable="true"]';
+
+function formFieldFrom(target: EventTarget | Element | null): HTMLElement | null {
+    if (!(target instanceof Element)) return null;
+    const field = target.closest(FORM_FIELD_SELECTOR);
+    if (!(field instanceof HTMLElement) || field.id === SCAN_CAPTURE_ID) return null;
+    return field;
+}
+
+/** True while the cashier is in the hidden scan field or another real input. */
+function cashierIsTyping(el: Element | null): boolean {
+    if (!(el instanceof HTMLElement)) return false;
+    if (el.id === SCAN_CAPTURE_ID) return true;
+    return formFieldFrom(el) !== null;
+}
+
 function PosRegister({ session }: Readonly<{ session: PosSession }>) {
     const t = useTranslations('pos.register');
     const tCommon = useTranslations('common');
@@ -82,6 +100,7 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
     const subscriptionModal = useModal();
     const creditPaymentModal = useModal();
     const ordersModal = useModal();
+    const presenceModal = useModal();
     const closeModal = useModal();
 
     const { data: products = [], isLoading: productsLoading } = useQuery({
@@ -246,36 +265,32 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
         },
     );
 
-    // Digipos HID wedge needs a focused text field. Keep the capture input focused
-    // whenever the vente screen is open, unless the cashier is typing in product search
-    // or a modal dialog.
+    // Digipos HID wedge needs a focused text field. Any click that is not an input
+    // returns focus to the scanner, including empty space and buttons.
     useEffect(() => {
         if (screen !== 'products') return;
 
-        const shouldKeepForeignFocus = (el: Element | null) => {
-            if (!(el instanceof HTMLElement)) return false;
-            if (el.id === 'pos-pass-qr-capture') return true;
-            if (el.id === 'pos-product-search') return true;
-            if (el.closest('[data-pos-keep-focus]')) return true;
-            if (el.closest('[role="dialog"]')) return true;
-            return false;
-        };
-
         const focusCapture = () => {
             if (scanBusy) return;
-            if (shouldKeepForeignFocus(document.activeElement)) return;
+            if (cashierIsTyping(document.activeElement)) return;
             passScanRef.current?.focus({ preventScroll: true });
+        };
+
+        const onClick = (event: MouseEvent) => {
+            if (formFieldFrom(event.target) || (event.target instanceof Element && event.target.closest('label'))) return;
+            window.setTimeout(focusCapture, 0);
         };
 
         focusCapture();
         const onFocusIn = () => {
-            // If focus landed on a product tile / random button, steal it back.
             window.setTimeout(focusCapture, 0);
         };
         window.addEventListener('focusin', onFocusIn);
+        window.addEventListener('click', onClick);
         const intervalId = window.setInterval(focusCapture, 1500);
         return () => {
             window.removeEventListener('focusin', onFocusIn);
+            window.removeEventListener('click', onClick);
             window.clearInterval(intervalId);
         };
     }, [screen, scanBusy]);
@@ -485,7 +500,7 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
                 {/* Visually hidden: Digipos needs a focused text field; feedback is via toasts only. */}
                 <input
                     ref={passScanRef}
-                    id="pos-pass-qr-capture"
+                    id={SCAN_CAPTURE_ID}
                     type="text"
                     autoComplete="off"
                     autoCorrect="off"
@@ -497,12 +512,7 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
                     onBlur={() => {
                         window.setTimeout(() => {
                             if (screen !== 'products') return;
-                            const active = document.activeElement;
-                            if (active instanceof HTMLElement) {
-                                if (active.id === 'pos-product-search') return;
-                                if (active.closest('[data-pos-keep-focus]')) return;
-                                if (active.closest('[role="dialog"]')) return;
-                            }
+                            if (cashierIsTyping(document.activeElement)) return;
                             passScanRef.current?.focus({ preventScroll: true });
                         }, 0);
                     }}
@@ -603,6 +613,7 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
                 sessionNumber={session.number}
                 ordersCount={sessionOrders?.meta.total ?? 0}
                 onOrders={() => ordersModal.openModal()}
+                onPresence={() => presenceModal.openModal()}
                 onCloseSession={() => closeModal.openModal()}
                 onConnectAfficheur={() => void handleConnectAfficheur()}
                 afficheurConnected={afficheurConnected}
@@ -652,6 +663,7 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
                 />,
             )}
             {ordersModal.modalPortal(<PosSessionOrdersModal sessionId={session.id} />)}
+            {presenceModal.modalPortal(<PosPresenceModal />)}
             {closeModal.modalPortal(
                 <PosCloseSessionModal
                     sessionId={session.id}

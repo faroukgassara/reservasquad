@@ -38,7 +38,7 @@ export class ProductAnalyticsQueryDto {
   productId?: string;
 
   @ApiPropertyOptional({
-    description: 'Filter analytics by product category UUID',
+    description: 'Filter analytics by product category UUID, or "__other__" for lines with no category',
     example: 'd19e075c-4f9e-4c4c-83b3-8ec2e9e2db34',
   })
   @IsOptional()

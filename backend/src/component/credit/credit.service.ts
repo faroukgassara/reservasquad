@@ -322,6 +322,10 @@ export class CreditService {
 
   async getClientDetail(id: string) {
     const client = await this.getClientById(id);
+    const account = await this.prismaService.user.findFirst({
+      where: { creditClientId: id, deletedAt: null },
+      select: { imageUrl: true },
+    });
     const credits = await this.prismaService.credit.findMany({
       where: { clientId: id, deletedAt: null },
       include: { payments: activePayments },
@@ -333,6 +337,7 @@ export class CreditService {
     }));
     return {
       ...client,
+      imageUrl: account?.imageUrl?.trim() || null,
       ...this.sumTotals(creditsWithTotals),
       credits: creditsWithTotals,
     };

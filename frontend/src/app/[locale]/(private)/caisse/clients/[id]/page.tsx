@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
+import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
@@ -26,6 +27,7 @@ import Toggle from '@/components/Primitives/Toggle/Toggle';
 import { useModal } from '@/contexts/ModalContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useAuthorization } from '@/hooks/useAuthorization';
+import { getMediaUrl } from '@/lib/media-url';
 import {
     CREDIT_ERROR_PAYMENT_EXCEEDS,
     CREDIT_ERROR_REGISTER_PAYMENT,
@@ -587,9 +589,7 @@ export default function PosClientPage() {
                             </Div>
 
                             <Div className="flex flex-wrap items-center gap-3 px-4 sm:flex-nowrap sm:gap-5 sm:px-6">
-                                <Div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-gray-100 sm:size-20">
-                                    <Icon name={IconComponentsEnum.user} size={ESize.xl} color="text-gray-400" />
-                                </Div>
+                                <ClientAvatar name={clientName} imageUrl={client.imageUrl} />
                                 <Div className="flex min-w-0 flex-1 flex-col gap-1">
                                     <Label variant={EVariantLabel.h4} color="text-gray-900" className="truncate">
                                         {clientName}
@@ -733,5 +733,18 @@ export default function PosClientPage() {
                 }
             />
         </>
+    );
+}
+
+function ClientAvatar({ name, imageUrl }: Readonly<{ name: string; imageUrl?: string | null }>) {
+    const src = getMediaUrl(imageUrl);
+    return (
+        <Div className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gray-100 sm:size-20">
+            {src ? (
+                <Image src={src} alt={name} fill sizes="80px" className="object-cover" unoptimized />
+            ) : (
+                <Icon name={IconComponentsEnum.user} size={ESize.xl} color="text-gray-400" />
+            )}
+        </Div>
     );
 }

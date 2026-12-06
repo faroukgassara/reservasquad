@@ -51,6 +51,7 @@ export default function OrganismProductAnalytics() {
     const categoryOptions = [
         { value: 'ALL', label: t('allCategories') },
         ...categories.map((c) => ({ value: c.id, label: c.name })),
+        { value: '__other__', label: t('otherCategory') },
     ];
 
     // Compute effective dates for query
@@ -256,7 +257,9 @@ export default function OrganismProductAnalytics() {
                     categoryName={
                         selectedCategoryId === 'ALL'
                             ? undefined
-                            : categories.find((c) => c.id === selectedCategoryId)?.name
+                            : selectedCategoryId === '__other__'
+                              ? t('otherCategory')
+                              : categories.find((c) => c.id === selectedCategoryId)?.name
                     }
                 />
             ) : (
@@ -267,7 +270,7 @@ export default function OrganismProductAnalytics() {
                     icon={IconComponentsEnum.layers}
                     iconBg="bg-primary-50 dark:bg-primary-950/60"
                     iconColor="text-primary-600"
-                    label={selectedProductId || selectedCategoryId !== 'ALL' ? t('totalRevenue') : t('collectedRevenue')}
+                    label={selectedProductId ? t('totalRevenue') : t('collectedRevenue')}
                     value={data ? formatMoney(data.summary.totalRevenue) : '—'}
                     isLoading={isLoading}
                 />
@@ -456,11 +459,9 @@ export default function OrganismProductAnalytics() {
                                                         <span className="block truncate font-semibold text-gray-900 dark:text-gray-100">
                                                             {item.productName}
                                                         </span>
-                                                        {item.categoryName ? (
-                                                            <span className="text-xs text-gray-400 dark:text-gray-500">
-                                                                {item.categoryName}
-                                                            </span>
-                                                        ) : null}
+                                                        <span className="text-xs text-gray-400 dark:text-gray-500">
+                                                            {item.categoryName ?? t('otherCategory')}
+                                                        </span>
                                                     </Div>
                                                 </Div>
                                             </td>
@@ -486,18 +487,20 @@ export default function OrganismProductAnalytics() {
                                                 </Div>
                                             </td>
                                             <td className="py-3.5 pl-3 text-right">
-                                                <Button
-                                                    id={`inspect-product-${item.productId}`}
-                                                    text={isSelected ? t('selected') : t('detail')}
-                                                    size={EButtonSize.small}
-                                                    type={isSelected ? EButtonType.primary : EButtonType.secondary}
-                                                    className="rounded-lg px-2.5 py-1 text-xs"
-                                                    onClick={() =>
-                                                        setSelectedProductId(
-                                                            isSelected ? null : item.productId,
-                                                        )
-                                                    }
-                                                />
+                                                {item.productId.startsWith('doc:') ? null : (
+                                                    <Button
+                                                        id={`inspect-product-${item.productId}`}
+                                                        text={isSelected ? t('selected') : t('detail')}
+                                                        size={EButtonSize.small}
+                                                        type={isSelected ? EButtonType.primary : EButtonType.secondary}
+                                                        className="rounded-lg px-2.5 py-1 text-xs"
+                                                        onClick={() =>
+                                                            setSelectedProductId(
+                                                                isSelected ? null : item.productId,
+                                                            )
+                                                        }
+                                                    />
+                                                )}
                                             </td>
                                         </tr>
                                     );

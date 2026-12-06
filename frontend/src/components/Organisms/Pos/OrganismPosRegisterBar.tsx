@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import Div from '@/components/Primitives/Div/Div';
 import Icon from '@/components/Primitives/Icon/Icon';
@@ -11,12 +12,15 @@ import ThemeToggle from '@/components/Primitives/ThemeToggle/ThemeToggle';
 import BrandLogo from '@/components/Primitives/BrandLogo/BrandLogo';
 import NotificationBell from '@/components/Organisms/Notifications/NotificationBell';
 import { ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
+import { PRESENCE_TODAY_QUERY_KEY } from '@/components/Organisms/Pos/OrganismPosPresenceList';
+import { fetchPresenceToday } from '@/lib/pos-api';
 import { Routes } from '@/lib/routes';
 
 interface IOrganismPosRegisterBar {
     sessionNumber: number;
     ordersCount: number;
     onOrders: () => void;
+    onPresence: () => void;
     onCloseSession: () => void;
     onConnectAfficheur: () => void;
     afficheurConnected: boolean;
@@ -28,12 +32,20 @@ export default function OrganismPosRegisterBar({
     sessionNumber,
     ordersCount,
     onOrders,
+    onPresence,
     onCloseSession,
     onConnectAfficheur,
     afficheurConnected,
 }: Readonly<IOrganismPosRegisterBar>) {
     const t = useTranslations('pos.register');
+    const tPresence = useTranslations('pos.presence');
     const tCommon = useTranslations('common');
+    const { data: presence } = useQuery({
+        queryKey: PRESENCE_TODAY_QUERY_KEY,
+        queryFn: fetchPresenceToday,
+        refetchInterval: 30_000,
+    });
+    const presentCount = presence?.count ?? 0;
     const { data: session } = useSession();
 
     const firstName = session?.user?.firstName ?? '';
@@ -95,6 +107,26 @@ export default function OrganismPosRegisterBar({
                         {t('sessionNumber', { number: sessionNumber })}
                     </Label>
                 </Div>
+
+                <button
+                    id="pos-register-presence"
+                    type="button"
+                    onClick={onPresence}
+                    title={tPresence('title')}
+                    aria-label={tPresence('title')}
+                    className="relative inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white shadow-2xs transition-all hover:border-gray-300 hover:bg-gray-50"
+                >
+                    <Icon name={IconComponentsEnum.userCheck} size={ESize.sm} color="text-gray-600" />
+                    {presentCount > 0 ? (
+                        <Label
+                            variant={EVariantLabel.caption}
+                            color="text-white"
+                            className="absolute -end-1.5 -top-1.5 min-w-4 rounded-full bg-primary-500 px-1 text-center"
+                        >
+                            {presentCount > 99 ? '99+' : presentCount}
+                        </Label>
+                    ) : null}
+                </button>
 
                 <NotificationBell />
 

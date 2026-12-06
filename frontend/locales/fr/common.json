@@ -350,6 +350,7 @@
       "reservations": "Réservations",
       "caisse": "Caisse",
       "recettes": "Recettes",
+      "espace": "Espace étudiant",
       "admin": "Administration"
     },
     "reports": "Rapports",
@@ -442,6 +443,7 @@
       "reservations": "Planning des salles, réservations et professeurs.",
       "caisse": "Ventes, abonnements, produits et clients de la buvette.",
       "recettes": "Revenus journaliers, charges et bilans mensuels.",
+      "espace": "Comptes étudiants, points et activité.",
       "admin": "Utilisateurs, journal d'audit et corbeille."
     },
     "stats": {
@@ -453,7 +455,9 @@
       "sessionClosed": "Fermée",
       "lowStock": "Produits en stock bas",
       "incomeMonth": "Revenus du mois",
-      "netBalance": "Solde net"
+      "netBalance": "Solde net",
+      "studentAccounts": "Comptes étudiants",
+      "studentActive": "Comptes actifs"
     }
   },
   "reports": {
@@ -2058,6 +2062,7 @@
       "salesTrendDaily": "Tendance quotidienne des ventes (30 derniers jours)",
       "salesTrendSessions": "Ventes par session de caisse",
       "allCategories": "Toutes les catégories",
+      "otherCategory": "Autres",
       "revenueTrend": "Évolution du chiffre d'affaires",
       "unitsTrend": "Évolution des unités vendues",
       "topSellingProducts": "Meilleurs produits vendus",

@@ -713,7 +713,7 @@ export class StudentPresenceService {
     const day = toDateOnly(dayKey);
     const rows = await this.prisma.studentPresenceDay.findMany({
       where: { day },
-      orderBy: { createdAt: 'asc' },
+      orderBy: { createdAt: 'desc' },
       include: {
         client: { select: { id: true, firstName: true, lastName: true, phone: true } },
       },

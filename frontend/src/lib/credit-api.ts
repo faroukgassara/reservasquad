@@ -19,6 +19,8 @@ export interface CreditClientRecord {
     address?: string | null;
     taxId?: string | null;
     cin?: string | null;
+    /** Profile photo from the linked student-space account. */
+    imageUrl?: string | null;
     newsletterOptOut?: boolean;
     newsletterToken?: string | null;
     createdAt: string;

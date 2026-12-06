@@ -350,6 +350,7 @@
       "reservations": "Reservations",
       "caisse": "Point of Sale",
       "recettes": "Income",
+      "espace": "Student space",
       "admin": "Administration"
     },
     "reports": "Reports",
@@ -442,6 +443,7 @@
       "reservations": "Room schedule, reservations and professors.",
       "caisse": "Café sales, subscriptions, products and clients.",
       "recettes": "Daily income, charges and monthly balances.",
+      "espace": "Student accounts, points and activity.",
       "admin": "Users, audit log and recycle bin."
     },
     "stats": {
@@ -453,7 +455,9 @@
       "sessionClosed": "Closed",
       "lowStock": "Low-stock products",
       "incomeMonth": "Income this month",
-      "netBalance": "Net balance"
+      "netBalance": "Net balance",
+      "studentAccounts": "Student accounts",
+      "studentActive": "Active accounts"
     }
   },
   "reports": {
@@ -2058,6 +2062,7 @@
       "salesTrendDaily": "Daily sales trend (last 30 days)",
       "salesTrendSessions": "Sales per register session",
       "allCategories": "All categories",
+      "otherCategory": "Other",
       "revenueTrend": "Revenue Trend",
       "unitsTrend": "Units Sold Trend",
       "topSellingProducts": "Top-Selling Products",
