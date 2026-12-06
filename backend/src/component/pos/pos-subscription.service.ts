@@ -29,7 +29,9 @@ import {
   ESPACE_PASS_CLAIM_PREFIX,
   extractMembershipCardToken,
   formatSubscriptionNumber,
+  isLibraryDayPass,
   isPointsSettledDocument,
+  parseSubscriptionNumberSearch,
   periodEnd,
   POS_AUDIT,
   round3,
@@ -38,6 +40,7 @@ import {
   isReservedNote,
   staffNote,
 } from './pos.utils';
+import { allocateSubscriptionNumber } from './subscription-number';
 import { formatAuditDate, formatAuditMoney } from 'src/common/utils/audit-format.util';
 
 const EXPIRING_DAYS = 7;
@@ -164,8 +167,7 @@ export class PosSubscriptionService {
 
   async list(query: FetchSubscriptionsDto, pagination: PaginationData) {
     const search = query.search?.trim();
-    const digits = search?.replace(/^(abn|s)/i, '');
-    const searchNumber = digits && /^\d+$/.test(digits) ? Number(digits) : undefined;
+    const searchNumber = search ? parseSubscriptionNumberSearch(search) : undefined;
     // Payable till picker still needs 1-day passes; the Abonnements page does not.
     const excludeDayPasses = !query.payable;
     const where: Prisma.SubscriptionWhereInput = {
@@ -654,21 +656,25 @@ export class PosSubscriptionService {
 
   async create(dto: SaveSubscriptionDto, actorId?: string) {
     const data = await this.buildData(dto);
+    const number = await allocateSubscriptionNumber(this.prismaService, data.duration, data.unit);
     const subscription = await this.prismaService.subscription.create({
       data: {
         ...data,
+        ...(number !== undefined && { number }),
         status: 'ACTIVE',
         activatedAt: new Date(),
         createdById: actorId || null,
       },
     });
+    const dayPass = isLibraryDayPass(subscription.duration, subscription.unit);
+    const kind = dayPass ? 'Pass journalier' : 'Abonnement';
     await this.log(
       subscription.id,
       'CREATE',
-      `Abonnement N° ${formatSubscriptionNumber(subscription.number)} créé : Produit "${subscription.productName}" · Du ${formatAuditDate(subscription.startDate)} au ${formatAuditDate(subscription.endDate)} · Montant : ${formatAuditMoney(subscription.total)}`,
+      `${kind} N° ${formatSubscriptionNumber(subscription.number)} créé : Produit "${subscription.productName}" · Du ${formatAuditDate(subscription.startDate)} au ${formatAuditDate(subscription.endDate)} · Montant : ${formatAuditMoney(subscription.total)}`,
       actorId,
     );
-    await this.sendSubscriptionEmail(subscription, false);
+    if (!dayPass) await this.sendSubscriptionEmail(subscription, false);
     return this.findOrThrow(subscription.id);
   }
 
@@ -780,22 +786,26 @@ export class PosSubscriptionService {
       // "paid with points", or the renewal would be left out of cash revenue.
       note: isReservedNote(subscription.note) ? null : subscription.note,
     });
+    const number = await allocateSubscriptionNumber(this.prismaService, data.duration, data.unit);
+    const dayPass = isLibraryDayPass(data.duration, data.unit);
     const renewal = await this.prismaService.subscription.create({
       data: {
         ...data,
+        ...(number !== undefined && { number }),
         status: 'ACTIVE',
         activatedAt: new Date(),
         renewedFromId: id,
         createdById: actorId || null,
       },
     });
+    const kind = dayPass ? 'Pass journalier' : 'Abonnement';
     await this.log(
       renewal.id,
       'CREATE',
-      `Abonnement N° ${formatSubscriptionNumber(subscription.number)} renouvelé sous le N° ${formatSubscriptionNumber(renewal.number)} : Produit "${renewal.productName}" · Du ${formatAuditDate(renewal.startDate)} au ${formatAuditDate(renewal.endDate)}`,
+      `${kind} N° ${formatSubscriptionNumber(subscription.number)} renouvelé sous le N° ${formatSubscriptionNumber(renewal.number)} : Produit "${renewal.productName}" · Du ${formatAuditDate(renewal.startDate)} au ${formatAuditDate(renewal.endDate)}`,
       actorId,
     );
-    await this.sendSubscriptionEmail(renewal, true);
+    if (!dayPass) await this.sendSubscriptionEmail(renewal, true);
     return this.findOrThrow(renewal.id);
   }
 

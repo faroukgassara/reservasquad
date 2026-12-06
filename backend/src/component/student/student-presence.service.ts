@@ -27,6 +27,7 @@ import {
   round3,
   toDateOnly,
 } from 'src/component/pos/pos.utils';
+import { allocateSubscriptionNumber } from 'src/component/pos/subscription-number';
 import { formatAuditMoney } from 'src/common/utils/audit-format.util';
 import {
   currentStreakRun,
@@ -524,8 +525,10 @@ export class StudentPresenceService {
     const total = round3(unitPrice);
 
     const result = await this.prisma.$transaction(async (tx) => {
+      const number = await allocateSubscriptionNumber(tx, duration, unit);
       const subscription = await tx.subscription.create({
         data: {
+          ...(number !== undefined && { number }),
           status: ESubscriptionStatus.DRAFT,
           clientId,
           productId: product.id,

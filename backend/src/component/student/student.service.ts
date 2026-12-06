@@ -53,6 +53,7 @@ import {
   round3,
   toDateOnly,
 } from 'src/component/pos/pos.utils';
+import { allocateSubscriptionNumber } from 'src/component/pos/subscription-number';
 import { FileUploadService } from 'src/common/common-services/file-upload.service';
 import { NotificationService } from '../notification/notification.service';
 import { lockClientRow, StudentPointsService } from './student-points.service';
@@ -903,9 +904,11 @@ export class StudentService {
     const unitPrice = Number(product.price);
     const total = round3(unitPrice);
     const claim = newPassClaimToken();
+    const number = await allocateSubscriptionNumber(this.prisma, duration, unit);
 
     const subscription = await this.prisma.subscription.create({
       data: {
+        ...(number !== undefined && { number }),
         status: ESubscriptionStatus.DRAFT,
         clientId,
         productId: product.id,
@@ -1346,8 +1349,10 @@ export class StudentService {
           throw new ConflictException('You already have a pass for today');
         }
 
+        const number = await allocateSubscriptionNumber(tx, duration, unit);
         const subscription = await tx.subscription.create({
           data: {
+            ...(number !== undefined && { number }),
             status: ESubscriptionStatus.DRAFT,
             clientId,
             productId: product.id,

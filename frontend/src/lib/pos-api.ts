@@ -923,7 +923,13 @@ export interface SubscriptionInput {
     note: string | null;
 }
 
+/** Matches the backend: day passes are numbered above this and shown as P#####. */
+const DAY_PASS_NUMBER_BASE = 9_000_000;
+
 export function formatSubscriptionNumber(value: number): string {
+    if (value >= DAY_PASS_NUMBER_BASE) {
+        return `P${String(value - DAY_PASS_NUMBER_BASE).padStart(5, '0')}`;
+    }
     return `S${String(value).padStart(5, '0')}`;
 }
 

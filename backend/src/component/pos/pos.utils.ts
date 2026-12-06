@@ -133,8 +133,37 @@ export function formatSaleNumber(value: number): string {
   return `S${String(value).padStart(5, '0')}`;
 }
 
+/** One calendar day (demi-journée / journée complet) — not a multi-day abonnement. */
+export function isLibraryDayPass(duration: number, unit: string | null | undefined): boolean {
+  return duration === 1 && unit === 'DAY';
+}
+
+/**
+ * Day-pass numbers live above this so they never consume the S##### abonnement sequence.
+ * Displayed as P##### (value − base).
+ */
+export const DAY_PASS_NUMBER_BASE = 9_000_000;
+
 export function formatSubscriptionNumber(value: number): string {
+  if (value >= DAY_PASS_NUMBER_BASE) {
+    return `P${String(value - DAY_PASS_NUMBER_BASE).padStart(5, '0')}`;
+  }
   return `S${String(value).padStart(5, '0')}`;
+}
+
+/** Inverse of `formatSubscriptionNumber` for list / till search (`S00347`, `P00012`, `347`). */
+export function parseSubscriptionNumberSearch(search: string): number | undefined {
+  const trimmed = search.trim();
+  const pass = /^p0*(\d+)$/i.exec(trimmed);
+  if (pass) {
+    const n = Number(pass[1]);
+    if (n > 0 && n <= 2_147_483_647 - DAY_PASS_NUMBER_BASE) return DAY_PASS_NUMBER_BASE + n;
+    return undefined;
+  }
+  const digits = trimmed.replace(/^(abn|s)/i, '');
+  if (!/^\d+$/.test(digits)) return undefined;
+  const n = Number(digits);
+  return n <= 2_147_483_647 ? n : undefined;
 }
 
 export function formatInvoiceNumber(

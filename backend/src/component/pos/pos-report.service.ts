@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PrismaService } from 'src/prisma/prisma.service';
 import { Prisma } from 'src/generated/prisma/client';
 import { SalesDetailsQueryDto } from 'src/dto/pos/posReport.dto';
-import { round3 } from './pos.utils';
+import { isLibraryDayPass, round3 } from './pos.utils';
 
 @Injectable()
 export class PosReportService {
@@ -51,6 +51,9 @@ export class PosReportService {
             discountPct: true,
             total: true,
             product: { select: { taxRate: true } },
+            subscription: {
+              select: { productId: true, productName: true, duration: true, unit: true },
+            },
           },
         },
         payments: { select: { method: true, amount: true } },
@@ -66,10 +69,16 @@ export class PosReportService {
 
     for (const order of orders) {
       for (const line of order.lines) {
-        const unitPrice = Number(line.unitPrice);
-        const discountPct = Number(line.discountPct);
-        const key = `${line.productId ?? line.productName}|${unitPrice}|${discountPct}`;
-        const product = products.get(key) ?? { name: line.productName, quantity: 0, unitPrice, discountPct, total: 0 };
+        const unitPrice = round3(Number(line.unitPrice));
+        const discountPct = round3(Number(line.discountPct));
+        // A pass journalier paid as a subscription is ticketed "S00347". Count it with the product
+        // (Demi-Journée JOUR / Nuit, Journée Complet), not as its own row.
+        const pass = line.subscription;
+        const dayPass = !!pass && isLibraryDayPass(pass.duration, pass.unit);
+        const name = (dayPass ? pass.productName : line.productName).trim();
+        // Same label and price are one product, even when the lines point at different ids.
+        const key = `${name.toLowerCase()}|${unitPrice}|${discountPct}`;
+        const product = products.get(key) ?? { name, quantity: 0, unitPrice, discountPct, total: 0 };
         product.quantity = round3(product.quantity + Number(line.quantity));
         product.total = round3(product.total + Number(line.total));
         products.set(key, product);
