@@ -1,20 +1,22 @@
 'use client';
 
-import { type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
+import DayRoomTimeline from '@/components/Calendar/DayRoomTimeline';
 import Div from '@/components/Primitives/Div/Div';
 import Label from '@/components/Primitives/Label/Label';
 import Badge from '@/components/Primitives/Badge/Badge';
 import Button from '@/components/Primitives/Button/Button';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
+import { endOfDay, startOfDay } from '@/lib/date-utils';
 import {
+    fetchCalendar,
     fetchTodaySnapshot,
     formatMoney,
     type TodayProfessor,
-    type TodayRoomRow,
     type TodayUnpaidReservation,
 } from '@/lib/reservation-api';
 import { Link } from '@/i18n/navigation';
@@ -72,81 +74,6 @@ function SectionTitle({
     );
 }
 
-function RoomStatusCard({
-    room,
-    t,
-}: Readonly<{
-    room: TodayRoomRow;
-    t: ReturnType<typeof useTranslations<'admin.today'>>;
-}>) {
-    const occupied = room.status === 'OCCUPIED';
-    return (
-        <Div className="group flex flex-col justify-between rounded-2xl border border-gray-200/80 bg-white p-4 shadow-2xs transition-all duration-200 hover:border-primary-300 hover:shadow-md">
-            <div>
-                <Div className="mb-3 flex items-start justify-between gap-2">
-                    <Div className="min-w-0 flex items-center gap-2">
-                        <Label variant={EVariantLabel.body} color="text-gray-900" className="block truncate font-bold">
-                            {room.roomName}
-                        </Label>
-                        <span className="rounded-md bg-gray-100 px-1.5 py-0.5 text-[11px] font-medium text-gray-600">
-                            {t('capacity', { count: room.capacity })}
-                        </span>
-                    </Div>
-                    <Badge
-                        id={`today-room-status-${room.roomId}`}
-                        text={occupied ? t('occupied') : t('free')}
-                        type={occupied ? EBadgeType.warning : EBadgeType.success}
-                        size={EBadgeSize.small}
-                    />
-                </Div>
-
-                {occupied && room.current ? (
-                    <Div className="rounded-xl bg-warning-50/60 p-2.5">
-                        <Div className="flex items-center gap-2">
-                            <Div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-warning-100 text-[11px] font-bold text-warning-800">
-                                {room.current.professor?.firstName?.[0] || 'P'}
-                            </Div>
-                            <Label variant={EVariantLabel.caption} color="text-gray-900" className="block truncate font-semibold">
-                                {professorName(room.current.professor)}
-                            </Label>
-                        </Div>
-                        <Div className="mt-1.5 flex items-center justify-between text-xs text-gray-600">
-                            <span>{formatRange(room.current.startAt, room.current.endAt)}</span>
-                            {room.nextFreeAt ? (
-                                <span className="font-medium text-primary-600">
-                                    {t('freesAt', { time: formatTime(room.nextFreeAt) })}
-                                </span>
-                            ) : null}
-                        </Div>
-                    </Div>
-                ) : (
-                    <Div className="rounded-xl bg-success-50/40 p-2.5">
-                        <Div className="flex items-center justify-between gap-2">
-                            {room.freeUntil ? (
-                                <span className="text-xs font-semibold text-success-700">
-                                    {t('freeUntil', { time: formatTime(room.freeUntil) })}
-                                </span>
-                            ) : (
-                                <span className="text-xs font-medium text-success-700">
-                                    {t('freeRestOfDay')}
-                                </span>
-                            )}
-                            {room.nextBusy ? (
-                                <span className="text-xs text-gray-500 truncate" title={professorName(room.nextBusy.professor)}>
-                                    {t('nextBusy', {
-                                        time: formatTime(room.nextBusy.startAt),
-                                        who: professorName(room.nextBusy.professor),
-                                    })}
-                                </span>
-                            ) : null}
-                        </Div>
-                    </Div>
-                )}
-            </div>
-        </Div>
-    );
-}
-
 function timingBadgeType(timing: TodayUnpaidReservation['timing']): EBadgeType {
     if (timing === 'ONGOING') return EBadgeType.warning;
     if (timing === 'ENDED') return EBadgeType.revwarning;
@@ -155,11 +82,21 @@ function timingBadgeType(timing: TodayUnpaidReservation['timing']): EBadgeType {
 
 export default function TodayPage() {
     const t = useTranslations('admin.today');
+    const tPay = useTranslations('admin.reservations');
     const tCommon = useTranslations('common');
+    const locale = useLocale();
+    const today = useMemo(() => startOfDay(new Date()), []);
 
     const { data, isLoading, isFetching, error, refetch, dataUpdatedAt } = useQuery({
         queryKey: ['today-snapshot'],
         queryFn: fetchTodaySnapshot,
+        refetchInterval: 30_000,
+        staleTime: 15_000,
+    });
+
+    const { data: dayEvents = [], isLoading: dayLoading } = useQuery({
+        queryKey: ['calendar', 'today-timeline', today.toISOString()],
+        queryFn: () => fetchCalendar({ from: today.toISOString(), to: endOfDay(today).toISOString() }),
         refetchInterval: 30_000,
         staleTime: 15_000,
     });
@@ -244,18 +181,24 @@ export default function TodayPage() {
                                 />
                             </Div>
 
-                            <Div>
-                                <SectionTitle title={t('roomsSection')} icon={IconComponentsEnum.home} />
-                                {data.rooms.length === 0 ? (
+                            <Div className="rounded-2xl border border-gray-200/80 bg-white px-4 py-5 shadow-2xs sm:px-6">
+                                <SectionTitle title={t('roomsSection')} icon={IconComponentsEnum.clock} />
+                                {dayLoading && dayEvents.length === 0 ? (
+                                    <Div className="flex justify-center py-10">
+                                        <Spinner color="text-primary-500" size={ESize.lg} />
+                                    </Div>
+                                ) : dayEvents.length === 0 ? (
                                     <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
-                                        {t('noRooms')}
+                                        {t('timelineEmpty')}
                                     </Label>
                                 ) : (
-                                    <Div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                                        {data.rooms.map((room) => (
-                                            <RoomStatusCard key={room.roomId} room={room} t={t} />
-                                        ))}
-                                    </Div>
+                                    <DayRoomTimeline
+                                        day={today}
+                                        events={dayEvents}
+                                        locale={locale}
+                                        isToday
+                                        noProfessorLabel={tPay('noProfessor')}
+                                    />
                                 )}
                             </Div>
 

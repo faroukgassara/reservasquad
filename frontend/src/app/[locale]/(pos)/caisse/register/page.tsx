@@ -72,6 +72,7 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
     const [screen, setScreen] = useState<RegisterScreen>('products');
     const [mobileView, setMobileView] = useState<MobileView>('products');
     const [lastOrder, setLastOrder] = useState<PosOrderDetail | null>(null);
+    const [saleOrderLoading, setSaleOrderLoading] = useState(false);
     const [afficheurConnected, setAfficheurConnected] = useState(() => isAfficheurConnected());
     const passScanRef = useRef<HTMLInputElement>(null);
 
@@ -86,11 +87,15 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
     const { data: products = [], isLoading: productsLoading } = useQuery({
         queryKey: ['pos-products-available'],
         queryFn: fetchAvailablePosProducts,
+        staleTime: 5 * 60 * 1000,
+        refetchOnWindowFocus: false,
     });
 
-    const { data: categories = [] } = useQuery({
+    const { data: categories = [], isLoading: categoriesLoading } = useQuery({
         queryKey: ['pos-categories'],
         queryFn: fetchPosCategories,
+        staleTime: 5 * 60 * 1000,
+        refetchOnWindowFocus: false,
     });
 
     const { data: sessionOrders } = useQuery({
@@ -425,6 +430,7 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
             fallback();
             return;
         }
+        setSaleOrderLoading(true);
         try {
             const order = await fetchSaleOrder(selection.document.id);
             const items = order.lines.map((orderLine) => {
@@ -448,6 +454,8 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
             cart.addDocumentLine({ saleOrderId: selection.document.id, ...documentLine(selection), items });
         } catch {
             fallback();
+        } finally {
+            setSaleOrderLoading(false);
         }
     };
 
@@ -517,7 +525,7 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
                     <OrganismPosProductGrid
                         products={products}
                         categories={categories}
-                        isLoading={productsLoading}
+                        isLoading={productsLoading || categoriesLoading}
                         onAdd={cart.addProduct}
                     />
                 </Div>
@@ -600,6 +608,15 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
                 afficheurConnected={afficheurConnected}
             />
             <Div className="flex min-h-0 flex-1 flex-col">{renderBody()}</Div>
+            {scanBusy || saleOrderLoading ? (
+                <Div
+                    role="status"
+                    aria-label={tCommon('loading')}
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-white/70"
+                >
+                    <Spinner size={ESize.lg} color="text-primary-500" />
+                </Div>
+            ) : null}
 
             {clientModal.modalPortal(
                 <PosClientPickerModal selectedId={cart.client?.id} onSelect={cart.setClient} />,

@@ -48,6 +48,7 @@ import {
 } from '@/lib/date-utils';
 import {
     AddDayButton,
+    DayRoomTimeline,
     EmptySlot,
     EventCard,
     MonthView,
@@ -1010,28 +1011,14 @@ export default function CalendarPage() {
                                                 onClick={canManage ? () => openCreateForDay(range.days[0]) : undefined}
                                             />
                                         ) : (
-                                            <Div
-                                                className="max-w-md space-y-2"
-                                                onClick={(e) => e.stopPropagation()}
-                                            >
-                                                {(eventsByDay.get(range.days[0].toDateString()) ?? []).map(
-                                                    (event) => (
-                                                        <EventCard
-                                                            key={event.id}
-                                                            event={event}
-                                                            paidLabel={tPay('paid')}
-                                                            unpaidLabel={tPay('unpaid')}
-                                                            colorBy={colorBy}
-                                                            noProfessorLabel={tPay('noProfessor')}
-                                                            locale={locale}
-                                                            draggable={canManage}
-                                                            onDragStart={handleEventDragStart}
-                                                            onDragEnd={clearDragOver}
-                                                            onEdit={canManage ? openEditReservation : undefined}
-                                                        />
-                                                    ),
-                                                )}
-                                            </Div>
+                                            <DayRoomTimeline
+                                                day={range.days[0]}
+                                                events={eventsByDay.get(range.days[0].toDateString()) ?? []}
+                                                locale={locale}
+                                                isToday={isSameDay(range.days[0], today)}
+                                                noProfessorLabel={tPay('noProfessor')}
+                                                onEdit={canManage ? openEditReservation : undefined}
+                                            />
                                         )}
                                     </Div>
                                 </Div>

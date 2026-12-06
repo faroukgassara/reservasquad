@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 import Div from '@/components/Primitives/Div/Div';
@@ -92,7 +92,7 @@ function TileImage({ imageUrl, alt, fallbackLetter }: Readonly<{ imageUrl: strin
     );
 }
 
-export default function OrganismPosProductGrid({
+function OrganismPosProductGrid({
     products,
     categories,
     isLoading,
@@ -225,7 +225,7 @@ export default function OrganismPosProductGrid({
                 ) : null}
 
                 {isLoading ? (
-                    <Div className="flex justify-center py-12">
+                    <Div className="flex justify-center py-12" role="status">
                         <Spinner size={ESize.lg} color="text-primary-500" />
                     </Div>
                 ) : null}
@@ -239,6 +239,7 @@ export default function OrganismPosProductGrid({
                     </Div>
                 ) : null}
 
+                {!isLoading ? (
                 <Div className="grid grid-cols-2 gap-2.5 @md:grid-cols-3 @2xl:grid-cols-4 @4xl:grid-cols-5 @6xl:grid-cols-6">
                     {visibleProducts.map((product) => {
                         const outOfStock = product.type === 'STOCKABLE' && toAmount(product.stockQty) <= 0;
@@ -250,7 +251,7 @@ export default function OrganismPosProductGrid({
                                 type="button"
                                 onClick={() => onAdd(product)}
                                 className={twMerge(
-                                    'group relative flex flex-col overflow-hidden rounded-2xl border-2 border-gray-200/90 bg-white text-start shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary-400 hover:shadow-lg active:scale-[0.98] cursor-pointer',
+                                    'group relative flex flex-col overflow-hidden rounded-2xl border-2 border-gray-200/90 bg-white text-start shadow-2xs transition-colors hover:border-primary-400 hover:shadow-md active:scale-[0.98] cursor-pointer',
                                     outOfStock && 'opacity-85',
                                 )}
                             >
@@ -291,7 +292,10 @@ export default function OrganismPosProductGrid({
                         );
                     })}
                 </Div>
+                ) : null}
             </Div>
         </Div>
     );
 }
+
+export default memo(OrganismPosProductGrid);
