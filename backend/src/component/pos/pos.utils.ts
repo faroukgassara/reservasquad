@@ -2,6 +2,7 @@ import { BadRequestException, HttpStatus } from '@nestjs/common';
 import { Response } from 'express';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+import { Amount, sumMoney } from 'src/common/utils/money';
 
 export const POS_AUDIT = {
   category: 'POS_CATEGORY',
@@ -122,7 +123,7 @@ export function toTunisDayKey(input?: string): string | undefined {
 }
 
 export function sumBy<T>(items: T[], pick: (item: T) => unknown): number {
-  return round3(items.reduce((sum, item) => sum + Number(pick(item) ?? 0), 0));
+  return sumMoney(items.map((item) => (pick(item) ?? 0) as Amount));
 }
 
 export function formatOrderNumber(value: number): string {
@@ -239,9 +240,9 @@ export function periodEnd(start: Date, duration: number, unit: 'DAY' | 'WEEK' | 
   return addDays(target, -1);
 }
 
+/** Today on the Tunisian calendar, whatever time zone the server runs in. */
 export function todayDateOnly(): Date {
-  const now = new Date();
-  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  return tunisDateOnly(new Date());
 }
 
 export async function validateBody<T extends object>(

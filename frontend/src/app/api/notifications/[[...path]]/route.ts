@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Api } from '@/common/StandardApi/api';
 import { CommonFunction } from '@/common/Function/Function';
+import { internalError } from '@/lib/server-error';
 
 type RouteContext = { params: Promise<{ path?: string[] }> };
 
@@ -16,11 +17,6 @@ async function resolveBackendPath(req: NextRequest, context: RouteContext): Prom
 
 function invalidPath() {
     return NextResponse.json({ message: 'Invalid path' }, { status: 400 });
-}
-
-function internalError(error: unknown) {
-    const message = error instanceof Error ? error.message : String(error);
-    return NextResponse.json({ error: 'Internal server error', details: message }, { status: 500 });
 }
 
 export async function GET(req: NextRequest, context: RouteContext) {

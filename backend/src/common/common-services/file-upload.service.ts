@@ -5,14 +5,15 @@ import { imageToBase64 } from 'image-to-base64';
 import * as ejs from 'ejs';
 import * as path from 'path';
 import { getUploadTypeDir } from '../upload/upload-paths';
+import { assertSafeUpload } from '../validators/file.validator';
 
 @Injectable()
 export class FileUploadService {
   async upload(type: string, file: any): Promise<string> {
+    // Before anything touches the disk: the contents must match an allowed extension.
+    assertSafeUpload(file);
     const directoryPath = getUploadTypeDir(type);
-    const rawExt = path.extname(file.originalname || '').replace(/^\./, '').toLowerCase();
-    const mimeExt = file.mimetype?.split('/')[1]?.toLowerCase();
-    const extension = rawExt || (mimeExt === 'jpeg' ? 'jpg' : mimeExt) || 'jpg';
+    const extension = path.extname(file.originalname).replace(/^\./, '').toLowerCase();
     const name = uuidv4();
     const fileName = `${name}.${extension}`;
     const filePath = path.join(directoryPath, fileName);

@@ -1,3 +1,5 @@
+import { assertNoHistory } from 'src/common/history/assert-no-history';
+import { roundMoney, sumMoney } from 'src/common/utils/money';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { ConfigService } from '@nestjs/config';
@@ -16,6 +18,7 @@ import { AuditService } from '../audit/audit.service';
 import { formatAuditDate, formatAuditMoney } from 'src/common/utils/audit-format.util';
 import { IEnv } from 'src/common/env/env';
 import { randomUUID } from 'node:crypto';
+import { lockDocuments } from '../pos/row-locks';
 
 const ENTITY_TYPE = 'CREDIT';
 const CREDIT_ERROR_REGISTER_PAYMENT = 'Register payments must be refunded from the register';
@@ -33,10 +36,6 @@ interface CreditTotals {
   totalCredit: number;
   totalPaid: number;
   remaining: number;
-}
-
-function round2(value: number): number {
-  return Math.round(value * 100) / 100;
 }
 
 @Injectable()
@@ -60,28 +59,16 @@ export class CreditService {
   }
 
   private creditTotals(credit: Pick<CreditWithPayments, 'amount' | 'payments'>): CreditTotals {
-    const totalCredit = Number(credit.amount);
-    const totalPaid = credit.payments.reduce((sum, p) => sum + Number(p.amount), 0);
-    return {
-      totalCredit: round2(totalCredit),
-      totalPaid: round2(totalPaid),
-      remaining: round2(totalCredit - totalPaid),
-    };
+    const totalCredit = roundMoney(credit.amount);
+    const totalPaid = sumMoney(credit.payments.map((p) => p.amount));
+    return { totalCredit, totalPaid, remaining: sumMoney([totalCredit, -totalPaid]) };
   }
 
   private sumTotals(items: CreditTotals[]): CreditTotals {
-    const totals = items.reduce(
-      (acc, item) => ({
-        totalCredit: acc.totalCredit + item.totalCredit,
-        totalPaid: acc.totalPaid + item.totalPaid,
-        remaining: acc.remaining + item.remaining,
-      }),
-      { totalCredit: 0, totalPaid: 0, remaining: 0 },
-    );
     return {
-      totalCredit: round2(totals.totalCredit),
-      totalPaid: round2(totals.totalPaid),
-      remaining: round2(totals.remaining),
+      totalCredit: sumMoney(items.map((item) => item.totalCredit)),
+      totalPaid: sumMoney(items.map((item) => item.totalPaid)),
+      remaining: sumMoney(items.map((item) => item.remaining)),
     };
   }
 
@@ -216,6 +203,15 @@ export class CreditService {
 
   async hardDeleteClient(id: string, actorId?: string) {
     const existing = await this.getDeletedClientById(id);
+    const where = { clientId: id };
+    assertNoHistory('client', {
+      debts: await this.prismaService.credit.count({ where }),
+      'till sales': await this.prismaService.posOrder.count({ where: { creditClientId: id } }),
+      'sale orders': await this.prismaService.saleOrder.count({ where }),
+      invoices: await this.prismaService.invoice.count({ where }),
+      subscriptions: await this.prismaService.subscription.count({ where }),
+      'point movements': await this.prismaService.studentPointLedger.count({ where }),
+    });
     const removed = await this.prismaService.creditClient.delete({
       where: { id },
     });
@@ -252,7 +248,7 @@ export class CreditService {
       }
       const withBal: string[] = [];
       for (const [clientId, rem] of remainingByClient) {
-        if (round2(rem) > 0) withBal.push(clientId);
+        if (roundMoney(rem) > 0) withBal.push(clientId);
       }
       if (filter === 'with_balance') {
         idFilter = { in: withBal };
@@ -463,14 +459,17 @@ export class CreditService {
     });
 
     const clientsWithBalance = [...remainingByClient.values()].filter(
-      (remaining) => round2(remaining) > 0,
+      (remaining) => roundMoney(remaining) > 0,
     ).length;
 
     return { ...this.sumTotals(totals), clientsWithBalance };
   }
 
-  private async getCreditWithPayments(id: string): Promise<CreditWithPayments> {
-    const credit = await this.prismaService.credit.findFirst({
+  private async getCreditWithPayments(
+    id: string,
+    db: Prisma.TransactionClient = this.prismaService,
+  ): Promise<CreditWithPayments> {
+    const credit = await db.credit.findFirst({
       where: { id, deletedAt: null, client: { deletedAt: null } },
       include: { payments: activePayments, client: true },
     });
@@ -490,7 +489,7 @@ export class CreditService {
       if (dto.productId && !product) throw new BadRequestException('Product not found');
 
       const quantity = product ? Number(dto.quantity) : null;
-      const amount = product ? round2(Number(product.price) * quantity!) : Number(dto.amount);
+      const amount = product ? roundMoney(Number(product.price) * quantity!) : Number(dto.amount);
       if (amount <= 0) throw new BadRequestException('Credit amount must be positive');
       const productLabel = product && (quantity === 1 ? product.name : `${quantity} x ${product.name}`);
 
@@ -504,7 +503,7 @@ export class CreditService {
         data: {
           clientId: client.id,
           date: this.toDateOnly(dto.date),
-          amount: amount.toFixed(2),
+          amount: amount.toFixed(3),
           description: dto.description?.trim() || productLabel || null,
           productId: product?.id ?? null,
           quantity,
@@ -531,10 +530,12 @@ export class CreditService {
   async deleteCredit(id: string, actorId?: string) {
     await this.getCreditWithPayments(id);
     const credit = await this.prismaService.$transaction(async (tx) => {
-      const deleted = await tx.credit.update({
-        where: { id },
+      const claimed = await tx.credit.updateMany({
+        where: { id, deletedAt: null },
         data: { deletedAt: new Date() },
       });
+      if (claimed.count !== 1) throw new NotFoundException('Credit not found');
+      const deleted = await tx.credit.findUniqueOrThrow({ where: { id } });
       if (deleted.productId && deleted.quantity) {
         await tx.posProduct.update({
           where: { id: deleted.productId },
@@ -554,21 +555,25 @@ export class CreditService {
   }
 
   async addPayment(creditId: string, dto: CreateCreditPaymentDto, actorId?: string) {
-    const credit = await this.getCreditWithPayments(creditId);
-    const { remaining } = this.creditTotals(credit);
-    if (round2(dto.amount) > remaining) {
-      throw new BadRequestException('Payment exceeds the remaining amount');
-    }
-    const payment = await this.prismaService.creditPayment.create({
-      data: {
-        creditId,
-        date: this.toDateOnly(dto.date),
-        amount: Number(dto.amount).toFixed(2),
-        note: dto.note?.trim() || null,
-      },
+    const { credit, remaining, payment } = await this.prismaService.$transaction(async (tx) => {
+      await lockDocuments(tx, { creditIds: [creditId] });
+      const credit = await this.getCreditWithPayments(creditId, tx);
+      const { remaining } = this.creditTotals(credit);
+      if (roundMoney(dto.amount) > remaining) {
+        throw new BadRequestException('Payment exceeds the remaining amount');
+      }
+      const payment = await tx.creditPayment.create({
+        data: {
+          creditId,
+          date: this.toDateOnly(dto.date),
+          amount: Number(dto.amount).toFixed(3),
+          note: dto.note?.trim() || null,
+        },
+      });
+      return { credit, remaining, payment };
     });
     const clientName = `${credit.client.firstName} ${credit.client.lastName}`.trim();
-    const remainingAfter = round2(remaining - Number(payment.amount));
+    const remainingAfter = roundMoney(remaining - Number(payment.amount));
     await this.log(
       creditId,
       'UPDATE',

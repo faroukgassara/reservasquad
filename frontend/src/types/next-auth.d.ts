@@ -23,6 +23,8 @@ declare module 'next-auth' {
         user: AuthSessionUser;
         accessToken?: string;
         error?: string;
+        /** The last token refresh could not reach the server; it will be tried again. */
+        refreshPending?: boolean;
     }
 
     interface User extends AuthSessionUser {
@@ -41,6 +43,7 @@ declare module 'next-auth/jwt' {
         expiresAt?: number;
         user?: AuthSessionUser;
         error?: string;
+        refreshPending?: boolean;
         /** Unix seconds of the last session read; staff sessions end after 30 idle days. */
         lastActiveAt?: number;
     }

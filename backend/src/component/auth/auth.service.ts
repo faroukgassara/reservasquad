@@ -262,6 +262,8 @@ export class AuthService {
         where: { id: activeToken.userId },
         data: {
           password: passwordHash,
+          // Sign out every device: whoever held the old password or a stolen session loses it.
+          tokenVersion: { increment: 1 },
         },
       });
     });

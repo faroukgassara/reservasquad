@@ -35,6 +35,8 @@ import {
     claimPassQr,
     closePosSession,
     createPosOrder,
+    PosSaleError,
+    formatOrderNumber,
     fetchAvailablePosProducts,
     fetchCurrentPosSession,
     fetchInvoices,
@@ -375,11 +377,28 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
             setLastOrder(result);
             setScreen('receipt');
         },
-        onError,
+        onError: (error: Error) => {
+            if (!(error instanceof PosSaleError)) return onError(error);
+            if (error.reason === 'no-response') {
+                openToast(tCommon('error'), t('saleNoResponse'), { type: EToastType.ERROR });
+                return;
+            }
+            // An earlier try of this cart was saved, then the cart changed: validating again
+            // after checking is a new sale.
+            cart.renewRequestId();
+            void queryClient.invalidateQueries({ queryKey: ['pos-orders'] });
+            openToast(
+                tCommon('error'),
+                error.orderNumber === null
+                    ? t('saleAlreadyRecordedOnAccount')
+                    : t('saleAlreadyRecorded', { number: formatOrderNumber(error.orderNumber) }),
+                { type: EToastType.ERROR },
+            );
+        },
     });
 
     const closeMutation = useMutation({
-        mutationFn: (body: { countedCash: number; note?: string }) =>
+        mutationFn: (body: Parameters<typeof closePosSession>[1]) =>
             closePosSession(session.id, body),
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: ['pos-session-current'] });
@@ -398,6 +417,7 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
 
     const validateOrder = (payments: { method: PosPaymentMethod; amount: number }[]) => {
         orderMutation.mutate({
+            requestId: cart.requestId,
             lines: cart.lines.map((line) =>
                 line.saleOrderId || line.subscriptionId || line.creditId || line.invoiceId
                     ? {
@@ -610,7 +630,6 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
     return (
         <>
             <OrganismPosRegisterBar
-                sessionNumber={session.number}
                 ordersCount={sessionOrders?.meta.total ?? 0}
                 onOrders={() => ordersModal.openModal()}
                 onPresence={() => presenceModal.openModal()}

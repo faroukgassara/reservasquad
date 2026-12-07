@@ -31,6 +31,7 @@ import Badge from '@/components/Primitives/Badge/Badge';
 import Button from '@/components/Primitives/Button/Button';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import Input from '@/components/Primitives/Input/Input';
+import { useFailedLoads } from '@/hooks/useFailedLoads';
 
 // ─── Cell ─────────────────────────────────────────────────────────────────────
 
@@ -880,7 +881,9 @@ const OrganismTable = <TRow,>({
     const search = controlledSearch ?? internalSearch;
     const currentSort = controlledSort ?? internalSort;
     const currentPage = controlledPage ?? internalPage;
-    const resolvedEmptyMessage = emptyMessage ?? tCommon('noResults');
+    // An empty table must not say "no results" when the load failed.
+    const { failed: loadFailed } = useFailedLoads();
+    const resolvedEmptyMessage = loadFailed ? tCommon('loadFailed') : (emptyMessage ?? tCommon('noResults'));
 
     const flatColumns = useMemo(
         () =>

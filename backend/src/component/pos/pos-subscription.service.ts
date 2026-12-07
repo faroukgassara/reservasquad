@@ -1,9 +1,11 @@
+import { assertNoHistory } from 'src/common/history/assert-no-history';
 import {
   BadRequestException,
   ConflictException,
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { IEnv } from 'src/common/env/env';
@@ -910,6 +912,11 @@ export class PosSubscriptionService {
 
   async hardDeleteSubscription(id: string, actorId?: string) {
     const existing = await this.getDeletedSubscriptionById(id);
+    assertNoHistory('subscription', {
+      'recorded payments': Number(existing.amountPaid) > 0 ? 1 : 0,
+      'till sales': await this.prismaService.posOrderLine.count({ where: { subscriptionId: id } }),
+      invoices: await this.prismaService.invoice.count({ where: { subscriptionId: id, deletedAt: null } }),
+    });
     const removed = await this.prismaService.subscription.delete({
       where: { id },
     });
@@ -979,13 +986,17 @@ export class PosSubscriptionService {
 
     const fromAddress = this.config?.SMTP_SEND || process.env.SMTP_SEND || 'coworking-space@bibliosquad.com';
 
-    await this.emailService.sendMail({
+    // sendMail reports a failure by returning nothing: only an accepted mail counts as sent.
+    const sent = await this.emailService.sendMail({
       to: email,
       from: fromAddress,
       subject: `Rappel d'échéance : votre abonnement Biblio Squad expire bientôt (${formatSubscriptionNumber(subscription.number)})`,
       template: html,
       attachments: [this.emailService.getBiblioSquadLogoAttachment()],
     });
+    if (!sent) {
+      throw new ServiceUnavailableException('L’e-mail de rappel n’a pas pu être envoyé. Réessayez plus tard.');
+    }
 
     const now = new Date();
     await this.prismaService.subscription.update({
@@ -1144,13 +1155,15 @@ export class PosSubscriptionService {
           'subscriptionReminderClient.ejs',
         );
 
-        await this.emailService.sendMail({
+        const sent = await this.emailService.sendMail({
           to: email,
           from: fromAddress,
           subject: `Rappel d'échéance : votre abonnement Biblio Squad expire demain (${subNumber})`,
           template: html,
           attachments: [this.emailService.getBiblioSquadLogoAttachment()],
         });
+        // Not accepted: leave remindedAt empty so a later run tries again.
+        if (!sent) throw new Error('The mail server did not accept the message');
 
         // Update database: set remindedAt timestamp
         const now = new Date();
@@ -1286,13 +1299,14 @@ export class PosSubscriptionService {
 
       const fromAddress = this.config?.SMTP_SEND || process.env.SMTP_SEND || 'coworking-space@bibliosquad.com';
 
-      await this.emailService.sendMail({
+      const sent = await this.emailService.sendMail({
         to: email,
         from: fromAddress,
         subject,
         template: html,
         attachments: [this.emailService.getBiblioSquadLogoAttachment()],
       });
+      if (!sent) throw new Error('The mail server did not accept the message');
 
       this.logger.log(
         `E-mail de ${isRenewal ? 'renouvellement' : 'confirmation'} d'abonnement N° ${formatSubscriptionNumber(subscription.number)} envoyé avec succès à ${email}.`,

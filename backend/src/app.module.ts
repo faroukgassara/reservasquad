@@ -1,5 +1,6 @@
-import { Module } from '@nestjs/common';
+import { Logger, Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
+import { scheduledJobsEnabled } from './common/env/scheduled-jobs';
 import { AppController } from './app.controller';
 import { ConfigModule } from '@nestjs/config';
 import { PrismaModule } from './prisma/prisma.module';
@@ -29,12 +30,13 @@ import { InAppMessageModule } from './component/in-app-message/in-app-message.mo
 
 @Module({
   imports: [
-    ScheduleModule.forRoot(),
     ConfigModule.forRoot({
       isGlobal: true,
       load: [env],
       envFilePath: '.env',
     }),
+    // After ConfigModule, which loads .env.
+    ...(scheduledJobsEnabled() ? [ScheduleModule.forRoot()] : []),
     PrismaModule,
     AuthModule,
     UserModule,
@@ -68,4 +70,11 @@ import { InAppMessageModule } from './component/in-app-message/in-app-message.mo
     },
   ],
 })
-export class AppModule { }
+export class AppModule {
+  constructor() {
+    if (scheduledJobsEnabled()) return;
+    new Logger('ScheduledJobs').warn(
+      'Scheduled jobs are OFF: no reminders, scheduled notifications or newsletter resume. Set SCHEDULED_JOBS=on to run them.',
+    );
+  }
+}

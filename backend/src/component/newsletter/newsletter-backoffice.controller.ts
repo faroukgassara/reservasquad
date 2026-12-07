@@ -34,6 +34,7 @@ import { UpdateNewsletterDto } from 'src/dto/newsletter/updateNewsletter.dto';
 import { FetchNewslettersDto } from 'src/dto/newsletter/fetchNewsletters.dto';
 import { SendTestNewsletterDto } from 'src/dto/newsletter/sendTestNewsletter.dto';
 import { AudienceCountQueryDto } from 'src/dto/newsletter/audienceCount.dto';
+import { validateNewsletterMedia } from 'src/common/validators/file.validator';
 
 @swagger.ApiTags('newsletter-backoffice')
 @Controller('backoffice/newsletter')
@@ -140,7 +141,7 @@ export class NewsletterBackofficeController {
   @Post('upload')
   @swagger.ApiOperation({ summary: 'Upload an image or document for newsletter body' })
   @swagger.ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 25 * 1024 * 1024 } }))
+  @UseInterceptors(FileInterceptor('file', validateNewsletterMedia))
   async upload(
     @Res() res: Response,
     @Req() req: IRequest,

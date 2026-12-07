@@ -748,9 +748,12 @@ export class StudentService {
     });
   }
 
-  /** Monthly leaderboard metric: points earned from till purchases (not DT spend). */
+  /**
+   * Monthly leaderboard metric: till purchase points this period, plus till refunds and
+   * admin balance edits (so removing points in Espace étudiant also lowers the classement).
+   */
   private async monthlyPurchasePoints(from: Date, to: Date, take?: number): Promise<MonthlyPointsRow[]> {
-    const [purchases, refunds] = await Promise.all([
+    const [purchases, adjustments] = await Promise.all([
       this.prisma.studentPointLedger.groupBy({
         by: ['clientId'],
         where: {
@@ -764,16 +767,15 @@ export class StudentService {
         by: ['clientId'],
         where: {
           reason: EStudentPointReason.ADJUSTMENT,
-          refType: 'PosRefund',
+          refType: { in: ['PosRefund', 'AdminAdjustment'] },
           createdAt: { gte: from, lt: to },
-          delta: { lt: 0 },
         },
         _sum: { delta: true },
       }),
     ]);
     const net = new Map<string, number>();
     for (const row of purchases) net.set(row.clientId, toPoints(row._sum.delta));
-    for (const row of refunds) {
+    for (const row of adjustments) {
       net.set(row.clientId, round3((net.get(row.clientId) ?? 0) + toPoints(row._sum.delta)));
     }
     const ranked = [...net.entries()]

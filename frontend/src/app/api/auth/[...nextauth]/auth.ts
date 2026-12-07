@@ -137,12 +137,17 @@ export const authOptions = {
                 session.user = token.user as Session['user'];
                 session.accessToken = token.accessToken;
                 session.error = token.error;
+                session.refreshPending = token.refreshPending;
             }
             return session;
         },
     },
 };
 
+/**
+ * Only the backend saying no (401/403) ends the session. A network error, a 5xx or a restart
+ * keeps it, marked as pending, and the next read tries again: a redeploy must not sign out a till.
+ */
 async function refreshAccessToken(token: JWT) {
     if (!token.refreshToken) {
         return { ...token, error: 'RefreshAccessTokenError' as const };
@@ -156,12 +161,20 @@ async function refreshAccessToken(token: JWT) {
                 'Content-Type': 'application/json',
                 Authorization: `Bearer ${token.refreshToken}`,
             },
+            undefined,
+            false,
+            undefined,
+            { skipAuthRetry: true },
         );
+
+        if (apiRes.status === 401 || apiRes.status === 403) {
+            return { ...token, refreshPending: false, error: 'RefreshAccessTokenError' as const };
+        }
 
         const data = apiRes.data;
 
         if (!(apiRes.status >= 200 && apiRes.status < 300) || !data?.data) {
-            throw data;
+            throw new Error(`Refresh answered HTTP ${apiRes.status}`);
         }
 
         const payload = data.data as Record<string, unknown>;
@@ -177,12 +190,10 @@ async function refreshAccessToken(token: JWT) {
             expiresAt: Math.floor(Date.now() / 1000) + expiresIn,
             user: Object.keys(safeUser).length > 0 ? { ...token.user, ...safeUser } : token.user,
             error: undefined,
+            refreshPending: false,
         };
     } catch (error) {
-        console.error('Refresh token error:', error);
-        return {
-            ...token,
-            error: 'RefreshAccessTokenError' as const,
-        };
+        console.error('Refresh token unavailable, keeping the session:', error);
+        return { ...token, refreshPending: true };
     }
 }

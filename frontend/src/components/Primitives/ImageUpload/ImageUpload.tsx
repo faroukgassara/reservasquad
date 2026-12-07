@@ -14,8 +14,8 @@ import { getMediaUrl } from '@/lib/media-url';
 import { uploadMultipartImage } from '@/lib/upload-api';
 import { useToast } from '@/contexts/ToastContext';
 
-const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,image/svg+xml';
-const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml'];
+const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp,image/gif';
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
 export interface IImageUpload {
     id: string;
@@ -61,7 +61,7 @@ export default function ImageUpload({
             // 1. Client-side type check
             const isImage = file.type.startsWith('image/') || ALLOWED_IMAGE_TYPES.includes(file.type.toLowerCase());
             if (!isImage) {
-                openToast('Format non supporté', 'Veuillez sélectionner un fichier image valide (JPG, PNG, WebP, GIF, SVG).', {
+                openToast('Format non supporté', 'Veuillez sélectionner un fichier image valide (JPG, PNG, WebP, GIF).', {
                     type: EToastType.ERROR,
                 });
                 return;

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { internalError } from '@/lib/server-error';
 
 export async function POST(req: NextRequest) {
     try {
@@ -25,7 +26,6 @@ export async function POST(req: NextRequest) {
         const data = await backendRes.json();
         return NextResponse.json(data, { status: backendRes.status });
     } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : String(error);
-        return NextResponse.json({ error: 'Internal server error', details: message }, { status: 500 });
+        return internalError(error);
     }
 }

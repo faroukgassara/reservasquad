@@ -335,12 +335,12 @@ export class StudentAdminService {
     return user;
   }
 
-  /** Purchases this month, minus points already taken back by a till refund. */
+  /** Purchases this month, minus till refunds and admin point edits. */
   private async netMonthlyPoints(clientIds: string[], from: Date, to: Date) {
     const net = new Map<string, number>();
     if (clientIds.length === 0) return net;
 
-    const [purchases, refunds] = await Promise.all([
+    const [purchases, adjustments] = await Promise.all([
       this.prisma.studentPointLedger.groupBy({
         by: ['clientId'],
         where: {
@@ -356,8 +356,7 @@ export class StudentAdminService {
         where: {
           clientId: { in: clientIds },
           reason: EStudentPointReason.ADJUSTMENT,
-          refType: 'PosRefund',
-          delta: { lt: 0 },
+          refType: { in: ['PosRefund', 'AdminAdjustment'] },
           createdAt: { gte: from, lt: to },
         },
         _sum: { delta: true },
@@ -365,7 +364,7 @@ export class StudentAdminService {
     ]);
 
     for (const row of purchases) net.set(row.clientId, toPoints(row._sum.delta));
-    for (const row of refunds) {
+    for (const row of adjustments) {
       net.set(row.clientId, round3((net.get(row.clientId) ?? 0) + toPoints(row._sum.delta)));
     }
     return net;

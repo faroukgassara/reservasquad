@@ -41,7 +41,7 @@ export class CreateIncomeLineDto {
 
   @ApiProperty({ example: 20 })
   @Type(() => Number)
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsNumber({ maxDecimalPlaces: 3 })
   @Min(0)
   amount: number;
 }
@@ -75,7 +75,7 @@ export class UpdateIncomeLineDto {
   @ApiPropertyOptional({ example: 20 })
   @IsOptional()
   @Type(() => Number)
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsNumber({ maxDecimalPlaces: 3 })
   @Min(0)
   amount?: number;
 }

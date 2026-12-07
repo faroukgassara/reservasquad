@@ -148,6 +148,8 @@ export interface PosSession {
     closedAt: string | null;
     closedBy: PosUserRef | null;
     countedCash: Money | null;
+    /** Takings set aside at closing; null on sessions closed before they were counted. */
+    removedCash: Money | null;
     expectedCash: Money | null;
     difference: Money | null;
     cashPayments?: Money | number | null;
@@ -211,6 +213,8 @@ export interface PosOrderLine {
     total: Money;
     refundedQuantity: number;
     refundableQuantity: number;
+    /** Left on the client account when sold; a refund takes it back off the account. */
+    onAccount: number;
 }
 
 export interface PosOrderDetail extends PosOrder {
@@ -219,6 +223,8 @@ export interface PosOrderDetail extends PosOrder {
 }
 
 export interface PosOrderInput {
+    /** The cart's number: sending it again returns the sale already recorded. */
+    requestId?: string;
     lines: {
         productId?: string;
         saleOrderId?: string;
@@ -581,7 +587,7 @@ export const fetchPosSessionSummary = (id: string) =>
 
 export const closePosSession = (
     id: string,
-    body: { countedCash: number; note?: string },
+    body: { countedFloat: number; note?: string },
 ) => posPost<PosSession>(`sessions/${id}/close`, body, 'Failed to close session');
 // Orders
 
@@ -607,8 +613,38 @@ export interface PosCreditSaleResult {
     total: number;
 }
 
-export const createPosOrder = (body: PosOrderInput) =>
-    posPost<PosOrderDetail | PosCreditSaleResult>('orders', body, 'Failed to validate order');
+/** A sale that gets no answer within this is reported instead of spinning forever. */
+const SALE_TIMEOUT_MS = 30_000;
+
+/** What the cashier needs explained: no answer, or this cart's sale already went through. */
+export class PosSaleError extends Error {
+    constructor(
+        readonly reason: 'no-response' | 'already-recorded',
+        readonly orderNumber: number | null = null,
+    ) {
+        super(reason);
+    }
+}
+
+export async function createPosOrder(body: PosOrderInput): Promise<PosOrderDetail | PosCreditSaleResult> {
+    const headers = await CommonFunction.createHeaders({ withToken: true });
+    let res;
+    try {
+        res = await api.post('/api/pos/orders', body, headers, undefined, false, AbortSignal.timeout(SALE_TIMEOUT_MS));
+    } catch {
+        // Timed out or the connection dropped: the sale may or may not have been saved.
+        throw new PosSaleError('no-response');
+    }
+    if (!isSuccess(res.status)) {
+        const data = res.data as { code?: string; orderNumber?: number | null } | undefined;
+        if (data?.code === 'SALE_ALREADY_RECORDED') {
+            throw new PosSaleError('already-recorded', data.orderNumber ?? null);
+        }
+        if (res.status >= 500) throw new PosSaleError('no-response');
+        throw errorFrom(res.data, 'Failed to validate order');
+    }
+    return unwrapData<PosOrderDetail | PosCreditSaleResult>(res.data as { data?: PosOrderDetail | PosCreditSaleResult });
+}
 
 export const refundPosOrder = (
     id: string,

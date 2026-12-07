@@ -96,12 +96,14 @@ export default function OrganismPosOrderDetail({ orderId, canRefund, onOpenOrder
             line,
         }))
         .filter((l) => l.quantity > 0);
+    // The share of what the line actually cost, as the server works it out: never price and discount again.
+    const shareOf = (amount: number, quantity: number, line: (typeof refundableLines)[number]) =>
+        (amount * quantity) / toAmount(line.quantity);
     const refundTotal = round3(
-        refundLines.reduce(
-            (sum, { quantity, line }) =>
-                sum + quantity * toAmount(line.unitPrice) * (1 - toAmount(line.discountPct) / 100),
-            0,
-        ),
+        refundLines.reduce((sum, { quantity, line }) => sum + shareOf(toAmount(line.total), quantity, line), 0),
+    );
+    const offAccount = round3(
+        refundLines.reduce((sum, { quantity, line }) => sum + shareOf(line.onAccount, quantity, line), 0),
     );
 
     return (
@@ -256,6 +258,11 @@ export default function OrganismPosOrderDetail({ orderId, canRefund, onOpenOrder
                             {formatMoney(refundTotal)}
                         </Label>
                     </Div>
+                    {offAccount > 0 ? (
+                        <Label variant={EVariantLabel.caption} color="text-gray-600" className="block">
+                            {t('refundOffAccount', { value: formatMoney(offAccount) })}
+                        </Label>
+                    ) : null}
                     <Div className="flex flex-wrap gap-2">
                         <Button
                             id="pos-refund-cancel"

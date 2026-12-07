@@ -190,7 +190,7 @@ export default function DailyIncomeFormModal({
                             const investments =
                                 fromEntry?.investments ?? fromLines?.investments ?? 0;
                             const chargesInvestment =
-                                Math.round((charges + investments) * 100) / 100;
+                                Math.round((charges + investments) * 1000) / 1000;
 
                             return (
                                 <Div className="space-y-2">

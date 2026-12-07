@@ -1,3 +1,4 @@
+import { roundMoney } from 'src/common/utils/money';
 import {
   BadRequestException,
   ConflictException,
@@ -32,6 +33,15 @@ import {
   formatReservationLabel,
   formatReservationSlot,
 } from 'src/common/utils/audit-format.util';
+import { refusingOverlaps } from './overlap';
+import {
+  tunisDayKey,
+  tunisDayRange,
+  tunisHour,
+  tunisMidnight,
+  tunisMinute,
+  tunisWallClock,
+} from '../student/tunis-time';
 
 const reservationInclude = {
   room: true,
@@ -76,12 +86,11 @@ export class ReservationService {
     professor?: Pick<Professor, 'specialPrice'> | null,
   ): string {
     if (professor?.specialPrice != null) {
-      return Number(professor.specialPrice).toFixed(2);
+      return Number(professor.specialPrice).toFixed(3);
     }
     const hours = this.hoursBetween(startAt, endAt);
     const rate = Number(room.pricePerHour);
-    const total = Math.round(hours * rate * 100) / 100;
-    return total.toFixed(2);
+    return roundMoney(hours * rate).toFixed(3);
   }
 
   private async assertRoomExists(roomId: string) {
@@ -167,7 +176,7 @@ export class ReservationService {
     professor?: Pick<Professor, 'specialPrice'> | null,
   ): string {
     if (manualPrice !== undefined && manualPrice !== null && !Number.isNaN(Number(manualPrice))) {
-      return Number(manualPrice).toFixed(2);
+      return Number(manualPrice).toFixed(3);
     }
     return this.calculatePrice(room, startAt, endAt, professor);
   }
@@ -266,7 +275,7 @@ export class ReservationService {
       status,
     });
 
-    const created = await this.prismaService.reservation.create({
+    const created = await refusingOverlaps(() => this.prismaService.reservation.create({
       data: {
         title: dto.title?.trim() || null,
         roomId: dto.roomId,
@@ -281,7 +290,7 @@ export class ReservationService {
         createdById: createdById || null,
       },
       include: reservationInclude,
-    });
+    }));
 
     const paymentLabel = created.isPaid
       ? `Payée le ${formatAuditDateTime(created.paidAt || new Date())}`
@@ -320,23 +329,26 @@ export class ReservationService {
     until: Date,
   ): { startAt: Date; endAt: Date }[] {
     const durationMs = endAt.getTime() - startAt.getTime();
-    const untilEnd = new Date(until);
-    untilEnd.setHours(23, 59, 59, 999);
+    const afterUntil = tunisDayRange(until).end;
+    const [year, month, day] = tunisDayKey(startAt).split('-').map(Number);
+    const hour = tunisHour(startAt);
+    const minute = tunisMinute(startAt);
+
+    // Each one is counted from the first, so a short month does not move the following ones:
+    // monthly from 31 January gives 28 February, then 31 March.
+    const nth = (n: number): Date => {
+      if (frequency === 'WEEKLY') return tunisWallClock(year, month - 1, day + 7 * n, hour, minute);
+      const lastDay = new Date(Date.UTC(year, month + n, 0)).getUTCDate();
+      return tunisWallClock(year, month - 1 + n, Math.min(day, lastDay), hour, minute);
+    };
 
     const occurrences: { startAt: Date; endAt: Date }[] = [];
-    let cursor = new Date(startAt);
     const maxOccurrences = 52;
 
-    while (cursor <= untilEnd && occurrences.length < maxOccurrences) {
-      occurrences.push({
-        startAt: new Date(cursor),
-        endAt: new Date(cursor.getTime() + durationMs),
-      });
-      if (frequency === 'WEEKLY') {
-        cursor.setDate(cursor.getDate() + 7);
-      } else {
-        cursor.setMonth(cursor.getMonth() + 1);
-      }
+    for (let n = 0; n < maxOccurrences; n += 1) {
+      const start = nth(n);
+      if (start >= afterUntil) break;
+      occurrences.push({ startAt: start, endAt: new Date(start.getTime() + durationMs) });
     }
 
     if (occurrences.length === 0) {
@@ -382,7 +394,7 @@ export class ReservationService {
     }
 
     const seriesId = randomUUID();
-    const created = await this.prismaService.$transaction(
+    const created = await refusingOverlaps(() => this.prismaService.$transaction(
       occurrences.map((occurrence) =>
         this.prismaService.reservation.create({
           data: {
@@ -408,7 +420,7 @@ export class ReservationService {
           include: reservationInclude,
         }),
       ),
-    );
+    ));
 
     const totalSeriesAmount = created.reduce((sum, r) => sum + Number(r.price), 0);
     const freqLabel = dto.frequency === 'WEEKLY' ? 'hebdomadaire' : 'mensuelle';
@@ -515,7 +527,7 @@ export class ReservationService {
       professor = await this.assertProfessorExists(professorId);
     }
 
-    const updated = await this.prismaService.reservation.update({
+    const updated = await refusingOverlaps(() => this.prismaService.reservation.update({
       where: { id },
       data: {
         ...(dto.title !== undefined && { title: dto.title?.trim() || null }),
@@ -538,7 +550,7 @@ export class ReservationService {
         ...(dto.notes !== undefined && { notes: dto.notes?.trim() || null }),
       },
       include: reservationInclude,
-    });
+    }));
 
     const changes: string[] = [];
     if (existing.roomId !== updated.roomId) {
@@ -682,9 +694,7 @@ export class ReservationService {
           ? { professorId }
           : undefined;
 
-    const now = new Date();
-    const endOfDay = new Date(now);
-    endOfDay.setHours(23, 59, 59, 999);
+    const { end: tomorrow } = tunisDayRange();
 
     const baseWhere: Prisma.ReservationWhereInput = {
       deletedAt: null,
@@ -697,7 +707,7 @@ export class ReservationService {
               ...(query.from ? { gte: new Date(query.from) } : {}),
               ...(query.to ? { lt: new Date(query.to) } : {}),
             }
-          : { lte: endOfDay },
+          : { lt: tomorrow },
     };
 
     const [unpaid, paid] = await Promise.all([
@@ -722,17 +732,15 @@ export class ReservationService {
   }
 
   async getReservationTrend(months?: number) {
-    const now = new Date();
-    const endOfDay = new Date(now);
-    endOfDay.setHours(23, 59, 59, 999);
+    const [thisYear, thisMonth] = tunisDayKey().split('-').map(Number);
 
     const where: Prisma.ReservationWhereInput = {
       deletedAt: null,
       status: EReservationStatus.CONFIRMED,
     };
     if (months && months > 0) {
-      const earliestStart = new Date(now.getFullYear(), now.getMonth() - (months - 1), 1);
-      where.startAt = { gte: earliestStart, lte: endOfDay };
+      const earliestStart = tunisMidnight(thisYear, thisMonth - months, 1);
+      where.startAt = { gte: earliestStart, lt: tunisDayRange().end };
     }
 
     const reservations = await this.prismaService.reservation.findMany({
@@ -747,9 +755,7 @@ export class ReservationService {
     >();
 
     for (const r of reservations) {
-      const d = new Date(r.startAt);
-      const y = d.getFullYear();
-      const m = d.getMonth() + 1;
+      const [y, m] = tunisDayKey(r.startAt).split('-').map(Number);
       const key = `${y}-${String(m).padStart(2, '0')}`;
       let bucket = bucketMap.get(key);
       if (!bucket) {
@@ -770,8 +776,8 @@ export class ReservationService {
         year: b.year,
         month: b.month,
         count: b.count,
-        revenue: Math.round(b.revenue * 100) / 100,
-        paidRevenue: Math.round(b.paidRevenue * 100) / 100,
+        revenue: roundMoney(b.revenue),
+        paidRevenue: roundMoney(b.paidRevenue),
       }));
   }
 
@@ -947,11 +953,11 @@ export class ReservationService {
       status: existing.status,
     });
 
-    const restored = await this.prismaService.reservation.update({
+    const restored = await refusingOverlaps(() => this.prismaService.reservation.update({
       where: { id },
       data: { deletedAt: null },
       include: reservationInclude,
-    });
+    }));
 
     const summary = `Réservation restaurée : ${formatProfessorName(restored.professor)} · ${formatReservationLabel(restored)} · Montant : ${formatAuditMoney(restored.price)} · ${restored.isPaid ? 'Payée' : 'Non payée'}`;
 
@@ -1070,12 +1076,6 @@ export class ReservationService {
     return { updated: result.count };
   }
 
-  private dayKey(d: Date): string {
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
-      d.getDate(),
-    ).padStart(2, '0')}`;
-  }
-
   private mapTodayProfessor(
     professor: {
       id: string;
@@ -1093,10 +1093,7 @@ export class ReservationService {
 
   async todaySnapshot() {
     const now = new Date();
-    const dayStart = new Date(now);
-    dayStart.setHours(0, 0, 0, 0);
-    const dayEnd = new Date(now);
-    dayEnd.setHours(23, 59, 59, 999);
+    const { start: dayStart, end: dayEnd } = tunisDayRange(now);
 
     const [rooms, reservations] = await Promise.all([
       this.prismaService.room.findMany({
@@ -1221,7 +1218,7 @@ export class ReservationService {
           timing = 'ENDED';
         } else if (reservation.startAt > now) {
           timing =
-            this.dayKey(reservation.startAt) === this.dayKey(now)
+            tunisDayKey(reservation.startAt) === tunisDayKey(now)
               ? 'STARTING'
               : 'LATER';
         }
@@ -1266,25 +1263,21 @@ export class ReservationService {
   }
 
   async dashboardStats(query?: { year?: number; month?: number; scope?: 'month' | 'all' }) {
-    const now = new Date();
+    const [thisYear, thisMonth, thisDay] = tunisDayKey().split('-').map(Number);
     const isGlobal = query?.scope === 'all';
     const year =
       query?.year != null && !Number.isNaN(Number(query.year))
         ? Number(query.year)
-        : now.getFullYear();
+        : thisYear;
     const targetMonth =
       query?.month != null && !Number.isNaN(Number(query.month))
         ? Number(query.month)
-        : now.getMonth() + 1;
+        : thisMonth;
 
-    const startOfDay = new Date(now);
-    startOfDay.setHours(0, 0, 0, 0);
-    const endOfDay = new Date(now);
-    endOfDay.setHours(23, 59, 59, 999);
-    const startOfMonth = new Date(year, targetMonth - 1, 1);
-    const startOfNextMonth = new Date(year, targetMonth, 1);
-    const trendFrom = new Date(startOfDay);
-    trendFrom.setDate(trendFrom.getDate() - 13);
+    const { start: startOfDay, end: endOfDay } = tunisDayRange();
+    const startOfMonth = tunisMidnight(year, targetMonth - 1, 1);
+    const startOfNextMonth = tunisMidnight(year, targetMonth, 1);
+    const trendFrom = tunisMidnight(thisYear, thisMonth - 1, thisDay - 13);
 
     const [rooms, professors, todayReservations, monthReservations, trendReservations, paidAggregate, unpaidAggregate, totalRevenueAggregate, allRooms, totalRoomRevenue] =
       await Promise.all([
@@ -1397,9 +1390,9 @@ export class ReservationService {
         unpaidRevenue: 0,
       },
     );
-    month.revenue = Math.round(month.revenue * 100) / 100;
-    month.paidRevenue = Math.round(month.paidRevenue * 100) / 100;
-    month.unpaidRevenue = Math.round(month.unpaidRevenue * 100) / 100;
+    month.revenue = roundMoney(month.revenue);
+    month.paidRevenue = roundMoney(month.paidRevenue);
+    month.unpaidRevenue = roundMoney(month.unpaidRevenue);
 
     const monthRevenueByRoom = new Map<string, number>();
     for (const r of monthReservations) {
@@ -1418,8 +1411,8 @@ export class ReservationService {
       .map((room) => ({
         roomId: room.id,
         roomName: room.name,
-        monthRevenue: Math.round((monthRevenueByRoom.get(room.id) ?? 0) * 100) / 100,
-        totalRevenue: Math.round((totalRevenueByRoom.get(room.id) ?? 0) * 100) / 100,
+        monthRevenue: roundMoney((monthRevenueByRoom.get(room.id) ?? 0)),
+        totalRevenue: roundMoney((totalRevenueByRoom.get(room.id) ?? 0)),
       }))
       .sort(
         (a, b) =>
@@ -1430,12 +1423,11 @@ export class ReservationService {
 
     const trendMap = new Map<string, { count: number; revenue: number }>();
     for (let i = 0; i < 14; i++) {
-      const d = new Date(trendFrom);
-      d.setDate(d.getDate() + i);
-      trendMap.set(this.dayKey(d), { count: 0, revenue: 0 });
+      const d = tunisMidnight(thisYear, thisMonth - 1, thisDay - 13 + i);
+      trendMap.set(tunisDayKey(d), { count: 0, revenue: 0 });
     }
     for (const r of trendReservations) {
-      const bucket = trendMap.get(this.dayKey(r.startAt));
+      const bucket = trendMap.get(tunisDayKey(r.startAt));
       if (bucket) {
         bucket.count += 1;
         bucket.revenue += Number(r.price);
@@ -1444,10 +1436,10 @@ export class ReservationService {
     const dailyTrend = Array.from(trendMap.entries()).map(([date, value]) => ({
       date,
       count: value.count,
-      revenue: Math.round(value.revenue * 100) / 100,
+      revenue: roundMoney(value.revenue),
     }));
 
-    const daysInMonth = new Date(year, targetMonth, 0).getDate();
+    const daysInMonth = new Date(Date.UTC(year, targetMonth, 0)).getUTCDate();
     const dailyBreakdown = Array.from({ length: daysInMonth }, (_, i) => {
       const day = i + 1;
       return {
@@ -1462,8 +1454,7 @@ export class ReservationService {
     if (!isGlobal) {
       for (const r of monthReservations) {
         if (r.status !== EReservationStatus.CONFIRMED || !r.startAt) continue;
-        const d = new Date(r.startAt);
-        const dayIdx = d.getDate() - 1;
+        const dayIdx = Number(tunisDayKey(r.startAt).slice(8)) - 1;
         if (dayIdx >= 0 && dayIdx < daysInMonth) {
           const p = Number(r.price);
           dailyBreakdown[dayIdx].count += 1;
@@ -1472,8 +1463,8 @@ export class ReservationService {
         }
       }
       for (const d of dailyBreakdown) {
-        d.revenue = Math.round(d.revenue * 100) / 100;
-        d.paidRevenue = Math.round(d.paidRevenue * 100) / 100;
+        d.revenue = roundMoney(d.revenue);
+        d.paidRevenue = roundMoney(d.paidRevenue);
       }
     }
 
@@ -1485,9 +1476,9 @@ export class ReservationService {
       dailyBreakdown,
       topRooms,
       dailyTrend,
-      totalPaid: Math.round(Number(paidAggregate._sum.price ?? 0) * 100) / 100,
-      totalUnpaid: Math.round(Number(unpaidAggregate._sum.price ?? 0) * 100) / 100,
-      totalRevenue: Math.round(Number(totalRevenueAggregate._sum.price ?? 0) * 100) / 100,
+      totalPaid: roundMoney(Number(paidAggregate._sum.price ?? 0)),
+      totalUnpaid: roundMoney(Number(unpaidAggregate._sum.price ?? 0)),
+      totalRevenue: roundMoney(Number(totalRevenueAggregate._sum.price ?? 0)),
     };
   }
 }

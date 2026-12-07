@@ -30,11 +30,11 @@ export class UpdatePosSettingsDto {
 }
 
 export class ClosePosSessionDto {
-  @ApiProperty({ example: 71.6 })
+  @ApiProperty({ example: 100, description: 'Cash counted and left in the drawer' })
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 3 })
   @Min(0)
-  countedCash: number;
+  countedFloat: number;
 
   @ApiPropertyOptional()
   @IsOptional()

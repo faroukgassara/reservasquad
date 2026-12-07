@@ -1,3 +1,4 @@
+import { roundMoney } from 'src/common/utils/money';
 import {
   BadRequestException,
   ConflictException,
@@ -25,6 +26,7 @@ import { UpdateDailyIncomeSettingsDto } from 'src/dto/dailyIncome/dailyIncomeSet
 import { EIncomeLineType, Prisma } from 'src/generated/prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { formatAuditDate, formatAuditMoney } from 'src/common/utils/audit-format.util';
+import { tunisDayKey } from '../student/tunis-time';
 
 const incomeLineInclude = {
   category: { select: { id: true, name: true } },
@@ -181,9 +183,9 @@ export class DailyIncomeService {
   }
 
   private resolvePeriod(query: { year?: number; month?: number; scope?: DailyIncomeScope }) {
-    const now = new Date();
-    const year = query.year ?? now.getUTCFullYear();
-    const month = query.month ?? now.getUTCMonth() + 1;
+    const [thisYear, thisMonth] = tunisDayKey().split('-').map(Number);
+    const year = query.year ?? thisYear;
+    const month = query.month ?? thisMonth;
     const isGlobal = query.scope === 'all';
     const { from, to } = this.monthRange(year, month);
     return {
@@ -209,7 +211,7 @@ export class DailyIncomeService {
     const created = await this.prismaService.dailyIncome.create({
       data: {
         date,
-        totalIncome: totalIncome.toFixed(2),
+        totalIncome: totalIncome.toFixed(3),
         savings: shares.savings,
         benefits: shares.benefits,
         savingsForCharges: shares.savingsForCharges,
@@ -245,11 +247,11 @@ export class DailyIncomeService {
     amount: number,
   ) {
     const settings = await this.getSettings();
-    const totalIncome = Math.round(amount * 100) / 100;
+    const totalIncome = roundMoney(amount);
     return tx.dailyIncome.create({
       data: {
         date: this.toDateOnly(value),
-        totalIncome: totalIncome.toFixed(2),
+        totalIncome: totalIncome.toFixed(3),
         ...this.calcShares(totalIncome, settings),
         posSessionId,
       },
@@ -285,7 +287,7 @@ export class DailyIncomeService {
       where: { id },
       data: {
         date,
-        totalIncome: totalIncome.toFixed(2),
+        totalIncome: totalIncome.toFixed(3),
         savings: shares.savings,
         benefits: shares.benefits,
         savingsForCharges: shares.savingsForCharges,
@@ -379,11 +381,11 @@ export class DailyIncomeService {
       const key = this.dateKey(day.date);
       const bucket = (!seenDays.has(key) && linesByDay.get(key)) || { charges: 0, investments: 0 };
       seenDays.add(key);
-      const chargesInvestment = Math.round((bucket.charges + bucket.investments) * 100) / 100;
+      const chargesInvestment = roundMoney(bucket.charges + bucket.investments);
       return {
         ...day,
-        charges: Math.round(bucket.charges * 100) / 100,
-        investments: Math.round(bucket.investments * 100) / 100,
+        charges: roundMoney(bucket.charges),
+        investments: roundMoney(bucket.investments),
         chargesInvestment,
       };
     });
@@ -427,36 +429,30 @@ export class DailyIncomeService {
     // Écofacture lines come out of the 10% reserve and Farouk/Majdi lines out of the benefits,
     // so they reduce those totals and not the net balance.
     const netBalance =
-      Math.round(
-        (totalIncome -
-          totalCharges -
-          totalInvestments -
-          totalSavings -
-          totalBenefits -
-          totalSavingsForCharges) *
-          100,
-      ) / 100;
+      roundMoney(
+        totalIncome - totalCharges - totalInvestments - totalSavings - totalBenefits - totalSavingsForCharges,
+      );
 
     return {
       year,
       month,
-      totalIncome: Math.round(totalIncome * 100) / 100,
-      totalCharges: Math.round(totalCharges * 100) / 100,
-      totalInvestments: Math.round(totalInvestments * 100) / 100,
-      totalSavings: Math.round(totalSavings * 100) / 100,
-      totalBenefits: Math.round((totalBenefits - totalBenefitWithdrawals) * 100) / 100,
-      totalFarouk: Math.round(totalFarouk * 100) / 100,
-      totalMajdi: Math.round(totalMajdi * 100) / 100,
+      totalIncome: roundMoney(totalIncome),
+      totalCharges: roundMoney(totalCharges),
+      totalInvestments: roundMoney(totalInvestments),
+      totalSavings: roundMoney(totalSavings),
+      totalBenefits: roundMoney(totalBenefits - totalBenefitWithdrawals),
+      totalFarouk: roundMoney(totalFarouk),
+      totalMajdi: roundMoney(totalMajdi),
       totalSavingsForCharges:
-        Math.round((totalSavingsForCharges - totalEcofactureExpenses) * 100) / 100,
-      totalEcofactureExpenses: Math.round(totalEcofactureExpenses * 100) / 100,
+        roundMoney(totalSavingsForCharges - totalEcofactureExpenses),
+      totalEcofactureExpenses: roundMoney(totalEcofactureExpenses),
       netBalance,
       previousMonthRest: carryover ? Number(carryover.amount) : 0,
     };
   }
 
   async setPreviousMonthRest(dto: SetPreviousMonthRestDto, actorId?: string) {
-    const amount = Number(dto.amount).toFixed(2);
+    const amount = Number(dto.amount).toFixed(3);
     const saved = await this.prismaService.monthlyCarryover.upsert({
       where: { year_month: { year: dto.year, month: dto.month } },
       create: { year: dto.year, month: dto.month, amount },
@@ -483,11 +479,11 @@ export class DailyIncomeService {
   }
 
   async getTrend(months: number) {
-    const now = new Date();
+    const [thisYear, thisMonth] = tunisDayKey().split('-').map(Number);
     const count = Math.min(Math.max(Math.trunc(months) || 6, 1), 24);
     const periods = Array.from({ length: count }, (_, i) => {
-      const d = new Date(now.getFullYear(), now.getMonth() - (count - 1 - i), 1);
-      return { year: d.getFullYear(), month: d.getMonth() + 1 };
+      const d = new Date(Date.UTC(thisYear, thisMonth - 1 - (count - 1 - i), 1));
+      return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1 };
     });
 
     const earliest = new Date(Date.UTC(periods[0].year, periods[0].month - 1, 1));
@@ -582,28 +578,22 @@ export class DailyIncomeService {
 
       const totalBenefitWithdrawals = totalFarouk + totalMajdi;
       const netBalance =
-        Math.round(
-          (totalIncome -
-            totalCharges -
-            totalInvestments -
-            totalSavings -
-            totalBenefits -
-            totalSavingsForCharges) *
-            100,
-        ) / 100;
+        roundMoney(
+        totalIncome - totalCharges - totalInvestments - totalSavings - totalBenefits - totalSavingsForCharges,
+      );
 
       return {
         year: period.year,
         month: period.month,
-        totalIncome: Math.round(totalIncome * 100) / 100,
-        totalCharges: Math.round(totalCharges * 100) / 100,
-        totalInvestments: Math.round(totalInvestments * 100) / 100,
-        totalSavings: Math.round(totalSavings * 100) / 100,
-        totalBenefits: Math.round((totalBenefits - totalBenefitWithdrawals) * 100) / 100,
-        totalFarouk: Math.round(totalFarouk * 100) / 100,
-        totalMajdi: Math.round(totalMajdi * 100) / 100,
+        totalIncome: roundMoney(totalIncome),
+        totalCharges: roundMoney(totalCharges),
+        totalInvestments: roundMoney(totalInvestments),
+        totalSavings: roundMoney(totalSavings),
+        totalBenefits: roundMoney(totalBenefits - totalBenefitWithdrawals),
+        totalFarouk: roundMoney(totalFarouk),
+        totalMajdi: roundMoney(totalMajdi),
         totalSavingsForCharges:
-          Math.round((totalSavingsForCharges - totalEcofactureExpenses) * 100) / 100,
+          roundMoney(totalSavingsForCharges - totalEcofactureExpenses),
         netBalance,
         previousMonthRest: carryoverMap.get(`${period.year}-${period.month}`) ?? 0,
       };
@@ -749,7 +739,7 @@ export class DailyIncomeService {
         type: dto.type,
         description,
         categoryId,
-        amount: Number(dto.amount).toFixed(2),
+        amount: Number(dto.amount).toFixed(3),
       },
       include: incomeLineInclude,
     });
@@ -803,7 +793,7 @@ export class DailyIncomeService {
           description: this.normalizeOptionalText(dto.description),
         }),
         categoryId,
-        ...(dto.amount !== undefined && { amount: Number(dto.amount).toFixed(2) }),
+        ...(dto.amount !== undefined && { amount: Number(dto.amount).toFixed(3) }),
       },
       include: incomeLineInclude,
     });

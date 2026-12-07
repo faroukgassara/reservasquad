@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { assertNoHistory } from 'src/common/history/assert-no-history';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ESaleOrderStatus, Prisma } from 'src/generated/prisma/client';
 import { ProxyPrismaModel } from 'src/common/pagination/proxy';
@@ -20,6 +21,7 @@ import {
   ESPACE_REWARD_NOTE,
 } from './pos.utils';
 import { formatAuditMoney } from 'src/common/utils/audit-format.util';
+import { lockDocuments } from './row-locks';
 
 const userSelect = { id: true, firstName: true, lastName: true } satisfies Prisma.UserSelect;
 const clientSelect = {
@@ -189,7 +191,11 @@ export class PosSaleOrderService {
     }
     if (order.status !== 'CONFIRMED') throw new BadRequestException('This order is not active');
     if (order.handedOverAt) return order;
-    await this.prismaService.saleOrder.update({ where: { id }, data: { handedOverAt: new Date() } });
+    const handedOver = await this.prismaService.saleOrder.updateMany({
+      where: { id, status: 'CONFIRMED', handedOverAt: null },
+      data: { handedOverAt: new Date() },
+    });
+    if (handedOver.count !== 1) throw new ConflictException('This order changed meanwhile: reload it');
     await this.log(id, 'UPDATE', `Commande vente N° ${formatSaleNumber(order.number)} remise au client (récompense)`, actorId);
     return this.findOrThrow(id);
   }
@@ -200,18 +206,21 @@ export class PosSaleOrderService {
       throw new BadRequestException('Only quotations can be confirmed');
     }
     await this.prismaService.$transaction(async (tx) => {
-      for (const line of order.lines) {
+      // Only the request that actually turns the quotation into an order moves the stock.
+      const claimed = await tx.saleOrder.updateMany({
+        where: { id, deletedAt: null, status: { in: EDITABLE_STATUSES } },
+        data: { status: 'CONFIRMED', confirmedAt: new Date() },
+      });
+      if (claimed.count !== 1) throw new ConflictException('This order changed meanwhile: reload it');
+
+      const lines = await tx.saleOrderLine.findMany({ where: { saleOrderId: id } });
+      for (const line of lines) {
         if (!line.productId) continue;
         await tx.posProduct.update({
           where: { id: line.productId },
           data: { stockQty: { decrement: line.quantity } },
         });
       }
-
-      await tx.saleOrder.update({
-        where: { id },
-        data: { status: 'CONFIRMED', confirmedAt: new Date() },
-      });
     });
     await this.log(id, 'UPDATE', `Commande vente N° ${formatSaleNumber(order.number)} confirmée · Montant : ${formatAuditMoney(order.total)}`, actorId);
     return this.findOrThrow(id);
@@ -232,6 +241,17 @@ export class PosSaleOrderService {
     }
     let undone = { pointsReturned: 0, claimReleased: false };
     await this.prismaService.$transaction(async (tx) => {
+      await lockDocuments(tx, { saleOrderIds: [id] });
+      // Cancel only what was checked above: same status, still unpaid (or reward not handed over).
+      const claimed = await tx.saleOrder.updateMany({
+        where: {
+          id,
+          status: order.status,
+          ...(isReward ? { handedOverAt: null } : { amountPaid: { lte: 0 } }),
+        },
+        data: { status: 'CANCELLED' },
+      });
+      if (claimed.count !== 1) throw new ConflictException('This order changed meanwhile: reload it');
       // A reward made by mistake: give the points back / re-open the attendance reward.
       if (isReward) undone = await this.studentPointsService.undoReward(tx, 'SaleOrder', id);
       if (order.status === 'CONFIRMED') {
@@ -247,7 +267,6 @@ export class PosSaleOrderService {
         where: { saleOrderId: id, status: 'DRAFT' },
         data: { status: 'CANCELLED' },
       });
-      await tx.saleOrder.update({ where: { id }, data: { status: 'CANCELLED' } });
     });
     const undoneNote = undone.pointsReturned > 0
       ? ` · ${undone.pointsReturned} pts rendus`
@@ -395,6 +414,11 @@ export class PosSaleOrderService {
 
   async hardDeleteSaleOrder(id: string, actorId?: string) {
     const existing = await this.getDeletedSaleOrderById(id);
+    assertNoHistory('sale order', {
+      'recorded payments': Number(existing.amountPaid) > 0 ? 1 : 0,
+      'till sales': await this.prismaService.posOrderLine.count({ where: { saleOrderId: id } }),
+      invoices: await this.prismaService.invoice.count({ where: { saleOrderId: id, deletedAt: null } }),
+    });
     const removed = await this.prismaService.saleOrder.delete({
       where: { id },
     });

@@ -1,3 +1,5 @@
+import { assertNoHistory } from 'src/common/history/assert-no-history';
+import { roundMoney } from 'src/common/utils/money';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CreateProfessorDto } from 'src/dto/professor/createProfessor.dto';
@@ -10,7 +12,7 @@ import { buildAndFilters, composeWhere } from 'src/common/pagination/prisma-quer
 import { PaginationData } from 'src/common/pagination/types';
 import { normalizeEmail } from 'src/common/utils/email.util';
 import * as bcrypt from 'bcrypt';
-import { tunisDayKey, tunisMidnight } from '../student/tunis-time';
+import { tunisDayKey, tunisDayRange, tunisMidnight } from '../student/tunis-time';
 
 type PortalUserState = { status: EStatus; deletedAt: Date | null };
 export type ProfessorPortalAccess = 'NONE' | 'INVITED' | 'ACTIVE';
@@ -276,19 +278,20 @@ export class ProfessorService {
 
   async hardDeleteProfessor(id: string): Promise<Professor> {
     await this.getDeletedProfessorById(id);
+    assertNoHistory('professor', {
+      bookings: await this.prismaService.reservation.count({ where: { professorId: id } }),
+    });
     return this.prismaService.professor.delete({ where: { id } });
   }
 
   async getRanking(query: ProfessorRankingQueryDto) {
-    const now = new Date();
-    const endOfDay = new Date(now);
-    endOfDay.setHours(23, 59, 59, 999);
+    const { end: tomorrow } = tunisDayRange();
 
     const startAt: Prisma.DateTimeFilter = {
       ...(query.from && { gte: new Date(query.from) }),
       ...(query.to
-        ? { lt: new Date(Math.min(new Date(query.to).getTime(), endOfDay.getTime())) }
-        : { lte: endOfDay }),
+        ? { lt: new Date(Math.min(new Date(query.to).getTime(), tomorrow.getTime())) }
+        : { lt: tomorrow }),
     };
     const baseWhere: Prisma.ReservationWhereInput = {
       deletedAt: null,
@@ -366,9 +369,9 @@ export class ProfessorService {
           firstName: professor.firstName,
           lastName: professor.lastName,
           specialty: professor.specialty,
-          revenue: round2(revenue),
-          paid: round2(paid),
-          unpaid: round2(revenue - paid),
+          revenue: roundMoney(revenue),
+          paid: roundMoney(paid),
+          unpaid: roundMoney(revenue - paid),
           hours: round2(entry?.hours ?? 0),
           sessions: entry?.sessions ?? 0,
           cancelled: cancelledByProfessor.get(professor.id) ?? 0,
@@ -381,9 +384,9 @@ export class ProfessorService {
 
     const totals = rows.reduce(
       (acc, row) => ({
-        revenue: round2(acc.revenue + row.revenue),
-        paid: round2(acc.paid + row.paid),
-        unpaid: round2(acc.unpaid + row.unpaid),
+        revenue: roundMoney(acc.revenue + row.revenue),
+        paid: roundMoney(acc.paid + row.paid),
+        unpaid: roundMoney(acc.unpaid + row.unpaid),
         hours: round2(acc.hours + row.hours),
         sessions: acc.sessions + row.sessions,
         cancelled: acc.cancelled + row.cancelled,

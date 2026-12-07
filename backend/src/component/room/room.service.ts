@@ -1,3 +1,4 @@
+import { assertNoHistory } from 'src/common/history/assert-no-history';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CreateRoomDto } from 'src/dto/room/createRoom.dto';
@@ -138,6 +139,9 @@ export class RoomService {
 
   async hardDeleteRoom(id: string): Promise<Room> {
     await this.getDeletedRoomById(id);
+    assertNoHistory('room', {
+      bookings: await this.prismaService.reservation.count({ where: { roomId: id } }),
+    });
     return this.prismaService.room.delete({
       where: { id },
     });

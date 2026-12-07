@@ -40,7 +40,8 @@
     "zod": "^4.5.4"
   },
   "overrides": {
-    "@swc/helpers": "0.5.21"
+    "@swc/helpers": "0.5.21",
+    "ws": "^8.23.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",

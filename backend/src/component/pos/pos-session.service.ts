@@ -1,3 +1,4 @@
+import { sumMoney } from 'src/common/utils/money';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { EPosPaymentMethod, Prisma } from 'src/generated/prisma/client';
@@ -162,7 +163,7 @@ export class PosSessionService {
     const openingCash =
       settings.allowCashierOverride && dto.openingCash !== undefined ? dto.openingCash : settings.defaultOpeningCash;
 
-    const session = await this.prismaService.$transaction(async (tx) => {
+    const create = this.prismaService.$transaction(async (tx) => {
       const existing = await tx.posSession.findFirst({
         where: { status: 'OPEN' },
         select: { id: true },
@@ -172,6 +173,13 @@ export class PosSessionService {
         data: { openingCash, openedById: actorId || null },
         include: sessionInclude,
       });
+    });
+    const session = await create.catch((error: unknown) => {
+      // Lost the race to another opening: the one-open-session rule refused this one.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new BadRequestException('A session is already open');
+      }
+      throw error;
     });
     await this.auditService.log({
       entityType: POS_AUDIT.session,
@@ -184,14 +192,15 @@ export class PosSessionService {
     return session;
   }
 
-  async getSummary(id: string) {
-    const session = await this.getById(id);
+  async getSummary(id: string, db: Prisma.TransactionClient = this.prismaService) {
+    const session = await db.posSession.findUnique({ where: { id }, include: sessionInclude });
+    if (!session) throw new NotFoundException('Session not found');
     const [orders, payments] = await Promise.all([
-      this.prismaService.posOrder.findMany({
+      db.posOrder.findMany({
         where: { sessionId: id },
         select: { total: true, change: true, status: true },
       }),
-      this.prismaService.posPayment.groupBy({
+      db.posPayment.groupBy({
         by: ['method'],
         where: { order: { sessionId: id } },
         _sum: { amount: true },
@@ -223,20 +232,27 @@ export class PosSessionService {
   async close(id: string, dto: ClosePosSessionDto, actorId?: string) {
     await this.getOpenSessionOrThrow(id);
     const settings = await this.getSettings();
-    const { expectedCash, revenue, openingCash } = await this.getSummary(id);
-    const difference =
-      Math.abs(dto.countedCash - openingCash) <= Math.abs(dto.countedCash - expectedCash)
-        ? round3(dto.countedCash - openingCash)
-        : round3(dto.countedCash - expectedCash);
     const shouldSyncDailyIncome = settings.syncDailyIncome;
-    const { session, dailyIncome } = await this.prismaService.$transaction(async (tx) => {
+    const closing = await this.prismaService.$transaction(async (tx) => {
+      // Claim the session before adding up. This waits for sales still being saved, makes later
+      // ones find no open till, and lets only one of two simultaneous closes through.
+      const claimed = await tx.posSession.updateMany({
+        where: { id, status: 'OPEN' },
+        data: { status: 'CLOSED', closedAt: new Date(), closedById: actorId || null },
+      });
+      if (claimed.count !== 1) throw new BadRequestException('Session is closed');
+
+      const { expectedCash, revenue, cashPayments } = await this.getSummary(id, tx);
+      // The cashier sets the day's cash takings aside and counts what stays in the drawer, so
+      // anything missing shows up on that float.
+      const removedCash = Math.max(cashPayments, 0);
+      const countedCash = sumMoney([dto.countedFloat, removedCash]);
+      const difference = sumMoney([countedCash, -expectedCash]);
       const session = await tx.posSession.update({
         where: { id },
         data: {
-          status: 'CLOSED',
-          closedAt: new Date(),
-          closedById: actorId || null,
-          countedCash: dto.countedCash,
+          countedCash,
+          removedCash,
           expectedCash,
           difference,
           closingNote: dto.note?.trim() || null,
@@ -252,17 +268,20 @@ export class PosSessionService {
               revenue,
             )
           : null;
-      return { session, dailyIncome };
-    });
+      return { session, dailyIncome, expectedCash, revenue, difference, countedCash, removedCash };
+    }, { maxWait: 10000, timeout: 30000 });
+    const { session, dailyIncome, expectedCash, revenue, difference, countedCash, removedCash } = closing;
     await this.auditService.log({
       entityType: POS_AUDIT.session,
       entityId: session.id,
       action: 'UPDATE',
       userId: actorId,
-      summary: `Clôture de la session de caisse N° ${session.number} · Espèces comptées : ${formatAuditMoney(dto.countedCash)} · Espèces attendues : ${formatAuditMoney(expectedCash)} · Écart : ${formatAuditMoney(difference)} · Revenu total : ${formatAuditMoney(revenue)}`,
+      summary: `Clôture de la session de caisse N° ${session.number} · Espèces comptées : ${formatAuditMoney(countedCash)} (recettes mises de côté ${formatAuditMoney(removedCash)} + fond compté ${formatAuditMoney(dto.countedFloat)}) · Espèces attendues : ${formatAuditMoney(expectedCash)} · Écart : ${formatAuditMoney(difference)} · Revenu total : ${formatAuditMoney(revenue)}`,
       metadata: {
         sessionNumber: session.number,
-        countedCash: Number(dto.countedCash),
+        countedCash,
+        countedFloat: dto.countedFloat,
+        removedCash,
         expectedCash,
         difference,
         revenue,

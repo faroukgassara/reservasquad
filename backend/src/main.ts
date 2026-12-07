@@ -11,6 +11,7 @@ import rateLimit from 'express-rate-limit';
 import * as express from 'express';
 import * as engines from 'consolidate';
 import { getUploadRoot } from './common/upload/upload-paths';
+import { setUploadHeaders } from './common/upload/upload-headers';
 
 const PORT = process.env.PORT || '4000';
 const HOST = process.env.HOST || 'http://localhost';
@@ -24,7 +25,8 @@ async function bootstrap() {
   app.useBodyParser('urlencoded', { limit: '1mb', extended: true });
 
   app.use('/assets', express.static(join(__dirname, '..', 'public/assets')));
-  app.use(express.static(getUploadRoot()));
+  // Uploaded files are other people's content: see setUploadHeaders.
+  app.use(express.static(getUploadRoot(), { setHeaders: setUploadHeaders }));
 
   app.engine('ejs', engines.ejs);
   app.set('views', join(__dirname, '..', 'view'));

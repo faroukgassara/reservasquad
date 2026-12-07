@@ -1,5 +1,6 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
 import { Response } from 'express';
+import { logServerError } from './server-error-log';
 
 /**
  * Safely extract a human-readable message from a caught `unknown` value.
@@ -56,21 +57,22 @@ export function getErrorStatus(
 /**
  * Respond to a controller `catch` with the correct status and payload.
  * - 4xx → `{ statusCode, message }`
- * - 5xx → `{ statusCode, error }`
+ * - 5xx → `{ statusCode, error }`, logged, with no internal details
  */
 export function sendCaughtError(res: Response, error: unknown) {
     const statusCode = getErrorStatus(error);
-    const message = getErrorMessage(error);
 
     if (statusCode >= HttpStatus.INTERNAL_SERVER_ERROR) {
+        logServerError(error, res.req && `${res.req.method} ${res.req.path}`);
         return res.status(statusCode).json({
             statusCode,
-            error: message,
+            // Only a refusal we wrote ourselves may be shown; the rest stays in the log.
+            error: error instanceof HttpException ? getErrorMessage(error) : 'Internal server error',
         });
     }
 
     return res.status(statusCode).json({
         statusCode,
-        message,
+        message: getErrorMessage(error),
     });
 }

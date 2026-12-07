@@ -19,6 +19,6 @@ export class SetPreviousMonthRestDto {
 
   @ApiProperty({ example: 350 })
   @Type(() => Number)
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsNumber({ maxDecimalPlaces: 3 })
   amount: number;
 }

@@ -124,7 +124,9 @@ export class UserService {
       data.password = await bcrypt.hash(dto.password, 12);
     }
 
-    if (dto.status === EStatus.INACTIVE) {
+    // A new password, another role or deactivation ends the sessions opened before it.
+    const roleChanged = dto.role !== undefined && dto.role !== existing.role;
+    if (dto.password || roleChanged || dto.status === EStatus.INACTIVE) {
       data.tokenVersion = { increment: 1 };
     }
 

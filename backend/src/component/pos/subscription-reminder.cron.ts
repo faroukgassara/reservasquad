@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
+import { Cron } from '@nestjs/schedule';
 import { PosSubscriptionService } from './pos-subscription.service';
 
 @Injectable()
@@ -9,15 +9,16 @@ export class SubscriptionReminderCronService {
   constructor(private readonly subscriptionService: PosSubscriptionService) {}
 
   /**
-   * Scheduled cron job running daily at 09:00 AM.
-   * Checks for active subscriptions expiring tomorrow (J-1 / 1 day before expiration)
+   * Runs every hour from 09:00 to 18:00, Tunis time: one that failed in the morning is tried
+   * again the same day (a sent one is marked and never sent twice). Checks for active subscriptions expiring tomorrow (J-1 / 1 day before expiration)
    * and automatically sends a reminder email to clients who haven't already received one.
    */
-  @Cron(CronExpression.EVERY_DAY_AT_9AM, {
+  @Cron('0 9-18 * * *', {
     name: 'subscription-expiration-reminder',
+    timeZone: 'Africa/Tunis',
   })
   async handleSubscriptionReminderCron(): Promise<void> {
-    this.logger.log('Starting daily scheduled check for subscriptions expiring tomorrow (J-1)...');
+    this.logger.log('Starting scheduled check for subscriptions expiring tomorrow (J-1)...');
     try {
       const summary = await this.subscriptionService.processAutomaticExpirationReminders();
       this.logger.log(

@@ -132,7 +132,7 @@ export default function RoomFormModal({
                                 required
                                 hintText={state.meta.errors?.[0]}
                                 error={!!state.meta.errors?.length}
-                                {...({ type: 'number', step: '0.01' } as object)}
+                                {...({ type: 'number', step: '0.001' } as object)}
                             />
                         )}
                     </form.Field>

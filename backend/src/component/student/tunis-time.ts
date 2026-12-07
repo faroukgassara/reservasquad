@@ -89,6 +89,12 @@ export function parseTunisWallClock(value: string): Date | null {
   return tunisWallClock(year, month - 1, day, hour, minute);
 }
 
+/** The Tunis calendar day of an instant as [start, end) instants. */
+export function tunisDayRange(at: Date = new Date()): { start: Date; end: Date } {
+  const [year, month, day] = tunisDayKey(at).split('-').map(Number);
+  return { start: tunisMidnight(year, month - 1, day), end: tunisMidnight(year, month - 1, day + 1) };
+}
+
 /** The current Tunis calendar month as [start, end) instants. */
 export function tunisMonthRange(now: Date = new Date()): { start: Date; end: Date } {
   const [year, month] = tunisDayKey(now).split('-').map(Number);

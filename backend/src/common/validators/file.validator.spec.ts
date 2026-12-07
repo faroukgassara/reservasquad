@@ -13,13 +13,12 @@ describe('file.validator', () => {
       expect(() => assertValidImageFile(undefined)).toThrow(BadRequestException);
     });
 
-    it('accepts valid images (PNG, JPG, WebP, GIF, SVG)', () => {
+    it('accepts valid images (PNG, JPG, WebP, GIF)', () => {
       const validFiles: Array<Partial<Express.Multer.File>> = [
         { originalname: 'photo.jpg', mimetype: 'image/jpeg', size: 1024 },
         { originalname: 'graphic.png', mimetype: 'image/png', size: 2048 },
         { originalname: 'banner.webp', mimetype: 'image/webp', size: 4096 },
         { originalname: 'anim.gif', mimetype: 'image/gif', size: 1024 },
-        { originalname: 'vector.svg', mimetype: 'image/svg+xml', size: 512 },
       ];
 
       for (const file of validFiles) {
@@ -33,6 +32,8 @@ describe('file.validator', () => {
         { originalname: 'doc.pdf', mimetype: 'application/pdf', size: 1024 },
         { originalname: 'fake.png', mimetype: 'application/javascript', size: 1024 },
         { originalname: 'malicious.php', mimetype: 'image/png', size: 1024 },
+        // SVG can carry scripts, so it is not an accepted image.
+        { originalname: 'vector.svg', mimetype: 'image/svg+xml', size: 512 },
       ];
 
       for (const file of invalidFiles) {

@@ -137,7 +137,7 @@ export function calculateRoomReservationPrice(
     const hours = (end.getTime() - start.getTime()) / (1000 * 60 * 60);
     const rate = typeof pricePerHour === 'number' ? pricePerHour : Number(pricePerHour);
     if (Number.isNaN(rate)) return null;
-    return Math.round(hours * rate * 100) / 100;
+    return Math.round(hours * rate * 1000) / 1000;
 }
 
 export function calculateReservationPrice(

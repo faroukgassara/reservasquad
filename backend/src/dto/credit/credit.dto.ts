@@ -26,7 +26,7 @@ export class CreateCreditDto {
   @ApiPropertyOptional({ example: 25, description: 'Required without a product; computed from the product otherwise' })
   @ValidateIf((dto: CreateCreditDto) => !dto.productId)
   @Type(() => Number)
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsNumber({ maxDecimalPlaces: 3 })
   @Min(0.01)
   amount?: number;
 
@@ -58,7 +58,7 @@ export class CreateCreditPaymentDto {
 
   @ApiProperty({ example: 10 })
   @Type(() => Number)
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsNumber({ maxDecimalPlaces: 3 })
   @Min(0.01)
   amount: number;
 

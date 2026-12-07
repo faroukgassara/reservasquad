@@ -9,8 +9,10 @@ import { NestFactory } from '@nestjs/core';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { SeederModule } from 'src/component/seeder/seeder.module';
 import { seedEspaceStudents } from 'src/component/seeder/data/espaceStudents.seeder';
+import { assertDevDatabase } from './guard-dev-database.mjs';
 
 async function bootstrap() {
+  assertDevDatabase(process.env.DATABASE_URL, 'seeding test students');
   const app = await NestFactory.createApplicationContext(SeederModule, {
     logger: ['error', 'warn', 'log'],
   });

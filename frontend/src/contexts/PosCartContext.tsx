@@ -25,6 +25,8 @@ interface PosCartState {
     selectedLineId: string | null;
     client: PosClientRef | null;
     note: string;
+    /** Sent with the sale: validating the same cart again can't record it twice. */
+    requestId: string;
 }
 
 interface PosCartContextValue extends PosCartState {
@@ -52,9 +54,21 @@ interface PosCartContextValue extends PosCartState {
     setClient: (client: PosClientRef | null) => void;
     setNote: (note: string) => void;
     clear: () => void;
+    /** A new number for this cart: its next validation is a new sale. */
+    renewRequestId: () => void;
 }
 
-const EMPTY_CART: PosCartState = { lines: [], selectedLineId: null, client: null, note: '' };
+/** A v4 UUID. randomUUID needs https or localhost; getRandomValues works everywhere. */
+function newRequestId(): string {
+    if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+    return '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) =>
+        (Number(c) ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(c) / 4)))).toString(16),
+    );
+}
+
+function emptyCart(): PosCartState {
+    return { lines: [], selectedLineId: null, client: null, note: '', requestId: newRequestId() };
+}
 
 const PosCartContext = createContext<PosCartContextValue | null>(null);
 
@@ -69,7 +83,7 @@ function storageKey(sessionId: string) {
 function readStoredCart(sessionId: string): PosCartState {
     try {
         const raw = globalThis.localStorage?.getItem(storageKey(sessionId));
-        if (!raw) return EMPTY_CART;
+        if (!raw) return emptyCart();
         const parsed = JSON.parse(raw) as Partial<PosCartState>;
         return {
             lines: Array.isArray(parsed.lines)
@@ -78,9 +92,11 @@ function readStoredCart(sessionId: string): PosCartState {
             selectedLineId: parsed.selectedLineId ?? null,
             client: parsed.client ?? null,
             note: typeof parsed.note === 'string' ? parsed.note : '',
+            // Kept across reloads: a cart whose answer was lost must keep its number.
+            requestId: typeof parsed.requestId === 'string' ? parsed.requestId : newRequestId(),
         };
     } catch {
-        return EMPTY_CART;
+        return emptyCart();
     }
 }
 
@@ -199,7 +215,11 @@ export function PosCartProvider({ sessionId, children }: Readonly<{ sessionId: s
         setState((prev) => ({ ...prev, note }));
     }, []);
 
-    const clear = useCallback(() => setState(EMPTY_CART), []);
+    const clear = useCallback(() => setState(emptyCart()), []);
+
+    const renewRequestId = useCallback(() => {
+        setState((prev) => ({ ...prev, requestId: newRequestId() }));
+    }, []);
 
     const value = useMemo<PosCartContextValue>(() => {
         const total = round3(state.lines.reduce((sum, l) => sum + cartLineTotal(l), 0));
@@ -216,8 +236,9 @@ export function PosCartProvider({ sessionId, children }: Readonly<{ sessionId: s
             setClient,
             setNote,
             clear,
+            renewRequestId,
         };
-    }, [state, addProduct, addDocumentLine, selectLine, updateLine, removeLine, setClient, setNote, clear]);
+    }, [state, addProduct, addDocumentLine, selectLine, updateLine, removeLine, setClient, setNote, clear, renewRequestId]);
 
     return <PosCartContext.Provider value={value}>{children}</PosCartContext.Provider>;
 }

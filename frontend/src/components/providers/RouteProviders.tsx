@@ -7,6 +7,7 @@ import { ModalsProvider } from '@/contexts/ModalsContext';
 import { routing } from '@/i18n/routing';
 import { NextIntlClientProvider } from 'next-intl';
 import QueryProvider from './QueryProvider';
+import LoadErrorBanner from './LoadErrorBanner';
 import { ToastContainer } from 'react-toastify';
 import { ThemeProvider } from 'next-themes';
 import NextTopLoader from 'nextjs-toploader';
@@ -47,6 +48,7 @@ export default function RouteProviders({ children, session, locale, messages }: 
                         />
                         <AuthSessionListener />
                         <PwaInit />
+                        <LoadErrorBanner />
                         <ToastProvider>
                             <ToastContainer style={{ zIndex: 12000 }} />
                             <ModalsProvider>

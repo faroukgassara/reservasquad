@@ -19,7 +19,7 @@ import type { ELabelColor } from '@/theme/labelColors';
 
 interface PosCloseSessionModalProps {
     sessionId: string;
-    onSubmit: (values: { countedCash: number; note?: string }) => void;
+    onSubmit: (values: { countedFloat: number; note?: string }) => void;
     isLoading?: boolean;
 }
 
@@ -156,7 +156,10 @@ export default function PosCloseSessionModal({
 
     const countedValue = Number(counted.replace(',', '.'));
     const hasCounted = counted.trim() !== '' && Number.isFinite(countedValue) && countedValue >= 0;
-    const difference = summary && hasCounted ? round3(countedValue - summary.openingCash) : null;
+    // The cash takings are set aside; what stays should be the opening float. Refunds beyond
+    // the day's cash sales come out of the float itself.
+    const expectedFloat = summary ? Math.min(summary.openingCash, summary.expectedCash) : 0;
+    const difference = summary && hasCounted ? round3(countedValue - expectedFloat) : null;
 
     const handleSubmit = () => {
         if (!hasCounted) {
@@ -165,7 +168,7 @@ export default function PosCloseSessionModal({
         }
         setError(null);
         onSubmit({
-            countedCash: countedValue,
+            countedFloat: countedValue,
             note: note.trim() || undefined,
         });
     };
@@ -327,7 +330,7 @@ export default function PosCloseSessionModal({
                                             {t('expectedFloat')}
                                         </Label>
                                         <Label variant={EVariantLabel.subtitle} color="text-gray-900" className="font-semibold tabular-nums">
-                                            {formatMoney(summary.openingCash)}
+                                            {formatMoney(expectedFloat)}
                                         </Label>
                                     </>
                                 }
@@ -410,16 +413,6 @@ export default function PosCloseSessionModal({
                                                 {formatMoney(calculatedTotalDT)}
                                             </Label>
                                         </Div>
-                                        <Button
-                                            id="pos-close-apply-calculator"
-                                            type={EButtonType.secondary}
-                                            size={EButtonSize.small}
-                                            text={t('applyCounted')}
-                                            onClick={() => {
-                                                setCounted(calculatedTotalDT.toFixed(3));
-                                                if (error) setError(null);
-                                            }}
-                                        />
                                     </Div>
                                 </Div>
                             ) : null}

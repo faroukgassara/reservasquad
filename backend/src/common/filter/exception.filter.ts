@@ -5,6 +5,7 @@ import {
   HttpException,
   HttpStatus,
 } from '@nestjs/common';
+import { logServerError } from '../utils/server-error-log';
 
 @Catch()
 export class ExceptionsFilter implements ExceptionFilter {
@@ -17,13 +18,17 @@ export class ExceptionsFilter implements ExceptionFilter {
         ? exception.getStatus()
         : HttpStatus.INTERNAL_SERVER_ERROR;
 
-    let exceptionObject =
+    // Anything that is not a refusal written for the caller is answered without details.
+    let exceptionObject: string | object =
       exception instanceof HttpException
         ? exception.getResponse()
-        : {
-            statusCode: status,
-            ...exception,
-          };
+        : { statusCode: status, message: 'Internal server error' };
+
+    // Request parsing errors (body too large, bad JSON) carry their own 4xx and a safe message.
+    if (!(exception instanceof HttpException) && exception?.expose === true && exception.status < 500) {
+      status = exception.status;
+      exceptionObject = { statusCode: status, message: exception.message };
+    }
 
     if (exception?.name === 'MulterError') {
       status =
@@ -38,6 +43,10 @@ export class ExceptionsFilter implements ExceptionFilter {
             : exception.message || 'Erreur lors du téléversement du fichier',
         error: exception.name,
       };
+    }
+
+    if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
+      logServerError(exception, `${request.method} ${String(request.url).split('?')[0]}`);
     }
 
     response.status(status).send({

@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { EPosPaymentMethod, Prisma } from 'src/generated/prisma/client';
@@ -18,10 +19,22 @@ import {
   POS_AUDIT,
   round3,
   sumBy,
+  todayDateOnly,
 } from './pos.utils';
 import { formatAuditMoney } from 'src/common/utils/audit-format.util';
 import { StudentPointsService } from '../student/student-points.service';
 import { StudentPresenceService } from '../student/student-presence.service';
+import { lockDocuments, lockPosOrder } from './row-locks';
+import { sumMoney } from 'src/common/utils/money';
+import { reduceDebts, refundPortion, reverseLinePayments, reverseUnlinkedPayments } from './refund-reversal';
+import {
+  claimSaleRequest,
+  earlierSale,
+  isRepeatedRequest,
+  recordSaleResult,
+  saleRequestOf,
+  type SaleRequest,
+} from './pos-request';
 
 const userSelect = { id: true, firstName: true, lastName: true } satisfies Prisma.UserSelect;
 const clientSelect = {
@@ -43,7 +56,7 @@ const orderDetailInclude = {
   ...orderListInclude,
   lines: {
     orderBy: { id: 'asc' },
-    include: { refundLines: { select: { quantity: true } } },
+    include: { refundLines: { select: { quantity: true } }, accountCharges: { select: { creditId: true, amount: true } } },
   },
   refunds: { select: { id: true, number: true, total: true, createdAt: true } },
 } satisfies Prisma.PosOrderInclude;
@@ -52,15 +65,6 @@ type OrderDetail = Prisma.PosOrderGetPayload<{ include: typeof orderDetailInclud
 
 function lineTotal(quantity: number, unitPrice: number, discountPct: number): number {
   return round3(quantity * unitPrice * (1 - discountPct / 100));
-}
-
-function round2(value: number): number {
-  return Math.round(value * 100) / 100;
-}
-
-function startOfToday(): Date {
-  const now = new Date();
-  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
 }
 
 @Injectable()
@@ -95,10 +99,12 @@ export class PosOrderService {
   private withRefundable(order: OrderDetail) {
     return {
       ...order,
-      lines: order.lines.map(({ refundLines, ...line }) => {
+      lines: order.lines.map(({ refundLines, accountCharges, ...line }) => {
         const refunded = round3(Math.abs(sumBy(refundLines, (r) => r.quantity)));
         return {
           ...line,
+          /** Left on the client account when sold. */
+          onAccount: sumBy(accountCharges, (c) => c.amount),
           refundedQuantity: refunded,
           refundableQuantity:
             order.status === 'PAID' ? Math.max(0, round3(Number(line.quantity) - refunded)) : 0,
@@ -107,11 +113,13 @@ export class PosOrderService {
     };
   }
 
+  /**
+   * The open till, held (shared lock) until this sale or refund commits. Sales don't block each
+   * other; closing the till waits for them, and one that comes after the close finds none open.
+   */
   private async getOpenSession(tx: Prisma.TransactionClient) {
-    const session = await tx.posSession.findFirst({
-      where: { status: 'OPEN' },
-      select: { id: true },
-    });
+    const [session] = await tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "PosSession" WHERE "status" = 'OPEN' FOR SHARE`;
     if (!session) throw new BadRequestException('No open session');
     return session;
   }
@@ -159,7 +167,35 @@ export class PosOrderService {
     return this.withRefundable(order);
   }
 
+  /**
+   * Records a till sale once. With a request number, a repeat (lost answer, double press) gets the
+   * sale already recorded instead of selling again.
+   */
   async create(dto: CreatePosOrderDto, actorId?: string) {
+    const request = saleRequestOf(dto);
+    if (!request) return this.createSale(dto, null, actorId);
+
+    const recorded = await this.replaySale(request);
+    if (recorded) return recorded;
+    try {
+      return await this.createSale(dto, request, actorId);
+    } catch (error) {
+      // The same request was running at the same time and finished first: answer with its sale.
+      if (isRepeatedRequest(error)) {
+        const winner = await this.replaySale(request);
+        if (winner) return winner;
+      }
+      throw error;
+    }
+  }
+
+  private async replaySale(request: SaleRequest) {
+    const result = await earlierSale(this.prismaService, request);
+    if (!result) return null;
+    return 'orderId' in result ? this.getById(result.orderId) : result;
+  }
+
+  private async createSale(dto: CreatePosOrderDto, request: SaleRequest | null, actorId?: string) {
     const nonZeroPayments = dto.payments.filter((p) => p.amount > 0);
     const isFullCredit =
       nonZeroPayments.length > 0 &&
@@ -195,12 +231,21 @@ export class PosOrderService {
       if (!creditClientId) {
         throw new BadRequestException('A client is required for client account payments');
       }
-      return this.createOnCredit({ lines: dto.lines, creditClientId }, actorId);
+      return this.createOnCredit({ lines: dto.lines, creditClientId }, request, actorId);
     }
 
     const txResult = await this.prismaService.$transaction(async (tx) => {
+      await claimSaleRequest(tx, request);
       const presenceSubscriptionIds: string[] = [];
       const session = await this.getOpenSession(tx);
+      // Before reading what remains: a second payment of the same document waits here.
+      await lockDocuments(tx, {
+        invoiceIds: dto.lines.map((l) => l.invoiceId),
+        saleOrderIds: dto.lines.map((l) => l.saleOrderId),
+        subscriptionIds: dto.lines.map((l) => l.subscriptionId),
+        creditIds: dto.lines.map((l) => l.creditId),
+      });
+      await this.assertNoDocumentTwice(tx, dto.lines);
 
       const productIds = [
         ...new Set(dto.lines.map((l) => l.productId).filter((id): id is string => !!id)),
@@ -299,10 +344,10 @@ export class PosOrderService {
       }
       for (const line of creditLines) {
         const credit = creditById.get(line.creditId!)!;
-        const remaining = round2(Number(credit.amount) - sumBy(credit.payments, (p) => p.amount));
+        const remaining = round3(Number(credit.amount) - sumBy(credit.payments, (p) => p.amount));
         if (line.quantity !== 1) throw new BadRequestException('Document lines must have a quantity of 1');
-        if (Math.abs(round2(line.unitPrice) - line.unitPrice) > EPSILON) {
-          throw new BadRequestException('Credit payments are limited to 2 decimals');
+        if (Math.abs(round3(line.unitPrice) - line.unitPrice) > EPSILON) {
+          throw new BadRequestException('Credit payments are limited to 3 decimals');
         }
         if (line.unitPrice <= 0 || line.unitPrice > remaining + EPSILON) {
           throw new BadRequestException('Amount exceeds what remains on the credit');
@@ -503,6 +548,8 @@ export class PosOrderService {
         ? dto.payments.filter((p) => p.method !== 'CLIENT_ACCOUNT' && p.amount > 0)
         : dto.payments;
 
+      /** What of each line is left on the client account, by position in `lines`. */
+      const accountPart = lines.map(() => 0);
       let orderLines = lines;
       if (isDepositWithCredit) {
         const ratio = total > 0 ? orderTotal / total : 1;
@@ -512,7 +559,10 @@ export class PosOrderService {
           const lineTot = isLast ? round3(orderTotal - running) : round3(Number(l.total) * ratio);
           running = round3(running + lineTot);
           const qty = Number(l.quantity) || 1;
-          const unitPr = round3(lineTot / qty);
+          accountPart[idx] = sumMoney([l.total, -lineTot]);
+          // The stored price is before the discount, as on any line: a refund must not discount twice.
+          const kept = 1 - l.discountPct / 100;
+          const unitPr = kept > 0 ? round3(lineTot / qty / kept) : l.unitPrice;
           const hasAcompte = l.productName.toLowerCase().includes('acompte');
           return {
             ...l,
@@ -523,6 +573,8 @@ export class PosOrderService {
         });
       }
 
+      const lineIds = lines.map(() => randomUUID());
+
       const created = await tx.posOrder.create({
         data: {
           sessionId: session.id,
@@ -532,7 +584,7 @@ export class PosOrderService {
           total: orderTotal,
           amountPaid: orderAmountPaid,
           change: orderChange,
-          lines: { create: orderLines },
+          lines: { create: orderLines.map((line, idx) => ({ ...line, id: lineIds[idx] })) },
           payments: {
             create: actualPayments.map((p) => ({ method: p.method, amount: p.amount })),
           },
@@ -549,8 +601,8 @@ export class PosOrderService {
         await tx.creditPayment.create({
           data: {
             creditId: line.creditId,
-            date: startOfToday(),
-            amount: round2(Number(line.total)).toFixed(2),
+            date: todayDateOnly(),
+            amount: round3(Number(line.total)).toFixed(3),
             note: `Caisse - Commande ${formatOrderNumber(created.number)}`,
             posOrderLineId: line.id,
           },
@@ -562,9 +614,12 @@ export class PosOrderService {
         await tx.credit.create({
           data: {
             clientId: client.id,
-            date: startOfToday(),
-            amount: clientAccountAmount.toFixed(2),
+            date: todayDateOnly(),
+            amount: clientAccountAmount.toFixed(3),
             description: `Reste ${lineNames} - Commande ${formatOrderNumber(created.number)}`,
+            accountCharges: {
+              create: accountPart.flatMap((amount, idx) => (amount > 0 ? [{ lineId: lineIds[idx], amount }] : [])),
+            },
           },
         });
       }
@@ -581,41 +636,66 @@ export class PosOrderService {
         });
       }
 
-      const today = startOfToday();
+      const today = todayDateOnly();
       const invoiceMethod = cash > 0 ? 'CASH' : 'BANK';
-      const payLinkedInvoice = async (origin: Prisma.InvoiceWhereInput, amount: number) => {
+      /** Puts one till line on its order's or subscription's invoice, so a refund can find it. */
+      const payLinkedInvoice = async (
+        origin: Prisma.InvoiceWhereInput,
+        lineId: string,
+        money: number,
+        onAccount: number,
+      ) => {
         const invoice = await tx.invoice.findFirst({
           where: { ...origin, type: 'INVOICE', status: { not: 'CANCELLED' }, deletedAt: null },
           select: { id: true, total: true, amountPaid: true },
         });
-        const invoiceAmount = invoice
-          ? round3(Math.min(amount, Number(invoice.total) - Number(invoice.amountPaid)))
-          : 0;
-        if (!invoice || invoiceAmount <= 0) return;
-        await tx.invoicePayment.create({
-          data: {
-            invoiceId: invoice.id,
-            date: today,
-            method: invoiceMethod,
-            amount: invoiceAmount,
-            note: `Caisse - Commande ${formatOrderNumber(created.number)}`,
-            createdById: actorId || null,
-          },
-        });
+        if (!invoice) return;
+        const remaining = Math.max(0, sumMoney([invoice.total, -invoice.amountPaid]));
+        const moneyPart = Math.min(money, remaining);
+        const accountPaid = Math.min(onAccount, sumMoney([remaining, -moneyPart]));
+        const parts = [
+          { method: invoiceMethod, amount: moneyPart },
+          { method: 'CLIENT_ACCOUNT', amount: accountPaid },
+        ] as const;
+        for (const part of parts) {
+          if (part.amount <= 0) continue;
+          await tx.invoicePayment.create({
+            data: {
+              invoiceId: invoice.id,
+              date: today,
+              method: part.method,
+              amount: part.amount,
+              note: `Caisse - Commande ${formatOrderNumber(created.number)}`,
+              createdById: actorId || null,
+              posOrderLineId: lineId,
+            },
+          });
+        }
         await tx.invoice.update({
           where: { id: invoice.id },
-          data: { amountPaid: { increment: invoiceAmount } },
+          data: { amountPaid: { increment: sumMoney([moneyPart, accountPaid]) } },
         });
       };
 
-      const creditRest = async (documentNumber: string, amount: number) => {
+      /** Every line paying a document goes on its invoice; the rest moved to the account goes with the last. */
+      const payDocumentLines = async (key: 'saleOrderId' | 'subscriptionId', id: string, rest: number) => {
+        const own = lines.flatMap((line, idx) => (line[key] === id ? [idx] : []));
+        for (const idx of own) {
+          const onAccount = sumMoney([accountPart[idx], idx === own[own.length - 1] ? rest : 0]);
+          await payLinkedInvoice({ [key]: id }, lineIds[idx], round3(orderLines[idx].total), onAccount);
+        }
+        return lineIds[own[own.length - 1]];
+      };
+
+      const creditRest = async (documentNumber: string, amount: number, lineId: string) => {
         if (amount <= 0) return;
         await tx.credit.create({
           data: {
             clientId: client!.id,
             date: today,
-            amount: amount.toFixed(2),
+            amount: amount.toFixed(3),
             description: `Reste ${documentNumber} - Commande ${formatOrderNumber(created.number)}`,
+            accountCharges: { create: [{ lineId, amount }] },
           },
         });
       };
@@ -643,7 +723,7 @@ export class PosOrderService {
         }
         if (invoiceCreditRest > 0) {
           await tx.invoicePayment.create({ data: { ...payment, method: 'CLIENT_ACCOUNT', amount: invoiceCreditRest } });
-          await creditRest(formatInvoiceNumber(invoice.type, invoice.year, invoice.sequence), invoiceCreditRest);
+          await creditRest(formatInvoiceNumber(invoice.type, invoice.year, invoice.sequence), invoiceCreditRest, line.id);
         }
         await tx.invoice.update({ where: { id: invoice.id }, data: { amountPaid: { increment: paid } } });
         if (invoice.saleOrderId) {
@@ -671,8 +751,8 @@ export class PosOrderService {
           where: { id: saleOrderId },
           data: { amountPaid: { increment: round3(amount + rest) } },
         });
-        await payLinkedInvoice({ saleOrderId }, amount);
-        await creditRest(formatSaleNumber(saleOrderById.get(saleOrderId)!.number), rest);
+        const lineId = await payDocumentLines('saleOrderId', saleOrderId, rest);
+        await creditRest(formatSaleNumber(saleOrderById.get(saleOrderId)!.number), rest, lineId);
       }
       for (const [subscriptionId, amount] of settledBySubscription) {
         const subscription = subscriptionById.get(subscriptionId)!;
@@ -685,12 +765,14 @@ export class PosOrderService {
           },
         });
         if (subscription.status === 'DRAFT') presenceSubscriptionIds.push(subscriptionId);
-        await payLinkedInvoice({ subscriptionId }, amount);
-        await creditRest(formatSubscriptionNumber(subscription.number), rest);
+        const lineId = await payDocumentLines('subscriptionId', subscriptionId, rest);
+        await creditRest(formatSubscriptionNumber(subscription.number), rest, lineId);
       }
 
       // Same transaction as the sale: either both are saved or neither is.
       const pointsAward = await this.studentPointsService.awardPosPurchase(tx, created);
+
+      await recordSaleResult(tx, request, { orderId: created.id, orderNumber: created.number });
 
       return { created, presenceSubscriptionIds, pointsAward };
     }, { maxWait: 10000, timeout: 30000 });
@@ -721,21 +803,66 @@ export class PosOrderService {
     return this.getById(order.id);
   }
 
+  /** An invoice and its own order or subscription carry the same money: one request pays one of them. */
+  private async assertNoDocumentTwice(tx: Prisma.TransactionClient, lines: CreatePosOrderDto['lines']) {
+    const invoiceIds = lines.map((l) => l.invoiceId).filter((id): id is string => !!id);
+    if (invoiceIds.length === 0) return;
+    if (new Set(invoiceIds).size !== invoiceIds.length) {
+      throw new BadRequestException('An invoice can only be paid once per order');
+    }
+    const invoices = await tx.invoice.findMany({
+      where: { id: { in: invoiceIds } },
+      select: { saleOrderId: true, subscriptionId: true },
+    });
+    const clash = invoices.some((invoice) =>
+      lines.some(
+        (l) =>
+          (invoice.saleOrderId && l.saleOrderId === invoice.saleOrderId) ||
+          (invoice.subscriptionId && l.subscriptionId === invoice.subscriptionId),
+      ),
+    );
+    if (clash) throw new BadRequestException('An invoice and its own order cannot both be paid at once');
+  }
+
   /** Items paid fully on client credit become credits, not a register order. */
-  private async createOnCredit(dto: { lines: CreatePosOrderDto['lines']; creditClientId: string }, actorId?: string) {
+  private async createOnCredit(
+    dto: { lines: CreatePosOrderDto['lines']; creditClientId: string },
+    request: SaleRequest | null,
+    actorId?: string,
+  ) {
     const { client, credits, presenceSubscriptionIds } = await this.prismaService.$transaction(async (tx) => {
+      await claimSaleRequest(tx, request);
       const presenceSubscriptionIds: string[] = [];
       const client = await tx.creditClient.findFirst({
         where: { id: dto.creditClientId, deletedAt: null },
         select: { id: true, firstName: true, lastName: true },
       });
       if (!client) throw new BadRequestException('Client not found');
+      await lockDocuments(tx, {
+        invoiceIds: dto.lines.map((l) => l.invoiceId),
+        saleOrderIds: dto.lines.map((l) => l.saleOrderId),
+        subscriptionIds: dto.lines.map((l) => l.subscriptionId),
+      });
 
       if (dto.lines.some((l) => l.creditId)) {
         throw new BadRequestException('A credit settlement cannot be paid on the client account');
       }
+      if (dto.lines.some((l) => [l.saleOrderId, l.subscriptionId, l.invoiceId].filter(Boolean).length > 1)) {
+        throw new BadRequestException('A line can settle only one document');
+      }
+      await this.assertNoDocumentTwice(tx, dto.lines);
+      /** What this request has already put on each document, so two lines can't each take the full balance. */
+      const taken = new Map<string, number>();
+      const take = (id: string, documentTotal: Prisma.Decimal, documentPaid: Prisma.Decimal, amount: number, name: string) => {
+        if (amount <= 0) throw new BadRequestException('Credit amount must be positive');
+        const used = sumMoney([taken.get(id) ?? 0, amount]);
+        if (used > sumMoney([documentTotal, -documentPaid]) + EPSILON) {
+          throw new BadRequestException(`Amount exceeds what remains on the ${name}`);
+        }
+        taken.set(id, used);
+      };
 
-      const today = startOfToday();
+      const today = todayDateOnly();
       const credits: { id: string; amount: Prisma.Decimal }[] = [];
 
       const payLinkedInvoice = async (origin: Prisma.InvoiceWhereInput, amount: number) => {
@@ -783,11 +910,8 @@ export class PosOrderService {
         }
         for (const line of subscriptionLines) {
           const subscription = subscriptionById.get(line.subscriptionId!)!;
-          const remaining = round3(Number(subscription.total) - Number(subscription.amountPaid));
-          const amount = round2(lineTotal(line.quantity, line.unitPrice, line.discountPct ?? 0));
-          if (amount > remaining + EPSILON) {
-            throw new BadRequestException('Amount exceeds what remains on the subscription');
-          }
+          const amount = lineTotal(line.quantity, line.unitPrice, line.discountPct ?? 0);
+          take(subscription.id, subscription.total, subscription.amountPaid, amount, 'subscription');
           await tx.subscription.update({
             where: { id: subscription.id },
             data: {
@@ -802,7 +926,7 @@ export class PosOrderService {
               data: {
                 clientId: client.id,
                 date: today,
-                amount: amount.toFixed(2),
+                amount: amount.toFixed(3),
                 description: `Abonnement ${formatSubscriptionNumber(subscription.number)} - ${subscription.productName}`,
               },
               select: { id: true, amount: true },
@@ -830,11 +954,8 @@ export class PosOrderService {
         }
         for (const line of saleOrderLines) {
           const saleOrder = saleOrderById.get(line.saleOrderId!)!;
-          const remaining = round3(Number(saleOrder.total) - Number(saleOrder.amountPaid));
-          const amount = round2(lineTotal(line.quantity, line.unitPrice, line.discountPct ?? 0));
-          if (amount > remaining + EPSILON) {
-            throw new BadRequestException('Amount exceeds what remains on the sale order');
-          }
+          const amount = lineTotal(line.quantity, line.unitPrice, line.discountPct ?? 0);
+          take(saleOrder.id, saleOrder.total, saleOrder.amountPaid, amount, 'sale order');
           await tx.saleOrder.update({
             where: { id: saleOrder.id },
             data: { amountPaid: { increment: amount } },
@@ -845,7 +966,7 @@ export class PosOrderService {
               data: {
                 clientId: client.id,
                 date: today,
-                amount: amount.toFixed(2),
+                amount: amount.toFixed(3),
                 description: `Commande ${formatSaleNumber(saleOrder.number)}`,
               },
               select: { id: true, amount: true },
@@ -873,11 +994,8 @@ export class PosOrderService {
         }
         for (const line of invoiceLines) {
           const invoice = invoiceById.get(line.invoiceId!)!;
-          const remaining = round3(Number(invoice.total) - Number(invoice.amountPaid));
-          const amount = round2(lineTotal(line.quantity, line.unitPrice, line.discountPct ?? 0));
-          if (amount > remaining + EPSILON) {
-            throw new BadRequestException('Amount exceeds what remains on the invoice');
-          }
+          const amount = lineTotal(line.quantity, line.unitPrice, line.discountPct ?? 0);
+          take(invoice.id, invoice.total, invoice.amountPaid, amount, 'invoice');
           await tx.invoicePayment.create({
             data: {
               invoiceId: invoice.id,
@@ -901,20 +1019,21 @@ export class PosOrderService {
           if (invoice.subscriptionId) {
             await tx.subscription.update({
               where: { id: invoice.subscriptionId },
-              data: {
-                amountPaid: { increment: amount },
-                status: 'ACTIVE',
-                activatedAt: new Date(),
-              },
+              data: { amountPaid: { increment: amount } },
             });
-            presenceSubscriptionIds.push(invoice.subscriptionId);
+            // Only a draft becomes active; a cancelled subscription stays cancelled.
+            const activated = await tx.subscription.updateMany({
+              where: { id: invoice.subscriptionId, status: 'DRAFT' },
+              data: { status: 'ACTIVE', activatedAt: new Date() },
+            });
+            if (activated.count > 0) presenceSubscriptionIds.push(invoice.subscriptionId);
           }
           credits.push(
             await tx.credit.create({
               data: {
                 clientId: client.id,
                 date: today,
-                amount: amount.toFixed(2),
+                amount: amount.toFixed(3),
                 description: `Facture ${formatInvoiceNumber(invoice.type, invoice.year, invoice.sequence)}`,
               },
               select: { id: true, amount: true },
@@ -939,7 +1058,7 @@ export class PosOrderService {
         }
         for (const line of productLines) {
           if (line.quantity <= 0) throw new BadRequestException('Returns cannot be sold on credit');
-          const amount = round2(lineTotal(line.quantity, line.unitPrice, line.discountPct ?? 0));
+          const amount = round3(lineTotal(line.quantity, line.unitPrice, line.discountPct ?? 0));
           if (amount <= 0) throw new BadRequestException('Credit amount must be positive');
           const product = productById.get(line.productId!)!;
           await tx.posProduct.update({
@@ -951,7 +1070,7 @@ export class PosOrderService {
               data: {
                 clientId: client.id,
                 date: today,
-                amount: amount.toFixed(2),
+                amount: amount.toFixed(3),
                 description: line.quantity === 1 ? product.name : `${line.quantity} x ${product.name}`,
                 productId: product.id,
                 quantity: line.quantity,
@@ -961,6 +1080,13 @@ export class PosOrderService {
           );
         }
       }
+
+      await recordSaleResult(tx, request, {
+        onCredit: true,
+        clientId: client.id,
+        count: credits.length,
+        total: round3(sumBy(credits, (c) => c.amount)),
+      });
 
       return { client, credits, presenceSubscriptionIds };
     }, { maxWait: 10000, timeout: 30000 });
@@ -985,20 +1111,35 @@ export class PosOrderService {
       onCredit: true as const,
       clientId: client.id,
       count: credits.length,
-      total: round2(sumBy(credits, (c) => c.amount)),
+      total: round3(sumBy(credits, (c) => c.amount)),
     };
   }
 
   async refund(id: string, dto: RefundPosOrderDto, actorId?: string) {
     const { refund, original, total } = await this.prismaService.$transaction(async (tx) => {
+      // Lock the sale before counting what was already refunded: two refunds can't both pass.
+      await lockPosOrder(tx, id);
       const found = await tx.posOrder.findUnique({ where: { id }, include: orderDetailInclude });
       if (!found) throw new NotFoundException('Order not found');
       const original = this.withRefundable(found);
+      await lockDocuments(tx, {
+        invoiceIds: original.lines.map((l) => l.invoiceId),
+        saleOrderIds: original.lines.map((l) => l.saleOrderId),
+        subscriptionIds: original.lines.map((l) => l.subscriptionId),
+        creditIds: [
+          ...original.lines.map((l) => l.creditId),
+          ...found.lines.flatMap((l) => l.accountCharges.map((c) => c.creditId)),
+        ],
+      });
       if (original.status !== 'PAID') {
         throw new BadRequestException('Only paid orders can be refunded');
       }
       const session = await this.getOpenSession(tx);
       const lineById = new Map(original.lines.map((l) => [l.id, l]));
+      const chargesByLine = new Map(found.lines.map((l) => [l.id, l.accountCharges]));
+      /** Per refunded line, what comes off the account; and per debt, the same added up. */
+      const accountByLine = new Map<string, number>();
+      const debtReductions = new Map<string, number>();
 
       const refundLines = dto.lines.map((requested) => {
         const line = lineById.get(requested.lineId);
@@ -1011,6 +1152,13 @@ export class PosOrderService {
         }
         const unitPrice = Number(line.unitPrice);
         const discountPct = Number(line.discountPct);
+        const portion = (amount: number) =>
+          refundPortion(amount, Number(line.quantity), line.refundedQuantity, requested.quantity);
+        for (const charge of chargesByLine.get(line.id) ?? []) {
+          const off = portion(Number(charge.amount));
+          accountByLine.set(line.id, sumMoney([accountByLine.get(line.id) ?? 0, off]));
+          debtReductions.set(charge.creditId, sumMoney([debtReductions.get(charge.creditId) ?? 0, off]));
+        }
         return {
           productId: line.productId,
           saleOrderId: line.saleOrderId,
@@ -1022,7 +1170,8 @@ export class PosOrderService {
           unitPrice,
           unitCost: line.unitCost,
           discountPct,
-          total: lineTotal(-requested.quantity, unitPrice, discountPct),
+          // What the line actually cost, not price and discount worked out again.
+          total: -portion(Number(line.total)),
           refundOfLineId: line.id,
         };
       });
@@ -1059,17 +1208,24 @@ export class PosOrderService {
       }
 
       for (const line of refundLines) {
+        const money = Math.abs(line.total);
+        const onAccount = accountByLine.get(line.refundOfLineId) ?? 0;
+        const settled = sumMoney([money, onAccount]);
         if (line.saleOrderId) {
           await tx.saleOrder.update({
             where: { id: line.saleOrderId },
-            data: { amountPaid: { decrement: Math.abs(line.total) } },
+            data: { amountPaid: { decrement: settled } },
           });
         }
         if (line.subscriptionId) {
           await tx.subscription.update({
             where: { id: line.subscriptionId },
-            data: { amountPaid: { decrement: Math.abs(line.total) } },
+            data: { amountPaid: { decrement: settled } },
           });
+        }
+        if (line.saleOrderId || line.subscriptionId) {
+          const linked = await reverseLinePayments(tx, line.refundOfLineId, money, onAccount);
+          if (!linked) await reverseUnlinkedPayments(tx, line, original.number, settled);
         }
         if (line.creditId) {
           await tx.creditPayment.updateMany({
@@ -1078,29 +1234,26 @@ export class PosOrderService {
           });
         }
         if (line.invoiceId) {
-          const refunded = Math.abs(line.total);
-          await tx.invoicePayment.deleteMany({
-            where: { posOrderLineId: line.refundOfLineId, method: { not: 'CLIENT_ACCOUNT' } },
-          });
-          const invoice = await tx.invoice.update({
+          await reverseLinePayments(tx, line.refundOfLineId, money, onAccount);
+          const invoice = await tx.invoice.findUniqueOrThrow({
             where: { id: line.invoiceId },
-            data: { amountPaid: { decrement: refunded } },
             select: { saleOrderId: true, subscriptionId: true },
           });
           if (invoice.saleOrderId) {
             await tx.saleOrder.update({
               where: { id: invoice.saleOrderId },
-              data: { amountPaid: { decrement: refunded } },
+              data: { amountPaid: { decrement: settled } },
             });
           }
           if (invoice.subscriptionId) {
             await tx.subscription.update({
               where: { id: invoice.subscriptionId },
-              data: { amountPaid: { decrement: refunded } },
+              data: { amountPaid: { decrement: settled } },
             });
           }
         }
       }
+      await reduceDebts(tx, debtReductions);
       // Same transaction as the refund: the points the refunded part earned are taken back.
       await this.studentPointsService.reverseForRefund(tx, created, original.id);
 

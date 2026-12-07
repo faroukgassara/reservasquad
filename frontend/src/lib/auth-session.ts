@@ -27,7 +27,10 @@ export async function forceSignOut(callbackUrl?: string): Promise<void> {
     }
 }
 
-/** Refetch session (triggers NextAuth JWT refresh) or sign out if refresh failed. */
+/**
+ * Refetch session (triggers NextAuth JWT refresh). Signs out only if the refresh was refused;
+ * if the server could not be reached, keeps the session and reports that a retry is pointless.
+ */
 export async function refreshSessionOrSignOut(): Promise<boolean> {
     const session = await getSession();
 
@@ -36,7 +39,7 @@ export async function refreshSessionOrSignOut(): Promise<boolean> {
         return false;
     }
 
-    return true;
+    return !session.refreshPending;
 }
 
 export function hasAuthorizationHeader(

@@ -99,6 +99,11 @@ export class CreatePosPaymentDto {
 }
 
 export class CreatePosOrderDto {
+  @ApiPropertyOptional({ description: 'Chosen by the till for each cart; a repeat returns the same sale' })
+  @IsOptional()
+  @IsUUID()
+  requestId?: string;
+
   @ApiProperty({ type: [CreatePosOrderLineDto] })
   @IsArray()
   @ArrayMinSize(1)

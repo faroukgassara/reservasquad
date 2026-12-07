@@ -21,8 +21,23 @@ Create `backend/.env` (never commit secrets). Important keys:
 | `SMTP_*` / `MAIL_SECURE` | Transactional email |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` / … | Seeded super-admin |
 | `ENVIRONMENT` | e.g. `development` |
+| `SCHEDULED_JOBS` | `on` to run reminders and scheduled sends. Off if unset, except on Render |
+| `DEV_DATABASE_HOST` | Host of your own development database (see below) |
 
 Typed loading: `src/common/env/env.ts`.
+
+## Development database
+
+Never develop against the live database. In the Neon console, create a **branch** (or run
+PostgreSQL locally), then in your `backend/.env`:
+
+1. Set `DATABASE_URL` to the branch's connection string.
+2. Set `DEV_DATABASE_HOST` to that string's host name. `migrate dev`, `migrate reset`, `db push`
+   and the test-data seeds refuse any other remote database.
+3. Leave `SCHEDULED_JOBS` unset.
+
+A branch copies real customers: use a test mailbox in `SMTP_*` and different `VAPID_*` keys,
+so that nothing you click reaches them.
 
 ## Prisma (ORM 7)
 
@@ -82,9 +97,36 @@ npm run test:e2e
 | Build command | `npm install && npm run build` |
 | Start command | `npm run start:deploy` |
 
+Scheduled jobs run on Render automatically; on any other host set `SCHEDULED_JOBS=on`.
+
 Set `DATABASE_URL` to your Neon **pooled** connection string. Migrations auto-use a **direct** connection by stripping `-pooler` from the hostname (or set `DIRECT_URL` explicitly).
 
 API default: **http://localhost:4000**
+
+## Backups
+
+Nothing is backed up unless this is set up. Three things to cover:
+
+1. **Database history at the provider.** In the Neon console, open the project's settings and
+   check how far back a restore can go. Raise it if it is shorter than the time it could take
+   to notice a mistake.
+2. **A copy outside the provider**, every night:
+   ```bash
+   BACKUP_DIR=/mnt/backups/bibliosquad npm run backup
+   ```
+   Needs `pg_dump` of the same major version as the database or newer (`PG_BIN` if it is not
+   on the PATH). The folder holds customer data: keep it private.
+3. **Uploaded files.** The command copies `UPLOAD_DIR` (default `backend/public`), so it must run
+   where those files are. On Render, files written outside a persistent disk are lost at every
+   deploy: attach a disk and point `UPLOAD_DIR` to it.
+
+**Rehearse a restore** into a new, empty database, at least once and after big changes:
+
+```bash
+RESTORE_DATABASE_URL=postgresql://user:password@host:5432/restore_test npm run restore -- /mnt/backups/bibliosquad/<date>
+```
+
+It refuses a database that already has tables.
 
 ## Main modules
 

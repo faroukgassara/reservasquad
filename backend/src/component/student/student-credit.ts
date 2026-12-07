@@ -1,3 +1,4 @@
+import { roundMoney, sumMoney } from 'src/common/utils/money';
 /**
  * What a student may see of their own credit (dette): read-only. Staff-only fields — payment notes,
  * till links, audit data — are left out on purpose.
@@ -33,14 +34,13 @@ export interface StudentCreditView {
   credits: StudentCreditLine[];
 }
 
-const round2 = (value: number) => Math.round(value * 100) / 100;
 const num = (value: DecimalLike) => Number(value.toString());
 
 /** Lines still owed come first (oldest debt on top); settled lines follow, newest first. */
 export function toStudentCreditView(credits: StudentCreditSource[]): StudentCreditView {
   const lines = credits.map((credit): StudentCreditLine => {
-    const amount = round2(num(credit.amount));
-    const paid = round2(credit.payments.reduce((sum, payment) => sum + num(payment.amount), 0));
+    const amount = roundMoney(num(credit.amount));
+    const paid = sumMoney(credit.payments.map((payment) => payment.amount.toString()));
     return {
       id: credit.id,
       date: credit.date,
@@ -48,11 +48,11 @@ export function toStudentCreditView(credits: StudentCreditSource[]): StudentCred
       quantity: credit.quantity == null ? null : num(credit.quantity),
       amount,
       paid,
-      remaining: round2(amount - paid),
+      remaining: sumMoney([amount, -paid]),
       payments: credit.payments.map((payment) => ({
         id: payment.id,
         date: payment.date,
-        amount: round2(num(payment.amount)),
+        amount: roundMoney(num(payment.amount)),
       })),
     };
   });
@@ -61,9 +61,9 @@ export function toStudentCreditView(credits: StudentCreditSource[]): StudentCred
   const settled = lines.filter((line) => line.remaining <= 0).sort((a, b) => b.date.getTime() - a.date.getTime());
 
   return {
-    totalCredit: round2(lines.reduce((sum, line) => sum + line.amount, 0)),
-    totalPaid: round2(lines.reduce((sum, line) => sum + line.paid, 0)),
-    remaining: round2(lines.reduce((sum, line) => sum + line.remaining, 0)),
+    totalCredit: sumMoney(lines.map((line) => line.amount)),
+    totalPaid: sumMoney(lines.map((line) => line.paid)),
+    remaining: sumMoney(lines.map((line) => line.remaining)),
     credits: [...open, ...settled],
   };
 }

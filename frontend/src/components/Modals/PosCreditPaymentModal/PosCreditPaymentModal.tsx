@@ -25,8 +25,8 @@ interface PosCreditPaymentModalProps {
     onSelect: (selection: { client: PosClientRef; credit: { id: string; label: string }; amount: number }) => void;
 }
 
-function round2(value: number): number {
-    return Math.round(value * 100) / 100;
+function round3(value: number): number {
+    return Math.round(value * 1000) / 1000;
 }
 
 function creditLabel(credit: CreditRecord): string {
@@ -86,14 +86,14 @@ export default function PosCreditPaymentModal({ onSelect }: Readonly<PosCreditPa
             setAmountError(t('invalidAmount'));
             return;
         }
-        if (round2(value) > credit.remaining) {
+        if (round3(value) > credit.remaining) {
             setAmountError(t('amountExceeds', { value: formatMoney(credit.remaining) }));
             return;
         }
         onSelect({
             client: { id: client.id, firstName: client.firstName, lastName: client.lastName, phone: client.phone },
             credit: { id: credit.id, label: creditLabel(credit) },
-            amount: round2(value),
+            amount: round3(value),
         });
         closeModal();
     };

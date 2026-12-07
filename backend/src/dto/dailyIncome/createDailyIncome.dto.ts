@@ -10,7 +10,7 @@ export class CreateDailyIncomeDto {
 
   @ApiProperty({ example: 150.5 })
   @Type(() => Number)
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsNumber({ maxDecimalPlaces: 3 })
   @Min(0)
   totalIncome: number;
 

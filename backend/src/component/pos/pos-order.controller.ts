@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpStatus, Param, Post, Query, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpStatus, Param, Post, Query, Req, Res, ConflictException } from '@nestjs/common';
 import { Response } from 'express';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import * as swagger from '@nestjs/swagger';
@@ -59,6 +59,12 @@ export class PosOrderController {
       const data = await this.orderService.create(dto, req.user?.id);
       return res.status(HttpStatus.CREATED).json({ statusCode: HttpStatus.CREATED, data });
     } catch (error: unknown) {
+      // The till needs the code and the sale number to explain a conflict, not only the sentence.
+      if (error instanceof ConflictException) {
+        return res
+          .status(HttpStatus.CONFLICT)
+          .json({ statusCode: HttpStatus.CONFLICT, ...(error.getResponse() as object) });
+      }
       return sendCaughtError(res, error);
     }
   }

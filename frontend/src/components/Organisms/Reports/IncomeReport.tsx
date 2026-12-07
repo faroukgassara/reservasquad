@@ -88,7 +88,7 @@ export default function IncomeReport({
             (trend ?? []).map((point) => ({
                 label: formatMonthLabel(point.year, point.month, locale),
                 income: point.totalIncome,
-                expenses: Math.round((point.totalCharges + point.totalInvestments) * 100) / 100,
+                expenses: Math.round((point.totalCharges + point.totalInvestments) * 1000) / 1000,
                 savings: point.totalSavings,
                 benefits: point.totalBenefits,
                 netBalance: point.netBalance,
@@ -100,7 +100,7 @@ export default function IncomeReport({
     const totalIncome = summary?.totalIncome ?? 0;
     const totalCharges = summary?.totalCharges ?? 0;
     const totalInvestments = summary?.totalInvestments ?? 0;
-    const totalExpenses = Math.round((totalCharges + totalInvestments) * 100) / 100;
+    const totalExpenses = Math.round((totalCharges + totalInvestments) * 1000) / 1000;
     const netBalance = summary?.netBalance ?? 0;
     const netMarginPercent =
         totalIncome > 0 ? Math.round((netBalance / totalIncome) * 100) : 0;

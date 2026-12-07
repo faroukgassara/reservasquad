@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Api } from '@/common/StandardApi/api';
 import { CommonFunction } from '@/common/Function/Function';
+import { internalError } from '@/lib/server-error';
 
 type RouteContext = { params: Promise<{ token: string }> };
 
@@ -19,8 +20,7 @@ export async function GET(_req: NextRequest, context: RouteContext) {
         );
         return NextResponse.json(apiRes.data, { status: apiRes.status });
     } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : String(error);
-        return NextResponse.json({ error: 'Internal server error', details: message }, { status: 500 });
+        return internalError(error);
     }
 }
 
@@ -38,7 +38,6 @@ export async function POST(_req: NextRequest, context: RouteContext) {
         );
         return NextResponse.json(apiRes.data, { status: apiRes.status });
     } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : String(error);
-        return NextResponse.json({ error: 'Internal server error', details: message }, { status: 500 });
+        return internalError(error);
     }
 }

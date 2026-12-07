@@ -37,7 +37,10 @@ export function startOfMonth(date: Date): Date {
 
 export function addMonths(date: Date, months: number): Date {
     const d = new Date(date);
-    d.setMonth(d.getMonth() + months);
+    d.setMonth(d.getMonth() + months, 1);
+    const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    // 31 January + 1 month is the end of February, not 3 March.
+    d.setDate(Math.min(date.getDate(), lastDay));
     return d;
 }
 

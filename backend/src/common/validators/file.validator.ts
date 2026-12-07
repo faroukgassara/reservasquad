@@ -10,17 +10,17 @@ export const ALLOWED_IMAGE_MIME_TYPES = [
   'image/png',
   'image/webp',
   'image/gif',
-  'image/svg+xml',
 ];
 
-export const ALLOWED_IMAGE_EXTENSIONS = /\.(jpe?g|png|webp|gif|svg)$/i;
+// No SVG: it can carry scripts that run when the file is opened.
+export const ALLOWED_IMAGE_EXTENSIONS = /\.(jpe?g|png|webp|gif)$/i;
 
 export const ALLOWED_DOC_MIME_TYPES = [
   ...ALLOWED_IMAGE_MIME_TYPES,
   'application/pdf',
 ];
 
-export const ALLOWED_DOC_EXTENSIONS = /\.(jpe?g|png|webp|gif|svg|pdf)$/i;
+export const ALLOWED_DOC_EXTENSIONS = /\.(jpe?g|png|webp|gif|pdf)$/i;
 
 export function assertValidImageFile(file?: Express.Multer.File): void {
   if (!file) {
@@ -33,7 +33,7 @@ export function assertValidImageFile(file?: Express.Multer.File): void {
   if (!hasValidExt || !hasValidMime) {
     throw new BadRequestException({
       statusCode: HttpStatus.BAD_REQUEST,
-      message: 'Type d\'image non valide. Seuls les formats PNG, JPG, JPEG, WebP, GIF et SVG sont acceptés.',
+      message: 'Type d\'image non valide. Seuls les formats PNG, JPG, JPEG, WebP et GIF sont acceptés.',
     });
   }
 
@@ -56,7 +56,7 @@ export function assertValidDocOrImageFile(file?: Express.Multer.File): void {
   if (!hasValidExt || !hasValidMime) {
     throw new BadRequestException({
       statusCode: HttpStatus.BAD_REQUEST,
-      message: 'Type de fichier non valide. Seuls les formats PNG, JPG, JPEG, WebP, GIF, SVG et PDF sont acceptés.',
+      message: 'Type de fichier non valide. Seuls les formats PNG, JPG, JPEG, WebP, GIF et PDF sont acceptés.',
     });
   }
 
@@ -90,7 +90,7 @@ const onValidateImgOrPdf = (
     return callback(
       new BadRequestException({
         statusCode: HttpStatus.BAD_REQUEST,
-        message: 'Type de fichier non valide. Seuls les formats PNG, JPG, JPEG, WebP, GIF, SVG ou PDF sont acceptés.',
+        message: 'Type de fichier non valide. Seuls les formats PNG, JPG, JPEG, WebP, GIF ou PDF sont acceptés.',
       }),
       false,
     );
@@ -139,7 +139,7 @@ const onValidateImgOnly = (
     return callback(
       new BadRequestException({
         statusCode: HttpStatus.BAD_REQUEST,
-        message: 'Type d\'image non valide. Seuls les formats PNG, JPG, JPEG, WebP, GIF et SVG sont acceptés.',
+        message: 'Type d\'image non valide. Seuls les formats PNG, JPG, JPEG, WebP et GIF sont acceptés.',
       }),
       false,
     );
@@ -165,6 +165,63 @@ const validateImgOnly: MulterOptions = {
   },
   fileFilter: onValidateImgOnly,
 };
+
+/** Newsletter editor: images, plus the document types its "attach a file" button offers. */
+export const NEWSLETTER_MEDIA_EXTENSIONS = /\.(jpe?g|png|webp|gif|pdf|docx?|xlsx?|pptx?|txt|zip)$/i;
+export const MAX_NEWSLETTER_MEDIA_SIZE = 25 * 1024 * 1024; // 25 MB
+
+export const validateNewsletterMedia: MulterOptions = {
+  limits: { fileSize: MAX_NEWSLETTER_MEDIA_SIZE, files: 1 },
+  fileFilter: (_req, file, callback) => {
+    if (!NEWSLETTER_MEDIA_EXTENSIONS.test(file.originalname || '')) {
+      return callback(
+        new BadRequestException('Type de fichier non autorisé (images, PDF, documents Office, TXT ou ZIP).'),
+        false,
+      );
+    }
+    callback(null, true);
+  },
+};
+
+const startsWith = (...signature: number[]) => (data: Buffer) =>
+  signature.every((byte, index) => data[index] === byte);
+const textAt = (offset: number, text: string) => (data: Buffer) =>
+  data.subarray(offset, offset + text.length).toString('latin1') === text;
+
+const isZip = startsWith(0x50, 0x4b); // docx, xlsx and pptx are zip files
+const isOle = startsWith(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1); // old doc, xls, ppt
+const isJpeg = startsWith(0xff, 0xd8, 0xff);
+
+/** For each extension we store: does the file really start like that kind of file? */
+const CONTENT_CHECKS: Record<string, (data: Buffer) => boolean> = {
+  jpg: isJpeg,
+  jpeg: isJpeg,
+  png: startsWith(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a),
+  gif: (data) => textAt(0, 'GIF87a')(data) || textAt(0, 'GIF89a')(data),
+  webp: (data) => textAt(0, 'RIFF')(data) && textAt(8, 'WEBP')(data),
+  pdf: textAt(0, '%PDF-'),
+  zip: isZip,
+  docx: isZip,
+  xlsx: isZip,
+  pptx: isZip,
+  doc: isOle,
+  xls: isOle,
+  ppt: isOle,
+  // Plain text has no signature; a NUL byte means it is a binary file under another name.
+  txt: (data) => !data.includes(0),
+};
+
+/**
+ * Last check before a file is written: the name and declared type come from the sender and can be
+ * anything, so the first bytes must match the extension.
+ */
+export function assertSafeUpload(file: Express.Multer.File): void {
+  const extension = /\.([a-z0-9]+)$/i.exec(file.originalname || '')?.[1]?.toLowerCase() ?? '';
+  const check = CONTENT_CHECKS[extension];
+  if (!check || !file.buffer?.length || !check(file.buffer)) {
+    throw new BadRequestException('Le contenu du fichier ne correspond pas à un type autorisé.');
+  }
+}
 
 const formatClientRegisterFileKey = (environment: string, fileName: string, userId: string): string => {
   return `${environment}/clientRegisterFiles/${userId}/${fileName}`;

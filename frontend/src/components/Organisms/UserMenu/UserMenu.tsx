@@ -63,37 +63,12 @@ const UserMenu = ({ name }: IUserMenu) => {
     const pathname = usePathname();
     const { data: session } = useSession();
     const menuRef = useRef<HTMLDivElement>(null);
-    const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const [open, setOpen] = useState(false);
     const [prevPathname, setPrevPathname] = useState(pathname);
     if (prevPathname !== pathname) {
         setPrevPathname(pathname);
         setOpen(false);
     }
-
-    useEffect(
-        () => () => {
-            if (closeTimer.current) clearTimeout(closeTimer.current);
-        },
-        [],
-    );
-
-    const cancelClose = () => {
-        if (closeTimer.current) {
-            clearTimeout(closeTimer.current);
-            closeTimer.current = null;
-        }
-    };
-
-    const hoverOpen = () => {
-        cancelClose();
-        setOpen(true);
-    };
-
-    const hoverClose = () => {
-        cancelClose();
-        closeTimer.current = setTimeout(() => setOpen(false), 150);
-    };
 
     useEffect(() => {
         if (!open) return;
@@ -107,12 +82,7 @@ const UserMenu = ({ name }: IUserMenu) => {
     }, [open]);
 
     return (
-        <div
-            ref={menuRef}
-            className="relative shrink-0"
-            onMouseEnter={hoverOpen}
-            onMouseLeave={hoverClose}
-        >
+        <div ref={menuRef} className="relative shrink-0">
             <button
                 type="button"
                 id="user-menu-trigger"

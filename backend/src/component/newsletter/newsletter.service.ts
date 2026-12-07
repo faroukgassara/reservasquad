@@ -24,6 +24,7 @@ import { CreateNewsletterDto } from 'src/dto/newsletter/createNewsletter.dto';
 import { UpdateNewsletterDto } from 'src/dto/newsletter/updateNewsletter.dto';
 import { FetchNewslettersDto } from 'src/dto/newsletter/fetchNewsletters.dto';
 import sanitizeHtml = require('sanitize-html');
+import { todayDateOnly } from '../pos/pos.utils';
 
 const BATCH_SIZE = 20;
 const BATCH_DELAY_MS = 1000;
@@ -296,8 +297,7 @@ export class NewsletterService {
   }
 
   private buildAudienceWhere(audience: ENewsletterAudience): Prisma.CreditClientWhereInput {
-    const today = new Date();
-    const todayDateOnly = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
+    const today = todayDateOnly();
 
     const baseWhere: Prisma.CreditClientWhereInput = {
       deletedAt: null,
@@ -316,7 +316,7 @@ export class NewsletterService {
             some: {
               status: 'ACTIVE',
               deletedAt: null,
-              endDate: { gte: todayDateOnly },
+              endDate: { gte: today },
             },
           },
         };
@@ -328,12 +328,12 @@ export class NewsletterService {
             some: {
               status: 'ACTIVE',
               deletedAt: null,
-              endDate: { lt: todayDateOnly },
+              endDate: { lt: today },
             },
             none: {
               status: 'ACTIVE',
               deletedAt: null,
-              endDate: { gte: todayDateOnly },
+              endDate: { gte: today },
             },
           },
         };

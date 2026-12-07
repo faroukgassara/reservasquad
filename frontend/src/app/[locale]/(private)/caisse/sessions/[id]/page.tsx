@@ -277,6 +277,18 @@ export default function PosSessionDetailPage() {
                                                 label={t('dashboard.expectedCash')}
                                                 value={formatMoney(summary.expectedCash)}
                                             />
+                                            {isClosed && session.removedCash != null ? (
+                                                <>
+                                                    <PosInfoRow
+                                                        label={t('sessions.removedCash')}
+                                                        value={formatMoney(toAmount(session.removedCash))}
+                                                    />
+                                                    <PosInfoRow
+                                                        label={t('sessions.floatLeft')}
+                                                        value={formatMoney(toAmount(session.countedCash) - toAmount(session.removedCash))}
+                                                    />
+                                                </>
+                                            ) : null}
                                             <PosInfoRow
                                                 label={t('sessions.closingBalance')}
                                                 value={isClosed ? formatMoney(toAmount(session.countedCash)) : '—'}

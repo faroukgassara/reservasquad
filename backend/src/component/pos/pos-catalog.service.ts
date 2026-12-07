@@ -1,3 +1,4 @@
+import { assertNoHistory } from 'src/common/history/assert-no-history';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { Prisma } from 'src/generated/prisma/client';
@@ -603,6 +604,15 @@ export class PosCatalogService {
 
   async hardDeleteProduct(id: string, actorId?: string) {
     const existing = await this.getDeletedProductById(id);
+    const where = { productId: id };
+    assertNoHistory('product', {
+      'purchase entries': await this.prismaService.posStockEntry.count({ where }),
+      'till sales': await this.prismaService.posOrderLine.count({ where }),
+      'sale order lines': await this.prismaService.saleOrderLine.count({ where }),
+      'invoice lines': await this.prismaService.invoiceLine.count({ where }),
+      subscriptions: await this.prismaService.subscription.count({ where }),
+      debts: await this.prismaService.credit.count({ where }),
+    });
     const removed = await this.prismaService.posProduct.delete({
       where: { id },
     });
