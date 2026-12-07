@@ -15,6 +15,12 @@ export interface IModuleCardStat {
     value: string;
 }
 
+/** A direct link into one page of the module (shown as a chip). */
+export interface IModuleCardShortcut {
+    label: string;
+    href: string;
+}
+
 type TModuleCardTone = ModuleTone;
 
 // Solid fills must keep white text at AA contrast; the dark theme inverts tone scales, hence the dark: shades.
@@ -59,7 +65,7 @@ interface IModuleCard {
     title: string;
     description: string;
     stats?: IModuleCardStat[];
-    shortcuts?: string[];
+    shortcuts?: IModuleCardShortcut[];
     isLoading?: boolean;
     openLabel: string;
 }
@@ -80,25 +86,46 @@ const ModuleCard = ({
     const [headline, ...details] = stats;
 
     return (
-        <Link
-            id={`module-card-${id}`}
-            href={href}
+        <Div
             className={twMerge(
-                'group relative isolate flex h-full cursor-pointer flex-col gap-4 overflow-hidden rounded-3xl border p-6 transition-[translate,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md motion-reduce:hover:translate-y-0',
+                'group relative isolate flex h-full cursor-pointer flex-col gap-3 laptop:gap-2.5 overflow-hidden rounded-3xl border p-5 laptop:p-4 transition-[translate,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-primary-500 has-[a:focus-visible]:ring-offset-2 motion-reduce:hover:translate-y-0',
                 toneClasses.tile,
             )}
         >
-            <span aria-hidden className="pointer-events-none absolute -bottom-8 -end-8 -z-10 opacity-[0.07]">
-                <Icon name={icon} size="size-44" color={toneClasses.watermark} />
+            <span aria-hidden className="pointer-events-none absolute -bottom-6 -end-6 -z-10 opacity-[0.045]">
+                <Icon name={icon} size="size-36" color={toneClasses.watermark} />
             </span>
 
-            <Div className="flex items-start justify-between gap-3">
-                <Div className={twMerge('flex size-11 items-center justify-center rounded-2xl', toneClasses.solid)}>
+            {/* Icon, title + description, arrow on one row: keeps both rows of cards on screen without scrolling. */}
+            <Div className="flex items-start gap-3">
+                <Div className={twMerge('flex size-10 shrink-0 items-center justify-center rounded-xl', toneClasses.solid)}>
                     <Icon name={icon} size={ESize.md} color="text-white" />
+                </Div>
+                <Div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    {/* The title is the card's link; its ::after covers the whole card, so any click opens the module. */}
+                    <Link
+                        id={`module-card-${id}`}
+                        href={href}
+                        title={title}
+                        className="truncate outline-none after:absolute after:inset-0 after:content-['']"
+                    >
+                        <Label variant={EVariantLabel.h5} color="text-gray-900" className="cursor-pointer font-bold!">
+                            {title}
+                        </Label>
+                    </Link>
+                    {/* Always two lines tall, so the figures below line up across a row. Hidden on short
+                        screens: the title says enough, and both rows of cards must fit without scrolling. */}
+                    <Label
+                        variant={EVariantLabel.bodySmall}
+                        color="text-gray-600"
+                        className="cursor-pointer line-clamp-2 min-h-[2lh] [@media(max-height:760px)]:hidden"
+                    >
+                        {description}
+                    </Label>
                 </Div>
                 <Div
                     className={twMerge(
-                        'flex size-10 items-center justify-center rounded-full border border-gray-200 bg-white transition-colors duration-200',
+                        'flex size-9 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white transition-colors duration-200',
                         toneClasses.arrowHover,
                     )}
                 >
@@ -114,15 +141,6 @@ const ModuleCard = ({
                 </Div>
             </Div>
 
-            <Div className="flex flex-col gap-1">
-                <Label variant={EVariantLabel.h5} color="text-gray-900" className="cursor-pointer font-bold! truncate">
-                    {title}
-                </Label>
-                <Label variant={EVariantLabel.bodySmall} color="text-gray-600" className="cursor-pointer line-clamp-2">
-                    {description}
-                </Label>
-            </Div>
-
             {isLoading ? (
                 <Div className="mt-auto flex flex-col gap-3">
                     <Skeleton className="h-9 w-24 bg-gray-200/60" />
@@ -131,8 +149,9 @@ const ModuleCard = ({
             ) : null}
 
             {!isLoading && headline ? (
-                <dl className="mt-auto flex flex-col">
-                    <Div className="flex flex-col-reverse pb-3">
+                // Headline right under the text (aligned across a row); detail rows sink to the card's base.
+                <dl className="flex flex-1 flex-col">
+                    <Div className="flex flex-col-reverse pb-1.5">
                         <dt>
                             <Label variant={EVariantLabel.bodySmall} color="text-gray-600" className="cursor-pointer">
                                 {headline.label}
@@ -140,7 +159,7 @@ const ModuleCard = ({
                         </dt>
                         <dd>
                             <Label
-                                variant={EVariantLabel.h3}
+                                variant={EVariantLabel.h4}
                                 color="text-gray-900"
                                 className="cursor-pointer font-bold! tabular-nums break-words"
                             >
@@ -148,10 +167,13 @@ const ModuleCard = ({
                             </Label>
                         </dd>
                     </Div>
-                    {details.map((stat) => (
+                    {details.map((stat, index) => (
                         <Div
                             key={stat.label}
-                            className="flex items-baseline justify-between gap-3 border-t border-gray-900/10 py-2"
+                            className={twMerge(
+                                'flex items-baseline justify-between gap-3 border-t border-gray-900/10 py-1',
+                                index === 0 && 'mt-auto',
+                            )}
                         >
                             <dt className="min-w-0">
                                 <Label variant={EVariantLabel.bodySmall} color="text-gray-600" className="cursor-pointer">
@@ -173,17 +195,22 @@ const ModuleCard = ({
             ) : null}
 
             {shortcuts.length > 0 ? (
-                <Div className="mt-auto flex flex-wrap gap-2">
+                // Above the card's stretched link, so each chip opens its own page.
+                <Div className="relative z-10 mt-auto flex flex-wrap gap-2">
                     {shortcuts.map((shortcut) => (
-                        <span key={shortcut} className="rounded-full border border-gray-200 bg-white px-3 py-1.5">
+                        <Link
+                            key={shortcut.href}
+                            href={shortcut.href}
+                            className="rounded-full border border-gray-200 bg-white px-3 py-1.5 transition-colors duration-150 hover:border-gray-300 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
+                        >
                             <Label variant={EVariantLabel.caption} color="text-gray-700" className="cursor-pointer font-medium">
-                                {shortcut}
+                                {shortcut.label}
                             </Label>
-                        </span>
+                        </Link>
                     ))}
                 </Div>
             ) : null}
-        </Link>
+        </Div>
     );
 };
 

@@ -1,4 +1,49 @@
 {
+    "teacherSpace": {
+        "detail": {
+            "stats": {
+                "upcoming": "Upcoming bookings",
+                "thisMonth": "Made this month",
+                "total": "Total from the portal"
+            },
+            "accountSince": "Account created on {date}",
+            "bookingsTitle": "Latest bookings made from the portal",
+            "empty": "No booking made from the portal.",
+            "paid": "Paid",
+            "unpaid": "Unpaid",
+            "cancelled": "Cancelled",
+            "loadError": "Could not load this account."
+        },
+        "title": "Teacher space",
+        "subtitle": "Portal accounts and the bookings teachers make themselves.",
+        "stats": {
+            "teachers": "Teachers",
+            "active": "Active accounts",
+            "invited": "Pending invitations",
+            "withoutAccount": "No account",
+            "bookings": "Portal bookings this month"
+        },
+        "filters": {
+            "ALL": "All",
+            "ACTIVE": "Active",
+            "INVITED": "Invited",
+            "NONE": "No account"
+        },
+        "access": {
+            "ACTIVE": "Active",
+            "INVITED": "Invited",
+            "NONE": "No account"
+        },
+        "columns": {
+            "specialty": "Subject",
+            "access": "Portal access",
+            "bookings": "Portal bookings"
+        },
+        "open": "View profile",
+        "invite": "Invite to the portal",
+        "noEmail": "No e-mail (cannot invite)",
+        "empty": "No teacher found."
+    },
     "inAppMessages": {
         "title": "Announcements",
         "subtitle": "Publish important information that pops up in the students’ app.",
@@ -443,13 +488,15 @@
     "open": "Open",
     "descriptions": {
       "reservations": "Room schedule and reservations.",
-      "teachers": "Teachers, rates and ranking.",
+      "teachers": "Teacher accounts and portal.",
       "caisse": "Café sales, subscriptions, products and clients.",
       "recettes": "Daily income, charges and monthly balances.",
       "espace": "Student accounts, points and activity.",
       "admin": "Users, audit log and recycle bin."
     },
     "stats": {
+      "teacherActive": "Active accounts",
+      "teacherPending": "Pending invitations",
       "reservationsToday": "Reservations today",
       "roomsOccupied": "Rooms occupied",
       "unpaidToday": "Unpaid today",
@@ -2308,10 +2355,8 @@
       "greeting": "Hello {name}",
       "subtitle": "Your bookings and balance at a glance.",
       "bookCta": "Book a room",
-      "unpaid": "Balance due",
+      "unpaid": "Balance due up to today ({date})",
       "unpaidCount": "{count, plural, =0 {No unpaid booking} one {# unpaid booking} other {# unpaid bookings}}",
-      "paid": "Already paid",
-      "paidCount": "{count, plural, =0 {No paid booking} one {# paid booking} other {# paid bookings}}",
       "upcoming": "Upcoming bookings",
       "viewHistory": "See all",
       "noUpcoming": "You have no upcoming booking.",

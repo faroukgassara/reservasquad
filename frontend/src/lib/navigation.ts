@@ -68,7 +68,7 @@ export const NAV_MODULES: INavModule[] = [
         tone: 'primary',
         homeHref: Routes.Calendar,
         roles: STAFF,
-        pathPrefixes: [Routes.Today, Routes.Calendar, Routes.Reservations.index, Routes.Rooms.index],
+        pathPrefixes: [Routes.Today, Routes.Calendar, Routes.Reservations.index, Routes.Rooms.index, Routes.Professors.index],
         items: [
             { id: 'today', icon: IconComponentsEnum.clock, labelKey: 'today', href: Routes.Today },
             { id: 'calendar', icon: IconComponentsEnum.calendar, labelKey: 'calendar', href: Routes.Calendar },
@@ -79,7 +79,16 @@ export const NAV_MODULES: INavModule[] = [
                 href: Routes.Reservations.index,
                 exact: true,
             },
-            { id: 'rooms', icon: IconComponentsEnum.home, labelKey: 'rooms', href: Routes.Rooms.index },
+            {
+                id: 'management',
+                icon: IconComponentsEnum.users,
+                labelKey: 'management',
+                href: Routes.Rooms.index,
+                children: [
+                    { id: 'rooms', icon: IconComponentsEnum.home, labelKey: 'rooms', href: Routes.Rooms.index },
+                    { id: 'professors', icon: IconComponentsEnum.user, labelKey: 'professors', href: Routes.Professors.index },
+                ],
+            },
             {
                 id: 'reservation-reports',
                 icon: IconComponentsEnum.layers,
@@ -205,15 +214,15 @@ export const NAV_MODULES: INavModule[] = [
         id: 'teachers',
         icon: IconComponentsEnum.penNib,
         tone: 'primary',
-        homeHref: Routes.Professors.index,
-        roles: STAFF,
-        pathPrefixes: [Routes.Professors.index],
+        homeHref: Routes.TeacherSpace.index,
+        roles: ADMIN_ONLY,
+        pathPrefixes: [Routes.TeacherSpace.index],
         items: [
             {
                 id: 'teacher-space',
                 icon: IconComponentsEnum.penNib,
                 labelKey: 'teacherSpace',
-                href: Routes.Professors.index,
+                href: Routes.TeacherSpace.index,
             },
         ],
     },

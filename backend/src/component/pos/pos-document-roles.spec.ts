@@ -11,8 +11,8 @@ function rolesFor(controller: new (...args: never[]) => object, method: string):
 }
 
 describe('POS documents: what cashiers (USER) can do at the register', () => {
-  it('cashiers can list payable sale orders, open one, and hand over a reward order', () => {
-    for (const method of ['list', 'getOne', 'handOver']) {
+  it('cashiers can list payable sale orders, open one, hand over a reward order, and cancel an order', () => {
+    for (const method of ['list', 'getOne', 'handOver', 'cancel']) {
       expect(rolesFor(PosSaleOrderController, method)).toEqual(expect.arrayContaining(['ADMIN', 'USER']));
     }
   });
@@ -22,7 +22,7 @@ describe('POS documents: what cashiers (USER) can do at the register', () => {
   });
 
   it('everything else on sale orders and invoices stays admin-only', () => {
-    const saleOrderAdmin = ['create', 'listDeleted', 'update', 'send', 'confirm', 'cancel', 'createInvoice', 'remove', 'restore', 'hardDelete'];
+    const saleOrderAdmin = ['create', 'listDeleted', 'update', 'send', 'confirm', 'createInvoice', 'remove', 'restore', 'hardDelete'];
     const invoiceAdmin = ['create', 'deletePayment', 'listDeleted', 'getOne', 'update', 'post', 'resetToDraft', 'cancel', 'creditNote', 'restore', 'hardRemove', 'remove'];
     for (const method of saleOrderAdmin) expect(rolesFor(PosSaleOrderController, method)).toEqual(['ADMIN']);
     for (const method of invoiceAdmin) expect(rolesFor(PosInvoiceController, method)).toEqual(['ADMIN']);

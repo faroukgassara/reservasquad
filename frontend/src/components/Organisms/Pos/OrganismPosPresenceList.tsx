@@ -19,6 +19,9 @@ export const PRESENCE_TODAY_QUERY_KEY = ['pos-presence-today'] as const;
 type PresenceTab = 'present' | 'halfDay' | 'expected';
 type KindFilter = 'ALL' | PresenceKind;
 
+/** Long names and pass titles wrap instead of widening the table into a sideways scroll. */
+const WRAP_CELL = '[&_*]:whitespace-normal!';
+
 function formatTime(value: string, locale: string): string {
     return new Date(value).toLocaleTimeString(locale === 'ar' ? 'ar-u-nu-latn' : locale, {
         hour: '2-digit',
@@ -62,16 +65,16 @@ export default function OrganismPosPresenceList() {
                     value: 'name',
                     label: tCommon('name'),
                     sortable: true,
-                    width: '200px',
                     mobile: 'primary',
-                    render: (_: unknown, row: PresenceEntry) => <OrganismTable.Cell mainText={row.name} />,
+                    render: (_: unknown, row: PresenceEntry) => (
+                        <OrganismTable.Cell mainText={row.name} cellClassName={WRAP_CELL} />
+                    ),
                 },
             },
             {
                 headerElement: {
                     value: 'phone',
                     label: tCommon('phone'),
-                    width: '130px',
                     mobile: 'secondary',
                     render: (_: unknown, row: PresenceEntry) => <OrganismTable.Cell mainText={row.phone || '—'} />,
                 },
@@ -81,10 +84,13 @@ export default function OrganismPosPresenceList() {
                     value: 'passName',
                     label: t('pass'),
                     sortable: true,
-                    width: '200px',
                     mobile: 'secondary',
                     render: (_: unknown, row: PresenceEntry) => (
-                        <OrganismTable.Cell mainText={row.passName || '—'} supportingText={row.passNumber || undefined} />
+                        <OrganismTable.Cell
+                            mainText={row.passName || '—'}
+                            supportingText={row.passNumber || undefined}
+                            cellClassName={WRAP_CELL}
+                        />
                     ),
                 },
             },
@@ -92,7 +98,6 @@ export default function OrganismPosPresenceList() {
                 headerElement: {
                     value: 'kind',
                     label: t('kind'),
-                    width: '130px',
                     mobile: 'secondary',
                     render: (_: unknown, row: PresenceEntry) =>
                         row.kind ? (
@@ -111,7 +116,6 @@ export default function OrganismPosPresenceList() {
                 headerElement: {
                     value: 'halfDay',
                     label: t('session'),
-                    width: '130px',
                     mobile: 'secondary',
                     render: (_: unknown, row: PresenceEntry) => (
                         <Badge
@@ -128,7 +132,6 @@ export default function OrganismPosPresenceList() {
                     value: 'arrivedAt',
                     label: t('arrived'),
                     sortable: true,
-                    width: '100px',
                     mobile: 'primary',
                     render: (_: unknown, row: PresenceEntry) => (
                         <OrganismTable.Cell mainText={formatTime(row.arrivedAt, locale)} />

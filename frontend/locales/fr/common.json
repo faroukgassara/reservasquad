@@ -1,4 +1,49 @@
 {
+  "teacherSpace": {
+    "detail": {
+      "stats": {
+        "upcoming": "Réservations à venir",
+        "thisMonth": "Faites ce mois",
+        "total": "Total depuis le portail"
+      },
+      "accountSince": "Compte créé le {date}",
+      "bookingsTitle": "Dernières réservations faites depuis le portail",
+      "empty": "Aucune réservation faite depuis le portail.",
+      "paid": "Payée",
+      "unpaid": "Non payée",
+      "cancelled": "Annulée",
+      "loadError": "Impossible de charger ce compte."
+    },
+    "title": "Espace professeur",
+    "subtitle": "Comptes du portail et réservations faites par les professeurs.",
+    "stats": {
+      "teachers": "Professeurs",
+      "active": "Comptes actifs",
+      "invited": "Invitations en attente",
+      "withoutAccount": "Sans compte",
+      "bookings": "Réservations portail ce mois"
+    },
+    "filters": {
+      "ALL": "Tous",
+      "ACTIVE": "Actifs",
+      "INVITED": "Invités",
+      "NONE": "Sans compte"
+    },
+    "access": {
+      "ACTIVE": "Actif",
+      "INVITED": "Invité",
+      "NONE": "Sans compte"
+    },
+    "columns": {
+      "specialty": "Spécialité",
+      "access": "Accès portail",
+      "bookings": "Réservations portail"
+    },
+    "open": "Voir la fiche",
+    "invite": "Inviter au portail",
+    "noEmail": "Aucun e-mail (invitation impossible)",
+    "empty": "Aucun professeur trouvé."
+  },
   "inAppMessages": {
     "title": "Annonces",
     "subtitle": "Publiez une information importante qui s’affiche en pop-up dans l’app des étudiants.",
@@ -443,13 +488,15 @@
     "open": "Ouvrir",
     "descriptions": {
       "reservations": "Planning des salles et réservations.",
-      "teachers": "Professeurs, tarifs et classement.",
+      "teachers": "Comptes et portail des professeurs.",
       "caisse": "Ventes, abonnements, produits et clients de la buvette.",
       "recettes": "Revenus journaliers, charges et bilans mensuels.",
       "espace": "Comptes étudiants, points et activité.",
       "admin": "Utilisateurs, journal d'audit et corbeille."
     },
     "stats": {
+      "teacherActive": "Comptes actifs",
+      "teacherPending": "Invitations en attente",
       "reservationsToday": "Réservations aujourd'hui",
       "roomsOccupied": "Salles occupées",
       "unpaidToday": "Impayées aujourd'hui",
@@ -2308,10 +2355,8 @@
       "greeting": "Bonjour {name}",
       "subtitle": "Vos réservations et votre solde en un coup d'œil.",
       "bookCta": "Réserver une salle",
-      "unpaid": "Solde à régler",
+      "unpaid": "Solde à régler jusqu’à aujourd’hui ({date})",
       "unpaidCount": "{count, plural, =0 {Aucune réservation impayée} one {# réservation impayée} other {# réservations impayées}}",
-      "paid": "Déjà réglé",
-      "paidCount": "{count, plural, =0 {Aucune réservation payée} one {# réservation payée} other {# réservations payées}}",
       "upcoming": "Prochaines réservations",
       "viewHistory": "Tout voir",
       "noUpcoming": "Vous n'avez aucune réservation à venir.",

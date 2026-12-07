@@ -107,8 +107,6 @@ export class PortalService {
       balance: {
         unpaidTotal: detail.unpaidTotal,
         unpaidCount: detail.unpaidCount,
-        paidTotal: detail.paidTotal,
-        paidCount: detail.paidCount,
       },
       upcoming: upcoming.map(toPortalReservation),
     };

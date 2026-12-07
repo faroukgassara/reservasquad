@@ -46,6 +46,10 @@ export const Routes = {
     Users: {
         index: '/users',
     },
+    TeacherSpace: {
+        index: '/teacher-space',
+        show: (id: string) => `/teacher-space/${id}`,
+    },
     StudentSpace: {
         index: '/student-space',
         show: (id: string) => `/student-space/${id}`,

@@ -29,8 +29,6 @@ export interface PortalMe {
     balance: {
         unpaidTotal: number;
         unpaidCount: number;
-        paidTotal: number;
-        paidCount: number;
     };
     upcoming: PortalReservation[];
 }

@@ -10,6 +10,7 @@ import { buildAndFilters, composeWhere } from 'src/common/pagination/prisma-quer
 import { PaginationData } from 'src/common/pagination/types';
 import { normalizeEmail } from 'src/common/utils/email.util';
 import * as bcrypt from 'bcrypt';
+import { tunisDayKey, tunisMidnight } from '../student/tunis-time';
 
 type PortalUserState = { status: EStatus; deletedAt: Date | null };
 export type ProfessorPortalAccess = 'NONE' | 'INVITED' | 'ACTIVE';
@@ -17,6 +18,12 @@ export type ProfessorPortalAccess = 'NONE' | 'INVITED' | 'ACTIVE';
 function portalAccessOf(user: PortalUserState | null | undefined): ProfessorPortalAccess {
   if (!user || user.deletedAt) return 'NONE';
   return user.status === EStatus.ACTIVE ? 'ACTIVE' : 'INVITED';
+}
+
+/** Midnight (Tunis) at the end of the current day. */
+function endOfTunisToday(): Date {
+  const [year, month, day] = tunisDayKey().split('-').map(Number);
+  return tunisMidnight(year, month - 1, day + 1);
 }
 
 @Injectable()
@@ -128,7 +135,8 @@ export class ProfessorService {
 
     const [unpaid, paid] = await Promise.all([
       this.prismaService.reservation.aggregate({
-        where: { ...baseWhere, isPaid: false },
+        // Balance due: what is owed up to today. Upcoming bookings aren't owed yet.
+        where: { ...baseWhere, isPaid: false, startAt: { lt: endOfTunisToday() } },
         _sum: { price: true },
         _count: true,
       }),

@@ -11,6 +11,7 @@ import UnpaidStatCard from '@/components/Primitives/UnpaidStatCard/UnpaidStatCar
 import PortalReservationCard from '@/components/Organisms/Portal/PortalReservationCard';
 import { EButtonSize, EButtonType, ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { formatMoney } from '@/lib/daily-income-api';
+import { formatDateNumeric } from '@/lib/date-utils';
 import { fetchPortalMe } from '@/lib/portal-api';
 import { Routes } from '@/lib/routes';
 
@@ -63,19 +64,11 @@ export default function PortalOverviewPage() {
                 </Link>
             </Div>
 
-            <Div className="grid gap-3 sm:grid-cols-2">
-                <UnpaidStatCard
-                    label={t('overview.unpaid')}
-                    value={formatMoney(balance.unpaidTotal)}
-                    supportingText={t('overview.unpaidCount', { count: balance.unpaidCount })}
-                />
-                <UnpaidStatCard
-                    tone="paid"
-                    label={t('overview.paid')}
-                    value={formatMoney(balance.paidTotal)}
-                    supportingText={t('overview.paidCount', { count: balance.paidCount })}
-                />
-            </Div>
+            <UnpaidStatCard
+                label={t('overview.unpaid', { date: formatDateNumeric(new Date()) })}
+                value={formatMoney(balance.unpaidTotal)}
+                supportingText={t('overview.unpaidCount', { count: balance.unpaidCount })}
+            />
 
             <Div className="space-y-3">
                 <Div className="flex items-center justify-between gap-3">

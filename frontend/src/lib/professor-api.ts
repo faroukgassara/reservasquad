@@ -239,3 +239,75 @@ export async function fetchAllProfessorsForExport(params: {
     }
     return all;
 }
+
+/** Teacher space (admin): the teachers' portal accounts. */
+export interface TeacherPortalSummary {
+    teachers: number;
+    active: number;
+    invited: number;
+    withoutAccount: number;
+    bookingsThisMonth: number;
+}
+
+export interface TeacherPortalAccount {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string | null;
+    phone: string | null;
+    specialty: string | null;
+    portalAccess: ProfessorPortalAccess;
+    /** Reservations the teacher booked from their portal account. */
+    portalBookings: number;
+}
+
+export interface TeacherPortalAccountsPage {
+    data: TeacherPortalAccount[];
+    meta: { total: number; page: number; perPage: number };
+}
+
+export async function fetchTeacherPortalSummary(): Promise<TeacherPortalSummary> {
+    const headers = await CommonFunction.createHeaders({ withToken: true });
+    const res = await api.get('/api/professors/portal/summary', headers);
+    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to fetch the teacher accounts');
+    return unwrapData<TeacherPortalSummary>(res.data as { data?: TeacherPortalSummary });
+}
+
+export async function fetchTeacherPortalAccounts(params: {
+    page: number;
+    perPage: number;
+    access?: ProfessorPortalAccess;
+    search?: string;
+}): Promise<TeacherPortalAccountsPage> {
+    const headers = await CommonFunction.createHeaders({ withToken: true });
+    const sp = new URLSearchParams({ page: String(params.page), perPage: String(params.perPage) });
+    if (params.access) sp.set('access', params.access);
+    if (params.search) sp.set('search', params.search);
+    const res = await api.get(`/api/professors/portal/accounts?${sp.toString()}`, headers);
+    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to fetch the teacher accounts');
+    return unwrapData<TeacherPortalAccountsPage>(res.data as { data?: TeacherPortalAccountsPage });
+}
+
+export interface TeacherPortalBooking {
+    id: string;
+    title: string | null;
+    roomName: string;
+    startAt: string;
+    endAt: string;
+    status: 'CONFIRMED' | 'CANCELLED';
+    price: number;
+    isPaid: boolean;
+}
+
+export interface TeacherPortalAccountDetail extends Omit<TeacherPortalAccount, 'portalBookings'> {
+    accountCreatedAt: string | null;
+    bookings: { total: number; upcoming: number; thisMonth: number };
+    recentBookings: TeacherPortalBooking[];
+}
+
+export async function fetchTeacherPortalAccount(id: string): Promise<TeacherPortalAccountDetail> {
+    const headers = await CommonFunction.createHeaders({ withToken: true });
+    const res = await api.get(`/api/professors/portal/accounts/${encodeURIComponent(id)}`, headers);
+    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to fetch the teacher account');
+    return unwrapData<TeacherPortalAccountDetail>(res.data as { data?: TeacherPortalAccountDetail });
+}
