@@ -1,7 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 
 /**
- * The database refuses overlapping live bookings (migration reservation_no_overlap). This happens
+ * The database refuses overlapping live bookings (trigger in reservation_no_overlap). This happens
  * only when two requests race past the app's own check, and reads the same as that check.
  */
 const CONSTRAINT_MESSAGES: Record<string, string> = {
