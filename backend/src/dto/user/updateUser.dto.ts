@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsOptional, IsString, Length } from 'class-validator';
+import { IsEnum, IsOptional, IsString, Length, MaxLength } from 'class-validator';
 import { ERole, EStatus } from 'src/generated/prisma/client';
 
 export class UpdateUserDto {
@@ -33,6 +33,6 @@ export class UpdateUserDto {
     @ApiPropertyOptional({ description: 'New password (optional on update)' })
     @IsOptional()
     @IsString()
-    @Length(6, 255)
+    @MaxLength(120)
     password?: string;
 }

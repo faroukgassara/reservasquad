@@ -666,6 +666,15 @@ export class PosSubscriptionService {
         createdById: actorId || null,
       },
     });
+    await this.presenceService.recordFromActivatedSubscription({
+      id: subscription.id,
+      clientId: subscription.clientId,
+      duration: subscription.duration,
+      unit: subscription.unit,
+      note: subscription.note,
+      startDate: subscription.startDate,
+      activatedAt: subscription.activatedAt,
+    });
     const dayPass = isLibraryDayPass(subscription.duration, subscription.unit);
     const kind = dayPass ? 'Pass journalier' : 'Abonnement';
     await this.log(
@@ -797,6 +806,15 @@ export class PosSubscriptionService {
         renewedFromId: id,
         createdById: actorId || null,
       },
+    });
+    await this.presenceService.recordFromActivatedSubscription({
+      id: renewal.id,
+      clientId: renewal.clientId,
+      duration: renewal.duration,
+      unit: renewal.unit,
+      note: renewal.note,
+      startDate: renewal.startDate,
+      activatedAt: renewal.activatedAt,
     });
     const kind = dayPass ? 'Pass journalier' : 'Abonnement';
     await this.log(

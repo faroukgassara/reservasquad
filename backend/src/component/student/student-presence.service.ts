@@ -37,7 +37,15 @@ import {
   streakTierClaimedInRun,
 } from './student-presence.rules';
 import { takeStock } from './student-stock';
-import { tunisDayKey } from './tunis-time';
+import { isMorningHalfDayPass } from './student-pass-windows';
+import { tunisDayKey, tunisHour, tunisMinute } from './tunis-time';
+
+/** Demi-journée (JOUR) ends at 15:00 Africa/Tunis. */
+const HALF_DAY_END_MINUTES = 15 * 60;
+
+function tunisMinutes(at: Date): number {
+  return tunisHour(at) * 60 + tunisMinute(at);
+}
 
 export type PresenceRewardKind = 'pass' | 'buvette';
 
@@ -171,8 +179,9 @@ export class StudentPresenceService {
   }
 
   /**
-   * Record a journalier day when a 1-day pass becomes ACTIVE.
-   * No-op for abonnements, reward passes, or duplicate days.
+   * Record the purchase / activation day when a pass or abonnement becomes ACTIVE.
+   * The day is the Tunis calendar day of activation. Reward and free passes do not earn a day.
+   * A second check-in the same day is ignored.
    */
   async recordFromActivatedSubscription(subscription: {
     id: string;
@@ -184,7 +193,6 @@ export class StudentPresenceService {
     activatedAt?: Date | null;
   }): Promise<void> {
     try {
-      if (!isJournalierPass(subscription.duration, subscription.unit)) return;
       if (isNonEarningPresenceNote(subscription.note)) return;
 
       const day = toDateOnly(tunisDayKey(subscription.activatedAt ?? subscription.startDate ?? new Date()));
@@ -727,24 +735,44 @@ export class StudentPresenceService {
         })
       : [];
     const subById = new Map(subscriptions.map((sub) => [sub.id, sub]));
+    const afterHalfDay = tunisMinutes(new Date()) >= HALF_DAY_END_MINUTES;
+
+    const entries = rows.map((row) => {
+      const pass = row.subscriptionId ? subById.get(row.subscriptionId) : undefined;
+      const dayPass = pass ? isJournalierPass(pass.duration, pass.unit) : false;
+      const halfDay = pass ? isMorningHalfDayPass(pass.productName, pass.duration, pass.unit) : false;
+      const arrivedBeforeCutoff = tunisMinutes(row.createdAt) < HALF_DAY_END_MINUTES;
+      const expectedToLeave = halfDay && arrivedBeforeCutoff;
+      return {
+        id: row.id,
+        clientId: row.client.id,
+        name: `${row.client.firstName} ${row.client.lastName}`.trim(),
+        phone: row.client.phone,
+        arrivedAt: row.createdAt,
+        passName: pass?.productName ?? null,
+        passNumber: pass ? formatSubscriptionNumber(pass.number) : null,
+        kind: pass ? (dayPass ? 'DAY_PASS' as const : 'SUBSCRIPTION' as const) : null,
+        halfDay,
+        expectedToLeave,
+        // After 15:00 a morning half-day is no longer a person still attending the full day.
+        countsInCentre: !(afterHalfDay && halfDay),
+      };
+    });
+
+    const halfDayCount = entries.filter((entry) => entry.halfDay).length;
+    const expectedToLeaveCount = entries.filter((entry) => entry.expectedToLeave).length;
+    const inCentre = entries.filter((entry) => entry.countsInCentre).length;
 
     return {
       day: dayKey,
-      count: rows.length,
-      entries: rows.map((row) => {
-        const pass = row.subscriptionId ? subById.get(row.subscriptionId) : undefined;
-        const dayPass = pass ? isJournalierPass(pass.duration, pass.unit) : false;
-        return {
-          id: row.id,
-          clientId: row.client.id,
-          name: `${row.client.firstName} ${row.client.lastName}`.trim(),
-          phone: row.client.phone,
-          arrivedAt: row.createdAt,
-          passName: pass?.productName ?? null,
-          passNumber: pass ? formatSubscriptionNumber(pass.number) : null,
-          kind: pass ? (dayPass ? 'DAY_PASS' : 'SUBSCRIPTION') : null,
-        };
-      }),
+      afterHalfDay,
+      count: inCentre,
+      counts: {
+        inCentre,
+        halfDay: halfDayCount,
+        expectedToLeave: expectedToLeaveCount,
+      },
+      entries,
     };
   }
 }

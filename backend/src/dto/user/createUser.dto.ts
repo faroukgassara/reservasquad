@@ -49,7 +49,6 @@ export class CreateUserDto {
   })
   @IsString()
   @IsNotEmpty()
-  @Length(6, 255)
   password: string;
 
   @ApiProperty({

@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import {
   classifyTimedDayPass,
   hoursLabelForWindow,
+  isMorningHalfDayPass,
   isTimedDayPassAvailableNow,
 } from './student-pass-windows';
 
@@ -16,6 +17,14 @@ describe('timed day-pass windows', () => {
     expect(classifyTimedDayPass('Abonnement Demi-Journée (JOUR)', null, null)).toBe('jour');
     expect(classifyTimedDayPass('Abonnement Demi-Journée (Nuit)', null, null)).toBe('nuit');
     expect(classifyTimedDayPass('Abonnement Journée Complet', null, null)).toBe('complet');
+  });
+
+  it('treats morning demi-journée as a half day, including multi-day morning memberships', () => {
+    expect(isMorningHalfDayPass('Abonnement Demi-Journée (JOUR)', 1, 'DAY')).toBe(true);
+    expect(isMorningHalfDayPass('Abonnement 7 J Demi-journée', 7, 'DAY')).toBe(true);
+    expect(isMorningHalfDayPass('Abonnement Demi-Journée (Nuit)', 1, 'DAY')).toBe(false);
+    expect(isMorningHalfDayPass('Abonnement Journée Complet', 1, 'DAY')).toBe(false);
+    expect(isMorningHalfDayPass('Abonnement 7 J journée complet', 7, 'DAY')).toBe(false);
   });
 
   it('ignores multi-day abonnements', () => {

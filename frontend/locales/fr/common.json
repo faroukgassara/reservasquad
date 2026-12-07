@@ -337,6 +337,7 @@
     "dailyIncome": "Revenus journaliers",
     "users": "Utilisateurs",
     "studentSpace": "Espace étudiant",
+    "teacherSpace": "Espace professeur",
     "auditLog": "Journal d'audit",
     "feedback": "Réclamations",
     "recycleBin": "Corbeille",
@@ -351,6 +352,7 @@
       "caisse": "Caisse",
       "recettes": "Recettes",
       "espace": "Espace étudiant",
+      "teachers": "Espace professeur",
       "admin": "Administration"
     },
     "reports": "Rapports",
@@ -440,7 +442,8 @@
     "subtitle": "Que voulez-vous gérer aujourd'hui ?",
     "open": "Ouvrir",
     "descriptions": {
-      "reservations": "Planning des salles, réservations et professeurs.",
+      "reservations": "Planning des salles et réservations.",
+      "teachers": "Professeurs, tarifs et classement.",
       "caisse": "Ventes, abonnements, produits et clients de la buvette.",
       "recettes": "Revenus journaliers, charges et bilans mensuels.",
       "espace": "Comptes étudiants, points et activité.",
@@ -457,7 +460,8 @@
       "incomeMonth": "Revenus du mois",
       "netBalance": "Solde net",
       "studentAccounts": "Comptes étudiants",
-      "studentActive": "Comptes actifs"
+      "studentActive": "Comptes actifs",
+      "teachers": "Professeurs"
     }
   },
   "reports": {
@@ -691,8 +695,8 @@
       "averageRate": "Tarif horaire moyen"
     },
     "professors": {
-      "title": "Professeurs",
-      "subtitle": "Gérer les professeurs",
+      "title": "Espace professeur",
+      "subtitle": "Professeurs, tarifs et classement",
       "totalProfessors": "Total des professeurs",
       "withSpecialty": "Avec spécialité",
       "withCustomRate": "Avec tarif spécial",
@@ -1140,12 +1144,20 @@
       "title": "Liste de présence",
       "subtitle": "Personnes pointées aujourd’hui dans le centre",
       "inCentre": "Dans le centre",
+      "halfDay": "Demi-journée",
+      "expectedToLeave": "Départ prévu",
+      "afterCutoff": "Après 15:00, une demi-journée n’est plus comptée parmi les personnes dans le centre.",
       "empty": "Personne n’est pointée aujourd’hui",
+      "emptyHalfDay": "Aucune demi-journée aujourd’hui",
+      "emptyExpected": "Personne n’est attendue au départ",
       "pass": "Pass",
       "kind": "Type",
+      "session": "Séance",
+      "fullDay": "Journée",
       "arrived": "Arrivée",
       "dayPass": "Pass journalier",
-      "subscription": "Abonnement"
+      "subscription": "Abonnement",
+      "filterAll": "Tous les types"
     },
     "nav": {
       "dashboard": "Tableau de bord",

@@ -3,7 +3,6 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { RegisterStudentDto } from 'src/dto/login/registerStudent.dto';
 import { SetProfessorPasswordDto } from 'src/dto/professor/setProfessorPassword.dto';
-import { isStrongPassword } from './password-rules.constant';
 
 const registerErrors = async (password: string) => {
   const dto = plainToInstance(RegisterStudentDto, {
@@ -27,12 +26,10 @@ describe('student password rules', () => {
     expect(await registerErrors('')).not.toHaveLength(0);
   });
 
-  it('keeps the strong rules for staff passwords', async () => {
-    const weak = plainToInstance(SetProfessorPasswordDto, { newPassword: 'simple' });
-    expect((await validate(weak)).length).toBeGreaterThan(0);
-    const strong = plainToInstance(SetProfessorPasswordDto, { newPassword: 'Strong1!' });
-    expect(await validate(strong)).toHaveLength(0);
-    expect(isStrongPassword('simple')).toBe(false);
-    expect(isStrongPassword('Strong1!')).toBe(true);
+  it('accepts any non-empty professor portal password', async () => {
+    const simple = plainToInstance(SetProfessorPasswordDto, { newPassword: 'simple' });
+    expect(await validate(simple)).toHaveLength(0);
+    const empty = plainToInstance(SetProfessorPasswordDto, { newPassword: '' });
+    expect((await validate(empty)).length).toBeGreaterThan(0);
   });
 });

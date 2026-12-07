@@ -14,6 +14,7 @@ import { fetchTodaySnapshot } from '@/lib/reservation-api';
 import { fetchCurrentPosSession, fetchPosLowStockProducts } from '@/lib/pos-api';
 import { fetchDailyIncomeSummary, formatMoney } from '@/lib/daily-income-api';
 import { fetchStudentSpaceSummary } from '@/lib/student-admin-api';
+import { fetchProfessors } from '@/lib/professor-api';
 import { dayFirstLocale } from '@/lib/date-utils';
 
 export default function LauncherPage() {
@@ -68,6 +69,12 @@ export default function LauncherPage() {
         enabled: hasModule('espace'),
     });
 
+    const { data: teachers, isLoading: teachersLoading } = useQuery({
+        queryKey: ['teacher-space-count'],
+        queryFn: () => fetchProfessors({ page: 1, perPage: 1 }),
+        enabled: hasModule('teachers'),
+    });
+
     const cardContent: Record<ModuleId, { stats: IModuleCardStat[]; isLoading: boolean }> = {
         reservations: {
             isLoading: todayLoading,
@@ -110,6 +117,10 @@ export default function LauncherPage() {
                   ]
                 : [],
         },
+        teachers: {
+            isLoading: teachersLoading,
+            stats: teachers ? [{ label: t('stats.teachers'), value: String(teachers.meta.total) }] : [],
+        },
         admin: { isLoading: false, stats: [] },
     };
 
@@ -136,7 +147,7 @@ export default function LauncherPage() {
                 </Label>
             </Div>
 
-            <Div className="grid grid-cols-1 gap-4 sm:grid-cols-2 laptop:max-h-128 laptop:min-h-0 laptop:flex-1 laptop:grid-cols-5 laptop:gap-5">
+            <Div className="grid grid-cols-1 gap-4 sm:grid-cols-2 laptop:max-h-128 laptop:min-h-0 laptop:flex-1 laptop:grid-cols-3 laptop:gap-5 xl:grid-cols-6">
                 {modules.map((module) => (
                     <ModuleCard
                         key={module.id}

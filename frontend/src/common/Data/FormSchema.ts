@@ -41,8 +41,6 @@ class FormSchema {
 
     public resetPasswordFormSchema() {
         return z.object({
-            // Students only need a non-empty password; staff accounts still get the strong rules
-            // from the server, which explains what is missing.
             newPassword: z
                 .string()
                 .min(1, this.t('validation.passwordRequired'))

@@ -15,8 +15,6 @@ export class ResetPasswordDto {
         description: 'New password chosen by the user',
         example: 'NewSecurePassword123!',
     })
-    // Shared by students and staff: any non-empty password passes here, and the service applies
-    // the staff rules when the account is not a student's.
     @IsStudentPassword()
     newPassword: string;
 }

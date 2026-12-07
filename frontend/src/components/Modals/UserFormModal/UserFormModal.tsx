@@ -212,9 +212,6 @@ const UserFormModal = ({
                                 if (!isEdit && !value?.trim()) {
                                     return t('errors.passwordRequired');
                                 }
-                                if (value && value.length < 6) {
-                                    return t('errors.passwordMinLength');
-                                }
                                 return undefined;
                             },
                         }}

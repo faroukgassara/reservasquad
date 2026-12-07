@@ -1,17 +1,23 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
+import { twMerge } from 'tailwind-merge';
 import OrganismTable from '@/components/Organisms/OrganismTable/OrganismTable';
 import Badge from '@/components/Primitives/Badge/Badge';
 import Div from '@/components/Primitives/Div/Div';
+import Label from '@/components/Primitives/Label/Label';
 import StatCard from '@/components/Primitives/StatCard/StatCard';
-import { EBadgeSize, EBadgeType, IconComponentsEnum } from '@/Enum/Enum';
+import Tabs from '@/components/Primitives/Tabs/Tabs';
+import { EBadgeSize, EBadgeType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { ITableColumn } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
 import { fetchPresenceToday, type PresenceEntry, type PresenceKind } from '@/lib/pos-api';
 
 export const PRESENCE_TODAY_QUERY_KEY = ['pos-presence-today'] as const;
+
+type PresenceTab = 'present' | 'halfDay' | 'expected';
+type KindFilter = 'ALL' | PresenceKind;
 
 function formatTime(value: string, locale: string): string {
     return new Date(value).toLocaleTimeString(locale === 'ar' ? 'ar-u-nu-latn' : locale, {
@@ -20,14 +26,12 @@ function formatTime(value: string, locale: string): string {
     });
 }
 
-function kindLabel(kind: PresenceKind, t: (key: 'dayPass' | 'subscription') => string): string {
-    return kind === 'DAY_PASS' ? t('dayPass') : t('subscription');
-}
-
 export default function OrganismPosPresenceList() {
     const t = useTranslations('pos.presence');
     const tCommon = useTranslations('common');
     const locale = useLocale();
+    const [tab, setTab] = useState<PresenceTab>('present');
+    const [kind, setKind] = useState<KindFilter>('ALL');
 
     const { data, isLoading } = useQuery({
         queryKey: PRESENCE_TODAY_QUERY_KEY,
@@ -36,6 +40,20 @@ export default function OrganismPosPresenceList() {
     });
 
     const entries = data?.entries ?? [];
+    const counts = data?.counts ?? {
+        inCentre: data?.count ?? 0,
+        halfDay: 0,
+        expectedToLeave: 0,
+    };
+
+    const rows = useMemo(() => {
+        return entries.filter((entry) => {
+            if (kind !== 'ALL' && entry.kind !== kind) return false;
+            if (tab === 'halfDay') return entry.halfDay === true;
+            if (tab === 'expected') return entry.expectedToLeave === true;
+            return entry.countsInCentre !== false;
+        });
+    }, [entries, kind, tab]);
 
     const columns = useMemo(
         (): ITableColumn<PresenceEntry>[] => [
@@ -44,7 +62,7 @@ export default function OrganismPosPresenceList() {
                     value: 'name',
                     label: tCommon('name'),
                     sortable: true,
-                    width: '220px',
+                    width: '200px',
                     mobile: 'primary',
                     render: (_: unknown, row: PresenceEntry) => <OrganismTable.Cell mainText={row.name} />,
                 },
@@ -53,7 +71,7 @@ export default function OrganismPosPresenceList() {
                 headerElement: {
                     value: 'phone',
                     label: tCommon('phone'),
-                    width: '140px',
+                    width: '130px',
                     mobile: 'secondary',
                     render: (_: unknown, row: PresenceEntry) => <OrganismTable.Cell mainText={row.phone || '—'} />,
                 },
@@ -63,7 +81,7 @@ export default function OrganismPosPresenceList() {
                     value: 'passName',
                     label: t('pass'),
                     sortable: true,
-                    width: '220px',
+                    width: '200px',
                     mobile: 'secondary',
                     render: (_: unknown, row: PresenceEntry) => (
                         <OrganismTable.Cell mainText={row.passName || '—'} supportingText={row.passNumber || undefined} />
@@ -74,13 +92,13 @@ export default function OrganismPosPresenceList() {
                 headerElement: {
                     value: 'kind',
                     label: t('kind'),
-                    width: '140px',
+                    width: '130px',
                     mobile: 'secondary',
                     render: (_: unknown, row: PresenceEntry) =>
                         row.kind ? (
                             <Badge
                                 id={`presence-kind-${row.id}`}
-                                text={kindLabel(row.kind, t)}
+                                text={row.kind === 'DAY_PASS' ? t('dayPass') : t('subscription')}
                                 type={row.kind === 'DAY_PASS' ? EBadgeType.primary : EBadgeType.success}
                                 size={EBadgeSize.small}
                             />
@@ -91,10 +109,26 @@ export default function OrganismPosPresenceList() {
             },
             {
                 headerElement: {
+                    value: 'halfDay',
+                    label: t('session'),
+                    width: '130px',
+                    mobile: 'secondary',
+                    render: (_: unknown, row: PresenceEntry) => (
+                        <Badge
+                            id={`presence-session-${row.id}`}
+                            text={row.halfDay ? t('halfDay') : t('fullDay')}
+                            type={row.halfDay ? EBadgeType.warning : EBadgeType.primary}
+                            size={EBadgeSize.small}
+                        />
+                    ),
+                },
+            },
+            {
+                headerElement: {
                     value: 'arrivedAt',
                     label: t('arrived'),
                     sortable: true,
-                    width: '110px',
+                    width: '100px',
                     mobile: 'primary',
                     render: (_: unknown, row: PresenceEntry) => (
                         <OrganismTable.Cell mainText={formatTime(row.arrivedAt, locale)} />
@@ -105,26 +139,90 @@ export default function OrganismPosPresenceList() {
         [locale, t, tCommon],
     );
 
+    const emptyMessage = tab === 'halfDay' ? t('emptyHalfDay') : tab === 'expected' ? t('emptyExpected') : t('empty');
+    const kindFilters: Array<{ id: KindFilter; label: string }> = [
+        { id: 'ALL', label: t('filterAll') },
+        { id: 'DAY_PASS', label: t('dayPass') },
+        { id: 'SUBSCRIPTION', label: t('subscription') },
+    ];
+
     return (
         <Div className="flex flex-col gap-4">
-            <Div className="max-w-xs">
+            <Div className="grid gap-3 sm:grid-cols-3">
                 <StatCard
                     icon={IconComponentsEnum.userCheck}
                     iconBg="bg-primary-50"
                     iconColor="text-primary-600"
                     label={t('inCentre')}
-                    value={data ? String(data.count) : '—'}
+                    value={data ? String(counts.inCentre) : '—'}
+                    isLoading={isLoading}
+                />
+                <StatCard
+                    icon={IconComponentsEnum.clock}
+                    iconBg="bg-warning-50"
+                    iconColor="text-warning-700"
+                    label={t('halfDay')}
+                    value={data ? String(counts.halfDay) : '—'}
+                    isLoading={isLoading}
+                />
+                <StatCard
+                    icon={IconComponentsEnum.logOut}
+                    iconBg="bg-accent-50"
+                    iconColor="text-accent-600"
+                    label={t('expectedToLeave')}
+                    value={data ? String(counts.expectedToLeave) : '—'}
                     isLoading={isLoading}
                 />
             </Div>
+            {data?.afterHalfDay ? (
+                <Label variant={EVariantLabel.caption} color="text-gray-500">
+                    {t('afterCutoff')}
+                </Label>
+            ) : null}
+            <Tabs
+                variant="pills"
+                value={tab}
+                onChange={(value) => setTab(value as PresenceTab)}
+                options={[
+                    { value: 'present', label: t('inCentre') },
+                    { value: 'halfDay', label: t('halfDay') },
+                    { value: 'expected', label: t('expectedToLeave') },
+                ]}
+            />
+            <Div className="flex flex-wrap gap-2" role="group" aria-label={t('kind')}>
+                {kindFilters.map((filter) => {
+                    const selected = kind === filter.id;
+                    return (
+                        <button
+                            key={filter.id}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => setKind(filter.id)}
+                            className={twMerge(
+                                'cursor-pointer rounded-full border px-3 py-1',
+                                selected
+                                    ? 'border-primary-500 bg-primary-50'
+                                    : 'border-gray-200 bg-white hover:bg-gray-50',
+                            )}
+                        >
+                            <Label
+                                variant={EVariantLabel.caption}
+                                color={selected ? 'text-primary-700' : 'text-gray-600'}
+                            >
+                                {filter.label}
+                            </Label>
+                        </button>
+                    );
+                })}
+            </Div>
             <OrganismTable<PresenceEntry>
                 columns={columns}
-                rows={entries}
+                rows={rows}
                 pageSize={20}
                 searchable
                 placeholder={tCommon('search')}
                 isLoading={isLoading}
-                emptyMessage={t('empty')}
+                emptyMessage={emptyMessage}
             />
         </Div>
     );

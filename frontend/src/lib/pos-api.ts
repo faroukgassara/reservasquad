@@ -286,11 +286,24 @@ export interface PresenceEntry {
     passName: string | null;
     passNumber: string | null;
     kind: PresenceKind | null;
+    /** Morning demi-journée. After 15:00 this person is not counted as still in the centre. */
+    halfDay: boolean;
+    /** Checked in before 15:00 on a morning half-day pass. */
+    expectedToLeave: boolean;
+    countsInCentre: boolean;
+}
+
+export interface PresenceCounts {
+    inCentre: number;
+    halfDay: number;
+    expectedToLeave: number;
 }
 
 export interface PresenceList {
     day: string;
+    afterHalfDay: boolean;
     count: number;
+    counts: PresenceCounts;
     entries: PresenceEntry[];
 }
 

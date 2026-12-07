@@ -337,6 +337,7 @@
         "dailyIncome": "Daily income",
         "users": "Users",
         "studentSpace": "Student space",
+        "teacherSpace": "Teacher space",
         "auditLog": "Audit log",
         "feedback": "Complaints",
     "recycleBin": "Recycle bin",
@@ -351,6 +352,7 @@
       "caisse": "Point of Sale",
       "recettes": "Income",
       "espace": "Student space",
+      "teachers": "Teacher space",
       "admin": "Administration"
     },
     "reports": "Reports",
@@ -440,7 +442,8 @@
     "subtitle": "What would you like to manage today?",
     "open": "Open",
     "descriptions": {
-      "reservations": "Room schedule, reservations and professors.",
+      "reservations": "Room schedule and reservations.",
+      "teachers": "Teachers, rates and ranking.",
       "caisse": "Café sales, subscriptions, products and clients.",
       "recettes": "Daily income, charges and monthly balances.",
       "espace": "Student accounts, points and activity.",
@@ -457,7 +460,8 @@
       "incomeMonth": "Income this month",
       "netBalance": "Net balance",
       "studentAccounts": "Student accounts",
-      "studentActive": "Active accounts"
+      "studentActive": "Active accounts",
+      "teachers": "Teachers"
     }
   },
   "reports": {
@@ -691,8 +695,8 @@
       "averageRate": "Average hourly rate"
         },
         "professors": {
-            "title": "Professors",
-            "subtitle": "Manage professors",
+            "title": "Teacher space",
+            "subtitle": "Teachers, rates and ranking",
       "totalProfessors": "Total professors",
       "withSpecialty": "With specialty",
       "withCustomRate": "With custom rate",
@@ -1140,12 +1144,20 @@
       "title": "Attendance list",
       "subtitle": "People who checked in at the centre today",
       "inCentre": "In the centre",
+      "halfDay": "Half day",
+      "expectedToLeave": "Expected to leave",
+      "afterCutoff": "After 3:00 PM, a half day is no longer counted as someone still in the centre.",
       "empty": "Nobody has checked in today",
+      "emptyHalfDay": "No half-day attendance today",
+      "emptyExpected": "Nobody is expected to leave",
       "pass": "Pass",
       "kind": "Type",
+      "session": "Session",
+      "fullDay": "Full day",
       "arrived": "Arrived",
       "dayPass": "Day pass",
-      "subscription": "Membership"
+      "subscription": "Membership",
+      "filterAll": "All types"
     },
     "nav": {
       "dashboard": "Dashboard",

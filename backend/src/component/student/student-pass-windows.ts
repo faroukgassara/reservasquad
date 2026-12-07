@@ -58,3 +58,16 @@ export function isTimedDayPassAvailableNow(window: DayPassWindow, at: Date = new
   const { startHour, endHour } = WINDOWS[window];
   return hour >= startHour && hour < endHour;
 }
+
+/** Morning half day ends at 15:00 Tunis (Demi-journée JOUR, including multi-day morning memberships). */
+export function isMorningHalfDayPass(
+  name: string,
+  duration: number | null | undefined,
+  unit: string | null | undefined,
+): boolean {
+  const window = classifyTimedDayPass(name, duration, unit);
+  if (window === 'jour') return true;
+  if (window != null) return false;
+  const normalized = normalizePassName(name);
+  return normalized.includes('demi') && !normalized.includes('nuit');
+}
