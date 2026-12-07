@@ -32,6 +32,22 @@ Typed loading: `src/common/env/env.ts`.
 - Prefer **`npx prisma migrate deploy`** (or `npm run prisma:migrate`) over `db push` so history stays consistent.
 - Seed does **not** always auto-run after migrate in v7 — use **`npm run seed`**.
 
+## Seeding
+
+`npm run seed` / `npm run seed:prod` (and therefore `npm run start:deploy`) only make sure the admin
+account exists.
+
+The other seeders import or overwrite business data (catalogue, customers, sales history,
+subscriptions, invoices, demo students). They run only with `ALLOW_DATA_IMPORT=true`, for the first
+setup of an empty database:
+
+```bash
+ALLOW_DATA_IMPORT=true npm run seed
+```
+
+Never set this variable on a live server. The sales, subscription and invoice imports also refuse to
+run when their tables already hold records.
+
 ## Scripts
 
 ```bash

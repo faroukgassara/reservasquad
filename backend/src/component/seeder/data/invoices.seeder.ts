@@ -4,8 +4,10 @@ import {
   EInvoiceType,
   PrismaClient,
 } from 'src/generated/prisma/client';
+import { refuseIfDataExists } from './refuse-if-data-exists';
 
 export const seedInvoices = async (prisma: PrismaClient) => {
+  await refuseIfDataExists('invoice', [prisma.invoice.count()]);
   console.log('--- Seeding Historical Invoices (Factures) ---');
 
   // 1. Locate Admin user

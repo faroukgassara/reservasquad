@@ -3,6 +3,7 @@ import * as path from 'path';
 import { randomUUID } from 'crypto';
 import { EDiscountType, ESubscriptionStatus, ESubscriptionUnit, PrismaClient } from 'src/generated/prisma/client';
 import { resolveCsvPath } from './resolveCsvPath';
+import { refuseIfDataExists } from './refuse-if-data-exists';
 
 interface CsvRow {
   reference_vente: string;
@@ -92,6 +93,7 @@ function parseDates(desc: string | null): { startDate: string; endDate: string }
 }
 
 export const seedSubscriptions = async (prisma: PrismaClient) => {
+  await refuseIfDataExists('subscription', [prisma.subscription.count()]);
   console.log('--- Seeding Historical Subscriptions (Abonnements) ---');
 
   // 1. Locate Admin user

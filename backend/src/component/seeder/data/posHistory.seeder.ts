@@ -8,6 +8,7 @@ import {
   PrismaClient,
 } from 'src/generated/prisma/client';
 import { resolveCsvPath } from './resolveCsvPath';
+import { refuseIfDataExists } from './refuse-if-data-exists';
 
 function parseCsvLine(text: string): string[] {
   const result: string[] = [];
@@ -64,6 +65,7 @@ async function chunkInsert<T>(
 }
 
 export const seedPosHistory = async (prisma: PrismaClient) => {
+  await refuseIfDataExists('till sale or session', [prisma.posOrder.count(), prisma.posSession.count()]);
   console.log('--- Seeding Historical POS Sessions & Orders ---');
 
   // 1. Locate Admin user
