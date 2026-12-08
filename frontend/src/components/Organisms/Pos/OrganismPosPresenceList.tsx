@@ -16,6 +16,11 @@ import { fetchPresenceToday, type PresenceEntry, type PresenceKind } from '@/lib
 
 export const PRESENCE_TODAY_QUERY_KEY = ['pos-presence-today'] as const;
 
+// One colour per value, so the two columns read at a glance: membership green, day pass purple,
+// full day blue, half day amber. None is red, which would read as a problem.
+const DAY_PASS_BADGE = 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-200';
+const FULL_DAY_BADGE = 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200';
+
 type PresenceTab = 'present' | 'halfDay' | 'expected';
 type KindFilter = 'ALL' | PresenceKind;
 
@@ -104,7 +109,8 @@ export default function OrganismPosPresenceList() {
                             <Badge
                                 id={`presence-kind-${row.id}`}
                                 text={row.kind === 'DAY_PASS' ? t('dayPass') : t('subscription')}
-                                type={row.kind === 'DAY_PASS' ? EBadgeType.primary : EBadgeType.success}
+                                type={EBadgeType.success}
+                                className={row.kind === 'DAY_PASS' ? DAY_PASS_BADGE : undefined}
                                 size={EBadgeSize.small}
                             />
                         ) : (
@@ -121,7 +127,8 @@ export default function OrganismPosPresenceList() {
                         <Badge
                             id={`presence-session-${row.id}`}
                             text={row.halfDay ? t('halfDay') : t('fullDay')}
-                            type={row.halfDay ? EBadgeType.warning : EBadgeType.primary}
+                            type={EBadgeType.warning}
+                            className={row.halfDay ? undefined : FULL_DAY_BADGE}
                             size={EBadgeSize.small}
                         />
                     ),
