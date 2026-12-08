@@ -80,6 +80,25 @@ export function useNotificationText() {
                     }),
                 };
             }
+            if (
+                notification.type === 'STUDENT_REWARD_REDEEMED' &&
+                data?.clientName &&
+                typeof data.kind === 'string' &&
+                data.kind.startsWith('wheel-') &&
+                typeof data.number === 'number'
+            ) {
+                return {
+                    title: t('studentWheelTitle', { client: data.clientName }),
+                    body: t('studentPresenceRewardBody', {
+                        label: data.label ?? '',
+                        product: data.productName ?? '',
+                        number:
+                            data.kind === 'wheel-buvette'
+                                ? formatSaleNumber(data.number)
+                                : formatSubscriptionNumber(data.number),
+                    }),
+                };
+            }
             if (notification.type === 'STUDENT_REWARD_REDEEMED' && data?.clientName) {
                 const numberLabel =
                     typeof data.number === 'number'

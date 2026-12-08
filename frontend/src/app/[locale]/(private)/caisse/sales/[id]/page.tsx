@@ -342,7 +342,7 @@ export default function PosSaleOrderPage() {
             {order &&
             status !== 'CANCELLED' &&
             (amountPaid === 0 ||
-                ((order.note === 'ESPACE_REWARD' || order.note === 'ESPACE_PRESENCE_REWARD') &&
+                (['ESPACE_REWARD', 'ESPACE_PRESENCE_REWARD', 'ESPACE_WHEEL_REWARD'].includes(order.note ?? '') &&
                     !order.handedOverAt)) ? (
                 <Button
                     id="sale-cancel"

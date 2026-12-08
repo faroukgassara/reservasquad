@@ -13,6 +13,7 @@ import EspaceInstallBanner from '@/components/Organisms/Espace/EspaceInstallBann
 import EspacePushPrompt from '@/components/Organisms/Espace/EspacePushPrompt';
 import EspaceNextChallenge from '@/components/Organisms/Espace/EspaceNextChallenge';
 import EspacePassTicket from '@/components/Organisms/Espace/EspacePassTicket';
+import EspaceWheelHomeCard from '@/components/Organisms/Espace/EspaceWheelHomeCard';
 import { CountUp } from '@/components/Organisms/Espace/EspaceProgress';
 import { useFormatPoints } from '@/components/Organisms/Espace/espacePoints';
 import { claimableCount, rivalFor, shortName } from '@/components/Organisms/Espace/espacePresence';
@@ -229,6 +230,8 @@ export default function EspaceHomePage() {
                     </Link>
                 </motion.div>
             ) : null}
+
+            <EspaceWheelHomeCard />
 
             {/* Phone: one column. Tablet/laptop: ticket on top, challenge beside the tiles. Wide: ticket beside both. */}
             <Div className="mt-5 grid gap-4 tablet:grid-cols-12 lg:gap-5">

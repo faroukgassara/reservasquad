@@ -419,6 +419,31 @@
     "settings": "Settings"
   },
   "settings": {
+    "wheel": {
+      "title": "Spin wheel",
+      "subtitle": "On the student home page.",
+      "freeSpins": "Free spins every 24 h",
+      "spinCost": "Price of an extra spin (points)",
+      "slices": "Slices",
+      "total": "Total: {total}% (must be 100%)",
+      "addSlice": "Add a slice",
+      "empty": "No slice yet. Add at least two.",
+      "label": "Name on the wheel",
+      "kind": "Prize",
+      "percent": "Chance (%)",
+      "points": "Points won",
+      "product": "Product",
+      "remove": "Remove",
+      "saved": "Wheel saved",
+      "averageCost": "Average cost of one spin: {cost}",
+      "priceWorth": "The points paid for an extra spin are worth {price}.",
+      "kinds": {
+        "nothing": "Nothing",
+        "points": "Points",
+        "buvette": "Snack bar item",
+        "pass": "Pass"
+      }
+    },
     "title": "Settings",
     "subtitle": "General application settings",
     "caisseTitle": "Point of Sale",
@@ -443,6 +468,8 @@
     "allocationOver": "{value}% over — lower one share",
     "unsavedChanges": "Unsaved changes",
     "nav": {
+      "wheel": "Wheel",
+      "wheelHint": "Prizes and chances",
       "allocation": "Allocation",
       "allocationHint": "How income is split",
       "caisse": "Cash register",
@@ -695,6 +722,8 @@
                 "visits": "Most visits"
             },
             "reasons": {
+                "WHEEL_SPIN": "Wheel spin",
+                "WHEEL_PRIZE": "Won on the wheel",
                 "POS_PURCHASE": "Till purchase",
                 "REDEMPTION": "Reward redeemed",
                 "ADJUSTMENT": "Adjustment",
@@ -1724,6 +1753,7 @@
     "sales": {
       "title": "Billing",
       "espaceOrigin": {
+        "ESPACE_WHEEL_REWARD": "Wheel prize",
         "ESPACE_BUVETTE": "Ordered by the student from the student space",
         "ESPACE_REWARD": "Reward paid with student points",
         "ESPACE_PRESENCE_REWARD": "Attendance reward from the student space"
@@ -1837,6 +1867,7 @@
       "invalidRange": "The end date must be after the start date"
     },
     "saleOrderPicker": {
+      "captionWheel": "Wheel prize",
       "undoReward": "Cancel this reward",
       "undoRewardTitle": "Cancel this reward?",
       "undoRewardHint": "The order is cancelled and the student gets their points back (an attendance reward can be claimed again). Only do this if the items were not given.",
@@ -2427,6 +2458,7 @@
     }
   },
   "notifications": {
+    "studentWheelTitle": "Wheel prize — {client}",
     "title": "Notifications",
     "bell": "Notifications",
     "bellUnread": "{count, plural, one {# unread notification} other {# unread notifications}}",
@@ -2483,6 +2515,28 @@
     "exportError": "Failed to export phone numbers."
     },
   "espace": {
+    "wheel": {
+      "title": "Wheel of luck",
+      "tagline": "Spin and try your luck.",
+      "back": "Home",
+      "play": "Play",
+      "homeFree": "{count} free spin(s)",
+      "confirmTitle": "Pay for a spin?",
+      "confirmBody": "This spin costs {points} point(s). You will have {rest} left.",
+      "confirmAction": "Pay and spin",
+      "noFree": "No free spins left",
+      "spinning": "Good luck…",
+      "balance": "{points} pts",
+      "closed": "The wheel is not open at the moment.",
+      "spinFree": "Spin · {count} free",
+      "spinPaid": "Spin for {points} point(s)",
+      "nextFree": "Next free spins in {time}",
+      "notEnough": "Not enough points for another spin.",
+      "wonPoints": "+{points} points added to your balance",
+      "wonBuvette": "Collect your prize at the front desk.",
+      "wonPass": "Your pass is waiting at the front desk.",
+      "lostHint": "No luck this time."
+    },
     "messagePopup": {
         "close": "Close",
         "dontShowAgain": "Don’t show again"
@@ -2799,6 +2853,8 @@
       "leading": "You lead the board",
       "historyBalanceAfter": "Balance {count}",
       "reasons": {
+        "WHEEL_SPIN": "Wheel spin",
+        "WHEEL_PRIZE": "Won on the wheel",
         "REFERRAL": "Referral",
         "POS_PURCHASE": "Till purchase",
         "REFUND": "Purchase refunded",

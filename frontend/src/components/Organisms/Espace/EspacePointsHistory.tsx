@@ -12,7 +12,7 @@ import { fetchStudentPointsHistory, type StudentPointEvent } from '@/lib/student
 import { useFormatPoints } from '@/components/Organisms/Espace/espacePoints';
 import { formatDateNumeric } from '@/lib/date-utils';
 
-const KNOWN_REASONS = ['POS_PURCHASE', 'REDEMPTION', 'ADJUSTMENT', 'REFERRAL'] as const;
+const KNOWN_REASONS = ['POS_PURCHASE', 'REDEMPTION', 'ADJUSTMENT', 'REFERRAL', 'WHEEL_SPIN', 'WHEEL_PRIZE'] as const;
 type KnownReason = (typeof KNOWN_REASONS)[number];
 
 function isKnownReason(reason: string): reason is KnownReason {

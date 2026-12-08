@@ -42,6 +42,8 @@ const REASON_KEY = {
     REDEMPTION: 'reasons.REDEMPTION',
     ADJUSTMENT: 'reasons.ADJUSTMENT',
     REFERRAL: 'reasons.REFERRAL',
+    WHEEL_SPIN: 'reasons.WHEEL_SPIN',
+    WHEEL_PRIZE: 'reasons.WHEEL_PRIZE',
 } as const;
 
 type ReasonMessageKey =

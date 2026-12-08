@@ -419,6 +419,31 @@
     "settings": "Paramètres"
   },
   "settings": {
+    "wheel": {
+      "title": "Roue de la chance",
+      "subtitle": "Sur la page d’accueil des étudiants.",
+      "freeSpins": "Tours gratuits toutes les 24 h",
+      "spinCost": "Prix d’un tour supplémentaire (points)",
+      "slices": "Cases",
+      "total": "Total : {total} % (doit faire 100 %)",
+      "addSlice": "Ajouter une case",
+      "empty": "Aucune case. Ajoutez-en au moins deux.",
+      "label": "Nom sur la roue",
+      "kind": "Gain",
+      "percent": "Chance (%)",
+      "points": "Points gagnés",
+      "product": "Produit",
+      "remove": "Retirer",
+      "saved": "Roue enregistrée",
+      "averageCost": "Coût moyen d’un tour : {cost}",
+      "priceWorth": "Les points payés pour un tour supplémentaire valent {price}.",
+      "kinds": {
+        "nothing": "Rien",
+        "points": "Points",
+        "buvette": "Article buvette",
+        "pass": "Pass"
+      }
+    },
     "title": "Paramètres",
     "subtitle": "Réglages généraux de l’application",
     "caisseTitle": "Caisse",
@@ -443,6 +468,8 @@
     "allocationOver": "{value}% de trop — réduisez une part",
     "unsavedChanges": "Modifications non enregistrées",
     "nav": {
+      "wheel": "Roue",
+      "wheelHint": "Gains et chances",
       "allocation": "Répartition",
       "allocationHint": "Affectation des revenus",
       "caisse": "Caisse",
@@ -695,6 +722,8 @@
         "visits": "Le plus de visites"
       },
       "reasons": {
+        "WHEEL_SPIN": "Tour de roue",
+        "WHEEL_PRIZE": "Gagné à la roue",
         "POS_PURCHASE": "Achat caisse",
         "REDEMPTION": "Échange récompense",
         "ADJUSTMENT": "Ajustement",
@@ -1724,6 +1753,7 @@
     "sales": {
       "title": "Facturation",
       "espaceOrigin": {
+        "ESPACE_WHEEL_REWARD": "Gain à la roue",
         "ESPACE_BUVETTE": "Commandé par l’étudiant depuis l’espace étudiant",
         "ESPACE_REWARD": "Récompense payée avec les points de l’étudiant",
         "ESPACE_PRESENCE_REWARD": "Récompense de présence de l’espace étudiant"
@@ -1837,6 +1867,7 @@
       "invalidRange": "La date de fin doit être après la date de début"
     },
     "saleOrderPicker": {
+      "captionWheel": "Gain à la roue",
       "undoReward": "Annuler cette récompense",
       "undoRewardTitle": "Annuler cette récompense ?",
       "undoRewardHint": "La commande est annulée et l’étudiant récupère ses points (une récompense présence pourra être réclamée à nouveau). À faire seulement si les articles n’ont pas été remis.",
@@ -2427,6 +2458,7 @@
     }
   },
   "notifications": {
+    "studentWheelTitle": "Gain à la roue — {client}",
     "title": "Notifications",
     "bell": "Notifications",
     "bellUnread": "{count, plural, one {# notification non lue} other {# notifications non lues}}",
@@ -2483,6 +2515,28 @@
     "exportError": "Échec de l'exportation des numéros."
   },
   "espace": {
+    "wheel": {
+      "title": "Roue de la chance",
+      "tagline": "Tournez et tentez votre chance.",
+      "back": "Accueil",
+      "play": "Jouer",
+      "homeFree": "{count} tour(s) gratuit(s)",
+      "confirmTitle": "Payer ce tour ?",
+      "confirmBody": "Ce tour coûte {points} point(s). Il vous en restera {rest}.",
+      "confirmAction": "Payer et tourner",
+      "noFree": "Plus de tour gratuit",
+      "spinning": "Bonne chance…",
+      "balance": "{points} pts",
+      "closed": "La roue n’est pas ouverte pour le moment.",
+      "spinFree": "Tourner · {count} gratuit(s)",
+      "spinPaid": "Tourner pour {points} point(s)",
+      "nextFree": "Prochains tours gratuits dans {time}",
+      "notEnough": "Pas assez de points pour un autre tour.",
+      "wonPoints": "+{points} points ajoutés à votre solde",
+      "wonBuvette": "Récupérez votre gain à l’accueil.",
+      "wonPass": "Votre pass vous attend à l’accueil.",
+      "lostHint": "Pas de chance cette fois."
+    },
     "messagePopup": {
       "close": "Fermer",
       "dontShowAgain": "Ne plus afficher"
@@ -2799,6 +2853,8 @@
       "leading": "Vous êtes en tête",
       "historyBalanceAfter": "Solde {count}",
       "reasons": {
+        "WHEEL_SPIN": "Tour de roue",
+        "WHEEL_PRIZE": "Gagné à la roue",
         "REFERRAL": "Parrainage",
         "POS_PURCHASE": "Achat caisse",
         "REFUND": "Achat remboursé",

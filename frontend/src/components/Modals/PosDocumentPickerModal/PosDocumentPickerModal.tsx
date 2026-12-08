@@ -38,7 +38,13 @@ import { EButtonSize, EButtonType, EInputType, ESize, EToastType, EVariantLabel 
 export type DocumentPaymentKind = 'settle' | 'deposit';
 export type PayableDocumentSource = 'invoice' | 'subscription' | 'saleOrder';
 
-type PickerCaptions = { points: string; presence: string; buvette: string; subscriptionPresence: string };
+type PickerCaptions = {
+    points: string;
+    presence: string;
+    wheel: string;
+    buvette: string;
+    subscriptionPresence: string;
+};
 
 export interface PayableDocument {
     id: string;
@@ -54,7 +60,7 @@ export interface PayableDocument {
 }
 
 const isRewardNote = (note: string | null | undefined) =>
-    note === 'ESPACE_REWARD' || note === 'ESPACE_PRESENCE_REWARD';
+    note === 'ESPACE_REWARD' || note === 'ESPACE_PRESENCE_REWARD' || note === 'ESPACE_WHEEL_REWARD';
 
 interface PosDocumentPickerModalProps {
     source: PayableDocumentSource;
@@ -86,7 +92,9 @@ function saleOrderCaption(
             ? captions.points
             : order.note === 'ESPACE_PRESENCE_REWARD'
               ? captions.presence
-              : captions.buvette;
+              : order.note === 'ESPACE_WHEEL_REWARD'
+                ? captions.wheel
+                : captions.buvette;
         return items ? `${items} · ${origin}` : origin;
     }
     const note = order.note?.trim();
@@ -111,6 +119,8 @@ async function fetchPayableDocuments(
                     ? `${subscription.productName} · points`
                     : subscription.note === 'ESPACE_PRESENCE_REWARD'
                       ? `${subscription.productName} · ${captions.subscriptionPresence}`
+                      : subscription.note === 'ESPACE_WHEEL_REWARD'
+                        ? `${subscription.productName} · ${captions.wheel}`
                       : `${subscription.productName} · ${formatPosDate(subscription.startDate)} - ${formatPosDate(subscription.endDate)}`,
             client: subscription.client,
             total: toAmount(subscription.total),
@@ -179,6 +189,7 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
     const captions: PickerCaptions = {
         points: tSaleOrder('captionPoints'),
         presence: tSaleOrder('captionPresence'),
+        wheel: tSaleOrder('captionWheel'),
         buvette: tSaleOrder('captionBuvette'),
         subscriptionPresence: tSubscription('captionPresence'),
     };

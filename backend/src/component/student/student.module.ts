@@ -14,16 +14,19 @@ import { StudentController } from './student.controller';
 import { StudentJoinController } from './student-join.controller';
 import { StudentPointsService } from './student-points.service';
 import { StudentPresenceService } from './student-presence.service';
+import { StudentWheelController, WheelSettingsController } from './student-wheel.controller';
+import { StudentWheelService } from './student-wheel.service';
 import { StudentService } from './student.service';
 
 @Module({
   imports: [PrismaModule, NotificationModule, AuthModule, PushModule, AuditModule],
-  controllers: [StudentController, StudentJoinController, PresenceRewardsSettingsController, StudentAdminController],
+  controllers: [StudentController, StudentJoinController, PresenceRewardsSettingsController, StudentAdminController, StudentWheelController, WheelSettingsController],
   providers: [
     StudentService,
     StudentAdminService,
     StudentPointsService,
     StudentPresenceService,
+    StudentWheelService,
     FileUploadService,
     DemiJourNudgeService,
     DemiJourNudgeCronService,

@@ -194,7 +194,7 @@ export const NAV_MODULES: INavModule[] = [
     },
     {
         id: 'espace',
-        icon: IconComponentsEnum.star,
+        icon: IconComponentsEnum.graduationCap,
         tone: 'primary',
         homeHref: Routes.StudentSpace.index,
         roles: ADMIN_ONLY,
@@ -202,7 +202,7 @@ export const NAV_MODULES: INavModule[] = [
         items: [
             {
                 id: 'student-space',
-                icon: IconComponentsEnum.star,
+                icon: IconComponentsEnum.graduationCap,
                 labelKey: 'studentSpace',
                 href: Routes.StudentSpace.index,
             },
@@ -210,7 +210,7 @@ export const NAV_MODULES: INavModule[] = [
     },
     {
         id: 'teachers',
-        icon: IconComponentsEnum.penNib,
+        icon: IconComponentsEnum.teacher,
         tone: 'primary',
         homeHref: Routes.TeacherSpace.index,
         roles: ADMIN_ONLY,
@@ -218,7 +218,7 @@ export const NAV_MODULES: INavModule[] = [
         items: [
             {
                 id: 'teacher-space',
-                icon: IconComponentsEnum.penNib,
+                icon: IconComponentsEnum.teacher,
                 labelKey: 'teacherSpace',
                 href: Routes.TeacherSpace.index,
             },

@@ -727,7 +727,7 @@ export interface SaleOrder {
 }
 
 /** Notes the student space puts on its orders: system markers, not text written by staff. */
-export const ESPACE_ORDER_NOTES = ['ESPACE_BUVETTE', 'ESPACE_REWARD', 'ESPACE_PRESENCE_REWARD'] as const;
+export const ESPACE_ORDER_NOTES = ['ESPACE_BUVETTE', 'ESPACE_REWARD', 'ESPACE_PRESENCE_REWARD', 'ESPACE_WHEEL_REWARD'] as const;
 export type EspaceOrderNote = (typeof ESPACE_ORDER_NOTES)[number];
 
 export function isEspaceOrderNote(note: string | null | undefined): note is EspaceOrderNote {

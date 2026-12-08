@@ -114,6 +114,8 @@ enum IconComponentsEnum {
     star = 'star',
     scissors = 'scissors',
     penNib = 'penNib',
+    graduationCap = 'graduationCap',
+    teacher = 'teacher',
     printer = 'printer',
     gift = 'gift',
     truck = 'truck',

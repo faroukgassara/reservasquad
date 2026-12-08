@@ -38,7 +38,7 @@ export interface AppNotification {
         anonymous?: boolean;
         message?: string | null;
         itemCount?: number;
-        kind?: 'pass' | 'buvette' | 'presence-pass' | 'presence-buvette' | string;
+        kind?: 'pass' | 'buvette' | 'presence-pass' | 'presence-buvette' | 'wheel-pass' | 'wheel-buvette' | string;
         pointsCost?: number;
         /** Presence claims: the tier the student reached (e.g. "Série 3 jours"). */
         label?: string;

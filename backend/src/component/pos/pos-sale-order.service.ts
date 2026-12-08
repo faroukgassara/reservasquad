@@ -19,6 +19,7 @@ import {
   staffNote,
   ESPACE_PRESENCE_REWARD_NOTE,
   ESPACE_REWARD_NOTE,
+  ESPACE_WHEEL_REWARD_NOTE,
 } from './pos.utils';
 import { formatAuditMoney } from 'src/common/utils/audit-format.util';
 import { lockDocuments } from './row-locks';
@@ -106,7 +107,7 @@ export class PosSaleOrderService {
           // Money still owed.
           { amountPaid: { lt: this.prismaService.saleOrder.fields.total } },
           // Student-space rewards: already paid with points or attendance, waiting to be handed over.
-          { note: { in: [ESPACE_REWARD_NOTE, ESPACE_PRESENCE_REWARD_NOTE] }, handedOverAt: null },
+          { note: { in: [ESPACE_REWARD_NOTE, ESPACE_PRESENCE_REWARD_NOTE, ESPACE_WHEEL_REWARD_NOTE] }, handedOverAt: null },
         ],
       }),
       ...(search && {

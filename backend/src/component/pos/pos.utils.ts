@@ -22,6 +22,8 @@ export const ESPACE_BUVETTE_NOTE = 'ESPACE_BUVETTE';
 export const ESPACE_REWARD_NOTE = 'ESPACE_REWARD';
 /** Fully settled by présence (journalier days) rewards — exclude from cash / money revenue. */
 export const ESPACE_PRESENCE_REWARD_NOTE = 'ESPACE_PRESENCE_REWARD';
+/** Won on the student wheel — exclude from cash / money revenue. */
+export const ESPACE_WHEEL_REWARD_NOTE = 'ESPACE_WHEEL_REWARD';
 
 /**
  * Prefix embedded in the student pass-request QR so the till HID scanner
@@ -58,6 +60,7 @@ const RESERVED_NOTE_MARKERS = [
   ESPACE_BUVETTE_NOTE,
   ESPACE_REWARD_NOTE,
   ESPACE_PRESENCE_REWARD_NOTE,
+  ESPACE_WHEEL_REWARD_NOTE,
 ] as const;
 
 /** True when a note is one of the system markers that tag student-space documents. */
@@ -79,7 +82,7 @@ export function staffNote(note?: string | null): string | null {
 }
 
 export function isPointsSettledDocument(note?: string | null): boolean {
-  return note === ESPACE_REWARD_NOTE || note === ESPACE_PRESENCE_REWARD_NOTE;
+  return note === ESPACE_REWARD_NOTE || note === ESPACE_PRESENCE_REWARD_NOTE || note === ESPACE_WHEEL_REWARD_NOTE;
 }
 
 /** True when the pass should not earn présence stamps (reward / free day). */
@@ -87,6 +90,7 @@ export function isNonEarningPresenceNote(note?: string | null): boolean {
   return (
     note === ESPACE_REWARD_NOTE ||
     note === ESPACE_PRESENCE_REWARD_NOTE ||
+    note === ESPACE_WHEEL_REWARD_NOTE ||
     Boolean(note?.startsWith(`${ESPACE_REWARD_NOTE}|`)) ||
     Boolean(note?.startsWith(`${ESPACE_PRESENCE_REWARD_NOTE}|`))
   );

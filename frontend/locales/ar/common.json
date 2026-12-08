@@ -419,6 +419,31 @@
     "settings": "الإعدادات"
   },
   "settings": {
+    "wheel": {
+      "title": "عجلة الحظ",
+      "subtitle": "في الصفحة الرئيسية للطالب.",
+      "freeSpins": "الدورات المجانية كل 24 ساعة",
+      "spinCost": "ثمن الدورة الإضافية (نقاط)",
+      "slices": "الخانات",
+      "total": "المجموع: {total}% (يجب أن يساوي 100%)",
+      "addSlice": "إضافة خانة",
+      "empty": "لا توجد خانات. أضف خانتين على الأقل.",
+      "label": "الاسم على العجلة",
+      "kind": "الجائزة",
+      "percent": "الحظ (%)",
+      "points": "النقاط الرابحة",
+      "product": "المنتج",
+      "remove": "حذف",
+      "saved": "تم حفظ العجلة",
+      "averageCost": "متوسط تكلفة الدورة: {cost}",
+      "priceWorth": "النقاط المدفوعة لدورة إضافية تساوي {price}.",
+      "kinds": {
+        "nothing": "لا شيء",
+        "points": "نقاط",
+        "buvette": "منتج المشرب",
+        "pass": "اشتراك"
+      }
+    },
     "title": "الإعدادات",
     "subtitle": "الإعدادات العامة للتطبيق",
     "caisseTitle": "نقطة البيع",
@@ -443,6 +468,8 @@
     "allocationOver": "{value}% زيادة — خفّض إحدى الحصص",
     "unsavedChanges": "تغييرات غير محفوظة",
     "nav": {
+      "wheel": "العجلة",
+      "wheelHint": "الجوائز والحظوظ",
       "allocation": "التوزيع",
       "allocationHint": "تخصيص المداخيل",
       "caisse": "الصندوق",
@@ -695,6 +722,8 @@
                 "visits": "الأكثر زيارة"
             },
             "reasons": {
+                "WHEEL_SPIN": "دورة العجلة",
+                "WHEEL_PRIZE": "ربح من العجلة",
                 "POS_PURCHASE": "شراء من الصندوق",
                 "REDEMPTION": "استبدال مكافأة",
                 "ADJUSTMENT": "تعديل",
@@ -1724,6 +1753,7 @@
     "sales": {
       "title": "الفوترة",
       "espaceOrigin": {
+        "ESPACE_WHEEL_REWARD": "جائزة العجلة",
         "ESPACE_BUVETTE": "طلبه الطالب من فضاء الطالب",
         "ESPACE_REWARD": "مكافأة مدفوعة بنقاط الطالب",
         "ESPACE_PRESENCE_REWARD": "مكافأة حضور من فضاء الطالب"
@@ -1837,6 +1867,7 @@
       "invalidRange": "يجب أن يكون تاريخ النهاية بعد تاريخ البداية"
     },
     "saleOrderPicker": {
+      "captionWheel": "جائزة العجلة",
       "undoReward": "إلغاء هذه المكافأة",
       "undoRewardTitle": "إلغاء هذه المكافأة؟",
       "undoRewardHint": "يتم إلغاء الطلب واسترجاع النقاط للطالب (ويمكن المطالبة بمكافأة الحضور من جديد). افعل ذلك فقط إذا لم تُسلَّم المنتجات.",
@@ -2427,6 +2458,7 @@
     }
   },
   "notifications": {
+    "studentWheelTitle": "جائزة العجلة — {client}",
     "title": "الإشعارات",
     "bell": "الإشعارات",
     "bellUnread": "{count, plural, one {إشعار واحد غير مقروء} other {# إشعارات غير مقروءة}}",
@@ -2483,6 +2515,28 @@
     "exportError": "فشل تصدير أرقام الهواتف."
     },
   "espace": {
+    "wheel": {
+      "title": "عجلة الحظ",
+      "tagline": "أدِر العجلة وجرّب حظك.",
+      "back": "الرئيسية",
+      "play": "العب",
+      "homeFree": "{count} دورة مجانية",
+      "confirmTitle": "هل تريد دفع ثمن هذه الدورة؟",
+      "confirmBody": "تكلفة هذه الدورة {points} نقطة. سيبقى لك {rest}.",
+      "confirmAction": "ادفع وأدِر",
+      "noFree": "لا توجد دورات مجانية",
+      "spinning": "حظا موفقا…",
+      "balance": "{points} نقطة",
+      "closed": "العجلة غير متاحة حاليا.",
+      "spinFree": "أدِر · {count} مجانا",
+      "spinPaid": "أدِر مقابل {points} نقطة",
+      "nextFree": "الدورات المجانية القادمة بعد {time}",
+      "notEnough": "نقاطك لا تكفي لدورة أخرى.",
+      "wonPoints": "أُضيفت {points} نقطة إلى رصيدك",
+      "wonBuvette": "استلم جائزتك من الاستقبال.",
+      "wonPass": "اشتراكك ينتظرك في الاستقبال.",
+      "lostHint": "لا حظ هذه المرة."
+    },
     "messagePopup": {
         "close": "إغلاق",
         "dontShowAgain": "عدم الإظهار مجددًا"
@@ -2799,6 +2853,8 @@
       "leading": "أنت في الصدارة",
       "historyBalanceAfter": "الرصيد {count}",
       "reasons": {
+        "WHEEL_SPIN": "دورة العجلة",
+        "WHEEL_PRIZE": "ربح من العجلة",
         "REFERRAL": "دعوة صديق",
         "POS_PURCHASE": "شراء من الصندوق",
         "REFUND": "تم استرجاع الشراء",

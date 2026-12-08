@@ -181,7 +181,10 @@ export default function PosSubscriptionPage() {
     );
     const paidWithPoints = subscription?.note === 'ESPACE_REWARD';
     // Attendance rewards are prepaid too: their "amount paid" never came through the register.
-    const isRewardPass = paidWithPoints || subscription?.note === 'ESPACE_PRESENCE_REWARD';
+    const isRewardPass =
+        paidWithPoints ||
+        subscription?.note === 'ESPACE_PRESENCE_REWARD' ||
+        subscription?.note === 'ESPACE_WHEEL_REWARD';
     const hasRegisterPayments = !!(
         subscription && toAmount(subscription.amountPaid) > 0 && !isRewardPass
     );

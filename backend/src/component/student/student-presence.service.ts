@@ -36,7 +36,7 @@ import {
   streakPeriodKey,
   streakTierClaimedInRun,
 } from './student-presence.rules';
-import { takeStock } from './student-stock';
+import { createRewardOrder, createRewardPass } from './student-reward-documents';
 import { isMorningHalfDayPass } from './student-pass-windows';
 import { tunisDayKey, tunisHour, tunisMinute } from './tunis-time';
 
@@ -516,7 +516,6 @@ export class StudentPresenceService {
     tier: PresenceRewardTier,
     periodKey: string,
   ) {
-    const startDate = toDateOnly(tunisDayKey());
     const product = await this.prisma.posProduct.findFirst({
       where: {
         id: tier.productId,
@@ -526,39 +525,14 @@ export class StudentPresenceService {
     });
     if (!product) throw new BadRequestException('Pass product not available');
 
-    const duration = product.subscriptionDuration ?? 1;
-    const unit = (product.subscriptionUnit ?? ESubscriptionUnit.DAY) as ESubscriptionUnit;
-    const endDate = periodEnd(startDate, duration, unit);
-    const unitPrice = Number(product.price);
-    const total = round3(unitPrice);
+    const total = round3(Number(product.price));
 
     const result = await this.prisma.$transaction(async (tx) => {
-      const number = await allocateSubscriptionNumber(tx, duration, unit);
-      const subscription = await tx.subscription.create({
-        data: {
-          ...(number !== undefined && { number }),
-          status: ESubscriptionStatus.DRAFT,
-          clientId,
-          productId: product.id,
-          productName: product.name,
-          duration,
-          unit,
-          startDate,
-          endDate,
-          unitPrice,
-          discountType: 'PERCENT',
-          discountPct: 0,
-          discountAmount: 0,
-          taxRate: 0,
-          subtotal: total,
-          taxAmount: 0,
-          total,
-          amountPaid: total,
-          note: ESPACE_PRESENCE_REWARD_NOTE,
-          createdById: userId,
-          activatedAt: null,
-        },
-      });
+      const subscription = await createRewardPass(
+        tx,
+        { clientId, userId, note: ESPACE_PRESENCE_REWARD_NOTE },
+        product,
+      );
 
       const claim = await tx.studentPresenceClaim.create({
         data: {
@@ -632,38 +606,12 @@ export class StudentPresenceService {
     if (product.type === 'STOCKABLE' && Number(product.stockQty) + 1e-9 < quantity) {
       throw new BadRequestException('Insufficient stock');
     }
-    const { lines, untaxed, taxTotal, total } = buildDocumentLines([
-      {
-        productId: product.id,
-        productName: product.name,
-        quantity,
-        unitPrice: Number(product.price),
-        discountPct: 0,
-        taxRate: Number(product.taxRate),
-      },
-    ]);
-
     const result = await this.prisma.$transaction(async (tx) => {
-      const order = await tx.saleOrder.create({
-        data: {
-          status: ESaleOrderStatus.CONFIRMED,
-          clientId,
-          salespersonId: userId,
-          note: ESPACE_PRESENCE_REWARD_NOTE,
-          untaxed,
-          taxTotal,
-          total,
-          amountPaid: total,
-          confirmedAt: new Date(),
-          lines: { create: lines },
-        },
-        select: { id: true, number: true, status: true, total: true },
-      });
-
-      for (const line of lines) {
-        if (!line.productId) continue;
-        await takeStock(tx, product, Number(line.quantity));
-      }
+      const order = await createRewardOrder(
+        tx,
+        { clientId, userId, note: ESPACE_PRESENCE_REWARD_NOTE },
+        product,
+      );
 
       await tx.studentPresenceClaim.create({
         data: {
@@ -685,7 +633,7 @@ export class StudentPresenceService {
     await this.notificationService.notifyStaff({
       type: ENotificationType.STUDENT_REWARD_REDEEMED,
       title: `Récompense présence — ${clientName}`,
-      body: `${tier.label} · ${formatSaleNumber(result.order.number)} · ${formatAuditMoney(total)}`,
+      body: `${tier.label} · ${formatSaleNumber(result.order.number)} · ${formatAuditMoney(Number(result.order.total))}`,
       data: {
         kind: 'presence-buvette',
         track,
@@ -694,7 +642,7 @@ export class StudentPresenceService {
         saleOrderId: result.order.id,
         number: result.order.number,
         productName: product.name,
-        total,
+        total: Number(result.order.total),
         clientId,
         clientName,
       },

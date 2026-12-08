@@ -539,6 +539,19 @@ input[type='number'] {
 }
 
 /* A reward that is ready to claim breathes so it gets noticed without shouting. */
+/* Wheel rim lights, only while it turns. */
+@media (prefers-reduced-motion: no-preference) {
+  .espace-bulb {
+    animation: espace-bulb 400ms steps(1) infinite;
+  }
+}
+
+@keyframes espace-bulb {
+  50% {
+    opacity: 0.25;
+  }
+}
+
 @keyframes espace-ready-pulse {
   0%,
   100% {
