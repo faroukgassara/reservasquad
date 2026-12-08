@@ -1489,6 +1489,7 @@
       "payment": "Paiement",
       "orders": "Commandes",
       "backend": "Tableau de bord",
+      "goToCaisse": "Bureau caisse",
       "closeSession": "Clôturer la session",
       "mobileProducts": "Produits",
       "mobileOrder": "Commande · {count} · {total}",

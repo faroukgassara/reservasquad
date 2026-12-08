@@ -1489,6 +1489,7 @@
       "payment": "Payment",
       "orders": "Orders",
       "backend": "Dashboard",
+      "goToCaisse": "Back office",
       "closeSession": "Close session",
       "mobileProducts": "Products",
       "mobileOrder": "Order · {count} · {total}",

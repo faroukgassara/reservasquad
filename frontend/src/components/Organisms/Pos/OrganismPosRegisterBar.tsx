@@ -10,8 +10,6 @@ import Label from '@/components/Primitives/Label/Label';
 import BrandLogo from '@/components/Primitives/BrandLogo/BrandLogo';
 import NotificationBell from '@/components/Organisms/Notifications/NotificationBell';
 import UserMenu from '@/components/Organisms/UserMenu/UserMenu';
-import ModuleSwitcher from '@/components/Organisms/ModuleSwitcher/ModuleSwitcher';
-import { moduleForPath, modulesForRole } from '@/lib/navigation';
 import { ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { PRESENCE_TODAY_QUERY_KEY } from '@/components/Organisms/Pos/OrganismPosPresenceList';
 import { fetchPresenceToday } from '@/lib/pos-api';
@@ -46,10 +44,6 @@ export default function OrganismPosRegisterBar({
     });
     const presentCount = presence?.count ?? 0;
     const { data: session } = useSession();
-    // The same switcher as the other top bar; its Point of Sale entry leads to the back office.
-    const modules = modulesForRole(session?.user?.role);
-    const currentModule = moduleForPath(Routes.Pos.index);
-
     const userName =
         [session?.user?.firstName, session?.user?.lastName].filter(Boolean).join(' ') || tCommon('userFallback');
 
@@ -99,10 +93,8 @@ export default function OrganismPosRegisterBar({
                 </nav>
             </Div>
 
-            {/* Right section: Module switcher, controls, action buttons & account menu */}
+            {/* Right section: controls, action buttons & account menu */}
             <Div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-2">
-                {currentModule ? <ModuleSwitcher current={currentModule} modules={modules} /> : null}
-
                 <button
                     id="pos-register-presence"
                     type="button"
@@ -127,7 +119,7 @@ export default function OrganismPosRegisterBar({
 
                 <Div className="hidden h-5 w-px bg-gray-200 md:block" />
 
-                {/* Explicit action buttons: Afficheur & Clôturer la session */}
+                {/* Explicit action buttons: Afficheur, back office & Clôturer la session */}
                 <Div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                     <button
                         id="pos-register-connect-afficheur"
@@ -150,6 +142,17 @@ export default function OrganismPosRegisterBar({
                             {afficheurConnected ? t('afficheurConnected') : t('connectAfficheur')}
                         </span>
                     </button>
+
+                    <Link
+                        id="pos-register-link-caisse"
+                        href={Routes.Pos.index}
+                        title={t('goToCaisse')}
+                        aria-label={t('goToCaisse')}
+                        className="inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border border-gray-200 bg-white px-2.5 sm:px-3 text-xs font-semibold text-gray-700 shadow-2xs transition-all hover:border-gray-300 hover:bg-gray-50 hover:text-gray-900"
+                    >
+                        <Icon name={IconComponentsEnum.layers} size={ESize.xs} color="text-gray-600" />
+                        <span className="hidden whitespace-nowrap sm:inline">{t('goToCaisse')}</span>
+                    </Link>
 
                     {/* Distinct Close session button */}
                     <button

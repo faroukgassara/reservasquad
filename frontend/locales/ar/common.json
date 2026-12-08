@@ -1489,6 +1489,7 @@
       "payment": "الدفع",
       "orders": "الطلبات",
       "backend": "لوحة القيادة",
+      "goToCaisse": "مكتب الصندوق",
       "closeSession": "إغلاق الجلسة",
       "mobileProducts": "المنتجات",
       "mobileOrder": "الطلب · {count} · {total}",
