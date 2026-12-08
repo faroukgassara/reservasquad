@@ -203,6 +203,13 @@
   color: oklch(0.7562 0.0575 274.5);
 }
 
+/* The darkest text shades are navy ink on light surfaces; unreadable on dark ones. */
+.dark .text-primary-800,
+.dark .text-primary-900,
+.dark .text-primary-950 {
+  color: oklch(0.88 0.025 275);
+}
+
 .dark .hover\:text-primary-600:hover {
   color: oklch(0.7094 0.0661 274.5);
 }

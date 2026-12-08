@@ -31,6 +31,9 @@ const config: NextConfig = {
     async redirects() {
         // The newsletter moved from Caisse to Paramètres: keep old bookmarks working.
         return [
+            // The Today page was removed: old links open the calendar.
+            { source: '/today', destination: '/calendar', permanent: false },
+            { source: '/:locale(en|fr|ar)/today', destination: '/:locale/calendar', permanent: false },
             { source: '/caisse/newsletters', destination: '/settings/newsletters', permanent: true },
             { source: '/caisse/newsletters/:id', destination: '/settings/newsletters/:id', permanent: true },
             { source: '/:locale(en|fr|ar)/caisse/newsletters', destination: '/:locale/settings/newsletters', permanent: true },

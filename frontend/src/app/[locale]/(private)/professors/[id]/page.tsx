@@ -68,7 +68,7 @@ export default function ProfessorDetailPage() {
     const [statusFilter, setStatusFilter] = useState<'all' | 'CONFIRMED' | 'CANCELLED'>('all');
 
     useEffect(() => {
-        if (!canManage) router.replace(Routes.Today);
+        if (!canManage) router.replace(Routes.Calendar);
     }, [canManage, router]);
 
     const { data: professor, isLoading: professorLoading } = useQuery({

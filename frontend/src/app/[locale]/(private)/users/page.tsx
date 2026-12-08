@@ -66,7 +66,7 @@ export default function UsersAdminPage() {
 
     useEffect(() => {
         if (!isAdmin) {
-            router.replace(Routes.Today);
+            router.replace(Routes.Calendar);
         }
     }, [isAdmin, router]);
 

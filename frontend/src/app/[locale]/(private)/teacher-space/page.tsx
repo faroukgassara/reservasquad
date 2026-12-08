@@ -52,7 +52,7 @@ export default function TeacherSpacePage() {
     const { openModal, closeModal, modalPortal } = useModal({ closeCallBack: () => setPasswordFor(null) });
 
     useEffect(() => {
-        if (!isAdmin) router.replace(Routes.Today);
+        if (!isAdmin) router.replace(Routes.Calendar);
     }, [isAdmin, router]);
 
     const summaryQuery = useQuery({

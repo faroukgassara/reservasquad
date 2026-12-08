@@ -75,7 +75,7 @@ export default function StudentSpaceDetailPage() {
     const [note, setNote] = useState('');
 
     useEffect(() => {
-        if (!isAdmin) router.replace(Routes.Today);
+        if (!isAdmin) router.replace(Routes.Calendar);
     }, [isAdmin, router]);
 
     const studentQuery = useQuery({

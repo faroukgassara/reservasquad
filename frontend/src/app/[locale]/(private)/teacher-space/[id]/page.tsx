@@ -88,7 +88,7 @@ export default function TeacherAccountPage() {
     const { openModal, closeModal, modalPortal } = useModal();
 
     useEffect(() => {
-        if (!isAdmin) router.replace(Routes.Today);
+        if (!isAdmin) router.replace(Routes.Calendar);
     }, [isAdmin, router]);
 
     const accountQuery = useQuery({

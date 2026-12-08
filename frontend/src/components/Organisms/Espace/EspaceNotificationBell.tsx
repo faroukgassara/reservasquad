@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 import Div from '@/components/Primitives/Div/Div';
@@ -10,6 +10,7 @@ import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
+import { useNotificationInbox } from '@/hooks/useNotificationInbox';
 import { formatDateTimeNumeric } from '@/lib/date-utils';
 import { useRouter } from '@/i18n/navigation';
 import {
@@ -22,6 +23,7 @@ import {
 const PANEL_WIDTH = 360;
 const PANEL_GAP = 8;
 const QUERY_KEY = ['espace-notifications'] as const;
+const PAGE_SIZE = 20;
 
 type Tone = 'default' | 'onDark';
 
@@ -46,13 +48,14 @@ export default function EspaceNotificationBell({ tone = 'default' }: Readonly<Es
     const buttonRef = useRef<HTMLButtonElement>(null);
     const panelRef = useRef<HTMLDivElement>(null);
 
-    const { data, isLoading, isError, refetch, isFetching } = useQuery({
-        queryKey: QUERY_KEY,
-        queryFn: () => fetchStudentNotifications(1, 30),
-        staleTime: 15_000,
-        refetchInterval: (query) => (query.state.dataUpdatedAt && document.visibilityState === 'hidden' ? false : 30_000),
-        refetchOnWindowFocus: true,
-    });
+    const { items, unread, isLoading, isError, refetch, isFetching, isFetchingMore, onScroll } =
+        useNotificationInbox<StudentNotification>({
+            queryKey: QUERY_KEY,
+            fetchPage: (page) => fetchStudentNotifications(page, PAGE_SIZE),
+            open,
+            pollMs: 30_000,
+            staleTime: 15_000,
+        });
 
     const refresh = () => void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     const readOne = useMutation({ mutationFn: markStudentNotificationRead, onSuccess: refresh });
@@ -97,9 +100,6 @@ export default function EspaceNotificationBell({ tone = 'default' }: Readonly<Es
             });
         }
     };
-
-    const unread = data?.meta.unread ?? 0;
-    const items = data?.data ?? [];
 
     useLayoutEffect(() => {
         if (!open) return;
@@ -173,12 +173,12 @@ export default function EspaceNotificationBell({ tone = 'default' }: Readonly<Es
                               </button>
                           ) : null}
                       </Div>
-                      <Div className="min-h-0 flex-1 overflow-y-auto">
+                      <div onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto">
                           {isLoading || (isFetching && items.length === 0) ? (
                               <Div className="flex justify-center py-8">
                                   <Spinner color="text-primary-500" size={ESize.md} />
                               </Div>
-                          ) : isError ? (
+                          ) : isError && items.length === 0 ? (
                               <Div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
                                   <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
                                       {t('loadFailed')}
@@ -246,7 +246,12 @@ export default function EspaceNotificationBell({ tone = 'default' }: Readonly<Es
                                   })}
                               </ul>
                           )}
-                      </Div>
+                          {isFetchingMore ? (
+                              <Div className="flex justify-center py-3">
+                                  <Spinner color="text-primary-500" size={ESize.sm} />
+                              </Div>
+                          ) : null}
+                      </div>
                   </div>,
                   document.body,
               )

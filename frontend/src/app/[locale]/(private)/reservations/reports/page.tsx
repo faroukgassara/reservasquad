@@ -26,7 +26,7 @@ export default function ReservationReportsPage() {
     const [scope, setScope] = useState<ReservationStatsScope>('month');
 
     useEffect(() => {
-        if (!isAdmin) router.replace(Routes.Today);
+        if (!isAdmin) router.replace(Routes.Calendar);
     }, [isAdmin, router]);
 
     const { data: stats, isLoading: statsLoading } = useQuery({

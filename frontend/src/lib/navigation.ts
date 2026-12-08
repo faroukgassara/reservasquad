@@ -9,7 +9,6 @@ export type ModuleTone = 'primary' | 'accent' | 'success' | 'warning';
 type StaffRole = 'ADMIN' | 'USER';
 
 type SidebarLabelKey =
-    | 'today'
     | 'calendar'
     | 'reservations'
     | 'rooms'
@@ -68,9 +67,8 @@ export const NAV_MODULES: INavModule[] = [
         tone: 'primary',
         homeHref: Routes.Calendar,
         roles: STAFF,
-        pathPrefixes: [Routes.Today, Routes.Calendar, Routes.Reservations.index, Routes.Rooms.index, Routes.Professors.index],
+        pathPrefixes: [Routes.Calendar, Routes.Reservations.index, Routes.Rooms.index, Routes.Professors.index],
         items: [
-            { id: 'today', icon: IconComponentsEnum.clock, labelKey: 'today', href: Routes.Today },
             { id: 'calendar', icon: IconComponentsEnum.calendar, labelKey: 'calendar', href: Routes.Calendar },
             {
                 id: 'reservations',
@@ -102,11 +100,11 @@ export const NAV_MODULES: INavModule[] = [
         id: 'caisse',
         icon: IconComponentsEnum.shoppingCart,
         tone: 'accent',
-        homeHref: Routes.Pos.index,
+        homeHref: Routes.Pos.register,
         roles: STAFF,
         pathPrefixes: [Routes.Pos.index],
         items: [
-            { id: 'caisse-home', icon: IconComponentsEnum.home, labelKey: 'caisseHome', href: Routes.Pos.index, exact: true },
+            { id: 'caisse-home', icon: IconComponentsEnum.home, labelKey: 'caisseHome', href: Routes.Pos.register, exact: true },
             {
                 id: 'sessions',
                 icon: IconComponentsEnum.clock,

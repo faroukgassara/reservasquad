@@ -54,7 +54,7 @@ export default function RoomsAdminPage() {
     });
 
     useEffect(() => {
-        if (!canManage) router.replace(Routes.Today);
+        if (!canManage) router.replace(Routes.Calendar);
     }, [canManage, router]);
 
     const { data, isLoading } = useQuery({

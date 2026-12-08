@@ -106,7 +106,7 @@ export default function DailyIncomePage() {
     });
 
     useEffect(() => {
-        if (!isAdmin) router.replace(Routes.Today);
+        if (!isAdmin) router.replace(Routes.Calendar);
     }, [isAdmin, router]);
 
     const invalidateAll = useCallback(() => {

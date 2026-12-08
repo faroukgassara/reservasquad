@@ -63,7 +63,7 @@ export default function ProfessorsAdminPage() {
     });
 
     useEffect(() => {
-        if (!canManage) router.replace(Routes.Today);
+        if (!canManage) router.replace(Routes.Calendar);
     }, [canManage, router]);
 
     useEffect(() => {

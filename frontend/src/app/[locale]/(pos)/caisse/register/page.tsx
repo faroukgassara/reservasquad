@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
+import OrganismPosClosedTill from '@/components/Organisms/Pos/OrganismPosClosedTill';
 import OrganismPosOrderPanel from '@/components/Organisms/Pos/OrganismPosOrderPanel';
 import OrganismPosPaymentScreen from '@/components/Organisms/Pos/OrganismPosPaymentScreen';
 import OrganismPosProductGrid from '@/components/Organisms/Pos/OrganismPosProductGrid';
@@ -61,7 +61,6 @@ import {
     reconnecterAfficheur,
     setAfficheurConnectionLostHandler,
 } from '@/lib/pos-afficheur';
-import { Routes } from '@/lib/routes';
 
 type RegisterScreen = 'products' | 'payment' | 'receipt';
 type MobileView = 'products' | 'order';
@@ -86,7 +85,6 @@ function cashierIsTyping(el: Element | null): boolean {
 function PosRegister({ session }: Readonly<{ session: PosSession }>) {
     const t = useTranslations('pos.register');
     const tCommon = useTranslations('common');
-    const router = useRouter();
     const queryClient = useQueryClient();
     const { openToast } = useToast();
     const cart = usePosCart();
@@ -412,7 +410,6 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
             void queryClient.invalidateQueries({ queryKey: ['daily-income-trend'] });
             cart.clear();
             closeModal.closeModal();
-            router.push(Routes.Pos.index);
         },
         onError,
     });
@@ -699,25 +696,20 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
 }
 
 export default function PosRegisterPage() {
-    const router = useRouter();
-    const { data: session, isLoading, isFetching } = useQuery({
+    const { data: session, isLoading } = useQuery({
         queryKey: ['pos-session-current'],
         queryFn: fetchCurrentPosSession,
     });
 
-    useEffect(() => {
-        // Wait out in-flight refetches (e.g. right after opening a session) before bouncing home.
-        if (isLoading || isFetching) return;
-        if (!session) router.replace(Routes.Pos.index);
-    }, [isLoading, isFetching, session, router]);
-
-    if (!session) {
+    if (isLoading) {
         return (
             <Div className="flex flex-1 items-center justify-center">
                 <Spinner size={ESize.lg} color="text-primary-500" />
             </Div>
         );
     }
+
+    if (!session) return <OrganismPosClosedTill />;
 
     return (
         <PosCartProvider sessionId={session.id}>

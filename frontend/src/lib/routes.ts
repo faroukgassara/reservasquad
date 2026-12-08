@@ -7,7 +7,6 @@ export const Routes = {
     },
     Home: '/',
     Launcher: '/home',
-    Today: '/today',
     Calendar: '/calendar',
     Rooms: {
         index: '/rooms',

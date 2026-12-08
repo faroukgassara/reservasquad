@@ -55,12 +55,17 @@ export default function OrganismPosRegisterBar({
     const { data: session } = useSession();
     const userName =
         [session?.user?.firstName, session?.user?.lastName].filter(Boolean).join(' ') || tCommon('userFallback');
+    const isAdmin = session?.user?.role === 'ADMIN';
+    // Cashiers have nothing in the caisse module beyond the till, so their shortcut leaves it.
+    const shortcut = isAdmin
+        ? { href: Routes.Pos.sessions, label: t('goToSessions'), icon: IconComponentsEnum.layers }
+        : { href: Routes.Calendar, label: t('goToReservations'), icon: IconComponentsEnum.calendar };
 
     return (
         <header className="flex w-full shrink-0 flex-wrap items-center justify-between gap-2 border-b border-gray-200 bg-white px-3 py-2 sm:gap-3 sm:px-4">
             {/* Left section: Logo + Tabs */}
             <Div className="flex shrink-0 items-center gap-2 sm:gap-3">
-                <Link href={Routes.Pos.index} className="hidden shrink-0 items-center sm:flex">
+                <Link href={isAdmin ? Routes.Pos.sessions : Routes.Launcher} className="hidden shrink-0 items-center sm:flex">
                     <BrandLogo
                         alt={tCommon('brandLogoAlt')}
                         height={26}
@@ -148,7 +153,7 @@ export default function OrganismPosRegisterBar({
 
                 <Div className="hidden h-5 w-px bg-gray-200 md:block" />
 
-                {/* Explicit action buttons: Afficheur, back office & Clôturer la session */}
+                {/* Explicit action buttons: Afficheur, sessions or reservations & Clôturer la session */}
                 <Div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                     <button
                         id="pos-register-connect-afficheur"
@@ -174,13 +179,13 @@ export default function OrganismPosRegisterBar({
 
                     <Link
                         id="pos-register-link-caisse"
-                        href={Routes.Pos.index}
-                        title={t('goToCaisse')}
-                        aria-label={t('goToCaisse')}
+                        href={shortcut.href}
+                        title={shortcut.label}
+                        aria-label={shortcut.label}
                         className="inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border border-gray-200 bg-white px-2.5 sm:px-3 text-xs font-semibold text-gray-700 shadow-2xs transition-all hover:border-gray-300 hover:bg-gray-50 hover:text-gray-900"
                     >
-                        <Icon name={IconComponentsEnum.layers} size={ESize.xs} color="text-gray-600" />
-                        <span className="hidden whitespace-nowrap sm:inline">{t('goToCaisse')}</span>
+                        <Icon name={shortcut.icon} size={ESize.xs} color="text-gray-600" />
+                        <span className="hidden whitespace-nowrap sm:inline">{shortcut.label}</span>
                     </Link>
 
                     {/* Distinct Close session button */}

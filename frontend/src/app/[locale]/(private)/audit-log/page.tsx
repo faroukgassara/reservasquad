@@ -86,7 +86,7 @@ export default function AuditLogPage() {
 
     useEffect(() => {
         if (!isAdmin) {
-            router.replace(Routes.Today);
+            router.replace(Routes.Calendar);
         }
     }, [isAdmin, router]);
 

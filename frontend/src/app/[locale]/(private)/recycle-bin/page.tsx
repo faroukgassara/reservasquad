@@ -134,7 +134,7 @@ export default function RecycleBinPage() {
     });
 
     useEffect(() => {
-        if (!isAdmin) router.replace(Routes.Today);
+        if (!isAdmin) router.replace(Routes.Calendar);
     }, [isAdmin, router]);
 
     // Queries

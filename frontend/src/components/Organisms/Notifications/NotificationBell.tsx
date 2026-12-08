@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { useSession } from 'next-auth/react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 import Div from '@/components/Primitives/Div/Div';
@@ -11,6 +11,7 @@ import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
+import { useNotificationInbox } from '@/hooks/useNotificationInbox';
 import { useNotificationText } from '@/hooks/useNotificationText';
 import {
     fetchNotifications,
@@ -23,6 +24,8 @@ import { formatDateTimeNumeric } from '@/lib/date-utils';
 const STAFF_ROLES = new Set(['ADMIN', 'USER']);
 const PANEL_WIDTH = 384; // sm:w-96
 const PANEL_GAP = 8;
+const QUERY_KEY = ['notifications'] as const;
+const PAGE_SIZE = 20;
 
 function formatWhen(iso: string): string {
     return formatDateTimeNumeric(iso);
@@ -39,16 +42,15 @@ export default function NotificationBell() {
     const buttonRef = useRef<HTMLButtonElement>(null);
     const panelRef = useRef<HTMLDivElement>(null);
 
-    const { data, isLoading } = useQuery({
-        queryKey: ['notifications'],
-        queryFn: () => fetchNotifications(1, 15),
+    const { items, unread, isLoading, isFetchingMore, onScroll } = useNotificationInbox<AppNotification>({
+        queryKey: QUERY_KEY,
+        fetchPage: (page) => fetchNotifications(page, PAGE_SIZE),
+        open,
         enabled: isStaff,
-        // Socket toasts can miss on reconnect / multi-instance; poll while the tab is open.
-        refetchInterval: (query) => (query.state.dataUpdatedAt && document.visibilityState === 'hidden' ? false : 20_000),
-        refetchOnWindowFocus: true,
+        pollMs: 20_000,
     });
 
-    const refresh = () => void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    const refresh = () => void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     const readOne = useMutation({ mutationFn: markNotificationRead, onSuccess: refresh });
     const readAll = useMutation({ mutationFn: markAllNotificationsRead, onSuccess: refresh });
 
@@ -102,9 +104,6 @@ export default function NotificationBell() {
 
     if (!isStaff) return null;
 
-    const unread = data?.meta.unread ?? 0;
-    const items = data?.data ?? [];
-
     const renderItem = (notification: AppNotification) => {
         const { title, body } = toText(notification);
         const isUnread = !notification.readAt;
@@ -147,9 +146,9 @@ export default function NotificationBell() {
                       role="dialog"
                       aria-label={t('title')}
                       style={panelStyle}
-                      className="max-h-[min(24rem,calc(100dvh-5.5rem))] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg"
+                      className="flex max-h-[min(24rem,calc(100dvh-5.5rem))] flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg"
                   >
-                      <Div className="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-3">
+                      <Div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-4 py-3">
                           <Label variant={EVariantLabel.h6} color="text-gray-900" className="min-w-0 truncate">
                               {t('title')}
                           </Label>
@@ -165,7 +164,7 @@ export default function NotificationBell() {
                               </button>
                           ) : null}
                       </Div>
-                      <Div className="max-h-96 overflow-y-auto">
+                      <div onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto">
                           {isLoading ? (
                               <Div className="flex justify-center py-8">
                                   <Spinner color="text-primary-500" size={ESize.md} />
@@ -179,7 +178,12 @@ export default function NotificationBell() {
                           ) : (
                               <ul className="divide-y divide-gray-100">{items.map(renderItem)}</ul>
                           )}
-                      </Div>
+                          {isFetchingMore ? (
+                              <Div className="flex justify-center py-3">
+                                  <Spinner color="text-primary-500" size={ESize.sm} />
+                              </Div>
+                          ) : null}
+                      </div>
                   </div>,
                   document.body,
               )
