@@ -171,12 +171,13 @@ export class PosSubscriptionService {
     const search = query.search?.trim();
     const searchNumber = search ? parseSubscriptionNumberSearch(search) : undefined;
     // Payable till picker still needs 1-day passes; the Abonnements page does not.
-    const excludeDayPasses = !query.payable;
+    const excludeDayPasses = !query.payable || !!query.current;
     const where: Prisma.SubscriptionWhereInput = {
       deletedAt: null,
       ...(excludeDayPasses && { NOT: DAY_PASS }),
       ...(query.status && { status: query.status }),
       ...(query.state && stateWhere(query.state)),
+      ...(query.current && { ...stateWhere('running'), startDate: { lte: todayDateOnly() } }),
       ...(query.clientId && { clientId: query.clientId }),
       ...(query.payable && {
         AND: [
@@ -208,10 +209,15 @@ export class PosSubscriptionService {
         ],
       }),
     };
-    const orderBy: Prisma.SubscriptionOrderByWithRelationInput[] =
-      query.state === 'expiring' ? [{ endDate: 'asc' }] : [{ number: 'desc' }];
+    const orderBy: Prisma.SubscriptionOrderByWithRelationInput[] = query.current
+      ? [{ endDate: 'asc' }, { number: 'asc' }]
+      : query.state === 'expiring'
+        ? [{ endDate: 'asc' }]
+        : [{ number: 'desc' }];
+    // The till also shows who has already renewed, so nobody is chased twice.
+    const include = query.current ? { ...listInclude, renewal: { select: { status: true } } } : listInclude;
     const proxied = ProxyPrismaModel(this.prismaService.subscription as any);
-    return proxied.findManyPaginated({ where, orderBy, include: listInclude }, pagination);
+    return proxied.findManyPaginated({ where, orderBy, include }, pagination);
   }
 
   async summary() {

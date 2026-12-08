@@ -679,7 +679,21 @@
       "columns": {
         "points": "Points",
         "monthly": "Points ce mois",
+        "spent": "Total dépensé",
+        "spentMonth": "Dépensé ce mois",
+        "visits": "Visites",
         "joined": "Inscrit le"
+      },
+      "filters": {
+        "sortBy": "Trier par",
+        "newest": "Plus récents",
+        "oldest": "Plus anciens",
+        "name": "Nom (A à Z)",
+        "points": "Le plus de points",
+        
+        "totalSpent": "Les plus dépensiers",
+        
+        "visits": "Le plus de visites"
       },
       "reasons": {
         "POS_PURCHASE": "Achat caisse",
@@ -1191,6 +1205,16 @@
   "pos": {
     "title": "Caisse",
     "backToApp": "Retour à l'application",
+    "memberships": {
+      "title": "Abonnements en cours",
+      "subtitle": "Les abonnements actifs, ceux qui expirent bientôt en premier",
+      "plan": "Abonnement",
+      "ends": "Fin",
+      "remaining": "Temps restant",
+      "renewed": "Renouvelé",
+      "reminder": "Rappel",
+      "empty": "Aucun abonnement en cours"
+    },
     "presence": {
       "title": "Liste de présence",
       "subtitle": "Personnes pointées aujourd’hui dans le centre",

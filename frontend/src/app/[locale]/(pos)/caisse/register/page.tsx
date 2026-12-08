@@ -18,6 +18,7 @@ import PosDocumentPickerModal, {
     type PayableDocument,
 } from '@/components/Modals/PosDocumentPickerModal/PosDocumentPickerModal';
 import PosPresenceModal from '@/components/Modals/PosPresenceModal/PosPresenceModal';
+import PosMembershipsModal from '@/components/Modals/PosMembershipsModal/PosMembershipsModal';
 import PosSessionOrdersModal from '@/components/Modals/PosSessionOrdersModal/PosSessionOrdersModal';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
@@ -103,6 +104,7 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
     const creditPaymentModal = useModal();
     const ordersModal = useModal();
     const presenceModal = useModal();
+    const membershipsModal = useModal();
     const closeModal = useModal();
 
     const { data: products = [], isLoading: productsLoading } = useQuery({
@@ -633,6 +635,7 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
                 ordersCount={sessionOrders?.meta.total ?? 0}
                 onOrders={() => ordersModal.openModal()}
                 onPresence={() => presenceModal.openModal()}
+                onMemberships={() => membershipsModal.openModal()}
                 onCloseSession={() => closeModal.openModal()}
                 onConnectAfficheur={() => void handleConnectAfficheur()}
                 afficheurConnected={afficheurConnected}
@@ -683,6 +686,7 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
             )}
             {ordersModal.modalPortal(<PosSessionOrdersModal sessionId={session.id} />)}
             {presenceModal.modalPortal(<PosPresenceModal />)}
+            {membershipsModal.modalPortal(<PosMembershipsModal />)}
             {closeModal.modalPortal(
                 <PosCloseSessionModal
                     sessionId={session.id}

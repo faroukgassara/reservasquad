@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
 import OrganismTable from '@/components/Organisms/OrganismTable/OrganismTable';
 import Badge from '@/components/Primitives/Badge/Badge';
+import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
 import Div from '@/components/Primitives/Div/Div';
 import StatCard from '@/components/Primitives/StatCard/StatCard';
 import { useFormatPoints } from '@/components/Organisms/Espace/espacePoints';
@@ -13,13 +14,24 @@ import { EBadgeSize, EBadgeType, IconComponentsEnum } from '@/Enum/Enum';
 import { useAuthorization } from '@/hooks/useAuthorization';
 import { useRouter } from '@/i18n/navigation';
 import { ITableAction, ITableColumn } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
+import { formatMoney } from '@/lib/money';
 import { Routes } from '@/lib/routes';
 import {
     fetchStudentSpaceStudents,
     fetchStudentSpaceSummary,
     type StudentAccountStatus,
-    type StudentSpaceRow,
+    type StudentSpaceListRow,
 } from '@/lib/student-admin-api';
+
+/** The ready-made rankings of the "Sort by" list; column headers sort too. */
+const SORTS = [
+    { key: 'newest', value: 'createdAt:desc' },
+    { key: 'oldest', value: 'createdAt:asc' },
+    { key: 'name', value: 'firstName:asc' },
+    { key: 'points', value: 'points:desc' },
+    { key: 'totalSpent', value: 'totalSpent:desc' },
+    { key: 'visits', value: 'visits:desc' },
+] as const;
 
 function formatJoined(value: string, locale: string): string {
     return new Date(value).toLocaleDateString(locale === 'ar' ? 'ar-u-nu-latn' : locale, { dateStyle: 'medium' });
@@ -68,7 +80,7 @@ export default function StudentSpaceAdminPage() {
     const totalRows = listQuery.data?.meta?.total ?? 0;
 
     const columns = useMemo(
-        (): ITableColumn<StudentSpaceRow>[] => [
+        (): ITableColumn<StudentSpaceListRow>[] => [
             {
                 headerElement: {
                     value: 'firstName',
@@ -76,7 +88,7 @@ export default function StudentSpaceAdminPage() {
                     sortable: true,
                     width: '240px',
                     mobile: 'primary',
-                    render: (_: unknown, row: StudentSpaceRow) => (
+                    render: (_: unknown, row: StudentSpaceListRow) => (
                         <OrganismTable.Cell
                             mainText={`${row.firstName} ${row.lastName}`}
                             supportingText={row.email}
@@ -90,7 +102,7 @@ export default function StudentSpaceAdminPage() {
                     label: tCommon('phone'),
                     width: '150px',
                     mobile: 'secondary',
-                    render: (_: unknown, row: StudentSpaceRow) => (
+                    render: (_: unknown, row: StudentSpaceListRow) => (
                         <OrganismTable.Cell mainText={row.phone || '—'} />
                     ),
                 },
@@ -102,7 +114,7 @@ export default function StudentSpaceAdminPage() {
                     sortable: true,
                     width: '120px',
                     mobile: 'primary',
-                    render: (_: unknown, row: StudentSpaceRow) => (
+                    render: (_: unknown, row: StudentSpaceListRow) => (
                         <OrganismTable.Cell mainText={formatPoints(row.points)} />
                     ),
                 },
@@ -111,10 +123,47 @@ export default function StudentSpaceAdminPage() {
                 headerElement: {
                     value: 'monthlyPoints',
                     label: t('columns.monthly'),
+                    sortable: true,
                     width: '140px',
                     mobile: 'secondary',
-                    render: (_: unknown, row: StudentSpaceRow) => (
+                    render: (_: unknown, row: StudentSpaceListRow) => (
                         <OrganismTable.Cell mainText={formatPoints(row.monthlyPoints)} />
+                    ),
+                },
+            },
+            {
+                headerElement: {
+                    value: 'totalSpent',
+                    label: t('columns.spent'),
+                    sortable: true,
+                    width: '140px',
+                    mobile: 'secondary',
+                    render: (_: unknown, row: StudentSpaceListRow) => (
+                        <OrganismTable.Cell mainText={formatMoney(row.totalSpent)} />
+                    ),
+                },
+            },
+            {
+                headerElement: {
+                    value: 'monthlySpent',
+                    label: t('columns.spentMonth'),
+                    sortable: true,
+                    width: '150px',
+                    mobile: 'secondary',
+                    render: (_: unknown, row: StudentSpaceListRow) => (
+                        <OrganismTable.Cell mainText={formatMoney(row.monthlySpent)} />
+                    ),
+                },
+            },
+            {
+                headerElement: {
+                    value: 'visits',
+                    label: t('columns.visits'),
+                    sortable: true,
+                    width: '100px',
+                    mobile: 'secondary',
+                    render: (_: unknown, row: StudentSpaceListRow) => (
+                        <OrganismTable.Cell mainText={String(row.visits)} />
                     ),
                 },
             },
@@ -125,7 +174,7 @@ export default function StudentSpaceAdminPage() {
                     sortable: true,
                     width: '120px',
                     mobile: 'primary',
-                    render: (_: unknown, row: StudentSpaceRow) => (
+                    render: (_: unknown, row: StudentSpaceListRow) => (
                         <Badge
                             id={`student-status-${row.id}`}
                             text={row.status === 'ACTIVE' ? tStatus('active') : tStatus('inactive')}
@@ -142,7 +191,7 @@ export default function StudentSpaceAdminPage() {
                     sortable: true,
                     width: '150px',
                     mobile: 'secondary',
-                    render: (_: unknown, row: StudentSpaceRow) => (
+                    render: (_: unknown, row: StudentSpaceListRow) => (
                         <OrganismTable.Cell mainText={formatJoined(row.createdAt, locale)} />
                     ),
                 },
@@ -152,7 +201,7 @@ export default function StudentSpaceAdminPage() {
     );
 
     const actions = useMemo(
-        (): ITableAction<StudentSpaceRow>[] => [
+        (): ITableAction<StudentSpaceListRow>[] => [
             {
                 label: t('open'),
                 iconName: IconComponentsEnum.eye,
@@ -221,7 +270,24 @@ export default function StudentSpaceAdminPage() {
                         />
                     </Div>
 
-                    <OrganismTable<StudentSpaceRow>
+                    <Div className="flex">
+                        <Dropdown
+                            leftIcon="filter"
+                            placeholder={t('filters.sortBy')}
+                            options={SORTS.map((sort) => ({ value: sort.value, label: t(`filters.${sort.key}`) }))}
+                            value={`${sortBy}:${sortOrder}`}
+                            onChange={(value) => {
+                                if (typeof value !== 'string') return;
+                                const [key, direction] = value.split(':');
+                                setSortBy(key);
+                                setSortOrder(direction === 'asc' ? 'asc' : 'desc');
+                                setPage(1);
+                            }}
+                            containerClassName="w-full sm:w-64"
+                        />
+                    </Div>
+
+                    <OrganismTable<StudentSpaceListRow>
                         columns={columns}
                         rows={rows}
                         pageSize={10}

@@ -679,7 +679,21 @@
             "columns": {
                 "points": "Points",
                 "monthly": "Points this month",
+                "spent": "Total spent",
+                "spentMonth": "Spent this month",
+                "visits": "Visits",
                 "joined": "Joined"
+            },
+            "filters": {
+                "sortBy": "Sort by",
+                "newest": "Newest first",
+                "oldest": "Oldest first",
+                "name": "Name (A to Z)",
+                "points": "Most points",
+                
+                "totalSpent": "Most spent",
+                
+                "visits": "Most visits"
             },
             "reasons": {
                 "POS_PURCHASE": "Till purchase",
@@ -1191,6 +1205,16 @@
   "pos": {
     "title": "Point of Sale",
     "backToApp": "Back to app",
+    "memberships": {
+      "title": "Memberships",
+      "subtitle": "Memberships in progress, the first to end at the top",
+      "plan": "Membership",
+      "ends": "Ends on",
+      "remaining": "Time left",
+      "renewed": "Renewed",
+      "reminder": "Reminder",
+      "empty": "No membership in progress"
+    },
     "presence": {
       "title": "Attendance list",
       "subtitle": "People who checked in at the centre today",

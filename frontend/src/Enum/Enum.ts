@@ -99,6 +99,7 @@ enum IconComponentsEnum {
     bell = 'bell',
     layers = 'layers',
     calendar = 'calendar',
+    idCard = 'idCard',
     home = 'home',
     users = 'users',
     chevronLeft = 'chevronLeft',

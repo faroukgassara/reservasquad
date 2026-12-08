@@ -275,6 +275,13 @@ export function toDateInput(value: string | Date | null | undefined): string {
     return new Date(value).toISOString().slice(0, 10);
 }
 
+/** Whole days from today to a date-only value such as a membership's end. */
+export function daysUntil(endDate: string): number {
+    const today = new Date(`${todayInput()}T00:00:00Z`).getTime();
+    const end = new Date(`${toDateInput(endDate)}T00:00:00Z`).getTime();
+    return Math.round((end - today) / 86_400_000);
+}
+
 export function formatPosDateTime(value: string | null | undefined): string {
     if (!value) return '—';
     return new Date(value).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
@@ -964,6 +971,8 @@ export interface Subscription {
     remindedAt?: string | null;
     client: DocumentClient;
     deletedAt?: string | null;
+    /** Only in the `current` list: the follow-up membership, once renewed. */
+    renewal?: { id?: string; number?: number; status?: SubscriptionStatus } | null;
 }
 
 /** One-day library passes (demi-journée / journée complet) — not multi-day abonnements. */
@@ -1049,9 +1058,15 @@ export const fetchSubscriptions = (params: {
     state?: SubscriptionState;
     clientId?: string;
     payable?: boolean;
+    /** Memberships in progress today, the first to end first. */
+    current?: boolean;
 }) =>
     posGet<Paginated<Subscription>>(
-        withQuery('subscriptions/list', { ...params, payable: params.payable ? 'true' : undefined }),
+        withQuery('subscriptions/list', {
+            ...params,
+            payable: params.payable ? 'true' : undefined,
+            current: params.current ? 'true' : undefined,
+        }),
         'Failed to fetch subscriptions',
     );
 

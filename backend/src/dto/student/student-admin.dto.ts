@@ -2,6 +2,17 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
 
+export const STUDENT_SORTS = [
+  'createdAt',
+  'firstName',
+  'status',
+  'points',
+  'monthlyPoints',
+  'totalSpent',
+  'monthlySpent',
+  'visits',
+] as const;
+
 export class ListStudentSpaceDto {
   @ApiPropertyOptional({ default: 1 })
   @IsOptional()
@@ -24,10 +35,10 @@ export class ListStudentSpaceDto {
   @MaxLength(80)
   search?: string;
 
-  @ApiPropertyOptional({ enum: ['createdAt', 'firstName', 'points', 'status'] })
+  @ApiPropertyOptional({ enum: STUDENT_SORTS })
   @IsOptional()
-  @IsIn(['createdAt', 'firstName', 'points', 'status'])
-  sortBy?: 'createdAt' | 'firstName' | 'points' | 'status';
+  @IsIn(STUDENT_SORTS)
+  sortBy?: (typeof STUDENT_SORTS)[number];
 
   @ApiPropertyOptional({ enum: ['asc', 'desc'] })
   @IsOptional()

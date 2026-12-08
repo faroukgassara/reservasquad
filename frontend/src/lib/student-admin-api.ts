@@ -30,6 +30,13 @@ export interface StudentSpaceRow {
     createdAt: string;
 }
 
+/** A row of the list; the spending and visit figures are not part of the student's detail page. */
+export interface StudentSpaceListRow extends StudentSpaceRow {
+    totalSpent: number;
+    monthlySpent: number;
+    visits: number;
+}
+
 export interface StudentPointEvent {
     id: string;
     delta: number;
@@ -56,7 +63,7 @@ export interface StudentSpaceDetail extends StudentSpaceRow {
 }
 
 export interface PaginatedStudents {
-    data: StudentSpaceRow[];
+    data: StudentSpaceListRow[];
     meta: { total: number; currentPage: number; perPage: number; lastPage: number };
 }
 

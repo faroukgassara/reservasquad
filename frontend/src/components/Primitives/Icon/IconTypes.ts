@@ -27,6 +27,7 @@ import Collapse from "@/assets/icons/collapse.svg";
 import Bell from "@/assets/icons/bell.svg";
 import Layers from "@/assets/icons/layers.svg";
 import Calendar from "@/assets/icons/calendar.svg";
+import IdCard from "@/assets/icons/id-card.svg";
 import Home from "@/assets/icons/home.svg";
 import Users from "@/assets/icons/users.svg";
 import ChevronUp from "@/assets/icons/chevronUp.svg";
@@ -103,6 +104,7 @@ export const iconComponents: Record<string, FC<SVGProps<SVGSVGElement>>> = {
     bell: Bell,
     layers: Layers,
     calendar: Calendar,
+    idCard: IdCard,
     home: Home,
     users: Users,
     chevronUp: ChevronUp,

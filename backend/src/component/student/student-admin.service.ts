@@ -78,74 +78,94 @@ export class StudentAdminService {
     };
   }
 
+  /**
+   * Most of the sort columns are sums over a student's history, so every matching account is
+   * loaded and ranked here before the page is cut. Fine for a few thousand students.
+   */
   async list(query: ListStudentSpaceDto) {
     const page = query.page ?? 1;
     const perPage = query.perPage ?? 10;
     const search = query.search?.trim();
     const sortBy = query.sortBy ?? 'createdAt';
-    const sortOrder = query.sortOrder ?? 'desc';
-
-    const where: Prisma.UserWhereInput = {
-      ...STUDENT_WHERE,
-      ...(search
-        ? {
-            OR: [
-              { firstName: { contains: search, mode: 'insensitive' } },
-              { lastName: { contains: search, mode: 'insensitive' } },
-              { email: { contains: search, mode: 'insensitive' } },
-              { phone: { contains: search, mode: 'insensitive' } },
-            ],
-          }
-        : {}),
-    };
-
-    const orderBy: Prisma.UserOrderByWithRelationInput =
-      sortBy === 'points'
-        ? { creditClient: { pointsBalance: sortOrder } }
-        : { [sortBy]: sortOrder };
-
-    const [rows, total] = await Promise.all([
-      this.prisma.user.findMany({
-        where,
-        skip: (page - 1) * perPage,
-        take: perPage,
-        orderBy,
-        select: {
-          id: true,
-          firstName: true,
-          lastName: true,
-          email: true,
-          phone: true,
-          status: true,
-          createdAt: true,
-          creditClientId: true,
-          creditClient: { select: { pointsBalance: true } },
-        },
-      }),
-      this.prisma.user.count({ where }),
-    ]);
-
+    const direction = query.sortOrder === 'asc' ? 1 : -1;
     const { start, end } = tunisMonthRange();
-    const monthly = await this.netMonthlyPoints(
-      rows.map((row) => row.creditClientId).filter((id): id is string => !!id),
-      start,
-      end,
-    );
+    const users = await this.prisma.user.findMany({
+      where: {
+        ...STUDENT_WHERE,
+        ...(search
+          ? {
+              OR: [
+                { firstName: { contains: search, mode: 'insensitive' } },
+                { lastName: { contains: search, mode: 'insensitive' } },
+                { email: { contains: search, mode: 'insensitive' } },
+                { phone: { contains: search, mode: 'insensitive' } },
+              ],
+            }
+          : {}),
+      },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        phone: true,
+        status: true,
+        createdAt: true,
+        creditClientId: true,
+        creditClient: { select: { pointsBalance: true } },
+      },
+    });
 
+    const clientIds = users.map((user) => user.creditClientId).filter((id): id is string => !!id);
+    const [monthlyPoints, spent, visits] = await Promise.all([
+      this.netMonthlyPoints(clientIds, start, end),
+      this.tillSpending(clientIds, start, end),
+      this.prisma.studentPresenceDay.groupBy({
+        by: ['clientId'],
+        where: { clientId: { in: clientIds } },
+        _count: { _all: true },
+      }),
+    ]);
+    const visitCount = new Map(visits.map((row) => [row.clientId, row._count._all]));
+
+    const rows = users.map((user) => {
+      const clientId = user.creditClientId ?? '';
+      return {
+        id: user.id,
+        clientId: user.creditClientId,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        email: user.email,
+        phone: user.phone,
+        status: user.status,
+        points: toPoints(user.creditClient?.pointsBalance),
+        monthlyPoints: monthlyPoints.get(clientId) ?? 0,
+        totalSpent: spent.total.get(clientId) ?? 0,
+        monthlySpent: spent.month.get(clientId) ?? 0,
+        visits: visitCount.get(clientId) ?? 0,
+        createdAt: user.createdAt,
+      };
+    });
+
+    rows.sort((a, b) => {
+      let order: number;
+      if (sortBy === 'firstName') {
+        order = `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`, 'fr');
+      } else if (sortBy === 'status') {
+        order = a.status.localeCompare(b.status);
+      } else if (sortBy === 'createdAt') {
+        order = a.createdAt.getTime() - b.createdAt.getTime();
+      } else {
+        order = a[sortBy] - b[sortBy];
+      }
+      // Ties: newest account first, then the id, so pages never overlap.
+      return order * direction || b.createdAt.getTime() - a.createdAt.getTime() || a.id.localeCompare(b.id);
+    });
+
+    const total = rows.length;
     const lastPage = Math.ceil(total / perPage) || 1;
     return {
-      data: rows.map((row) => ({
-        id: row.id,
-        clientId: row.creditClientId,
-        firstName: row.firstName,
-        lastName: row.lastName,
-        email: row.email,
-        phone: row.phone,
-        status: row.status,
-        points: toPoints(row.creditClient?.pointsBalance),
-        monthlyPoints: row.creditClientId ? (monthly.get(row.creditClientId) ?? 0) : 0,
-        createdAt: row.createdAt,
-      })),
+      data: rows.slice((page - 1) * perPage, page * perPage),
       meta: {
         total,
         currentPage: page,
@@ -156,6 +176,26 @@ export class StudentAdminService {
         hasMore: page < lastPage,
       },
     };
+  }
+
+  /**
+   * Money each client paid at the till, refunds (negative orders) taken off. A sale's total leaves
+   * out what went on the client account, so a debt counts once, when it is paid back.
+   */
+  private async tillSpending(clientIds: string[], from: Date, to: Date) {
+    const sales = { creditClientId: { in: clientIds } };
+    const [all, month] = await Promise.all([
+      this.prisma.posOrder.groupBy({ by: ['creditClientId'], where: sales, _sum: { total: true } }),
+      this.prisma.posOrder.groupBy({
+        by: ['creditClientId'],
+        where: { ...sales, createdAt: { gte: from, lt: to } },
+        _sum: { total: true },
+      }),
+    ]);
+
+    const toMap = (rows: typeof all) =>
+      new Map(rows.map((row) => [row.creditClientId!, round3(Number(row._sum.total ?? 0))]));
+    return { total: toMap(all), month: toMap(month) };
   }
 
   async getById(userId: string) {

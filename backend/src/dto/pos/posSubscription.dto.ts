@@ -85,6 +85,14 @@ export class FetchSubscriptionsDto {
   @IsIn(SUBSCRIPTION_STATES)
   state?: SubscriptionState;
 
+  @ApiPropertyOptional({
+    enum: ['true'],
+    description: 'Memberships in progress today (day passes excluded), the first to end first',
+  })
+  @IsOptional()
+  @IsIn(['true'])
+  current?: string;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()

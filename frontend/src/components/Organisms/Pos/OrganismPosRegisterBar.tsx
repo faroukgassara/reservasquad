@@ -12,13 +12,14 @@ import NotificationBell from '@/components/Organisms/Notifications/NotificationB
 import UserMenu from '@/components/Organisms/UserMenu/UserMenu';
 import { ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { PRESENCE_TODAY_QUERY_KEY } from '@/components/Organisms/Pos/OrganismPosPresenceList';
-import { fetchPresenceToday } from '@/lib/pos-api';
+import { fetchPresenceToday, fetchSubscriptionSummary } from '@/lib/pos-api';
 import { Routes } from '@/lib/routes';
 
 interface IOrganismPosRegisterBar {
     ordersCount: number;
     onOrders: () => void;
     onPresence: () => void;
+    onMemberships: () => void;
     onCloseSession: () => void;
     onConnectAfficheur: () => void;
     afficheurConnected: boolean;
@@ -30,6 +31,7 @@ export default function OrganismPosRegisterBar({
     ordersCount,
     onOrders,
     onPresence,
+    onMemberships,
     onCloseSession,
     onConnectAfficheur,
     afficheurConnected,
@@ -43,6 +45,13 @@ export default function OrganismPosRegisterBar({
         refetchInterval: 30_000,
     });
     const presentCount = presence?.count ?? 0;
+    const tMemberships = useTranslations('pos.memberships');
+    const { data: memberships } = useQuery({
+        queryKey: ['subscriptions-summary'],
+        queryFn: fetchSubscriptionSummary,
+        refetchInterval: 5 * 60_000,
+    });
+    const expiringCount = memberships?.expiring ?? 0;
     const { data: session } = useSession();
     const userName =
         [session?.user?.firstName, session?.user?.lastName].filter(Boolean).join(' ') || tCommon('userFallback');
@@ -111,6 +120,26 @@ export default function OrganismPosRegisterBar({
                             className="absolute -end-1.5 -top-1.5 min-w-4 rounded-full bg-primary-500 px-1 text-center"
                         >
                             {presentCount > 99 ? '99+' : presentCount}
+                        </Label>
+                    ) : null}
+                </button>
+
+                <button
+                    id="pos-register-memberships"
+                    type="button"
+                    onClick={onMemberships}
+                    title={tMemberships('title')}
+                    aria-label={tMemberships('title')}
+                    className="relative inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white shadow-2xs transition-all hover:border-gray-300 hover:bg-gray-50"
+                >
+                    <Icon name={IconComponentsEnum.idCard} size={ESize.sm} color="text-gray-600" />
+                    {expiringCount > 0 ? (
+                        <Label
+                            variant={EVariantLabel.caption}
+                            color="text-white"
+                            className="absolute -end-1.5 -top-1.5 min-w-4 rounded-full bg-warning-600 px-1 text-center"
+                        >
+                            {expiringCount > 99 ? '99+' : expiringCount}
                         </Label>
                     ) : null}
                 </button>
