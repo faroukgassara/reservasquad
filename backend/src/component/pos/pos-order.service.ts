@@ -21,6 +21,7 @@ import {
   sumBy,
   todayDateOnly,
 } from './pos.utils';
+import { creditShare, linesShare, productShare, remainingShare, storedShare } from './points-eligibility';
 import { formatAuditMoney } from 'src/common/utils/audit-format.util';
 import { StudentPointsService } from '../student/student-points.service';
 import { StudentPresenceService } from '../student/student-presence.service';
@@ -254,7 +255,7 @@ export class PosOrderService {
         productIds.length > 0
           ? await tx.posProduct.findMany({
               where: { id: { in: productIds }, deletedAt: null, subscriptionDuration: null },
-              select: { id: true, name: true, type: true, cost: true },
+              select: { id: true, name: true, type: true, cost: true, eligibleForPoints: true },
             })
           : [];
       const productById = new Map(products.map((p) => [p.id, p]));
@@ -275,7 +276,15 @@ export class PosOrderService {
                 clientId: true,
                 total: true,
                 amountPaid: true,
-                lines: { select: { id: true, productName: true, quantity: true } },
+                lines: {
+                  select: {
+                    id: true,
+                    productName: true,
+                    quantity: true,
+                    total: true,
+                    product: { select: { eligibleForPoints: true } },
+                  },
+                },
               },
             })
           : [];
@@ -291,7 +300,15 @@ export class PosOrderService {
         subscriptionIds.length > 0
           ? await tx.subscription.findMany({
               where: { id: { in: subscriptionIds }, deletedAt: null, status: { in: ['DRAFT', 'ACTIVE'] } },
-              select: { id: true, number: true, status: true, clientId: true, total: true, amountPaid: true },
+              select: {
+                id: true,
+                number: true,
+                status: true,
+                clientId: true,
+                total: true,
+                amountPaid: true,
+                product: { select: { eligibleForPoints: true } },
+              },
             })
           : [];
       const subscriptionById = new Map(subscriptions.map((s) => [s.id, s]));
@@ -318,6 +335,7 @@ export class PosOrderService {
                 amountPaid: true,
                 saleOrderId: true,
                 subscriptionId: true,
+                lines: { select: { total: true, product: { select: { eligibleForPoints: true } } } },
               },
             })
           : [];
@@ -335,7 +353,10 @@ export class PosOrderService {
         creditIds.length > 0
           ? await tx.credit.findMany({
               where: { id: { in: creditIds }, deletedAt: null, client: { deletedAt: null } },
-              include: { payments: { where: { deletedAt: null }, select: { amount: true } } },
+              include: {
+                payments: { where: { deletedAt: null }, select: { amount: true } },
+                product: { select: { eligibleForPoints: true } },
+              },
             })
           : [];
       const creditById = new Map(credits.map((c) => [c.id, c]));
@@ -442,6 +463,30 @@ export class PosOrderService {
           total: lineTotal(line.quantity, line.unitPrice, discountPct),
         };
       });
+      // Loyalty points: the share of each line that earns, and of what each document leaves unpaid.
+      const saleOrderTillLines = saleOrderIds.length
+        ? await tx.posOrderLine.findMany({
+            where: { saleOrderId: { in: saleOrderIds } },
+            select: { saleOrderId: true, total: true, pointsAmount: true },
+          })
+        : [];
+      const saleOrderShares = new Map(
+        saleOrders.map((o) => [
+          o.id,
+          remainingShare(o, linesShare(o.lines), saleOrderTillLines.filter((l) => l.saleOrderId === o.id)),
+        ]),
+      );
+      const shares = dto.lines.map((line, idx) => {
+        if (line.invoiceId) return linesShare(invoiceById.get(line.invoiceId)!.lines);
+        if (line.creditId) return creditShare(creditById.get(line.creditId)!);
+        if (line.subscriptionId) return productShare(subscriptionById.get(line.subscriptionId)!.product);
+        if (line.saleOrderId) {
+          const item = saleOrderById.get(line.saleOrderId)!.lines.find((l) => l.id === line.saleOrderLineId);
+          return item ? productShare(item.product) : saleOrderShares.get(line.saleOrderId)!;
+        }
+        return productShare(productById.get(lines[idx].productId!));
+      });
+
       const total = sumBy(lines, (l) => l.total);
       if (total < 0) throw new BadRequestException('Order total cannot be negative');
 
@@ -584,7 +629,13 @@ export class PosOrderService {
           total: orderTotal,
           amountPaid: orderAmountPaid,
           change: orderChange,
-          lines: { create: orderLines.map((line, idx) => ({ ...line, id: lineIds[idx] })) },
+          lines: {
+            create: orderLines.map((line, idx) => ({
+              ...line,
+              id: lineIds[idx],
+              pointsAmount: round3(line.total * shares[idx]),
+            })),
+          },
           payments: {
             create: actualPayments.map((p) => ({ method: p.method, amount: p.amount })),
           },
@@ -617,6 +668,9 @@ export class PosOrderService {
             date: todayDateOnly(),
             amount: clientAccountAmount.toFixed(3),
             description: `Reste ${lineNames} - Commande ${formatOrderNumber(created.number)}`,
+            pointsShare: storedShare(
+              accountPart.reduce((sum, amount, idx) => sum + amount * shares[idx], 0) / sumMoney(accountPart),
+            ),
             accountCharges: {
               create: accountPart.flatMap((amount, idx) => (amount > 0 ? [{ lineId: lineIds[idx], amount }] : [])),
             },
@@ -687,7 +741,7 @@ export class PosOrderService {
         return lineIds[own[own.length - 1]];
       };
 
-      const creditRest = async (documentNumber: string, amount: number, lineId: string) => {
+      const creditRest = async (documentNumber: string, amount: number, lineId: string, share: number) => {
         if (amount <= 0) return;
         await tx.credit.create({
           data: {
@@ -695,6 +749,7 @@ export class PosOrderService {
             date: today,
             amount: amount.toFixed(3),
             description: `Reste ${documentNumber} - Commande ${formatOrderNumber(created.number)}`,
+            pointsShare: storedShare(share),
             accountCharges: { create: [{ lineId, amount }] },
           },
         });
@@ -723,7 +778,12 @@ export class PosOrderService {
         }
         if (invoiceCreditRest > 0) {
           await tx.invoicePayment.create({ data: { ...payment, method: 'CLIENT_ACCOUNT', amount: invoiceCreditRest } });
-          await creditRest(formatInvoiceNumber(invoice.type, invoice.year, invoice.sequence), invoiceCreditRest, line.id);
+          await creditRest(
+            formatInvoiceNumber(invoice.type, invoice.year, invoice.sequence),
+            invoiceCreditRest,
+            line.id,
+            linesShare(invoice.lines),
+          );
         }
         await tx.invoice.update({ where: { id: invoice.id }, data: { amountPaid: { increment: paid } } });
         if (invoice.saleOrderId) {
@@ -752,7 +812,12 @@ export class PosOrderService {
           data: { amountPaid: { increment: round3(amount + rest) } },
         });
         const lineId = await payDocumentLines('saleOrderId', saleOrderId, rest);
-        await creditRest(formatSaleNumber(saleOrderById.get(saleOrderId)!.number), rest, lineId);
+        await creditRest(
+          formatSaleNumber(saleOrderById.get(saleOrderId)!.number),
+          rest,
+          lineId,
+          saleOrderShares.get(saleOrderId)!,
+        );
       }
       for (const [subscriptionId, amount] of settledBySubscription) {
         const subscription = subscriptionById.get(subscriptionId)!;
@@ -766,11 +831,20 @@ export class PosOrderService {
         });
         if (subscription.status === 'DRAFT') presenceSubscriptionIds.push(subscriptionId);
         const lineId = await payDocumentLines('subscriptionId', subscriptionId, rest);
-        await creditRest(formatSubscriptionNumber(subscription.number), rest, lineId);
+        await creditRest(
+          formatSubscriptionNumber(subscription.number),
+          rest,
+          lineId,
+          productShare(subscription.product),
+        );
       }
 
       // Same transaction as the sale: either both are saved or neither is.
-      const pointsAward = await this.studentPointsService.awardPosPurchase(tx, created);
+      // Points count the money collected for eligible products only.
+      const pointsAward = await this.studentPointsService.awardPosPurchase(tx, {
+        ...created,
+        total: sumMoney(orderLines.map((l, idx) => round3(l.total * shares[idx]))),
+      });
 
       await recordSaleResult(tx, request, { orderId: created.id, orderNumber: created.number });
 
@@ -898,6 +972,7 @@ export class PosOrderService {
         ];
         const subscriptions = await tx.subscription.findMany({
           where: { id: { in: subscriptionIds }, deletedAt: null, status: { in: ['DRAFT', 'ACTIVE'] } },
+          include: { product: { select: { eligibleForPoints: true } } },
         });
         const subscriptionById = new Map(subscriptions.map((s) => [s.id, s]));
         if (subscriptionById.size !== subscriptionIds.length) {
@@ -928,6 +1003,7 @@ export class PosOrderService {
                 date: today,
                 amount: amount.toFixed(3),
                 description: `Abonnement ${formatSubscriptionNumber(subscription.number)} - ${subscription.productName}`,
+                pointsShare: productShare(subscription.product),
               },
               select: { id: true, amount: true },
             }),
@@ -941,7 +1017,18 @@ export class PosOrderService {
         const saleOrderIds = [...new Set(saleOrderLines.map((l) => l.saleOrderId as string))];
         const saleOrders = await tx.saleOrder.findMany({
           where: { id: { in: saleOrderIds }, deletedAt: null, status: 'CONFIRMED' },
-          select: { id: true, number: true, clientId: true, total: true, amountPaid: true },
+          select: {
+            id: true,
+            number: true,
+            clientId: true,
+            total: true,
+            amountPaid: true,
+            lines: { select: { id: true, total: true, product: { select: { eligibleForPoints: true } } } },
+          },
+        });
+        const saleOrderTillLines = await tx.posOrderLine.findMany({
+          where: { saleOrderId: { in: saleOrderIds } },
+          select: { saleOrderId: true, total: true, pointsAmount: true },
         });
         const saleOrderById = new Map(saleOrders.map((o) => [o.id, o]));
         if (saleOrderById.size !== saleOrderIds.length) {
@@ -968,6 +1055,15 @@ export class PosOrderService {
                 date: today,
                 amount: amount.toFixed(3),
                 description: `Commande ${formatSaleNumber(saleOrder.number)}`,
+                pointsShare: storedShare(
+                  saleOrder.lines.some((item) => item.id === line.saleOrderLineId)
+                    ? productShare(saleOrder.lines.find((item) => item.id === line.saleOrderLineId)!.product)
+                    : remainingShare(
+                        saleOrder,
+                        linesShare(saleOrder.lines),
+                        saleOrderTillLines.filter((l) => l.saleOrderId === saleOrder.id),
+                      ),
+                ),
               },
               select: { id: true, amount: true },
             }),
@@ -981,7 +1077,18 @@ export class PosOrderService {
         const invoiceIds = [...new Set(invoiceLines.map((l) => l.invoiceId as string))];
         const invoices = await tx.invoice.findMany({
           where: { id: { in: invoiceIds }, deletedAt: null, status: 'POSTED', type: 'INVOICE' },
-          select: { id: true, type: true, year: true, sequence: true, clientId: true, total: true, amountPaid: true, saleOrderId: true, subscriptionId: true },
+          select: {
+            id: true,
+            type: true,
+            year: true,
+            sequence: true,
+            clientId: true,
+            total: true,
+            amountPaid: true,
+            saleOrderId: true,
+            subscriptionId: true,
+            lines: { select: { total: true, product: { select: { eligibleForPoints: true } } } },
+          },
         });
         const invoiceById = new Map(invoices.map((i) => [i.id, i]));
         if (invoiceById.size !== invoiceIds.length) {
@@ -1035,6 +1142,7 @@ export class PosOrderService {
                 date: today,
                 amount: amount.toFixed(3),
                 description: `Facture ${formatInvoiceNumber(invoice.type, invoice.year, invoice.sequence)}`,
+                pointsShare: storedShare(linesShare(invoice.lines)),
               },
               select: { id: true, amount: true },
             }),
@@ -1050,7 +1158,7 @@ export class PosOrderService {
         const productIds = [...new Set(productLines.map((l) => l.productId as string))];
         const products = await tx.posProduct.findMany({
           where: { id: { in: productIds }, deletedAt: null, subscriptionDuration: null },
-          select: { id: true, name: true },
+          select: { id: true, name: true, eligibleForPoints: true },
         });
         const productById = new Map(products.map((p) => [p.id, p]));
         if (productById.size !== productIds.length) {
@@ -1074,6 +1182,7 @@ export class PosOrderService {
                 description: line.quantity === 1 ? product.name : `${line.quantity} x ${product.name}`,
                 productId: product.id,
                 quantity: line.quantity,
+                pointsShare: productShare(product),
               },
               select: { id: true, amount: true },
             }),
@@ -1172,6 +1281,8 @@ export class PosOrderService {
           discountPct,
           // What the line actually cost, not price and discount worked out again.
           total: -portion(Number(line.total)),
+          // The same part of what the line earned points on (null: all of it, as on the sale).
+          pointsAmount: line.pointsAmount === null ? null : -portion(Number(line.pointsAmount)),
           refundOfLineId: line.id,
         };
       });
@@ -1255,7 +1366,11 @@ export class PosOrderService {
       }
       await reduceDebts(tx, debtReductions);
       // Same transaction as the refund: the points the refunded part earned are taken back.
-      await this.studentPointsService.reverseForRefund(tx, created, original.id);
+      await this.studentPointsService.reverseForRefund(
+        tx,
+        { id: created.id, total: sumBy(refundLines, (l) => l.pointsAmount ?? l.total) },
+        original.id,
+      );
 
       return { refund: created, original, total };
     }, { maxWait: 10000, timeout: 30000 });

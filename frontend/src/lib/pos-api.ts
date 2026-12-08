@@ -33,6 +33,8 @@ export interface PosProduct {
     cost: Money;
     type: PosProductType;
     availableInPos: boolean;
+    /** False: paying for this product earns no loyalty points. */
+    eligibleForPoints: boolean;
     stockQty: Money;
     minStock?: Money | null;
     barcode: string | null;
@@ -69,6 +71,7 @@ export interface PosProductInput {
     cost: number;
     type: PosProductType;
     availableInPos: boolean;
+    eligibleForPoints: boolean;
     minStock?: number | null;
     barcode?: string | null;
     barcodes?: string[];
@@ -421,6 +424,7 @@ export const fetchPosProducts = (params: {
     lowStockOnly?: boolean;
     outOfStockOnly?: boolean;
     missingCostOnly?: boolean;
+    eligibleForPoints?: boolean;
 }) =>
     posGet<Paginated<PosProduct>>(
         withQuery('products/list', {

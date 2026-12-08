@@ -54,6 +54,7 @@ export interface PosProductFormValues {
   reference: string
   barcodes: string[]
   availableInPos: boolean
+  eligibleForPoints: boolean
   minStock: string
   taxRate: string
   isSubscription: boolean
@@ -507,6 +508,7 @@ export default function OrganismPosProductForm({
       reference: product?.reference ?? '',
       barcodes: initialBarcodes(product),
       availableInPos: product?.availableInPos ?? true,
+      eligibleForPoints: product?.eligibleForPoints ?? true,
       minStock: product?.minStock !== null && product?.minStock !== undefined ? String(toAmount(product.minStock)) : '10',
       taxRate: String(toAmount(product?.taxRate)),
       isSubscription: !!product?.subscriptionDuration,
@@ -720,6 +722,17 @@ export default function OrganismPosProductForm({
                 )
               }}
             </form.Subscribe>
+            <form.Field name="eligibleForPoints">
+              {({ state, handleChange }) => (
+                <ToggleRow
+                  id="pos-product-points"
+                  title={t('eligibleForPoints')}
+                  hint={t('eligibleForPointsHint')}
+                  checked={state.value}
+                  onChange={handleChange}
+                />
+              )}
+            </form.Field>
           </FormSection>
           <FormSection title={t('sectionDetails')}>
             <Div className="grid items-start gap-3 sm:grid-cols-2">

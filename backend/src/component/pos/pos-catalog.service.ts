@@ -271,6 +271,7 @@ export class PosCatalogService {
       }),
       ...(query.type && { type: query.type }),
       ...(query.missingCostOnly && { cost: { lte: 0 } }),
+      ...(query.eligibleForPoints !== undefined && { eligibleForPoints: query.eligibleForPoints }),
       ...(search && {
         OR: [
           { name: { contains: search, mode: 'insensitive' } },
@@ -477,6 +478,7 @@ export class PosCatalogService {
           reference,
           imageUrl,
           taxRate: dto.taxRate ?? 0,
+          eligibleForPoints: dto.eligibleForPoints ?? true,
           ...period,
         },
       });
@@ -514,6 +516,7 @@ export class PosCatalogService {
       ...(codes && { barcode: codes[0] ?? null }),
       ...(dto.reference !== undefined && { reference: trimOrNull(dto.reference) }),
       ...(dto.taxRate !== undefined && { taxRate: dto.taxRate }),
+      ...(dto.eligibleForPoints !== undefined && { eligibleForPoints: dto.eligibleForPoints }),
       ...(periodChanged && subscriptionPeriod(dto)),
       ...(isSubscription && { availableInPos: false }),
     };

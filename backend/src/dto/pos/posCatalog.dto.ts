@@ -113,6 +113,11 @@ export class CreatePosProductDto {
   @IsBoolean()
   availableInPos?: boolean;
 
+  @ApiPropertyOptional({ example: true, description: 'Whether paying for this product earns loyalty points' })
+  @IsOptional()
+  @IsBoolean()
+  eligibleForPoints?: boolean;
+
   @ApiPropertyOptional({ example: 5, description: 'Minimum stock alert threshold' })
   @IsOptional()
   @ValidateIf((_, value) => value !== null && value !== '')
@@ -208,6 +213,11 @@ export class UpdatePosProductDto {
   @IsOptional()
   @IsBoolean()
   availableInPos?: boolean;
+
+  @ApiPropertyOptional({ example: true, description: 'Whether paying for this product earns loyalty points' })
+  @IsOptional()
+  @IsBoolean()
+  eligibleForPoints?: boolean;
 
   @ApiPropertyOptional({ example: 5, description: 'Minimum stock alert threshold' })
   @IsOptional()
@@ -332,6 +342,17 @@ export class FetchPosProductsDto {
   })
   @IsBoolean()
   missingCostOnly?: boolean;
+
+  @ApiPropertyOptional({ enum: ['true', 'false'], description: 'Filter on the loyalty points setting' })
+  @IsOptional()
+  @Transform(({ obj, key }) => {
+    const raw = (obj as Record<string, unknown>)[key];
+    if (raw === 'true' || raw === true) return true;
+    if (raw === 'false' || raw === false) return false;
+    return raw;
+  })
+  @IsBoolean()
+  eligibleForPoints?: boolean;
 
   @ApiPropertyOptional()
   @IsOptional()

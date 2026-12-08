@@ -49,6 +49,8 @@ type AvailabilityFilter =
   | 'low-stock'
   | 'out-of-stock'
   | 'missing-cost'
+  | 'points-eligible'
+  | 'points-ineligible'
 type ProductsView = 'catalogue' | 'stats'
 type ProductTypeFilter = 'all' | PosProductType
 
@@ -205,6 +207,12 @@ export default function PosProductsPage() {
         lowStockOnly: availability === 'low-stock' ? true : undefined,
         outOfStockOnly: availability === 'out-of-stock' ? true : undefined,
         missingCostOnly: availability === 'missing-cost' ? true : undefined,
+        eligibleForPoints:
+          availability === 'points-eligible'
+            ? true
+            : availability === 'points-ineligible'
+              ? false
+              : undefined,
       }),
     enabled: isAdmin,
   })
@@ -251,6 +259,8 @@ export default function PosProductsPage() {
     { value: 'low-stock', label: t('lowStockOnlyFilter') },
     { value: 'out-of-stock', label: t('outOfStockOnlyFilter') },
     { value: 'missing-cost', label: t('missingCostOnlyFilter') },
+    { value: 'points-eligible', label: t('pointsEligibleFilter') },
+    { value: 'points-ineligible', label: t('pointsIneligibleFilter') },
   ]
 
   if (authStatus === 'loading' || !isAdmin) {
@@ -367,7 +377,9 @@ export default function PosProductsPage() {
                   value === 'hidden' ||
                   value === 'low-stock' ||
                   value === 'out-of-stock' ||
-                  value === 'missing-cost'
+                  value === 'missing-cost' ||
+                  value === 'points-eligible' ||
+                  value === 'points-ineligible'
                 ) {
                   setAvailability(value)
                   setPage(1)

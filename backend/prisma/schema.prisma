@@ -577,6 +577,8 @@ model Credit {
   productId   String?
   product     PosProduct?  @relation(fields: [productId], references: [id], onDelete: SetNull)
   quantity    Decimal?     @db.Decimal(12, 3)
+  /// Share (0 to 1) of a repayment that earns loyalty points. Null: follows the product, if any.
+  pointsShare Decimal? @db.Decimal(7, 6)
 
   payments      CreditPayment[]
   posPayments   PosPayment[]
@@ -663,6 +665,8 @@ model PosProduct {
   barcode        String?
   reference      String?
   taxRate        Decimal         @default(0) @db.Decimal(5, 2)
+  /// False: money paid for this product earns no loyalty points.
+  eligibleForPoints Boolean @default(true)
 
   subscriptionDuration Int?
   subscriptionUnit     ESubscriptionUnit?
@@ -812,6 +816,8 @@ model PosOrderLine {
   unitCost        Decimal?         @db.Decimal(12, 3)
   discountPct     Decimal          @default(0) @db.Decimal(5, 2)
   total           Decimal          @db.Decimal(12, 3)
+  /// Part of `total` that earns loyalty points, frozen at sale time. Null: all of it.
+  pointsAmount Decimal? @db.Decimal(12, 3)
   refundOfLineId  String?
   refundOfLine    PosOrderLine?    @relation("PosOrderLineRefunds", fields: [refundOfLineId], references: [id], onDelete: SetNull)
   refundLines     PosOrderLine[]   @relation("PosOrderLineRefunds")

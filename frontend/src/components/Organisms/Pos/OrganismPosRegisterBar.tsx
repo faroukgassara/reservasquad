@@ -54,10 +54,10 @@ export default function OrganismPosRegisterBar({
         [session?.user?.firstName, session?.user?.lastName].filter(Boolean).join(' ') || tCommon('userFallback');
 
     return (
-        <header className="flex w-full shrink-0 items-center justify-between gap-2 border-b border-gray-200 bg-white px-3 py-2 sm:gap-3 sm:px-4">
+        <header className="flex w-full shrink-0 flex-wrap items-center justify-between gap-2 border-b border-gray-200 bg-white px-3 py-2 sm:gap-3 sm:px-4">
             {/* Left section: Logo + Tabs */}
             <Div className="flex shrink-0 items-center gap-2 sm:gap-3">
-                <Link href={Routes.Pos.index} className="hidden shrink-0 items-center md:flex">
+                <Link href={Routes.Pos.index} className="hidden shrink-0 items-center sm:flex">
                     <BrandLogo
                         alt={tCommon('brandLogoAlt')}
                         height={26}
@@ -66,12 +66,12 @@ export default function OrganismPosRegisterBar({
                     />
                 </Link>
 
-                <Div className="hidden h-6 w-px bg-gray-200 md:block" />
+                <Div className="hidden h-6 w-px bg-gray-200 sm:block" />
 
                 <nav className="flex shrink-0 items-center gap-1 rounded-xl bg-gray-100 p-1">
                     <Div className={`${TAB_BASE} bg-white shadow-sm max-sm:hidden`}>
                         <Icon name={IconComponentsEnum.shoppingCart} size={ESize.sm} color="text-primary-500" />
-                        <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="hidden font-semibold lg:inline">
+                        <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="hidden font-semibold sm:inline">
                             {t('registerTab')}
                         </Label>
                     </Div>
@@ -83,7 +83,7 @@ export default function OrganismPosRegisterBar({
                         className={`${TAB_BASE} hover:bg-white/70 cursor-pointer`}
                     >
                         <Icon name={IconComponentsEnum.filetext} size={ESize.sm} color="text-gray-500" />
-                        <Label variant={EVariantLabel.bodySmall} color="text-gray-700" className="hidden font-medium lg:inline">
+                        <Label variant={EVariantLabel.bodySmall} color="text-gray-700" className="hidden font-medium sm:inline">
                             {t('orders')}
                         </Label>
                         {ordersCount > 0 ? (
@@ -100,7 +100,7 @@ export default function OrganismPosRegisterBar({
             </Div>
 
             {/* Right section: Module switcher, controls, action buttons & account menu */}
-            <Div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            <Div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-2">
                 {currentModule ? <ModuleSwitcher current={currentModule} modules={modules} /> : null}
 
                 <button
@@ -161,7 +161,7 @@ export default function OrganismPosRegisterBar({
                         className="inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border border-danger-200 bg-danger-50 px-2.5 sm:px-3 text-xs font-semibold text-danger-700 shadow-2xs transition-all hover:border-danger-300 hover:bg-danger-100 hover:text-danger-800 cursor-pointer"
                     >
                         <Icon name={IconComponentsEnum.lock} size={ESize.xs} color="text-danger-600" />
-                        <span className="hidden lg:inline">{t('closeSession')}</span>
+                        <span className="hidden whitespace-nowrap sm:inline">{t('closeSession')}</span>
                     </button>
                 </Div>
 
