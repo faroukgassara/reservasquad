@@ -326,8 +326,8 @@ export default function EspaceLeaderboard({
                 onChange={(value) => setRankMode(value as RankMode)}
                 className="mb-5 flex w-full tablet:inline-flex tablet:w-auto"
                 options={[
-                    { value: 'hours', label: t('classement.modeHours') },
                     { value: 'purchases', label: t('classement.modePurchases') },
+                    { value: 'hours', label: t('classement.modeHours') },
                 ]}
             />
             {renderBoard()}

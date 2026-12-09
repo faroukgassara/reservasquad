@@ -21,10 +21,10 @@ import { fetchStudentMe, fetchStudentPresence } from '@/lib/student-api';
 
 type MainTab = 'challenges' | 'shop' | 'ranking' | 'history';
 
-const TAB_ORDER: MainTab[] = ['challenges', 'shop', 'ranking', 'history'];
+const TAB_ORDER: MainTab[] = ['ranking', 'shop', 'challenges', 'history'];
 
 function parseTab(value: string | null): MainTab {
-    return TAB_ORDER.includes(value as MainTab) ? (value as MainTab) : 'challenges';
+    return TAB_ORDER.includes(value as MainTab) ? (value as MainTab) : 'ranking';
 }
 
 function HeroStat({
