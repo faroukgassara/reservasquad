@@ -8,7 +8,7 @@ import Label from '@/components/Primitives/Label/Label';
 import Button from '@/components/Primitives/Button/Button';
 import Badge from '@/components/Primitives/Badge/Badge';
 import DatePickerField from '@/components/Primitives/DatePicker/DatePickerField';
-import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
+import { FilterBar, FilterSelect, Segmented, filterFieldClass } from './PosFilterControls';
 import StatCard from '@/components/Primitives/StatCard/StatCard';
 import ProgressBar from '@/components/Primitives/ProgressBar/ProgressBar';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
@@ -19,7 +19,6 @@ import AnnualComparisonView from './AnnualComparisonView';
 import {
     fetchProductAnalytics,
     getTimeframePresetRange,
-    type AnalyticsTimeframePreset,
     type ProductLeaderboardItem,
 } from '@/lib/analytics-api';
 import { fetchPosCategories } from '@/lib/pos-api';
@@ -29,6 +28,7 @@ import {
     EBadgeType,
     EButtonSize,
     EButtonType,
+    EInputSize,
     ESize,
     EVariantLabel,
     IconComponentsEnum,
@@ -38,10 +38,9 @@ export default function OrganismProductAnalytics() {
     const t = useTranslations('pos.analytics');
     const tProducts = useTranslations('pos.products');
     const tCommon = useTranslations('common');
-    const [preset, setPreset] = useState<AnalyticsTimeframePreset>('all');
+    const [preset, setPreset] = useState<'all' | 'custom' | 'compare'>('all');
     const [customStart, setCustomStart] = useState('');
     const [customEnd, setCustomEnd] = useState('');
-    const [appliedCustom, setAppliedCustom] = useState<{ start?: string; end?: string }>({});
     const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
     const [selectedCategoryId, setSelectedCategoryId] = useState<string>('ALL');
     const [leaderboardTab, setLeaderboardTab] = useState<'quantity' | 'revenue'>('revenue');
@@ -60,7 +59,7 @@ export default function OrganismProductAnalytics() {
     // Compute effective dates for query
     const effectiveDates =
         preset === 'custom'
-            ? { startDate: appliedCustom.start, endDate: appliedCustom.end }
+            ? { startDate: customStart || undefined, endDate: customEnd || undefined }
             : getTimeframePresetRange(preset);
 
     const queryKey = [
@@ -80,24 +79,8 @@ export default function OrganismProductAnalytics() {
                 endDate: effectiveDates.endDate,
                 productId: selectedProductId || undefined,
                 categoryId: selectedCategoryId === 'ALL' ? undefined : selectedCategoryId,
-                interval: preset === '30d' ? 'day' : undefined,
             }),
     });
-
-    const handlePresetChange = (newPreset: AnalyticsTimeframePreset) => {
-        setPreset(newPreset);
-        if (newPreset !== 'custom') {
-            setAppliedCustom({});
-        }
-    };
-
-    const handleApplyCustomDates = () => {
-        if (!customStart && !customEnd) return;
-        setAppliedCustom({
-            start: customStart || undefined,
-            end: customEnd || undefined,
-        });
-    };
 
     const leaderboardItems =
         leaderboardTab === 'quantity'
@@ -135,120 +118,55 @@ export default function OrganismProductAnalytics() {
 
     return (
         <Div className="space-y-6">
-            {/* Filter Bar */}
-            <Div className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-2xs sm:p-5">
-                <Div className="flex flex-wrap items-center justify-between gap-3">
-                    <Div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-gray-100 p-1">
-                        <button
-                            type="button"
-                            id="preset-all"
-                            aria-pressed={preset === 'all'}
-                            className={`min-h-11 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${preset === 'all'
-                                    ? 'bg-white text-primary-900 shadow-xs'
-                                    : 'text-gray-600 hover:text-gray-900'
-                                }`}
-                            onClick={() => handlePresetChange('all')}
-                        >
-                            {t('presetAll')}
-                        </button>
-                        <button
-                            type="button"
-                            id="preset-ytd"
-                            aria-pressed={preset === 'ytd'}
-                            className={`min-h-11 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${preset === 'ytd'
-                                    ? 'bg-white text-primary-900 shadow-xs'
-                                    : 'text-gray-600 hover:text-gray-900'
-                                }`}
-                            onClick={() => handlePresetChange('ytd')}
-                        >
-                            {t('presetYtd')}
-                        </button>
-                        <button
-                            type="button"
-                            id="preset-30d"
-                            aria-pressed={preset === '30d'}
-                            className={`min-h-11 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${preset === '30d'
-                                    ? 'bg-white text-primary-900 shadow-xs'
-                                    : 'text-gray-600 hover:text-gray-900'
-                                }`}
-                            onClick={() => handlePresetChange('30d')}
-                        >
-                            {t('preset30d')}
-                        </button>
-                        <button
-                            type="button"
-                            id="preset-custom"
-                            aria-pressed={preset === 'custom'}
-                            className={`min-h-11 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${preset === 'custom'
-                                    ? 'bg-white text-primary-900 shadow-xs'
-                                    : 'text-gray-600 hover:text-gray-900'
-                                }`}
-                            onClick={() => handlePresetChange('custom')}
-                        >
-                            {t('customRange')}
-                        </button>
-                        <button
-                            type="button"
-                            id="preset-compare"
-                            aria-pressed={preset === 'compare'}
-                            className={`min-h-11 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${preset === 'compare'
-                                    ? 'bg-white text-primary-900 shadow-xs'
-                                    : 'text-gray-600 hover:text-gray-900'
-                                }`}
-                            onClick={() => handlePresetChange('compare')}
-                        >
-                            {t('presetCompare')}
-                        </button>
-                    </Div>
-
-                    {/* Category Filter Dropdown */}
-                    <Div className="w-full sm:w-60">
-                        <Dropdown
-                            leftIcon={IconComponentsEnum.filter}
-                            options={categoryOptions}
-                            value={selectedCategoryId}
-                            onChange={(value) => {
-                                if (typeof value === 'string') {
-                                    setSelectedCategoryId(value);
-                                }
-                            }}
-                            className={selectedCategoryId !== 'ALL' ? 'border-primary-300 bg-primary-50/20' : ''}
-                            containerClassName="w-full"
+            <FilterBar>
+                <FilterSelect
+                    id="analytics-category"
+                    icon="layers"
+                    options={categoryOptions}
+                    value={selectedCategoryId}
+                    allValue="ALL"
+                    className="w-full sm:w-56"
+                    onChange={setSelectedCategoryId}
+                />
+                <span aria-hidden className="mx-1 hidden h-5 w-px bg-gray-200 sm:block" />
+                <Segmented
+                    label={t('presetAll')}
+                    options={[
+                        { value: 'all', label: t('presetAll') },
+                        { value: 'custom', label: t('customRange') },
+                        { value: 'compare', label: t('presetCompare') },
+                    ]}
+                    value={preset}
+                    onChange={setPreset}
+                />
+                {preset === 'custom' ? (
+                    <div className="flex w-full items-center gap-1.5 sm:w-auto">
+                        <DatePickerField
+                            id="analytics-custom-start"
+                            size={EInputSize.small}
+                            placeholder={t('startDate')}
+                            containerClassName="flex-1 sm:w-40 sm:flex-none"
+                            className={filterFieldClass(customStart !== '')}
+                            value={customStart}
+                            max={customEnd || undefined}
+                            onChange={setCustomStart}
                         />
-                    </Div>
-                </Div>
-
-                {/* Custom Date Range Picker Inputs using primitive DatePickerField */}
-                {preset === 'custom' && (
-                    <Div className="flex flex-wrap items-end gap-3 border-t border-gray-100 pt-3">
-                        <Div className="w-48 sm:w-56">
-                            <DatePickerField
-                                id="analytics-custom-start"
-                                label={t('startDate')}
-                                value={customStart}
-                                max={customEnd || undefined}
-                                onChange={(val) => setCustomStart(val)}
-                            />
-                        </Div>
-                        <Div className="w-48 sm:w-56">
-                            <DatePickerField
-                                id="analytics-custom-end"
-                                label={t('endDate')}
-                                value={customEnd}
-                                min={customStart || undefined}
-                                onChange={(val) => setCustomEnd(val)}
-                            />
-                        </Div>
-                        <Button
-                            id="analytics-apply-dates"
-                            text={t('apply')}
-                            size={EButtonSize.medium}
-                            type={EButtonType.primary}
-                            onClick={handleApplyCustomDates}
+                        <span aria-hidden className="text-gray-400">
+                            –
+                        </span>
+                        <DatePickerField
+                            id="analytics-custom-end"
+                            size={EInputSize.small}
+                            placeholder={t('endDate')}
+                            containerClassName="flex-1 sm:w-40 sm:flex-none"
+                            className={filterFieldClass(customEnd !== '')}
+                            value={customEnd}
+                            min={customStart || undefined}
+                            onChange={setCustomEnd}
                         />
-                    </Div>
-                )}
-            </Div>
+                    </div>
+                ) : null}
+            </FilterBar>
 
             {isError ? <ErrorState onRetry={() => void refetch()} /> : null}
 
@@ -385,11 +303,11 @@ export default function OrganismProductAnalytics() {
             {/* Top-Selling Products Leaderboard Card/Table */}
             <Div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-2xs sm:p-6">
                 <Div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <Div>
+                    <Div className="flex flex-col gap-0.5">
                         <Label as="h2" variant={EVariantLabel.h5} color="text-gray-900" className="font-semibold">
                             {t('topSellingProducts')}
                         </Label>
-                        <Label variant={EVariantLabel.caption} color="text-gray-500">
+                        <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">
                             {leaderboardTab === 'revenue' ? t('byRevenue') : t('byUnits')}
                         </Label>
                     </Div>
