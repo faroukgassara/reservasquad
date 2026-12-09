@@ -11,8 +11,8 @@ import Div from '@/components/Primitives/Div/Div';
 import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Label from '@/components/Primitives/Label/Label';
 import StatCard from '@/components/Primitives/StatCard/StatCard';
-import Tabs from '@/components/Primitives/Tabs/Tabs';
 import { EBadgeSize, EBadgeType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
+import type { ELabelColor } from '@/theme/labelColors';
 import { ITableColumn } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
 import { fetchPresenceToday, type PresenceEntry, type PresenceKind } from '@/lib/pos-api';
 
@@ -45,7 +45,7 @@ export default function OrganismPosPresenceList() {
     const [tab, setTab] = useState<PresenceTab>('present');
     const [kind, setKind] = useState<KindFilter>('ALL');
 
-    const { data, isLoading, isError, refetch } = useQuery({
+    const { data, isLoading, isError, refetch, dataUpdatedAt } = useQuery({
         queryKey: PRESENCE_TODAY_QUERY_KEY,
         queryFn: fetchPresenceToday,
         refetchInterval: 30_000,
@@ -170,74 +170,83 @@ export default function OrganismPosPresenceList() {
     // A failed refresh keeps the last list on screen; a failed first load must not look empty.
     if (isError && !data) return <ErrorState onRetry={() => void refetch()} />;
 
+    // The three figures are also the list's tabs: one tap on a tile shows who is behind the number.
+    const tiles: Array<{
+        id: PresenceTab;
+        label: string;
+        count: number;
+        icon: IconComponentsEnum;
+        iconBg: string;
+        iconColor: ELabelColor;
+    }> = [
+        { id: 'present', label: t('inCentre'), count: counts.inCentre, icon: IconComponentsEnum.userCheck, iconBg: 'bg-primary-50', iconColor: 'text-primary-600' },
+        { id: 'halfDay', label: t('halfDay'), count: counts.halfDay, icon: IconComponentsEnum.clock, iconBg: 'bg-warning-50', iconColor: 'text-warning-700' },
+        { id: 'expected', label: t('expectedToLeave'), count: counts.expectedToLeave, icon: IconComponentsEnum.logOut, iconBg: 'bg-accent-50', iconColor: 'text-accent-600' },
+    ];
+
     return (
-        <Div className="flex flex-col gap-4">
-            <Div className="grid gap-3 sm:grid-cols-3">
-                <StatCard
-                    icon={IconComponentsEnum.userCheck}
-                    iconBg="bg-primary-50"
-                    iconColor="text-primary-600"
-                    label={t('inCentre')}
-                    value={data ? String(counts.inCentre) : '—'}
-                    isLoading={isLoading}
-                />
-                <StatCard
-                    icon={IconComponentsEnum.clock}
-                    iconBg="bg-warning-50"
-                    iconColor="text-warning-700"
-                    label={t('halfDay')}
-                    value={data ? String(counts.halfDay) : '—'}
-                    isLoading={isLoading}
-                />
-                <StatCard
-                    icon={IconComponentsEnum.logOut}
-                    iconBg="bg-accent-50"
-                    iconColor="text-accent-600"
-                    label={t('expectedToLeave')}
-                    value={data ? String(counts.expectedToLeave) : '—'}
-                    isLoading={isLoading}
-                />
-            </Div>
-            {data?.afterHalfDay ? (
-                <Label variant={EVariantLabel.caption} color="text-gray-500">
-                    {t('afterCutoff')}
-                </Label>
-            ) : null}
-            <Tabs
-                variant="pills"
-                value={tab}
-                onChange={(value) => setTab(value as PresenceTab)}
-                options={[
-                    { value: 'present', label: t('inCentre') },
-                    { value: 'halfDay', label: t('halfDay') },
-                    { value: 'expected', label: t('expectedToLeave') },
-                ]}
-            />
-            <Div className="flex flex-wrap gap-2" role="group" aria-label={t('kind')}>
-                {kindFilters.map((filter) => {
-                    const selected = kind === filter.id;
+        <Div className="flex flex-col gap-3">
+            <Div className="grid gap-2 sm:grid-cols-3" role="group" aria-label={t('title')}>
+                {tiles.map((tile) => {
+                    const selected = tab === tile.id;
                     return (
                         <button
-                            key={filter.id}
+                            key={tile.id}
                             type="button"
                             aria-pressed={selected}
-                            onClick={() => setKind(filter.id)}
-                            className={twMerge(
-                                'min-h-11 cursor-pointer rounded-full border px-3 py-1',
-                                selected
-                                    ? 'border-primary-500 bg-primary-50'
-                                    : 'border-gray-200 bg-white hover:bg-gray-50',
-                            )}
+                            onClick={() => setTab(tile.id)}
+                            className="block w-full cursor-pointer rounded-xl text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
                         >
-                            <Label
-                                variant={EVariantLabel.caption}
-                                color={selected ? 'text-primary-700' : 'text-gray-600'}
-                            >
-                                {filter.label}
-                            </Label>
+                            <StatCard
+                                compact
+                                icon={tile.icon}
+                                iconBg={tile.iconBg}
+                                iconColor={tile.iconColor}
+                                label={tile.label}
+                                value={data ? String(tile.count) : '—'}
+                                isLoading={isLoading}
+                                className={
+                                    selected
+                                        ? 'border-primary-500 ring-1 ring-primary-500'
+                                        : 'transition-colors hover:border-gray-300'
+                                }
+                            />
                         </button>
                     );
                 })}
+            </Div>
+            <Div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <Div className="flex flex-wrap gap-2" role="group" aria-label={t('kind')}>
+                    {kindFilters.map((filter) => {
+                        const selected = kind === filter.id;
+                        return (
+                            <button
+                                key={filter.id}
+                                type="button"
+                                aria-pressed={selected}
+                                onClick={() => setKind(filter.id)}
+                                className={twMerge(
+                                    'min-h-9 cursor-pointer rounded-full border px-3 py-1 sm:min-h-8',
+                                    selected
+                                        ? 'border-primary-500 bg-primary-50'
+                                        : 'border-gray-200 bg-white hover:bg-gray-50',
+                                )}
+                            >
+                                <Label
+                                    variant={EVariantLabel.caption}
+                                    color={selected ? 'text-primary-700' : 'text-gray-600'}
+                                >
+                                    {filter.label}
+                                </Label>
+                            </button>
+                        );
+                    })}
+                </Div>
+                {/* The list refreshes by itself: show it, so nobody wonders whether it is current. */}
+                <Label variant={EVariantLabel.caption} color="text-gray-500" className="tabular-nums">
+                    {data?.afterHalfDay ? `${t('afterCutoff')} · ` : ''}
+                    {dataUpdatedAt ? t('updatedAt', { time: formatTime(new Date(dataUpdatedAt).toISOString(), locale) }) : ''}
+                </Label>
             </Div>
             <OrganismTable<PresenceEntry>
                 columns={columns}

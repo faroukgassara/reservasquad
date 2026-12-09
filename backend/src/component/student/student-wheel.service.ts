@@ -8,6 +8,7 @@ import {
   formatSubscriptionNumber,
   round3,
 } from 'src/component/pos/pos.utils';
+import type { PaginationData } from 'src/common/pagination/types';
 import type { UpdateWheelSettingsDto } from 'src/dto/student/wheel.dto';
 import { NotificationService } from '../notification/notification.service';
 import { toPoints } from './student-points.rules';
@@ -143,6 +144,58 @@ export class StudentWheelService {
       points: outcome.slice.points ?? null,
       paid: outcome.paid,
       state: await this.stateFor(client.id, settings, this.prisma),
+    };
+  }
+
+  /** Every spin, newest first, with who spun, what they won and whether the prize was collected. */
+  async history(pagination: PaginationData) {
+    const [spins, total] = await Promise.all([
+      this.prisma.studentWheelSpin.findMany({
+        orderBy: { createdAt: 'desc' },
+        skip: (pagination.page - 1) * pagination.perPage,
+        take: pagination.perPage,
+        include: { client: { select: { id: true, firstName: true, lastName: true } } },
+      }),
+      this.prisma.studentWheelSpin.count(),
+    ]);
+
+    const idsOf = (refType: string) =>
+      spins.flatMap((spin) => (spin.refType === refType && spin.refId ? [spin.refId] : []));
+    const productIds = spins.flatMap((spin) => (spin.productId ? [spin.productId] : []));
+    const [products, orders, passes] = await Promise.all([
+      this.prisma.posProduct.findMany({ where: { id: { in: productIds } }, select: { id: true, name: true } }),
+      this.prisma.saleOrder.findMany({
+        where: { id: { in: idsOf('SaleOrder') } },
+        select: { id: true, number: true, handedOverAt: true },
+      }),
+      this.prisma.subscription.findMany({
+        where: { id: { in: idsOf('Subscription') } },
+        select: { id: true, number: true },
+      }),
+    ]);
+    const productName = new Map(products.map((p) => [p.id, p.name]));
+    const orderById = new Map(orders.map((o) => [o.id, o]));
+    const passById = new Map(passes.map((p) => [p.id, p]));
+
+    return {
+      data: spins.map((spin) => {
+        const order = spin.refType === 'SaleOrder' && spin.refId ? orderById.get(spin.refId) : undefined;
+        const pass = spin.refType === 'Subscription' && spin.refId ? passById.get(spin.refId) : undefined;
+        return {
+          id: spin.id,
+          createdAt: spin.createdAt.toISOString(),
+          client: spin.client,
+          label: spin.label,
+          prizeKind: spin.prizeKind,
+          points: spin.points == null ? null : toPoints(spin.points),
+          cost: toPoints(spin.cost),
+          productName: spin.productId ? (productName.get(spin.productId) ?? null) : null,
+          documentNumber: order ? formatSaleNumber(order.number) : pass ? formatSubscriptionNumber(pass.number) : null,
+          // Only a buvette prize is handed over; a pass is applied on the spot.
+          handedOver: order ? order.handedOverAt != null : null,
+        };
+      }),
+      meta: { total, page: pagination.page, perPage: pagination.perPage },
     };
   }
 

@@ -489,6 +489,30 @@
       "saved": "تم حفظ العجلة",
       "averageCost": "متوسط تكلفة الدورة: {cost}",
       "priceWorth": "النقاط المدفوعة لدورة إضافية تساوي {price}.",
+      "prize": "التفاصيل",
+      "pointsUnit": "نقطة",
+      "totalOk": "الإجمالي: 100٪",
+      "totalRemaining": "الإجمالي: {total}٪ · متبقي {remaining}٪ للتوزيع",
+      "totalOver": "الإجمالي: {total}٪ · يتجاوز بـ {over}٪",
+      "fillNothing": "وضع {remaining}٪ على «لا شيء»",
+      "history": {
+        "title": "سجل الدورات",
+        "subtitle": "كل دورة للعجلة: من لعب، ماذا ظهر، وهل تم تسليم الجائزة.",
+        "date": "التاريخ",
+        "student": "الطالب",
+        "result": "النتيجة",
+        "spin": "الدورة",
+        "status": "الحالة",
+        "freeSpin": "مجانية",
+        "paidSpin": "مدفوعة ({count} نقطة)",
+        "pointsWon": "+{count} نقطة",
+        "statusNothing": "لا شيء",
+        "statusCredited": "تمت الإضافة",
+        "statusApplied": "تم تطبيق الباس",
+        "statusHandedOver": "تم التسليم",
+        "statusToHandOver": "بانتظار التسليم",
+        "empty": "لا توجد دورات بعد"
+      },
       "errors": {
         "freeSpinsMax": "الحد الأقصى {max} دورة مجانية كل 24 ساعة.",
         "spinCostMin": "يجب ألا يقل سعر الدورة عن {min} نقطة.",
@@ -561,7 +585,18 @@
       "kindPass": "بطاقة",
       "kindBuvette": "مقصف",
       "saved": "تم حفظ مكافآت الحضور.",
-      "loadProductsError": "تعذّر تحميل المنتجات."
+      "loadProductsError": "تعذّر تحميل المنتجات.",
+      "thresholdUnit": "ي",
+      "emptyTiers": "لا توجد مستويات بعد. أضف واحداً لمنح هدية.",
+      "stampHint": "إجمالي أيام الحضور منذ التسجيل.",
+      "monthlyHint": "أيام الحضور في الشهر الحالي.",
+      "streakHint": "أيام حضور متتالية، بما فيها عطل نهاية الأسبوع.",
+      "errors": {
+        "thresholdMax": "لا يمكن أن يتجاوز الحد {max} يوماً.",
+        "labelRequired": "أعطِ هذا المستوى اسماً.",
+        "productRequired": "اختر الهدية.",
+        "thresholdDuplicate": "هناك مستوى آخر عند {count} يوماً."
+      }
     },
     "buckets": {
       "charges": "المصاريف والاستثمارات",
@@ -1355,6 +1390,7 @@
             "halfDay": "نصف يوم",
             "expectedToLeave": "مغادرة متوقعة",
             "afterCutoff": "بعد الساعة 15:00، لا يُحتسب نصف اليوم الصباحي ضمن الموجودين في المركز.",
+            "updatedAt": "آخر تحديث {time}",
             "empty": "لم يسجّل أحد حضوره اليوم",
             "emptyHalfDay": "لا حضور لنصف يوم اليوم",
             "emptyExpected": "لا أحد متوقع للمغادرة",

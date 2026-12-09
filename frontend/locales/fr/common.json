@@ -489,6 +489,30 @@
       "saved": "Roue enregistrée",
       "averageCost": "Coût moyen d’un tour : {cost}",
       "priceWorth": "Les points payés pour un tour supplémentaire valent {price}.",
+      "prize": "Détail",
+      "pointsUnit": "pts",
+      "totalOk": "Total : 100 %",
+      "totalRemaining": "Total : {total} % · il reste {remaining} % à répartir",
+      "totalOver": "Total : {total} % · dépasse de {over} %",
+      "fillNothing": "Mettre {remaining} % sur « Rien »",
+      "history": {
+        "title": "Historique des tours",
+        "subtitle": "Chaque tour de roue : qui a joué, ce qui est sorti et si le gain a été remis.",
+        "date": "Date",
+        "student": "Étudiant",
+        "result": "Résultat",
+        "spin": "Tour",
+        "status": "Statut",
+        "freeSpin": "Gratuit",
+        "paidSpin": "Payant ({count} pts)",
+        "pointsWon": "+{count} pts",
+        "statusNothing": "Rien gagné",
+        "statusCredited": "Crédité",
+        "statusApplied": "Pass appliqué",
+        "statusHandedOver": "Remis",
+        "statusToHandOver": "À remettre",
+        "empty": "Aucun tour pour le moment"
+      },
       "errors": {
         "freeSpinsMax": "Maximum {max} tours gratuits par 24 h.",
         "spinCostMin": "Le prix d’un tour doit être d’au moins {min} point.",
@@ -561,7 +585,18 @@
       "kindPass": "Pass",
       "kindBuvette": "Buvette",
       "saved": "Récompenses présence enregistrées.",
-      "loadProductsError": "Impossible de charger les produits."
+      "loadProductsError": "Impossible de charger les produits.",
+      "thresholdUnit": "j",
+      "emptyTiers": "Aucun palier pour le moment. Ajoutez-en un pour offrir un cadeau.",
+      "stampHint": "Total de jours de présence depuis l’inscription.",
+      "monthlyHint": "Jours de présence dans le mois en cours.",
+      "streakHint": "Jours de présence d’affilée, week-ends compris.",
+      "errors": {
+        "thresholdMax": "Le seuil ne peut pas dépasser {max} jours.",
+        "labelRequired": "Donnez un nom à ce palier.",
+        "productRequired": "Choisissez le cadeau.",
+        "thresholdDuplicate": "Un autre palier est déjà à {count} jours."
+      }
     },
     "buckets": {
       "charges": "Charges & investissements",
@@ -1355,6 +1390,7 @@
       "halfDay": "Demi-journée",
       "expectedToLeave": "Départ prévu",
       "afterCutoff": "Après 15:00, une demi-journée de jour n’est plus comptée parmi les personnes dans le centre.",
+      "updatedAt": "Mis à jour à {time}",
       "empty": "Personne n’est pointée aujourd’hui",
       "emptyHalfDay": "Aucune demi-journée aujourd’hui",
       "emptyExpected": "Personne n’est attendue au départ",

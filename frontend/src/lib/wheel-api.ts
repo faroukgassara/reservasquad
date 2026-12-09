@@ -32,6 +32,26 @@ export interface WheelState {
     balance: number;
 }
 
+export interface WheelSpinRecord {
+    id: string;
+    createdAt: string;
+    client: { id: string; firstName: string; lastName: string };
+    label: string;
+    prizeKind: WheelPrizeKind;
+    points: number | null;
+    /** Points paid for the spin: 0 for a free one. */
+    cost: number;
+    productName: string | null;
+    documentNumber: string | null;
+    /** A buvette prize: whether it was collected. null for the other prizes. */
+    handedOver: boolean | null;
+}
+
+export interface WheelHistoryPage {
+    data: WheelSpinRecord[];
+    meta: { total: number; page: number; perPage: number };
+}
+
 export interface WheelSpinResult {
     sliceKey: string;
     label: string;
@@ -71,4 +91,10 @@ export const updateWheelSettings = async (body: WheelSettings) =>
     unwrap<WheelSettings>(
         await api.put('/api/pos/wheel-settings', body, await authHeaders()),
         'Failed to save the wheel settings',
+    );
+
+export const fetchWheelHistory = async (params: { page: number; perPage: number }) =>
+    unwrap<WheelHistoryPage>(
+        await api.get(`/api/pos/wheel-settings/history?page=${params.page}&perPage=${params.perPage}`, await authHeaders()),
+        'Failed to load the spin history',
     );

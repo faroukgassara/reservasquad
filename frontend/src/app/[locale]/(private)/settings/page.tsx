@@ -8,6 +8,7 @@ import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
 import Icon from '@/components/Primitives/Icon/Icon';
+import IconButton from '@/components/Primitives/IconButton/IconButton';
 import Input from '@/components/Primitives/Input/Input';
 import Label from '@/components/Primitives/Label/Label';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
@@ -436,107 +437,176 @@ function CaisseSettingsForm({
     );
 }
 
+const MAX_TIERS = 20;
+const MAX_THRESHOLD = 365;
+const TIER_ROW = 'sm:grid-cols-[6rem_minmax(0,1fr)_9rem_minmax(0,1.2fr)_2.25rem]';
+
+type TierField = 'threshold' | 'label' | 'product';
+
+/** What the server would reject, found here first so the message sits next to the field. */
+function tierProblem(
+    tier: PresenceRewardTierInput,
+    t: ReturnType<typeof useTranslations<'settings.presence'>>,
+): { field: TierField; message: string } | undefined {
+    if (tier.threshold > MAX_THRESHOLD) return { field: 'threshold', message: t('errors.thresholdMax', { max: MAX_THRESHOLD }) };
+    if (!tier.label.trim()) return { field: 'label', message: t('errors.labelRequired') };
+    if (!tier.productId) return { field: 'product', message: t('errors.productRequired') };
+    return undefined;
+}
+
 function PresenceTierEditor({
     title,
+    hint,
     track,
     tiers,
     products,
     onChange,
 }: Readonly<{
     title: string;
+    hint: string;
     track: PresenceTierTrack;
     tiers: PresenceRewardTierInput[];
     products: PosProduct[];
     onChange: (next: PresenceRewardTierInput[]) => void;
 }>) {
     const t = useTranslations('settings.presence');
-    const productOptions = products.map((p) => ({ value: p.id, label: p.name }));
     const kindOptions = [
         { value: 'pass', label: t('kindPass') },
         { value: 'buvette', label: t('kindBuvette') },
     ];
+    // A pass gift is a multi-day product; a buvette gift is everything else.
+    const productOptions = (kind: 'pass' | 'buvette') =>
+        products
+            .filter((product) => (kind === 'pass') === (product.subscriptionDuration != null))
+            .map((product) => ({ value: product.id, label: product.name }));
 
     const patch = (index: number, partial: Partial<PresenceRewardTierInput>) => {
         onChange(tiers.map((tier, i) => (i === index ? { ...tier, ...partial } : tier)));
     };
+    const duplicated = (tier: PresenceRewardTierInput, index: number) =>
+        tiers.some((other, i) => i !== index && other.threshold === tier.threshold);
 
     return (
         // No overflow-hidden here: the product dropdown's list is absolutely positioned and would be clipped.
         <section className="rounded-2xl border border-gray-200 bg-white">
-            <Div className="flex items-center justify-between gap-3 border-b border-gray-100 px-5 py-4 sm:px-6">
-                <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="font-semibold!">
-                    {title}
-                </Label>
+            <Div className="flex items-center justify-between gap-3 px-5 py-4 sm:px-6">
+                <Div className="flex min-w-0 flex-col gap-0.5">
+                    <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="font-semibold!">
+                        {title}
+                    </Label>
+                    <Label variant={EVariantLabel.caption} color="text-gray-500">
+                        {hint}
+                    </Label>
+                </Div>
                 <Button
                     id={`presence-add-${track}`}
                     type={EButtonType.secondary}
                     size={EButtonSize.small}
                     text={t('addTier')}
+                    disabled={tiers.length >= MAX_TIERS}
                     onClick={() => onChange([...tiers, emptyPresenceTier(track.replace('Tiers', ''))])}
                 />
             </Div>
-            <Div className="divide-y divide-gray-100">
-                {tiers.length === 0 ? (
-                    <Div className="px-5 py-6 sm:px-6">
+            {tiers.length === 0 ? (
+                <Div className="border-t border-gray-100 px-5 py-5 sm:px-6">
+                    <Label variant={EVariantLabel.caption} color="text-gray-500">
+                        {t('emptyTiers')}
+                    </Label>
+                </Div>
+            ) : (
+                <Div className="border-t border-gray-100">
+                    <Div className={`hidden items-center gap-3 px-5 pt-3 sm:grid sm:px-6 ${TIER_ROW}`}>
                         <Label variant={EVariantLabel.caption} color="text-gray-500">
-                            {t('addTier')}
+                            {t('tierThreshold')}
                         </Label>
+                        <Label variant={EVariantLabel.caption} color="text-gray-500">
+                            {t('tierLabel')}
+                        </Label>
+                        <Label variant={EVariantLabel.caption} color="text-gray-500">
+                            {t('tierKind')}
+                        </Label>
+                        <Label variant={EVariantLabel.caption} color="text-gray-500">
+                            {t('tierProduct')}
+                        </Label>
+                        <span />
                     </Div>
-                ) : (
-                    tiers.map((tier, index) => (
-                        <Div key={`${track}-${tier.key}-${index}`} className="flex flex-col gap-3 px-5 py-4 sm:px-6">
-                            <Div className="grid gap-3 sm:grid-cols-2">
-                                <Input
-                                    id={`${track}-label-${index}`}
-                                    containerClassName="sm:col-span-2"
-                                    size={EInputSize.small}
-                                    label={t('tierLabel')}
-                                    value={tier.label}
-                                    onChange={(e) => patch(index, { label: e.target.value })}
-                                />
-                                <Input
-                                    id={`${track}-threshold-${index}`}
-                                    size={EInputSize.small}
-                                    type={EInputType.number}
-                                    label={t('tierThreshold')}
-                                    value={String(tier.threshold)}
-                                    onChange={(e) => {
-                                        const n = Number(e.target.value);
-                                        patch(index, { threshold: Number.isFinite(n) ? Math.max(1, Math.floor(n)) : 1 });
-                                    }}
-                                />
-                                <Dropdown
-                                    label={t('tierKind')}
-                                    options={kindOptions}
-                                    value={tier.rewardKind}
-                                    onChange={(value) =>
-                                        patch(index, { rewardKind: value === 'pass' ? 'pass' : 'buvette' })
-                                    }
-                                />
-                                <Div className="sm:col-span-2">
-                                    <Dropdown
-                                        label={t('tierProduct')}
-                                        options={productOptions}
-                                        value={tier.productId || undefined}
-                                        onChange={(value) => patch(index, { productId: String(value) })}
-                                        searchable
-                                        placeholder={t('tierProduct')}
-                                    />
+                    <Div className="divide-y divide-gray-100">
+                        {tiers.map((tier, index) => {
+                            const problem = tierProblem(tier, t);
+                            const duplicate = !problem && duplicated(tier, index);
+                            return (
+                                <Div key={`${track}-${tier.key}-${index}`} className="px-5 py-2.5 sm:px-6">
+                                    <Div
+                                        className={`grid grid-cols-[5.5rem_minmax(0,1fr)_2.25rem] items-center gap-x-3 gap-y-2 ${TIER_ROW}`}
+                                    >
+                                        <Input
+                                            id={`${track}-threshold-${index}`}
+                                            size={EInputSize.small}
+                                            type={EInputType.number}
+                                            placeholder={t('tierThreshold')}
+                                            suffix={<span className="text-xs text-gray-500">{t('thresholdUnit')}</span>}
+                                            value={String(tier.threshold)}
+                                            error={problem?.field === 'threshold'}
+                                            onChange={(e) => {
+                                                const n = Number(e.target.value);
+                                                patch(index, { threshold: Number.isFinite(n) ? Math.max(1, Math.floor(n)) : 1 });
+                                            }}
+                                        />
+                                        <Input
+                                            id={`${track}-label-${index}`}
+                                            size={EInputSize.small}
+                                            placeholder={t('tierLabel')}
+                                            value={tier.label}
+                                            error={problem?.field === 'label'}
+                                            onChange={(e) => patch(index, { label: e.target.value })}
+                                        />
+                                        <Div className="order-last col-span-2 sm:order-none sm:col-span-1">
+                                            <Dropdown
+                                                size={EInputSize.small}
+                                                options={kindOptions}
+                                                value={tier.rewardKind}
+                                                onChange={(value) =>
+                                                    patch(index, {
+                                                        rewardKind: value === 'pass' ? 'pass' : 'buvette',
+                                                        productId: '',
+                                                    })
+                                                }
+                                            />
+                                        </Div>
+                                        <Div className="order-last col-span-3 sm:order-none sm:col-span-1">
+                                            <Dropdown
+                                                size={EInputSize.small}
+                                                options={productOptions(tier.rewardKind)}
+                                                value={tier.productId || undefined}
+                                                onChange={(value) => patch(index, { productId: String(value) })}
+                                                searchable
+                                                placeholder={t('tierProduct')}
+                                            />
+                                        </Div>
+                                        <IconButton
+                                            id={`${track}-remove-${index}`}
+                                            icon="trash"
+                                            label={t('removeTier')}
+                                            color="text-gray-500"
+                                            className="col-start-3 row-start-1 sm:col-start-auto sm:row-start-auto"
+                                            onClick={() => onChange(tiers.filter((_, i) => i !== index))}
+                                        />
+                                    </Div>
+                                    {problem || duplicate ? (
+                                        <Label
+                                            variant={EVariantLabel.caption}
+                                            color={problem ? 'text-danger-600' : 'text-warning-700'}
+                                            className="mt-1 block"
+                                        >
+                                            {problem?.message ?? t('errors.thresholdDuplicate', { count: tier.threshold })}
+                                        </Label>
+                                    ) : null}
                                 </Div>
-                            </Div>
-                            <Div className="flex justify-end">
-                                <Button
-                                    id={`${track}-remove-${index}`}
-                                    type={EButtonType.secondary}
-                                    size={EButtonSize.small}
-                                    text={t('removeTier')}
-                                    onClick={() => onChange(tiers.filter((_, i) => i !== index))}
-                                />
-                            </Div>
-                        </Div>
-                    ))
-                )}
-            </Div>
+                            );
+                        })}
+                    </Div>
+                </Div>
+            )}
         </section>
     );
 }
@@ -568,6 +638,16 @@ function PresenceSettingsForm({
         },
     });
 
+    const save = () => {
+        const tiers = [...draft.stampTiers, ...draft.monthlyTiers, ...draft.streakTiers];
+        const problem = tiers.map((tier) => tierProblem(tier, tp)).find(Boolean);
+        if (problem) {
+            openToast(tCommon('error'), problem.message, { type: EToastType.ERROR });
+            return;
+        }
+        mutation.mutate(draft);
+    };
+
     const dirty =
         draft.enabled !== settings.enabled ||
         JSON.stringify(draft.stampTiers) !== JSON.stringify(settings.stampTiers) ||
@@ -583,15 +663,10 @@ function PresenceSettingsForm({
                     title={tp('title')}
                     subtitle={tp('subtitle')}
                 />
-                <Div className="flex items-center justify-between gap-4 px-5 py-4 sm:px-6">
-                    <Div className="flex min-w-0 flex-col gap-0.5">
-                        <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="font-medium">
-                            {tp('enabled')}
-                        </Label>
-                        <Label variant={EVariantLabel.caption} color="text-gray-500">
-                            {tp('subtitle')}
-                        </Label>
-                    </Div>
+                <Div className="flex items-center justify-between gap-4 px-5 py-3 sm:px-6">
+                    <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="font-medium">
+                        {tp('enabled')}
+                    </Label>
                     <Toggle
                         id="settings-presence-enabled"
                         label={tp('enabled')}
@@ -603,6 +678,7 @@ function PresenceSettingsForm({
 
             <PresenceTierEditor
                 title={tp('stampTitle')}
+                hint={tp('stampHint')}
                 track="stampTiers"
                 tiers={draft.stampTiers}
                 products={products}
@@ -610,6 +686,7 @@ function PresenceSettingsForm({
             />
             <PresenceTierEditor
                 title={tp('monthlyTitle')}
+                hint={tp('monthlyHint')}
                 track="monthlyTiers"
                 tiers={draft.monthlyTiers}
                 products={products}
@@ -617,6 +694,7 @@ function PresenceSettingsForm({
             />
             <PresenceTierEditor
                 title={tp('streakTitle')}
+                hint={tp('streakHint')}
                 track="streakTiers"
                 tiers={draft.streakTiers}
                 products={products}
@@ -627,7 +705,7 @@ function PresenceSettingsForm({
                 visible={dirty}
                 isSaving={mutation.isPending}
                 onDiscard={() => setDraft(settings)}
-                onSave={() => mutation.mutate(draft)}
+                onSave={save}
             />
         </Div>
     );

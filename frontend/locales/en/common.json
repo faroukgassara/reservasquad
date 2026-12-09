@@ -489,6 +489,30 @@
       "saved": "Wheel saved",
       "averageCost": "Average cost of one spin: {cost}",
       "priceWorth": "The points paid for an extra spin are worth {price}.",
+      "prize": "Detail",
+      "pointsUnit": "pts",
+      "totalOk": "Total: 100%",
+      "totalRemaining": "Total: {total}% · {remaining}% left to share out",
+      "totalOver": "Total: {total}% · {over}% over",
+      "fillNothing": "Put {remaining}% on “Nothing”",
+      "history": {
+        "title": "Spin history",
+        "subtitle": "Every spin of the wheel: who played, what came up, and whether the prize was handed over.",
+        "date": "Date",
+        "student": "Student",
+        "result": "Result",
+        "spin": "Spin",
+        "status": "Status",
+        "freeSpin": "Free",
+        "paidSpin": "Paid ({count} pts)",
+        "pointsWon": "+{count} pts",
+        "statusNothing": "Nothing won",
+        "statusCredited": "Credited",
+        "statusApplied": "Pass applied",
+        "statusHandedOver": "Handed over",
+        "statusToHandOver": "To hand over",
+        "empty": "No spins yet"
+      },
       "errors": {
         "freeSpinsMax": "At most {max} free spins per 24 h.",
         "spinCostMin": "A spin must cost at least {min} point.",
@@ -561,7 +585,18 @@
       "kindPass": "Pass",
       "kindBuvette": "Snack bar",
       "saved": "Attendance rewards saved.",
-      "loadProductsError": "Could not load products."
+      "loadProductsError": "Could not load products.",
+      "thresholdUnit": "d",
+      "emptyTiers": "No tiers yet. Add one to give a reward.",
+      "stampHint": "Total days of presence since signing up.",
+      "monthlyHint": "Days of presence in the current month.",
+      "streakHint": "Days of presence in a row, weekends included.",
+      "errors": {
+        "thresholdMax": "The threshold can’t exceed {max} days.",
+        "labelRequired": "Give this tier a name.",
+        "productRequired": "Choose the reward.",
+        "thresholdDuplicate": "Another tier is already at {count} days."
+      }
     },
     "buckets": {
       "charges": "Charges & investments",
@@ -1355,6 +1390,7 @@
       "halfDay": "Half day",
       "expectedToLeave": "Expected to leave",
       "afterCutoff": "After 3:00 PM, a daytime half day is no longer counted as someone still in the centre.",
+      "updatedAt": "Updated at {time}",
       "empty": "Nobody has checked in today",
       "emptyHalfDay": "No half-day attendance today",
       "emptyExpected": "Nobody is expected to leave",

@@ -1,4 +1,6 @@
 import { Body, Controller, Get, HttpStatus, Post, Put, Req, Res } from '@nestjs/common';
+import { ApiPaginationQuery, PaginationQuery } from 'src/common/decorator/pagination-query.decorator';
+import { PaginationData } from 'src/common/pagination/types';
 import { Response } from 'express';
 import * as swagger from '@nestjs/swagger';
 import { ApiBearerAuth } from '@nestjs/swagger';
@@ -60,6 +62,22 @@ export class WheelSettingsController {
   async get(@Res() res: Response) {
     try {
       const data = await this.wheelService.getSettings();
+      return res.status(HttpStatus.OK).json({ statusCode: HttpStatus.OK, data });
+    } catch (error: unknown) {
+      return sendCaughtError(res, error);
+    }
+  }
+
+  @Get('history')
+  @Roles({ roles: ['ADMIN'] })
+  @swagger.ApiOperation({ summary: 'Every spin: who, what they won, whether it was collected (admin)' })
+  @ApiPaginationQuery({ defaultPage: 1, defaultPerPage: 10, maxPerPage: 100 })
+  async history(
+    @Res() res: Response,
+    @PaginationQuery({ defaultPage: 1, defaultPerPage: 10, maxPerPage: 100 }) pagination: PaginationData,
+  ) {
+    try {
+      const data = await this.wheelService.history(pagination);
       return res.status(HttpStatus.OK).json({ statusCode: HttpStatus.OK, data });
     } catch (error: unknown) {
       return sendCaughtError(res, error);
