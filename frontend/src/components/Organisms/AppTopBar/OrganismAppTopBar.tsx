@@ -10,6 +10,7 @@ import BrandLogo from '@/components/Primitives/BrandLogo/BrandLogo';
 import Div from '@/components/Primitives/Div/Div';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
+import TopBarFrame from '@/components/Organisms/AppTopBar/TopBarFrame';
 import NotificationBell from '@/components/Organisms/Notifications/NotificationBell';
 import UserMenu from '@/components/Organisms/UserMenu/UserMenu';
 import { ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
@@ -282,9 +283,11 @@ export default function OrganismAppTopBar({
 
     return (
         <>
-            <header ref={headerRef} className="shrink-0 border-b border-gray-200 bg-white px-4 py-3 sm:px-6">
-                <Div className="flex items-center gap-2 sm:gap-4 tablet:gap-6">
-                    {links.length > 0 ? (
+            <TopBarFrame
+                headerRef={headerRef}
+                homeHref={homeHref}
+                menuButton={
+                    links.length > 0 ? (
                         <button
                             type="button"
                             aria-label={tSidebar('openMenu')}
@@ -294,21 +297,13 @@ export default function OrganismAppTopBar({
                         >
                             <Icon name={IconComponentsEnum.menu} size={ESize.sm} color="text-gray-700" />
                         </button>
-                    ) : null}
-
-                    <Link href={homeHref} className="flex shrink-0 items-center">
-                        <BrandLogo alt={tCommon('brandLogoAlt')} height={28} className="h-6 w-6 overflow-hidden object-cover object-left sm:h-7 sm:w-auto" priority />
-                    </Link>
-
-                    {center}
-                    {links.length > 0 ? renderLinks('-my-3 hidden min-w-0 flex-1 items-stretch gap-1 self-stretch laptop:flex') : null}
-
-                    <Div className="ms-auto flex shrink-0 items-center gap-2 sm:gap-3">
-                        {showNotifications ? <NotificationBell /> : null}
-                        <UserMenu name={userName} />
-                    </Div>
-                </Div>
-            </header>
+                    ) : null
+                }
+                switcher={center}
+                nav={links.length > 0 ? renderLinks('hidden min-w-0 flex-1 items-stretch gap-1 self-stretch laptop:flex') : null}
+                actions={showNotifications ? <NotificationBell /> : null}
+                account={<UserMenu name={userName} />}
+            />
 
             {drawerOpen ? (
                 <Div className="fixed inset-0 z-50 laptop:hidden">

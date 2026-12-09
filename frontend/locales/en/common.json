@@ -436,6 +436,8 @@
         "users": "Users",
         "studentSpace": "Student space",
         "teacherSpace": "Teacher space",
+        "history": "History",
+
         "auditLog": "Audit log",
         "feedback": "Complaints",
     "recycleBin": "Recycle bin",
@@ -791,6 +793,18 @@
                 "REWARD_CANCELLED": "Reward cancelled"
             }
         },
+        "history": {
+
+          "title": "History",
+
+          "subtitle": "Audit log and recycle bin",
+
+          "tabAudit": "Audit log",
+
+          "tabBin": "Recycle bin"
+
+        },
+
         "auditLog": {
             "allActions": "All actions",
             "allUsers": "All users",
@@ -870,7 +884,7 @@
       "tabList": "List",
       "tabRanking": "Ranking",
       "ranking": {
-        "hint": "Confirmed reservations in the selected period. Click a teacher to see their reservations.",
+        "hint": "Confirmed reservations over all time. Click a teacher to see their reservations.",
         "period": "Period",
         "periods": {
           "month": "This month",

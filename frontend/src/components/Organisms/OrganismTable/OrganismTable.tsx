@@ -41,6 +41,7 @@ const TableCell = ({
     leftChildren,
     rightChildren,
     cellClassName,
+    wrap,
 }: ITableCell) => (
     <div className={twMerge('flex min-w-0 items-center gap-2.5 px-4 py-3', cellClassName)}>
         {leftChildren && <div className="flex shrink-0 items-center">{leftChildren}</div>}
@@ -48,7 +49,11 @@ const TableCell = ({
         {(mainText || supportingText) && (
             <div className="flex min-w-0 flex-col gap-0.5">
                 {mainText && (
-                    <Label color="text-gray-900" className="truncate" variant={EVariantLabel.bodySmall}>
+                    <Label
+                        color="text-gray-900"
+                        className={wrap ? 'whitespace-normal break-words' : 'truncate'}
+                        variant={EVariantLabel.bodySmall}
+                    >
                         {mainText}
                     </Label>
                 )}

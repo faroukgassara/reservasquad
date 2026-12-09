@@ -15,6 +15,8 @@ export interface ITableCell {
     leftChildren?: ReactNode;
     rightChildren?: ReactNode;
     cellClassName?: string;
+    /** Let a long main text wrap onto several lines instead of being cut with an ellipsis. */
+    wrap?: boolean;
 }
 
 export interface ITableAction<TRow = unknown> {

@@ -189,7 +189,7 @@ function DailyIncomeSettingsForm({
                                         <Label as="h2" variant={EVariantLabel.h6} color="text-white" className="font-bold!">
                                             {t('dailyIncomeTitle')}
                                         </Label>
-                                        <Label variant={EVariantLabel.caption} color="text-primary-50">
+                                        <Label variant={EVariantLabel.caption} color="text-white" className="opacity-80">
                                             {t('dailyIncomeSubtitle')}
                                         </Label>
                                     </Div>
@@ -223,11 +223,11 @@ function DailyIncomeSettingsForm({
                                     <Icon
                                         name={isValid ? IconComponentsEnum.checkCircle : IconComponentsEnum.alert}
                                         size={ESize.xs}
-                                        color={isValid ? 'text-success-300' : 'text-warning-300'}
+                                        color="text-white"
                                     />
                                     <Label
                                         variant={EVariantLabel.caption}
-                                        color={isValid ? 'text-success-200' : 'text-warning-200'}
+                                        color="text-white"
                                         className="font-medium"
                                     >
                                         {statusText}

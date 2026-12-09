@@ -370,7 +370,7 @@ export default function OrganismPosOrderPanel({
                         id="pos-order-pay"
                         type="button"
                         onClick={onPay}
-                        className="group relative flex h-11 sm:h-12 min-w-0 flex-1 items-center justify-between overflow-hidden rounded-xl sm:rounded-2xl bg-gradient-to-r from-accent-500 to-accent-600 px-4 sm:px-5 text-white shadow-md shadow-accent-500/25 transition-all hover:from-accent-600 hover:to-accent-700 active:scale-[0.99] cursor-pointer"
+                        className="group relative flex h-11 sm:h-12 min-w-0 flex-1 items-center justify-between overflow-hidden rounded-xl sm:rounded-2xl bg-solid-danger px-4 sm:px-5 text-white shadow-md shadow-accent-500/25 transition-all hover:brightness-110 active:scale-[0.99] cursor-pointer"
                     >
                         <span className="text-sm font-bold sm:text-base">{t('payment')}</span>
                         <div className="flex items-center gap-2 sm:gap-2.5">

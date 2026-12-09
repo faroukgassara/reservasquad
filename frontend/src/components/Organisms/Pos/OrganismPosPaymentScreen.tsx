@@ -324,14 +324,14 @@ export default function OrganismPosPaymentScreen({
                                 className={twMerge(
                                     'flex flex-col items-center justify-center rounded-xl p-3 border transition-all',
                                     change > 0
-                                        ? 'border-success-500 bg-gradient-to-br from-success-500 to-success-600 text-white shadow-lg shadow-success-500/25'
+                                        ? 'border-success-500 bg-solid-success text-white shadow-lg shadow-success-500/25'
                                         : 'border-gray-200 bg-gray-50 text-gray-700',
                                 )}
                             >
                                 <span
                                     className={twMerge(
                                         'text-xs font-semibold uppercase tracking-wider',
-                                        change > 0 ? 'text-success-100' : 'text-gray-500',
+                                        change > 0 ? 'text-white/85' : 'text-gray-500',
                                     )}
                                 >
                                     {t('change')}
@@ -538,10 +538,10 @@ export default function OrganismPosPaymentScreen({
                             onClick={handleValidate}
                             disabled={isLoading}
                             className={twMerge(
-                                "group flex h-16 sm:h-20 w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-success-600 via-success-600 to-success-700 px-6 text-xl sm:text-2xl font-black text-white shadow-xl shadow-success-600/35 ring-4 ring-success-400/40 transition-all",
+                                "group flex h-16 sm:h-20 w-full items-center justify-center gap-3 rounded-2xl bg-solid-success px-6 text-xl sm:text-2xl font-black text-white shadow-xl shadow-success-600/35 ring-4 ring-success-400/40 transition-all",
                                 isLoading
                                     ? "cursor-wait opacity-90"
-                                    : "hover:from-success-500 hover:via-success-500 hover:to-success-600 hover:shadow-2xl hover:shadow-success-600/50 active:scale-[0.98] cursor-pointer"
+                                    : "hover:brightness-110 hover:shadow-2xl hover:shadow-success-600/50 active:scale-[0.98] cursor-pointer"
                             )}
                         >
                             {isLoading ? (

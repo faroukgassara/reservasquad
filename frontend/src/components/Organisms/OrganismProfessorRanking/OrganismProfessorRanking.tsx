@@ -7,37 +7,19 @@ import { useLocale, useTranslations } from 'next-intl';
 import Div from '@/components/Primitives/Div/Div';
 import Label from '@/components/Primitives/Label/Label';
 import Badge from '@/components/Primitives/Badge/Badge';
-import Tabs from '@/components/Primitives/Tabs/Tabs';
 import StatCard from '@/components/Primitives/StatCard/StatCard';
 import OrganismTable from '@/components/Organisms/OrganismTable/OrganismTable';
 import { fetchProfessorRanking, type ProfessorRankingRow } from '@/lib/professor-api';
 import { formatMoney } from '@/lib/reservation-api';
 import { Routes } from '@/lib/routes';
 import { EBadgeSize, EBadgeType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
-import type ITabOption from '@/interfaces/IPrimitives/ITabOption/ITabOption';
 import type {
     ITableColumn,
     ITableSortConfig,
     TTableSortDirection,
 } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
 
-const RANKING_PERIODS = ['month', 'all'] as const;
-type RankingPeriod = (typeof RANKING_PERIODS)[number];
-
 type RankedRow = ProfessorRankingRow & { name: string; rank: number };
-
-function periodRange(period: RankingPeriod): { from?: string; to?: string } {
-    if (period === 'month') {
-        const now = new Date();
-        const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-        const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-        return {
-            from: startOfMonth.toISOString(),
-            to: nextMonth.toISOString(),
-        };
-    }
-    return {};
-}
 
 function topBy(rows: RankedRow[], key: 'revenue' | 'hours' | 'unpaid'): RankedRow | undefined {
     return rows.reduce<RankedRow | undefined>(
@@ -50,13 +32,12 @@ const OrganismProfessorRanking = () => {
     const t = useTranslations('admin.professors.ranking');
     const locale = useLocale();
     const router = useRouter();
-    const [period, setPeriod] = useState<RankingPeriod>('month');
     const [sortConfig, setSortConfig] = useState<ITableSortConfig>({ key: 'revenue', direction: 'desc' });
 
-    const range = useMemo(() => periodRange(period), [period]);
+    // Always the whole period: the ranking is not filtered by month.
     const { data, isLoading } = useQuery({
-        queryKey: ['professor-ranking', period],
-        queryFn: () => fetchProfessorRanking(range),
+        queryKey: ['professor-ranking', 'all'],
+        queryFn: () => fetchProfessorRanking({}),
     });
 
     const rows = useMemo<RankedRow[]>(
@@ -72,11 +53,6 @@ const OrganismProfessorRanking = () => {
     const numberFormat = useMemo(
         () => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }),
         [locale],
-    );
-
-    const periodOptions = useMemo<ITabOption[]>(
-        () => RANKING_PERIODS.map((value) => ({ value, label: t(`periods.${value}`) })),
-        [t],
     );
 
     const cards = useMemo(() => {
@@ -214,22 +190,9 @@ const OrganismProfessorRanking = () => {
 
     return (
         <Div className="flex flex-col gap-4">
-            <Div className="flex flex-wrap items-center justify-between gap-3">
-                <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
-                    {t('hint')}
-                </Label>
-                <Tabs
-                    variant="pills"
-                    options={periodOptions}
-                    value={period}
-                    onChange={(value) => {
-                        if ((RANKING_PERIODS as readonly string[]).includes(value)) {
-                            setPeriod(value as RankingPeriod);
-                        }
-                    }}
-                    className="w-fit"
-                />
-            </Div>
+            <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
+                {t('hint')}
+            </Label>
 
             <Div className="grid grid-cols-1 gap-3 sm:grid-cols-2 laptop:grid-cols-3">
                 {cards.map((card) => (

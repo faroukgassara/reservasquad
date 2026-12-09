@@ -7,6 +7,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 import Div from '@/components/Primitives/Div/Div';
+import Tooltip from '@/components/Primitives/Tooltip/Tooltip';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
@@ -227,25 +228,27 @@ export default function NotificationBell() {
 
     return (
         <div className="relative shrink-0">
-            <button
-                ref={buttonRef}
-                type="button"
-                id="notification-bell"
-                aria-label={unread > 0 ? t('bellUnread', { count: unread }) : t('bell')}
-                aria-haspopup="dialog"
-                aria-expanded={open}
-                onClick={() => setOpen((value) => !value)}
-                className="relative flex size-11 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white transition-colors hover:bg-gray-50 sm:size-10"
-            >
-                <Icon name={IconComponentsEnum.bell} size={ESize.sm} color="text-gray-700" />
-                {unread > 0 ? (
-                    <span className="absolute -end-1 -top-1 z-10 flex min-w-5 items-center justify-center rounded-full bg-accent-500 px-1 ring-2 ring-white">
-                        <Label variant={EVariantLabel.caption} color="text-white" className="font-semibold tabular-nums">
-                            {unread > 99 ? '99+' : unread}
-                        </Label>
-                    </span>
-                ) : null}
-            </button>
+            <Tooltip content={t('bell')} placement="bottom">
+                <button
+                    ref={buttonRef}
+                    type="button"
+                    id="notification-bell"
+                    aria-label={unread > 0 ? t('bellUnread', { count: unread }) : t('bell')}
+                    aria-haspopup="dialog"
+                    aria-expanded={open}
+                    onClick={() => setOpen((value) => !value)}
+                    className="relative flex size-11 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white transition-colors hover:bg-gray-50 sm:size-10"
+                >
+                    <Icon name={IconComponentsEnum.bell} size={ESize.sm} color="text-gray-700" />
+                    {unread > 0 ? (
+                        <span className="absolute -end-1 -top-1 z-10 flex min-w-5 items-center justify-center rounded-full bg-accent-500 px-1 ring-2 ring-white">
+                            <Label variant={EVariantLabel.caption} color="text-white" className="font-semibold tabular-nums">
+                                {unread > 99 ? '99+' : unread}
+                            </Label>
+                        </span>
+                    ) : null}
+                </button>
+            </Tooltip>
             {panel}
         </div>
     );

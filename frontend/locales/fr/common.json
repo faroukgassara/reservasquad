@@ -436,6 +436,8 @@
     "users": "Utilisateurs",
     "studentSpace": "Espace étudiant",
     "teacherSpace": "Espace professeur",
+    "history": "Historique",
+
     "auditLog": "Journal d'audit",
     "feedback": "Réclamations",
     "recycleBin": "Corbeille",
@@ -791,6 +793,18 @@
         "REWARD_CANCELLED": "Récompense annulée"
       }
     },
+    "history": {
+
+      "title": "Historique",
+
+      "subtitle": "Journal d'audit et corbeille",
+
+      "tabAudit": "Journal d'audit",
+
+      "tabBin": "Corbeille"
+
+    },
+
     "auditLog": {
       "allActions": "Toutes les actions",
       "allUsers": "Tous les utilisateurs",
@@ -870,7 +884,7 @@
       "tabList": "Liste",
       "tabRanking": "Classement",
       "ranking": {
-        "hint": "Réservations confirmées sur la période choisie. Cliquez sur un professeur pour voir ses réservations.",
+        "hint": "Réservations confirmées sur toute la période. Cliquez sur un professeur pour voir ses réservations.",
         "period": "Période",
         "periods": {
           "month": "Ce mois",

@@ -53,6 +53,10 @@ export const Routes = {
         index: '/student-space',
         show: (id: string) => `/student-space/${id}`,
     },
+    /** Audit log and recycle bin, as two tabs. */
+    History: {
+        index: '/history',
+    },
     AuditLog: {
         index: '/audit-log',
     },

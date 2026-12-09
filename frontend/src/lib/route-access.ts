@@ -13,6 +13,7 @@ export const ROUTE_POLICIES: IRoutePolicy[] = [
     { route: Routes.DailyIncome.index, policy: { anyRoles: ['ADMIN'] } },
     { route: Routes.Users.index, policy: { anyRoles: ['ADMIN'] } },
     { route: Routes.StudentSpace.index, policy: { anyRoles: ['ADMIN'] } },
+    { route: Routes.History.index, policy: { anyRoles: ['ADMIN'] } },
     { route: Routes.AuditLog.index, policy: { anyRoles: ['ADMIN'] } },
     { route: Routes.Feedback.index, policy: { anyRoles: ['ADMIN'] } },
     { route: Routes.RecycleBin.index, policy: { anyRoles: ['ADMIN'] } },

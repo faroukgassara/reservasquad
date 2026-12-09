@@ -15,6 +15,7 @@ type SidebarLabelKey =
     | 'professors'
     | 'management'
     | 'reports'
+    | 'history'
     | 'caisseHome'
     | 'sessions'
     | 'subscriptions'
@@ -233,6 +234,7 @@ export const NAV_MODULES: INavModule[] = [
         pathPrefixes: [
             Routes.Users.index,
             Routes.Feedback.index,
+            Routes.History.index,
             Routes.AuditLog.index,
             Routes.RecycleBin.index,
             Routes.Settings.index,
@@ -240,8 +242,7 @@ export const NAV_MODULES: INavModule[] = [
         items: [
             { id: 'users', icon: IconComponentsEnum.user, labelKey: 'users', href: Routes.Users.index },
             { id: 'feedback', icon: IconComponentsEnum.message, labelKey: 'feedback', href: Routes.Feedback.index },
-            { id: 'audit-log', icon: IconComponentsEnum.clock, labelKey: 'auditLog', href: Routes.AuditLog.index },
-            { id: 'recycle-bin', icon: IconComponentsEnum.archive, labelKey: 'recycleBin', href: Routes.RecycleBin.index },
+            { id: 'history', icon: IconComponentsEnum.clock, labelKey: 'history', href: Routes.History.index },
             { id: 'settings', icon: IconComponentsEnum.settings, labelKey: 'settings', href: Routes.Settings.index },
         ],
     },

@@ -453,7 +453,7 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
                                 text={primaryLabel}
                                 onClick={confirm}
                                 isLoading={busy}
-                                className={twMerge('flex-1', dangerConfirm && 'bg-danger-600 hover:bg-danger-700')}
+                                className={twMerge('flex-1', dangerConfirm && 'bg-solid-danger hover:brightness-110')}
                             />
                         </Div>
                         {canUndoReward && !dangerConfirm ? (
