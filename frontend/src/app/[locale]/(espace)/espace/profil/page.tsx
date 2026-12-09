@@ -132,7 +132,7 @@ export default function EspaceProfilPage() {
             setPasswordErrors({});
             // The backend revokes every session on a password change, this one included.
             openToast(tCommon('success'), t('profil.passwordSavedSignIn'), { type: EToastType.SUCCESS });
-            signOutStudent();
+            void signOutStudent('passwordChanged');
         },
         onError: (err: Error) => {
             openToast(tCommon('error'), err.message || t('profil.passwordFailed'), {
@@ -491,7 +491,7 @@ export default function EspaceProfilPage() {
                     type={EButtonType.secondary}
                     text={t('profil.signOut')}
                     className="mt-8 w-full justify-center tablet:w-auto"
-                    onClick={signOutStudent}
+                    onClick={() => void signOutStudent()}
                 />
             </Div>
         </Div>

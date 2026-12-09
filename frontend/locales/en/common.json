@@ -219,6 +219,13 @@
         "clientPhotoNeedsAccount": "No student account, so no photo",
         "clientPhotoUpdated": "Photo updated",
         "photo": "Photo",
+        "dateFrom": "From",
+        "dateTo": "To",
+        "sortNewest": "Newest first",
+        "sortOldest": "Oldest first",
+        "sortAmountDesc": "Highest amount",
+        "sortAmountAsc": "Lowest amount",
+        "clearDates": "Clear dates",
         "notFoundTitle": "Page not found",
         "notFoundBody": "The page you asked for does not exist or has moved.",
         "errorStateTitle": "Could not load",
@@ -351,6 +358,8 @@
         "noAccount": "Don't have an account yet?",
         "contactSupport": "Contact Support",
         "loginFailed": "Login failed. Please try again.",
+
+        "noConnection": "No internet connection. Check your network and try again.",
         "loginAttemptsExceeded": "Too many failed login attempts. Please reset your password.",
         "forgotPasswordTitle": "Forgot Password?",
         "resetPasswordTitle": "Reset Password",
@@ -1503,6 +1512,10 @@
       "supplier": "Supplier",
       "invalidQuantity": "Enter a valid quantity.",
       "purchaseAdded": "Purchase recorded.",
+      "cancelPurchase": "Cancel this purchase",
+      "cancelPurchaseAction": "Cancel purchase",
+      "cancelPurchaseHint": "The purchased quantity will be removed from stock. Not possible if part of it was already sold.",
+      "purchaseCancelled": "Purchase cancelled.",
       "purchaseHistory": "Purchase history",
       "adjustStock": "Adjust stock",
       "adjustStockHint": "Correct the quantity in stock without recording a purchase.",
@@ -1650,9 +1663,9 @@
       "passQrClaimFailed": "Could not validate this QR.",
       "productBarcodeAdded": "Product added — {name}",
       "productBarcodeUnknown": "No product for code “{code}”.",
-      "membershipCheckedIn": "Checked in — {name} · {pass}",
-      "membershipAlreadyCheckedIn": "Already checked in today — {name} · {pass}",
-      "membershipAccessOnly": "Access OK — {name} · {pass}",
+      "membershipCheckedIn": "Checked in — {name} · {pass} · {days, plural, =0 {last day} one {# day left} other {# days left}}",
+      "membershipAlreadyCheckedIn": "Already checked in today — {name} · {pass} · {days, plural, =0 {last day} one {# day left} other {# days left}}",
+      "membershipAccessOnly": "Access OK — {name} · {pass} · {days, plural, =0 {last day} one {# day left} other {# days left}}",
       "membershipCheckInFailed": "Could not check in this card."
     },
     "client": {
@@ -1961,6 +1974,7 @@
       "untaxed": "Untaxed",
       "total": "Total",
       "amountDueShort": "Due: {value}",
+      "amountDue": "Due",
       "paymentState": "Payment",
       "paymentNOT_PAID": "Not paid",
       "paymentPARTIAL": "Partially paid",
@@ -2631,6 +2645,10 @@
     }
   },
   "notifications": {
+
+    "loadFailed": "Could not load notifications.",
+
+    "retry": "Retry",
     "studentWheelTitle": "Wheel prize — {client}",
     "title": "Notifications",
     "bell": "Notifications",

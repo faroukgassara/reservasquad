@@ -165,7 +165,7 @@ export default function PosSessionsPage() {
                                 iconBg="bg-primary-50"
                                 iconColor="text-primary-600"
                                 label={t('sessions.totalSessions')}
-                                value={String(stats.totalCount)}
+                                value={data ? String(stats.totalCount) : '—'}
                                 isLoading={isLoading}
                             />
                             <StatCard
@@ -173,7 +173,7 @@ export default function PosSessionsPage() {
                                 iconBg="bg-success-50"
                                 iconColor="text-success-600"
                                 label={t('sessions.openSessions')}
-                                value={String(stats.openCount)}
+                                value={data ? String(stats.openCount) : '—'}
                                 isLoading={isLoading}
                             />
                             <StatCard
@@ -181,7 +181,7 @@ export default function PosSessionsPage() {
                                 iconBg="bg-accent-50"
                                 iconColor="text-accent-600"
                                 label={range.from || range.to ? t('sessions.cashCollectedAll') : t('sessions.cashCollected')}
-                                value={formatMoney(stats.totalCash)}
+                                value={data ? formatMoney(stats.totalCash) : '—'}
                                 isLoading={isLoading}
                             />
                         </div>

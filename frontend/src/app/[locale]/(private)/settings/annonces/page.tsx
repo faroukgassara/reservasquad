@@ -1,5 +1,6 @@
 'use client';
 
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from '@/i18n/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -170,7 +171,7 @@ export default function MessagesPage() {
         enabled: isAdmin,
     });
 
-    const { data: list, isLoading } = useQuery({
+    const { data: list, isLoading, isError: listFailed, refetch: refetchList } = useQuery({
         queryKey: [LIST_QUERY_KEY, tab, page],
         queryFn: () => fetchInAppMessages(tab, page),
         enabled: isAdmin,
@@ -431,6 +432,8 @@ export default function MessagesPage() {
                                 <Skeleton className="h-24 w-full rounded-2xl" />
                                 <Skeleton className="h-24 w-full rounded-2xl" />
                             </Div>
+                        ) : listFailed && !list ? (
+                            <ErrorState onRetry={() => void refetchList()} />
                         ) : items.length === 0 ? (
                             <Div className="rounded-2xl border border-dashed border-gray-200 bg-white p-8 text-center">
                                 <Label variant={EVariantLabel.bodySmall} color="text-gray-500">

@@ -100,7 +100,7 @@ const ModuleSwitcher = ({ current, modules }: IModuleSwitcher) => {
                     aria-haspopup="menu"
                     aria-label={t('switchModule')}
                     onClick={() => setMenuOpen((value) => !value)}
-                    className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-25 px-2 py-1.5 transition-colors hover:bg-gray-100 sm:gap-2 sm:px-2.5"
+                    className="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-25 px-2 py-1.5 transition-colors hover:bg-gray-100 sm:min-h-0 sm:gap-2 sm:px-2.5"
                 >
                     <Icon name={current.icon} size={ESize.sm} color={TONE_ICON[current.tone]} />
                     <span aria-hidden="true" className="hidden sm:inline">

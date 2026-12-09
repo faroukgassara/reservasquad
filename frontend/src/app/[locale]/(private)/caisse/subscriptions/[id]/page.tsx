@@ -23,7 +23,7 @@ import PosSubscriptionCardModal from '@/components/Modals/PosSubscriptionCardMod
 import PosFormFooter from '@/components/Organisms/Pos/PosFormFooter';
 import { useModal } from '@/contexts/ModalContext';
 import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
-import { useDiscardGuard } from '@/hooks/useDiscardGuard';
+import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { usePosNote } from '@/hooks/usePosNote';
 import { useToast } from '@/contexts/ToastContext';
 import { useAuthorization } from '@/hooks/useAuthorization';
@@ -143,7 +143,7 @@ export default function PosSubscriptionPage() {
     );
     const [dirty, setDirty] = useState(false);
     const [showErrors, setShowErrors] = useState(false);
-    const discard = useDiscardGuard(dirty);
+    const discard = useLeaveGuard(dirty);
     const posNote = usePosNote();
 
     const { data: subscription, isLoading, isError, refetch } = useQuery({

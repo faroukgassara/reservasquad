@@ -785,4 +785,35 @@ export class PosCatalogService {
     );
     return entry;
   }
+
+  /**
+   * Cancels a purchase recorded by mistake: the row goes and its quantity leaves the stock.
+   * The product's last known cost and the costs already frozen on past sales are left alone.
+   */
+  async deleteStockEntry(productId: string, entryId: string, actorId?: string) {
+    const product = await this.getProductById(productId);
+    const entry = await this.prismaService.posStockEntry.findFirst({ where: { id: entryId, productId } });
+    if (!entry) throw new NotFoundException('Purchase not found');
+    const quantity = round3(Number(entry.quantity));
+    if (round3(Number(product.stockQty)) < quantity) {
+      throw new BadRequestException(
+        'This purchase cannot be cancelled: part of its stock was already sold. Adjust the stock instead.',
+      );
+    }
+    await this.prismaService.$transaction([
+      this.prismaService.posStockEntry.delete({ where: { id: entryId } }),
+      this.prismaService.posProduct.update({
+        where: { id: productId },
+        data: { stockQty: { decrement: quantity } },
+      }),
+    ]);
+    await this.log(
+      POS_AUDIT.product,
+      productId,
+      'UPDATE',
+      `Achat de ${quantity} unité(s) annulé pour "${product.name}"`,
+      actorId,
+    );
+    return { success: true };
+  }
 }

@@ -43,6 +43,8 @@ export interface IHeaderElement<TRow = unknown> {
     headerClassName?: string;
     /** Amounts and counts: right-aligned (end-aligned in RTL) so figures line up across rows. */
     numeric?: boolean;
+    /** Set to false when the cell shows something other than this value, so the search box ignores it. Default: searched. */
+    searchable?: boolean;
     /** Mobile (< md) card layout: 'primary' shows in the card header, 'secondary' goes inside the collapsible details, 'hidden' is omitted. Default: first column is primary, the rest secondary. */
     mobile?: TMobileColumnLayout;
 }
@@ -60,6 +62,8 @@ export interface ITableColumnFlat<TRow = unknown> {
     cellClassName?: string;
     headerClassName?: string;
     numeric?: boolean;
+    /** Set to false when the cell shows something other than this value, so the search box ignores it. Default: searched. */
+    searchable?: boolean;
     /** Mobile (< md) card layout: 'primary' shows in the card header, 'secondary' goes inside the collapsible details, 'hidden' is omitted. Default: first column is primary, the rest secondary. */
     mobile?: TMobileColumnLayout;
 }

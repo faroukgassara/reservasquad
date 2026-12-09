@@ -40,6 +40,15 @@ export function carriedLoginEmail(): string {
     }
 }
 
+/** Once signed in, the email must not wait in this tab for the next person. */
+export function forgetLoginEmail() {
+    try {
+        sessionStorage.removeItem(EMAIL_KEY);
+    } catch {
+        // Nothing stored, nothing to forget.
+    }
+}
+
 function readIsStudent(): boolean {
     if (new URLSearchParams(window.location.search).get('from') === 'espace') return true;
     try {

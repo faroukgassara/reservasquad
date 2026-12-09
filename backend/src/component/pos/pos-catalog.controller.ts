@@ -365,6 +365,23 @@ export class PosCatalogController {
     }
   }
 
+  @Delete('products/:id/stock-entries/:entryId')
+  @Roles({ roles: ['ADMIN'] })
+  @swagger.ApiOperation({ summary: 'Cancel a purchase (removes its quantity from stock)' })
+  async deleteStockEntry(
+    @Res() res: Response,
+    @Req() req: IRequest,
+    @Param('id') id: string,
+    @Param('entryId') entryId: string,
+  ) {
+    try {
+      const data = await this.catalogService.deleteStockEntry(id, entryId, req.user?.id);
+      return res.status(HttpStatus.OK).json({ statusCode: HttpStatus.OK, data });
+    } catch (error: unknown) {
+      return sendCaughtError(res, error);
+    }
+  }
+
   @Get('products/deleted')
   @Roles({ roles: ['ADMIN'] })
   @swagger.ApiOperation({ summary: 'List soft-deleted POS products' })

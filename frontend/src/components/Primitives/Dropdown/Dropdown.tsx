@@ -57,7 +57,7 @@ function getTriggerWrapperClassName({
         'relative flex w-full items-center rounded-xl border bg-white text-start transition-colors duration-200',
         isMultiple && hasSelectedBadges ? getMultiTriggerHeightClass(size) : sizeConfig.field,
         INPUT_STATUS_FIELD[status],
-        status === EInputStatus.default && hasValue && !disabled && 'border-gray-300 bg-gray-50',
+        status === EInputStatus.default && hasValue && !disabled && 'border-gray-400 bg-gray-50',
         disabled && 'cursor-not-allowed border-gray-200 bg-gray-50 opacity-60 hover:border-gray-200',
         !disabled && 'cursor-pointer',
         isOpen && 'border-2',
@@ -84,12 +84,12 @@ const DropdownFieldLabel = ({
     </Label>
 );
 
-const DropdownHint = ({ hintText, error, status }: { hintText: string; error?: boolean; status?: EInputStatus }) => {
+const DropdownHint = ({ id, hintText, error, status }: { id: string; hintText: string; error?: boolean; status?: EInputStatus }) => {
     const resolvedStatus = resolveInputStatus(error, status);
     const hintColor = INPUT_STATUS_HINT_COLOR[resolvedStatus];
 
     return (
-        <div className="mt-1.5 flex items-center gap-1.5">
+        <div id={id} role={resolvedStatus === EInputStatus.error ? 'alert' : undefined} className="mt-1.5 flex items-center gap-1.5">
             <Icon
                 color={hintColor}
                 name={IconComponentsEnum.info}
@@ -175,6 +175,7 @@ const Dropdown = ({
     const searchId = `${fieldId}-search`;
     const listId = `${fieldId}-list`;
     const valueId = `${fieldId}-value`;
+    const hintId = `${fieldId}-hint`;
     const [search, setSearch] = useState('');
     const [isOpen, setIsOpen] = useState(false);
     const [width, setWidth] = useState(0);
@@ -387,7 +388,13 @@ const Dropdown = ({
                         </div>
                     </div>
                 ) : (
-                    <button {...triggerProps} ref={triggerRef} aria-describedby={valueId} className={boxClassName}>
+                    <button
+                        {...triggerProps}
+                        ref={triggerRef}
+                        aria-describedby={hintText ? `${valueId} ${hintId}` : valueId}
+                        aria-invalid={resolvedStatus === EInputStatus.error || undefined}
+                        className={boxClassName}
+                    >
                         {icons}
                         <span id={valueId} className={twMerge('flex h-full min-w-0 flex-1 items-center', padding, sizeConfig.text)}>
                             <Label
@@ -453,7 +460,7 @@ const Dropdown = ({
                     document.body,
                 )}
 
-            {hintText && <DropdownHint hintText={hintText} error={error} status={status} />}
+            {hintText && <DropdownHint id={hintId} hintText={hintText} error={error} status={status} />}
         </div>
     );
 };

@@ -1,5 +1,6 @@
 'use client';
 
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from '@/i18n/navigation';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -175,7 +176,7 @@ export default function FeedbackAdminPage() {
         if (!isAdmin) router.replace(Routes.Launcher);
     }, [isAdmin, router]);
 
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, refetch } = useQuery({
         queryKey: ['admin-feedback', statusTab, category, page],
         placeholderData: keepPreviousData,
         queryFn: () =>
@@ -252,6 +253,8 @@ export default function FeedbackAdminPage() {
                             <Skeleton className="h-28 w-full rounded-2xl" />
                             <Skeleton className="h-28 w-full rounded-2xl" />
                         </Div>
+                    ) : isError && !data ? (
+                        <ErrorState onRetry={() => void refetch()} />
                     ) : items.length === 0 ? (
                         <Div className="rounded-2xl border border-dashed border-gray-200 bg-white p-8 text-center">
                             <Label variant={EVariantLabel.bodySmall} color="text-gray-500">

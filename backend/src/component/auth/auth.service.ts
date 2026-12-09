@@ -165,7 +165,9 @@ export class AuthService {
         link:
           this.config.FRONT_URL +
           '/reset-password/' +
-          resetToken,
+          resetToken +
+          // A student's link says so, so the pages land them on the student sign-in even on another device.
+          (user.role === ERole.STUDENT ? '?from=espace' : ''),
         apiUrl: this.config.HOST + ':' + this.config.PORT,
         frontUrl: this.config.FRONT_URL
       },
@@ -290,7 +292,7 @@ export class AuthService {
     const frontUrl = this.config.FRONT_URL?.replace(/\/$/, '') || 'http://localhost:3000';
     const html = await this.fileUploadService.renderTemplate(
       {
-        link: `${frontUrl}/activate/${activationToken}`,
+        link: `${frontUrl}/activate/${activationToken}${user.role === ERole.STUDENT ? '?from=espace' : ''}`,
         firstName: user.firstName,
         frontUrl,
       },

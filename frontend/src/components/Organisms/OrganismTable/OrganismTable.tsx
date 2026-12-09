@@ -164,7 +164,7 @@ const TableColumnHeader = ({
                     type="button"
                     onClick={() => onSort(keyCol)}
                     className={twMerge(
-                        'group inline-flex max-w-full items-center gap-1 rounded-md py-0.5 transition-colors',
+                        'group inline-flex min-h-8 max-w-full items-center gap-1 rounded-md px-1 py-1 transition-colors',
                         numeric && 'flex-row-reverse',
                         'hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40',
                     )}
@@ -921,7 +921,7 @@ const OrganismTable = <TRow,>({
     const isServerSide = controlledPage !== undefined || controlledTotalRows !== undefined;
     const search = controlledSearch ?? internalSearch;
     const currentSort = controlledSort ?? internalSort;
-    const currentPage = controlledPage ?? internalPage;
+    const requestedPage = controlledPage ?? internalPage;
     // An empty table must not say "no results" when the load failed.
     const { failed: loadFailed } = useFailedLoads();
     const resolvedEmptyMessage = loadFailed ? tCommon('loadFailed') : (emptyMessage ?? tCommon('noResults'));
@@ -940,6 +940,7 @@ const OrganismTable = <TRow,>({
                         cellClassName: headerElement.cellClassName,
                         headerClassName: headerElement.headerClassName,
                         numeric: headerElement.numeric,
+                        searchable: headerElement.searchable,
                         mobile: headerElement.mobile,
                     };
                 }
@@ -980,6 +981,7 @@ const OrganismTable = <TRow,>({
             const query = search.toLowerCase();
             data = data.filter((row) =>
                 flatColumns.some((col) => {
+                    if (col.searchable === false) return false;
                     const value = (row as Record<string, unknown>)[col.key];
                     return value != null && String(value).toLowerCase().includes(query);
                 }),
@@ -1004,6 +1006,8 @@ const OrganismTable = <TRow,>({
 
     const totalRows = controlledTotalRows ?? processed.length;
     const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
+    // A list that shrank (refresh, filter) must not leave us on a page that no longer exists.
+    const currentPage = isServerSide ? requestedPage : Math.min(requestedPage, totalPages);
     const paginatedRows = isServerSide
         ? processed
         : processed.slice((currentPage - 1) * pageSize, currentPage * pageSize);

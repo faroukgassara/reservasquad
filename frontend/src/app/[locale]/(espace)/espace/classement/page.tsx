@@ -121,7 +121,7 @@ export default function EspaceClassementPage() {
                     </Label>
                     <Div className="mt-1 flex items-baseline gap-2">
                         <Label as="p" variant={EVariantLabel.h2} color="text-white">
-                            <CountUp value={points?.balance ?? 0} />
+                            {points ? <CountUp value={points.balance} /> : '—'}
                         </Label>
                         <span className="text-lg font-semibold text-(--espace-gold)">{t('classement.pointsUnit')}</span>
                     </Div>

@@ -411,7 +411,8 @@ export default function ReservationFormModal({
         title: reservation?.title ?? '',
         roomId: reservation?.roomId ?? defaultRoomId ?? '',
         professorId: reservation?.professorId ?? '',
-        date: dateFromLocal(reservation ? toLocalInputValue(reservation.startAt) : defaultStartAt),
+        // A new booking from the list starts on today, not on an empty date.
+        date: dateFromLocal(reservation ? toLocalInputValue(reservation.startAt) : (defaultStartAt ?? toLocalInputValue(new Date().toISOString()))),
         startTime: timeFromLocal(reservation ? toLocalInputValue(reservation.startAt) : defaultStartAt),
         endTime: timeFromLocal(reservation ? toLocalInputValue(reservation.endAt) : defaultEndAt),
         startAt: reservation ? toLocalInputValue(reservation.startAt) : defaultStartAt ?? '',

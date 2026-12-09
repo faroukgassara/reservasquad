@@ -543,7 +543,7 @@ export default function EspaceBuvettePage() {
                         animate={{ y: 0, opacity: 1 }}
                         exit={{ y: 24, opacity: 0 }}
                         transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                        className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 border-t border-gray-100 bg-white/95 px-4 py-2 backdrop-blur-md laptop:bottom-0"
+                        className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 border-t border-gray-100 bg-white/95 px-4 py-2 backdrop-blur-md laptop:bottom-0 laptop:start-56 xl:start-60"
                     >
                         <Div className="mx-auto flex w-full max-w-4xl items-center gap-3">
                             <button

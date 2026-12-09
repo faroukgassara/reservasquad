@@ -136,7 +136,7 @@ const DatePickerCalendar = ({ value, min, max, onChange, onClose }: IDatePickerC
                             onClick={() => handleSelect(date)}
                             className={twMerge(
                                 'flex aspect-square w-full max-h-9 items-center justify-center rounded-lg text-xs transition-colors sm:text-sm',
-                                inCurrentMonth ? 'text-gray-900' : 'text-gray-300',
+                                inCurrentMonth ? 'text-gray-900' : 'text-gray-500',
                                 !disabled && !isSelected && 'hover:bg-primary-50',
                                 isToday && !isSelected && 'ring-1 ring-primary-300',
                                 isSelected && 'bg-primary-500 text-white hover:bg-primary-600',

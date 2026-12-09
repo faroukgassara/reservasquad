@@ -73,7 +73,7 @@ export default function WeekView<T extends CalendarEventBase = CalendarEventBase
 }: Readonly<WeekViewProps<T>>) {
     return (
         // A list on phones, three days across on tablets, the whole week on wide screens.
-        <Div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-7">
+        <Div className="grid grid-cols-1 tablet:grid-cols-3 xl:grid-cols-7">
             {days.map((day) => {
                 const dayEvents = eventsByDay.get(day.toDateString()) ?? [];
                 const isToday = isSameDay(day, today);
@@ -138,7 +138,7 @@ export default function WeekView<T extends CalendarEventBase = CalendarEventBase
                                 />
                             ) : null}
                         </Div>
-                        <Div className="min-h-48 flex-1 p-3">
+                        <Div className={`flex-1 p-3 tablet:block tablet:min-h-48 ${dayEvents.length === 0 && !isLoading ? "hidden" : ""}`}>
                             {isDragOver && ghostLabel ? (
                                 <div
                                     aria-hidden="true"

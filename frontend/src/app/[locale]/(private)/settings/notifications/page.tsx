@@ -1,5 +1,6 @@
 'use client';
 
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from '@/i18n/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -189,7 +190,7 @@ export default function AnnouncementsPage() {
         refetchInterval: 60_000,
     });
 
-    const { data: history, isLoading: historyLoading } = useQuery({
+    const { data: history, isLoading: historyLoading, isError: historyFailed, refetch: refetchHistory } = useQuery({
         queryKey: [HISTORY_QUERY_KEY, historyPage],
         queryFn: () => fetchAnnouncements(historyPage),
         enabled: isAdmin,
@@ -502,6 +503,8 @@ export default function AnnouncementsPage() {
                                 <Skeleton className="h-24 w-full rounded-2xl" />
                                 <Skeleton className="h-24 w-full rounded-2xl" />
                             </Div>
+                        ) : historyFailed && !history ? (
+                            <ErrorState onRetry={() => void refetchHistory()} />
                         ) : items.length === 0 ? (
                             <Div className="rounded-2xl border border-dashed border-gray-200 bg-white p-8 text-center">
                                 <Label variant={EVariantLabel.bodySmall} color="text-gray-500">

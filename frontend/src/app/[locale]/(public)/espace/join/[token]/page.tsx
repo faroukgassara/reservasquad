@@ -1,5 +1,6 @@
 'use client';
 
+import { clearEspaceDeviceData } from '@/lib/espace-device';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -93,6 +94,8 @@ export default function EspaceJoinPage() {
                 return;
             }
             // The password was just chosen here: sign in with it instead of asking for it again.
+            // Whatever the last person left on this device (cart, door pass) must not carry over.
+            clearEspaceDeviceData();
             const signedIn = await signIn('credentials', {
                 email: result.email,
                 password,

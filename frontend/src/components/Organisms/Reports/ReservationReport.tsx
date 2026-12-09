@@ -60,6 +60,7 @@ function TopRoomsList({
     isGlobal?: boolean;
 }>) {
     const tReports = useTranslations('reports');
+    const tCommon = useTranslations('common');
     const sortedRooms = useMemo(() => {
         const copy = [...rooms];
         return copy.sort((a, b) =>
@@ -84,7 +85,10 @@ function TopRoomsList({
         return sortedRooms.filter((r) => r.roomName.toLowerCase().includes(lower));
     }, [sortedRooms, searchTerm]);
 
-    if (filteredRooms.length === 0) return <EmptyChartState label={emptyLabel} />;
+    // A filter with no match says so, instead of claiming no room is set up.
+    if (filteredRooms.length === 0) {
+        return <EmptyChartState label={searchTerm.trim() ? tCommon('noResults') : emptyLabel} />;
+    }
 
     return (
         <Div className="overflow-hidden rounded-xl border border-gray-100 bg-white">
@@ -240,7 +244,7 @@ export default function ReservationReport({
             iconBg: 'bg-accent-50',
             iconColor: 'text-accent-600',
             label: isGlobal ? t('kpiTotalRevenue') : t('kpiRevenueMonth'),
-            value: formatMoney(monthRevenue),
+            value: stats ? formatMoney(monthRevenue) : '—',
         },
         {
             key: 'paid',
@@ -248,7 +252,7 @@ export default function ReservationReport({
             iconBg: 'bg-success-50',
             iconColor: 'text-success-700',
             label: `${isGlobal ? t('kpiTotalPaid') : t('kpiPaidMonth')} (${collectionRateText})`,
-            value: formatMoney(monthPaid),
+            value: stats ? formatMoney(monthPaid) : '—',
         },
         {
             key: 'unpaidMonth',
@@ -256,7 +260,7 @@ export default function ReservationReport({
             iconBg: 'bg-warning-50',
             iconColor: 'text-warning-700',
             label: isGlobal ? t('kpiTotalUnpaid') : t('kpiUnpaidMonth'),
-            value: formatMoney(stats?.month.unpaidRevenue ?? 0),
+            value: stats ? formatMoney(stats?.month.unpaidRevenue ?? 0) : '—',
         },
     ];
 
@@ -401,6 +405,7 @@ export default function ReservationReport({
                     <input
                         type="text"
                         placeholder={tReports('filterByRoom')}
+                        aria-label={tReports('filterByRoom')}
                         value={roomSearch}
                         onChange={(e) => setRoomSearch(e.target.value)}
                         className="h-8 rounded-lg border border-gray-200 px-3 text-xs text-gray-800 focus:border-primary-500 focus:outline-none"

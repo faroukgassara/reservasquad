@@ -1,6 +1,6 @@
 'use client';
 
-import PageLoader from '@/components/Primitives/PageLoader/PageLoader';
+import AreaLoader from '@/components/Primitives/AreaLoader/AreaLoader';
 import {
     useCallback,
     useEffect,
@@ -228,7 +228,7 @@ export default function CalendarPage() {
         staleTime: 5 * 60 * 1000,
     });
 
-    const { data: events = [], isLoading, isPlaceholderData, isError, refetch } = useQuery({
+    const { data: events = [], isLoading, isPlaceholderData, fetchStatus, isError, refetch } = useQuery({
         queryKey: [
             'calendar',
             range.from.toISOString(),
@@ -635,12 +635,16 @@ export default function CalendarPage() {
         const key = e.key;
         const step = view === 'week' ? 7 : 1;
 
-        if (key === 'ArrowLeft') {
+        // Right to left, the previous day is on the right.
+        const backKey = locale === 'ar' ? 'ArrowRight' : 'ArrowLeft';
+        const forwardKey = locale === 'ar' ? 'ArrowLeft' : 'ArrowRight';
+
+        if (key === backKey) {
             e.preventDefault();
             setNavDirection('prev');
             setAnchor((d) => addDays(d, -step));
             setPendingFocus({ key: addDays(anchor, -step).toDateString() });
-        } else if (key === 'ArrowRight') {
+        } else if (key === forwardKey) {
             e.preventDefault();
             setNavDirection('next');
             setAnchor((d) => addDays(d, step));
@@ -768,7 +772,6 @@ export default function CalendarPage() {
 
     return (
         <>
-            {isLoading || isPlaceholderData ? <PageLoader /> : null}
             {modalPortal(
                 modalState?.mode === 'cancel' || modalState?.mode === 'delete' || modalState?.mode === 'delete-series' ? (
                     <ConfirmationModal
@@ -873,7 +876,8 @@ export default function CalendarPage() {
                 title={t('title')}
                 subTitle={t('subtitle')}
                 mainSection={
-                    <Div className="mx-auto space-y-6" onKeyDown={handleShortcutsKeyDown}>
+                    <Div className="relative mx-auto space-y-6" onKeyDown={handleShortcutsKeyDown}>
+                        {(isLoading || isPlaceholderData) && fetchStatus !== 'paused' ? <AreaLoader /> : null}
                         <Div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:p-5">
                             <Div className="flex flex-col gap-3">
                                 <Div className="flex flex-wrap items-center justify-between gap-3">
@@ -1061,7 +1065,7 @@ export default function CalendarPage() {
                                         <Label
                                             variant={EVariantLabel.caption}
                                             color="text-gray-400"
-                                            className="ms-auto hidden sm:block"
+                                            className="ms-auto hidden sm:pointer-fine:block"
                                         >
                                             {t('dragHint')}
                                         </Label>

@@ -151,7 +151,7 @@ export default function OrganismPosMembershipList() {
                         const daysLeft = daysUntil(row.endDate);
                         const renewed = row.renewal?.status === 'ACTIVE';
                         return (
-                            <Div className="flex flex-wrap items-center gap-1.5 whitespace-nowrap py-1 md:px-4 md:py-3">
+                            <Div className="flex flex-wrap items-center gap-1.5 whitespace-nowrap py-1 laptop:px-4 laptop:py-3">
                                 <Badge
                                     id={`membership-left-${row.id}`}
                                     text={
@@ -181,7 +181,7 @@ export default function OrganismPosMembershipList() {
                     label: t('reminder'),
                     mobile: 'primary',
                     render: (_: unknown, row: Subscription) => (
-                        <Div className="flex whitespace-nowrap py-1 md:px-4 md:py-2">
+                        <Div className="flex whitespace-nowrap py-1 laptop:px-4 laptop:py-2">
                             {row.remindedAt ? (
                                 <Badge
                                     id={`membership-reminded-${row.id}`}
@@ -226,7 +226,7 @@ export default function OrganismPosMembershipList() {
                 render: (_: unknown, row: Subscription) => {
                     const renewed = row.renewal?.status === 'ACTIVE';
                     return (
-                        <Div className="flex whitespace-nowrap py-1 md:px-4 md:py-3">
+                        <Div className="flex whitespace-nowrap py-1 laptop:px-4 laptop:py-3">
                             <Badge
                                 id={`membership-ended-${row.id}`}
                                 text={renewed ? t('renewed') : t('endedBadge')}

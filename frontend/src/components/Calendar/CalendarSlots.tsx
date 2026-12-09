@@ -78,7 +78,7 @@ export function EmptySlot({
                       }
                     : undefined
             }
-            className={`flex flex-col items-center gap-2 rounded-lg py-6 text-center outline-none transition-colors ${
+            className={`flex flex-col items-center gap-2 rounded-lg py-3 text-center outline-none tablet:py-6 transition-colors ${
                 droppable
                     ? 'border-2 border-dashed border-primary-400 bg-primary-25/80'
                     : actionable

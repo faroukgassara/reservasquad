@@ -54,7 +54,7 @@ import {
     type DocumentLineDraft,
 } from '@/lib/pos-documents';
 import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
-import { useDiscardGuard } from '@/hooks/useDiscardGuard';
+import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { Routes } from '@/lib/routes';
 import {
     EBadgeSize,
@@ -105,7 +105,7 @@ export default function PosSaleOrderPage() {
     );
     const [dirty, setDirty] = useState(false);
     const [showErrors, setShowErrors] = useState(false);
-    const discard = useDiscardGuard(dirty);
+    const discard = useLeaveGuard(dirty);
 
     useEffect(() => {
         if (authStatus !== 'loading' && !isAdmin) {

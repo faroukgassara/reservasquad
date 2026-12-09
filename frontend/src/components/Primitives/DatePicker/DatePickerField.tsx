@@ -52,7 +52,7 @@ function getDateFieldWrapperClassName({
         'relative flex w-full min-w-0 items-center rounded-xl border bg-white text-start transition-colors duration-200',
         sizeConfig.field,
         INPUT_STATUS_FIELD[status],
-        status === EInputStatus.default && hasValue && !disabled && 'border-gray-300 bg-gray-50',
+        status === EInputStatus.default && hasValue && !disabled && 'border-gray-400 bg-gray-50',
         disabled && 'cursor-not-allowed border-gray-200 bg-gray-50 opacity-60 hover:border-gray-200',
         !disabled && 'cursor-pointer',
         isOpen && 'border-2',
@@ -158,7 +158,8 @@ const DatePickerField = ({
                     aria-expanded={isOpen}
                     aria-haspopup="dialog"
                     aria-controls={isOpen ? calendarId : undefined}
-                    aria-describedby={`${id}-value`}
+                    aria-describedby={hintText ? `${id}-value ${id}-hint` : `${id}-value`}
+                    aria-invalid={resolvedStatus === EInputStatus.error || undefined}
                     onClick={() => !disabled && setIsOpen((open) => !open)}
                     className={getDateFieldWrapperClassName({
                         status: resolvedStatus,
@@ -204,7 +205,7 @@ const DatePickerField = ({
             </div>
 
             {hintText ? (
-                <div className="mt-1.5 flex items-center gap-1.5">
+                <div id={`${id}-hint`} role={resolvedStatus === EInputStatus.error ? 'alert' : undefined} className="mt-1.5 flex items-center gap-1.5">
                     <Icon color={INPUT_STATUS_HINT_COLOR[resolvedStatus]} name={IconComponentsEnum.info} size={ESize.xs} />
                     <Label variant={EVariantLabel.hint} color={INPUT_STATUS_HINT_COLOR[resolvedStatus]}>
                         {hintText}

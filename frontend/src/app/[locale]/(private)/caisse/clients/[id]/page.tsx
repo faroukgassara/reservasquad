@@ -822,7 +822,7 @@ function ClientAvatar({
                 )}
             </Div>
             {onPick ? (
-                <label className="cursor-pointer rounded-md px-1 text-xs font-semibold text-primary-500 underline underline-offset-2 focus-within:ring-2 focus-within:ring-primary-500">
+                <label className="flex min-h-11 cursor-pointer items-center rounded-md px-2 text-xs font-semibold text-primary-500 underline underline-offset-2 focus-within:ring-2 focus-within:ring-primary-500">
                     {isUploading ? tCommon('loading') : tCommon('changeClientPhoto')}
                     <input
                         type="file"

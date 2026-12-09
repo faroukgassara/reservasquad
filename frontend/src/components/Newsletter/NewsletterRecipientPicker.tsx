@@ -150,6 +150,7 @@ export default function NewsletterRecipientPicker({
                             }
                         }}
                         placeholder={t('specificRecipientsSearchPlaceholder')}
+                        aria-label={t('specificRecipientsSearchPlaceholder')}
                         className="w-full bg-transparent py-2.5 ps-9 pe-10 text-xs text-gray-900 placeholder:text-gray-400 focus:outline-hidden"
                     />
                     {isLoading && (
@@ -337,7 +338,7 @@ export default function NewsletterRecipientPicker({
                                         type="button"
                                         onClick={() => handleRemove(recipient.id)}
                                         aria-label={t('picker.remove')}
-                                        className="ms-1 flex h-4 w-4 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-danger-600 transition-colors cursor-pointer"
+                                        className="relative ms-1 flex h-4 w-4 items-center justify-center rounded-full text-gray-400 before:absolute before:-inset-2.5 before:content-[''] hover:bg-gray-100 hover:text-danger-600 transition-colors cursor-pointer"
                                     >
                                         <Icon name={IconComponentsEnum.close} size={ESize.xs} color="text-gray-400" />
                                     </button>

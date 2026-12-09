@@ -15,6 +15,7 @@ import {
 } from 'class-validator';
 import { EDiscountType, ESubscriptionStatus } from 'src/generated/prisma/client';
 
+import { LIST_SORTS, type ListSort } from './posInvoice.dto';
 export const SUBSCRIPTION_STATES = ['running', 'expiring', 'expired'] as const;
 export type SubscriptionState = (typeof SUBSCRIPTION_STATES)[number];
 
@@ -116,6 +117,21 @@ export class FetchSubscriptionsDto {
   @IsString()
   @MaxLength(100)
   search?: string;
+
+  @ApiPropertyOptional({ example: '2026-01-01', description: 'Start date on or after this day' })
+  @IsOptional()
+  @IsDateString()
+  dateFrom?: string;
+
+  @ApiPropertyOptional({ example: '2026-12-31', description: 'Start date on or before this day' })
+  @IsOptional()
+  @IsDateString()
+  dateTo?: string;
+
+  @ApiPropertyOptional({ enum: LIST_SORTS, description: 'Newest first by default' })
+  @IsOptional()
+  @IsIn(LIST_SORTS)
+  sort?: ListSort;
 }
 
 /** HID / QR payload from the student pass-request screen (optional `BS-PASS:` prefix). */

@@ -219,6 +219,13 @@
     "clientPhotoNeedsAccount": "Pas de compte étudiant : photo impossible",
     "clientPhotoUpdated": "Photo mise à jour",
     "photo": "Photo",
+    "dateFrom": "Du",
+    "dateTo": "Au",
+    "sortNewest": "Plus récents",
+    "sortOldest": "Plus anciens",
+    "sortAmountDesc": "Montant décroissant",
+    "sortAmountAsc": "Montant croissant",
+    "clearDates": "Effacer les dates",
     "notFoundTitle": "Page introuvable",
     "notFoundBody": "La page demandée n’existe pas ou a été déplacée.",
     "errorStateTitle": "Chargement impossible",
@@ -351,6 +358,8 @@
     "noAccount": "Vous n’avez pas encore de compte ?",
     "contactSupport": "Contacter le support",
     "loginFailed": "Échec de la connexion. Veuillez réessayer.",
+
+    "noConnection": "Pas de connexion internet. Vérifiez votre réseau puis réessayez.",
     "loginAttemptsExceeded": "Trop de tentatives de connexion échouées. Veuillez réinitialiser votre mot de passe.",
     "forgotPasswordTitle": "Mot de passe oublié ?",
     "resetPasswordTitle": "Réinitialiser le mot de passe",
@@ -1503,6 +1512,10 @@
       "supplier": "Fournisseur",
       "invalidQuantity": "Saisissez une quantité valide.",
       "purchaseAdded": "Achat enregistré.",
+      "cancelPurchase": "Annuler cet achat",
+      "cancelPurchaseAction": "Annuler l'achat",
+      "cancelPurchaseHint": "La quantité achetée sera retirée du stock. Impossible si une partie a déjà été vendue.",
+      "purchaseCancelled": "Achat annulé.",
       "purchaseHistory": "Historique des achats",
       "adjustStock": "Ajuster le stock",
       "adjustStockHint": "Corrigez la quantité en stock sans enregistrer d'achat.",
@@ -1650,9 +1663,9 @@
       "passQrClaimFailed": "Impossible de valider ce QR.",
       "productBarcodeAdded": "Produit ajouté — {name}",
       "productBarcodeUnknown": "Aucun produit pour le code « {code} ».",
-      "membershipCheckedIn": "Pointage OK — {name} · {pass}",
-      "membershipAlreadyCheckedIn": "Déjà pointé aujourd’hui — {name} · {pass}",
-      "membershipAccessOnly": "Accès OK — {name} · {pass}",
+      "membershipCheckedIn": "Pointage OK — {name} · {pass} · {days, plural, =0 {dernier jour} one {# jour restant} other {# jours restants}}",
+      "membershipAlreadyCheckedIn": "Déjà pointé aujourd’hui — {name} · {pass} · {days, plural, =0 {dernier jour} one {# jour restant} other {# jours restants}}",
+      "membershipAccessOnly": "Accès OK — {name} · {pass} · {days, plural, =0 {dernier jour} one {# jour restant} other {# jours restants}}",
       "membershipCheckInFailed": "Impossible de pointer cette carte."
     },
     "client": {
@@ -1961,6 +1974,7 @@
       "untaxed": "Hors taxes",
       "total": "Total",
       "amountDueShort": "Dû : {value}",
+      "amountDue": "Dû",
       "paymentState": "Statut du paiement",
       "paymentNOT_PAID": "Non payées",
       "paymentPARTIAL": "Partiellement payé",
@@ -2631,6 +2645,10 @@
     }
   },
   "notifications": {
+
+    "loadFailed": "Impossible de charger les notifications.",
+
+    "retry": "Réessayer",
     "studentWheelTitle": "Gain à la roue — {client}",
     "title": "Notifications",
     "bell": "Notifications",

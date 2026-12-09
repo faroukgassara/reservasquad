@@ -24,6 +24,8 @@ interface IPosNumpad {
 
 /** A barcode scanner types much faster than a person: keys closer than this are not keypad input. */
 const SCAN_GAP_MS = 45;
+/** Fast typing can overlap two keys; a scanner sends many in a row. From this many close keys on, it is a scan. */
+const SCAN_MIN_KEYS = 3;
 const APPLY_DELAY_MS = 70;
 
 function keypadValue(key: string): string | null {
@@ -48,14 +50,20 @@ function usePhysicalKeypad(
     useEffect(() => {
         if (disabled) return;
         let lastAt = 0;
-        let pending: number | undefined;
+        let closeKeys = 1;
+        let pending: number[] = [];
+        const cancelPending = () => {
+            pending.forEach((timer) => window.clearTimeout(timer));
+            pending = [];
+        };
 
         const onKeyDown = (event: KeyboardEvent) => {
             const now = Date.now();
-            const burst = now - lastAt < SCAN_GAP_MS;
+            closeKeys = now - lastAt < SCAN_GAP_MS ? closeKeys + 1 : 1;
             lastAt = now;
-            if (burst) {
-                window.clearTimeout(pending);
+            if (closeKeys >= SCAN_MIN_KEYS) {
+                // A scanner: drop the keys already waiting too, so no digit of the code reaches the amount.
+                cancelPending();
                 return;
             }
             if (event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented) return;
@@ -65,13 +73,13 @@ function usePhysicalKeypad(
             if (target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
             if (document.querySelector('[aria-modal="true"]')) return;
             event.preventDefault();
-            pending = window.setTimeout(() => onKeyRef.current?.(value), APPLY_DELAY_MS);
+            pending.push(window.setTimeout(() => onKeyRef.current?.(value), APPLY_DELAY_MS));
         };
 
         window.addEventListener('keydown', onKeyDown);
         return () => {
             window.removeEventListener('keydown', onKeyDown);
-            window.clearTimeout(pending);
+            cancelPending();
         };
     }, [container, disabled]);
 }

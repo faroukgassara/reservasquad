@@ -1,6 +1,7 @@
 /** What the student space keeps on this device, and how it is cleared at sign-out. */
 
 import { signOut } from 'next-auth/react';
+import { disablePush } from '@/lib/push-notifications';
 import { Routes } from '@/lib/routes';
 
 // Read by public/offline.html: keep the key and the field names in step with it.
@@ -43,7 +44,16 @@ export function clearEspaceDeviceData() {
     removeStored(BUVETTE_CART_KEY);
 }
 
-export function signOutStudent() {
+/** Never waits long: signing out must not hang on a slow or missing push service. */
+const PUSH_OFF_TIMEOUT_MS = 3000;
+
+/** `passwordChanged` makes the sign-in page say why the student is back there. */
+export async function signOutStudent(notice?: 'passwordChanged') {
     clearEspaceDeviceData();
-    void signOut({ callbackUrl: Routes.Espace.login });
+    // Before the session ends, so this phone stops receiving the signed-out student's notifications.
+    await Promise.race([
+        disablePush().catch(() => undefined),
+        new Promise((resolve) => setTimeout(resolve, PUSH_OFF_TIMEOUT_MS)),
+    ]);
+    await signOut({ callbackUrl: notice ? `${Routes.Espace.login}?notice=${notice}` : Routes.Espace.login });
 }

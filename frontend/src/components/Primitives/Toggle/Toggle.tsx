@@ -76,7 +76,7 @@ const Toggle = ({
           absolute inset-0
           peer-focus-visible:ring-2 peer-focus-visible:ring-primary-500 peer-focus-visible:ring-offset-2
           transition-colors duration-200 ease-in-out
-          ${isChecked ? 'bg-primary-600' : 'bg-gray-300'}
+          ${isChecked ? 'bg-primary-600 dark:bg-primary-400' : 'bg-gray-300'}
           ${variant === 'rounded' ? 'rounded-full' : 'rounded-md'}
           ${disabled ? '' : 'hover:bg-opacity-90'}
         `}
@@ -85,7 +85,7 @@ const Toggle = ({
         <span
           className={`
             absolute start-0.5 top-0.5
-            bg-white
+            bg-on-brand
             transition-transform duration-200 ease-in-out
             shadow-sm
             ${sizeConfig.slider}

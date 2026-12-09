@@ -1,5 +1,6 @@
 'use client';
 
+import Skeleton from '@/components/Primitives/Skeleton/Skeleton';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
@@ -117,12 +118,21 @@ export default function PosCreditPaymentModal({
     const renderCredits = () => (
         <Div className="space-y-4">
             <Div className="rounded-lg border border-gray-100 bg-gray-50 px-4 py-3">
-                <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="block font-semibold">
-                    {personName(client)}
-                </Label>
-                <Label variant={EVariantLabel.caption} color="text-gray-600" className="tabular-nums">
-                    {t('balance', { value: formatMoney(client?.remaining ?? 0) })}
-                </Label>
+                {client ? (
+                    <>
+                        <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="block font-semibold">
+                            {personName(client)}
+                        </Label>
+                        <Label variant={EVariantLabel.caption} color="text-gray-600" className="tabular-nums">
+                            {t('balance', { value: formatMoney(client.remaining) })}
+                        </Label>
+                    </>
+                ) : (
+                    <>
+                        <Skeleton className="h-4 w-40" />
+                        <Skeleton className="mt-1.5 h-3 w-24" />
+                    </>
+                )}
             </Div>
             <Label variant={EVariantLabel.overline} color="text-gray-500" className="block">
                 {t('pickCredit')}

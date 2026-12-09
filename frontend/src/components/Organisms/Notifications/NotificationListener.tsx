@@ -7,7 +7,7 @@ import { io, type Socket } from 'socket.io-client';
 import { useToast } from '@/contexts/ToastContext';
 import { EToastType } from '@/Enum/Enum';
 import { useNotificationText } from '@/hooks/useNotificationText';
-import type { AppNotification } from '@/lib/notification-api';
+import { fetchNotifications, type AppNotification } from '@/lib/notification-api';
 
 const STAFF_ROLES = new Set(['ADMIN', 'USER']);
 const RESERVATION_QUERY_KEYS = ['reservations', 'calendar', 'today-snapshot', 'unpaid-summary', 'professor-reservations'];
@@ -27,6 +27,9 @@ function socketOrigin(): string | null {
         return null;
     }
 }
+
+/** How often unseen notifications are looked for, in case the socket missed one. */
+const CATCH_UP_MS = 15_000;
 
 /** Waits before retrying after the server refused the connection: 2 s, 5 s, 15 s, then every 60 s. */
 const RETRY_DELAYS_MS = [2_000, 5_000, 15_000, 60_000];
@@ -77,11 +80,39 @@ export default function NotificationListener() {
         let rejections = 0;
         let connectedBefore = false;
         const seenToastIds = new Set<string>();
+        const mountedAt = Date.now();
+
+        const toast = (notification: AppNotification) => {
+            if (seenToastIds.has(notification.id)) return;
+            seenToastIds.add(notification.id);
+            const { title, body } = toText(notification);
+            openToast(title, body, { type: EToastType.INFO, duration: false }, notification.id);
+        };
+
+        // The socket can miss a push (sleep, network drop, a restart). The notification is stored
+        // either way, so look for unread ones that arrived since this page opened and ring for them.
+        const catchUp = async () => {
+            try {
+                const { data } = await fetchNotifications(1, 10);
+                data
+                    .filter((item) => !item.readAt && new Date(item.createdAt).getTime() >= mountedAt - 5_000)
+                    .reverse()
+                    .forEach(toast);
+            } catch {
+                // The next round tries again.
+            }
+        };
+        const catchUpTimer = setInterval(() => {
+            if (document.visibilityState === 'visible') void catchUp();
+        }, CATCH_UP_MS);
 
         socket.on('connect', () => {
             rejections = 0;
             // Back after a gap: pick up whatever was notified meanwhile (the bell list and badges).
-            if (connectedBefore) refreshPosData();
+            if (connectedBefore) {
+                refreshPosData();
+                void catchUp();
+            }
             connectedBefore = true;
         });
 
@@ -105,25 +136,26 @@ export default function NotificationListener() {
 
         socket.on('notification:new', (notification: AppNotification) => {
             refreshPosData();
-            if (seenToastIds.has(notification.id)) return;
-            seenToastIds.add(notification.id);
-            const { title, body } = toText(notification);
-            openToast(title, body, { type: EToastType.INFO, duration: false }, notification.id);
+            toast(notification);
         });
 
         // Fired to the whole staff room after notifies — keeps the badge fresh if the per-user
         // toast event was missed (e.g. tab briefly offline on the same Nest instance).
         socket.on('notification:refresh', () => {
             refreshPosData();
+            void catchUp();
         });
 
         const onVisible = () => {
-            if (document.visibilityState === 'visible') refreshPosData();
+            if (document.visibilityState !== 'visible') return;
+            refreshPosData();
+            void catchUp();
         };
         document.addEventListener('visibilitychange', onVisible);
 
         return () => {
             clearTimeout(retryTimer);
+            clearInterval(catchUpTimer);
             document.removeEventListener('visibilitychange', onVisible);
             socket.disconnect();
         };

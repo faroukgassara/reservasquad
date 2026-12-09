@@ -38,6 +38,7 @@ import {
   POS_AUDIT,
   round3,
   todayDateOnly,
+  dateRange,
   toDateOnly,
   isReservedNote,
   staffNote,
@@ -217,13 +218,23 @@ export class PosSubscriptionService {
         ],
       }),
     };
+    const range = dateRange(query.dateFrom, query.dateTo);
+    if (range) where.AND = [...(Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : []), { startDate: range }];
     const orderBy: Prisma.SubscriptionOrderByWithRelationInput[] = query.current
       ? [{ endDate: 'asc' }, { number: 'asc' }]
       : query.ended
         ? [{ endDate: 'desc' }, { number: 'desc' }]
         : query.state === 'expiring'
           ? [{ endDate: 'asc' }]
-          : [{ number: 'desc' }];
+          : query.sort === 'oldest'
+            ? [{ startDate: 'asc' }, { number: 'asc' }]
+            : query.sort === 'amountDesc'
+              ? [{ total: 'desc' }, { number: 'desc' }]
+              : query.sort === 'amountAsc'
+                ? [{ total: 'asc' }, { number: 'desc' }]
+                : query.sort === 'newest'
+                  ? [{ startDate: 'desc' }, { number: 'desc' }]
+                  : [{ number: 'desc' }];
     // The till also shows who has already renewed, so nobody is chased twice.
     const include = query.current || query.ended ? tillInclude : listInclude;
     const proxied = ProxyPrismaModel(this.prismaService.subscription as any);
@@ -360,6 +371,8 @@ export class PosSubscriptionService {
       recorded: presence.recorded,
       alreadyCheckedIn: presence.alreadyCheckedIn,
       earnsPresence: presence.earnsPresence,
+      // Whole days after today; 0 means today is the last day.
+      daysLeft: Math.round((subscription.endDate.getTime() - today.getTime()) / 86_400_000),
     };
   }
 

@@ -111,6 +111,7 @@ export default function OrganismPosPresenceList() {
             {
                 headerElement: {
                     value: 'kind',
+                    searchable: false,
                     label: t('kind'),
                     mobile: 'secondary',
                     render: (_: unknown, row: PresenceEntry) =>
@@ -130,6 +131,7 @@ export default function OrganismPosPresenceList() {
             {
                 headerElement: {
                     value: 'halfDay',
+                    searchable: false,
                     label: t('session'),
                     mobile: 'secondary',
                     render: (_: unknown, row: PresenceEntry) => (

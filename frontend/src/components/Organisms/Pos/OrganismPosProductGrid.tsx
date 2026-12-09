@@ -53,17 +53,17 @@ const CATEGORY_THEMES = [
     },
     {
         card: 'border-primary-300/80 bg-gradient-to-br from-primary-100/70 via-primary-50/30 to-white hover:border-primary-500 hover:shadow-primary-600/10 text-primary-900',
-        badge: 'bg-primary-700 text-white shadow-primary-700/25',
+        badge: 'bg-[oklch(0.2912_0.0633_270.86)] text-white shadow-primary-700/25',
         icon: IconComponentsEnum.penNib,
     },
     {
         card: 'border-success-300/80 bg-gradient-to-br from-success-100/70 via-success-50/30 to-white hover:border-success-500 hover:shadow-success-600/10 text-success-900',
-        badge: 'bg-success-700 text-white shadow-success-700/25',
+        badge: 'bg-solid-success text-white shadow-success-700/25',
         icon: IconComponentsEnum.layers,
     },
     {
         card: 'border-gray-200/90 bg-gradient-to-br from-gray-100/80 via-gray-50/40 to-white hover:border-gray-400 hover:shadow-gray-500/10 text-gray-900',
-        badge: 'bg-gray-700 text-white shadow-gray-700/25',
+        badge: 'bg-[oklch(0.3443_0.0205_265.97)] text-white shadow-gray-700/25',
         icon: IconComponentsEnum.shoppingCart,
     },
 ];
@@ -275,7 +275,7 @@ function OrganismPosProductGrid({
                                     ) : null}
                                     {/* Elevated High-Contrast Price Tag */}
                                     <div className="absolute end-2 top-2 z-10">
-                                        <span className="inline-flex items-center rounded-xl bg-white/95 px-2.5 py-1 text-xs sm:text-sm font-black text-gray-900 shadow-md backdrop-blur-md border border-gray-200/90 transition-all duration-200 group-hover:scale-105 group-hover:bg-primary-600 group-hover:text-white group-hover:border-primary-600 group-hover:shadow-lg">
+                                        <span className="inline-flex items-center rounded-xl bg-white/95 px-2.5 py-1 text-xs sm:text-sm font-black text-gray-900 shadow-md backdrop-blur-md border border-gray-200/90 transition-all duration-200 group-hover:scale-105 group-hover:bg-primary-600 group-hover:text-white group-hover:border-primary-600 dark:group-hover:bg-white/95 dark:group-hover:text-gray-900 dark:group-hover:border-gray-200/90 group-hover:shadow-lg">
                                             <span className="tabular-nums tracking-tight">
                                                 {formatMoney(toAmount(product.price))}
                                             </span>
@@ -283,7 +283,7 @@ function OrganismPosProductGrid({
                                     </div>
                                 </Div>
                                 <Div className="flex flex-1 flex-col justify-between gap-1.5 p-2.5">
-                                    <span className="line-clamp-2 text-xs font-bold text-gray-900 leading-snug group-hover:text-primary-700 transition-colors">
+                                    <span className="line-clamp-2 text-xs font-bold text-gray-900 leading-snug group-hover:text-primary-700 dark:group-hover:text-gray-900 transition-colors">
                                         {product.name}
                                     </span>
                                     {product.type === 'STOCKABLE' ? (

@@ -115,6 +115,14 @@ export default function EspaceNotificationBell({ tone = 'default' }: Readonly<Es
         void refetch();
     }, [open, refetch]);
 
+    // Keyboard users land in the panel when it opens, and back on the bell when it closes.
+    useEffect(() => {
+        if (!open) return;
+        const bell = buttonRef.current;
+        panelRef.current?.focus({ preventScroll: true });
+        return () => bell?.focus({ preventScroll: true });
+    }, [open]);
+
     useLayoutEffect(() => {
         if (!open) return;
         placePanel();
@@ -175,9 +183,10 @@ export default function EspaceNotificationBell({ tone = 'default' }: Readonly<Es
                   <div
                       ref={panelRef}
                       role="dialog"
+                      tabIndex={-1}
                       aria-label={t('title')}
                       style={panelStyle}
-                      className="flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg"
+                      className="flex flex-col outline-none overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg"
                   >
                       <Div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-4 py-3">
                           <Label as="p" variant={EVariantLabel.h6} color="text-gray-900" className="min-w-0 truncate">

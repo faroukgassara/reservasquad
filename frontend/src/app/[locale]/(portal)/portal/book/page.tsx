@@ -1,6 +1,6 @@
 'use client';
 
-import PageLoader from '@/components/Primitives/PageLoader/PageLoader';
+import AreaLoader from '@/components/Primitives/AreaLoader/AreaLoader';
 import { useMemo, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
@@ -108,7 +108,7 @@ export default function PortalBookPage() {
         };
     }, [anchor, view]);
 
-    const { data, isLoading, isPlaceholderData, isError, refetch } = useQuery({
+    const { data, isLoading, isPlaceholderData, fetchStatus, isError, refetch } = useQuery({
         queryKey: ['portal-schedule', range.from.toISOString(), range.to.toISOString()],
         queryFn: () => fetchPortalSchedule(range.from.toISOString(), range.to.toISOString()),
         placeholderData: keepPreviousData,
@@ -214,7 +214,6 @@ export default function PortalBookPage() {
 
     return (
         <>
-            {isLoading || isPlaceholderData ? <PageLoader /> : null}
             {modalPortal(
                 bookingDay && defaults ? (
                     <PortalBookingModal
@@ -229,7 +228,8 @@ export default function PortalBookPage() {
                 ) : null,
             )}
 
-            <Div className="space-y-4">
+            <Div className="relative space-y-4">
+                {(isLoading || isPlaceholderData) && fetchStatus !== 'paused' ? <AreaLoader /> : null}
                 <Div className="flex flex-col gap-1">
                     <Label as="h1" variant={EVariantLabel.h3} color="text-gray-900">
                         {t('title')}

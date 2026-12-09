@@ -82,7 +82,7 @@ function EnterHeader() {
                     id="espace-enter-signout"
                     icon={IconComponentsEnum.logOut}
                     label={tProfil('signOut')}
-                    onClick={signOutStudent}
+                    onClick={() => void signOutStudent()}
                 />
             </div>
         </header>

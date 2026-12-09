@@ -1,5 +1,6 @@
 'use client';
 
+import { clearEspaceDeviceData } from '@/lib/espace-device';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { signIn } from 'next-auth/react';
@@ -101,6 +102,8 @@ export default function StudentRegisterPage() {
             }
 
             // New student: the account is active, so sign in with the password just chosen.
+            // Whatever the last person left on this device (cart, door pass) must not carry over.
+            clearEspaceDeviceData();
             const signedIn = await signIn('credentials', { email: result.email, password, redirect: false });
             if (signedIn?.error) {
                 carryLoginEmail(result.email);

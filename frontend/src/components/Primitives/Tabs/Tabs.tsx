@@ -11,7 +11,7 @@ const INDICATOR_TRANSITION = { type: 'spring', stiffness: 500, damping: 38 } as 
 function getTabTextClass(isActive: boolean, isDisabled: boolean): string {
     if (isDisabled) return 'text-gray-400';
     if (isActive) return 'text-primary-600';
-    return 'text-gray-500';
+    return 'text-gray-600';
 }
 
 type TabButtonProps = {

@@ -58,6 +58,9 @@ export class SaveInvoiceDto {
   lines: DocumentLineDto[];
 }
 
+export const LIST_SORTS = ['newest', 'oldest', 'amountDesc', 'amountAsc'] as const;
+export type ListSort = (typeof LIST_SORTS)[number];
+
 export class FetchInvoicesDto {
   @ApiPropertyOptional({ enum: EInvoiceType })
   @IsOptional()
@@ -89,4 +92,19 @@ export class FetchInvoicesDto {
   @IsString()
   @MaxLength(100)
   search?: string;
+
+  @ApiPropertyOptional({ example: '2026-01-01', description: 'Invoice date on or after this day' })
+  @IsOptional()
+  @IsDateString()
+  dateFrom?: string;
+
+  @ApiPropertyOptional({ example: '2026-12-31', description: 'Invoice date on or before this day' })
+  @IsOptional()
+  @IsDateString()
+  dateTo?: string;
+
+  @ApiPropertyOptional({ enum: LIST_SORTS, description: 'Newest first by default' })
+  @IsOptional()
+  @IsIn(LIST_SORTS)
+  sort?: ListSort;
 }

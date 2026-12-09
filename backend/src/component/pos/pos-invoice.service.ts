@@ -18,6 +18,7 @@ import {
   round3,
   STAMP_DUTY,
   sumBy,
+  dateRange,
   toDateOnly,
   staffNote,
 } from './pos.utils';
@@ -170,17 +171,27 @@ export class PosInvoiceService {
         ],
       }),
     };
+    const range = dateRange(query.dateFrom, query.dateTo);
+    const filtered: Prisma.InvoiceWhereInput = range ? { AND: [where, { invoiceDate: range }] } : where;
+    const orderBy: Prisma.InvoiceOrderByWithRelationInput[] =
+      query.sort === 'oldest'
+        ? [{ invoiceDate: 'asc' }, { sequence: 'asc' }]
+        : query.sort === 'amountDesc'
+          ? [{ total: 'desc' }, { sequence: 'desc' }]
+          : query.sort === 'amountAsc'
+            ? [{ total: 'asc' }, { sequence: 'desc' }]
+            : [{ invoiceDate: 'desc' }, { sequence: 'desc' }, { createdAt: 'desc' }];
     const proxied = ProxyPrismaModel(this.prismaService.invoice as any);
     const [result, summary] = await Promise.all([
       proxied.findManyPaginated(
         {
-          where,
-          orderBy: [{ invoiceDate: 'desc' }, { sequence: 'desc' }, { createdAt: 'desc' }],
+          where: filtered,
+          orderBy,
           include: listInclude,
         },
         pagination,
       ),
-      this.summarize(where, query.status),
+      this.summarize(filtered, query.status),
     ]);
     return { ...result, data: (result.data as InvoiceAmounts[]).map(withComputed), summary };
   }
@@ -188,10 +199,11 @@ export class PosInvoiceService {
   /**
    * Totals of every document matching the list filters, not only the current page.
    * Credit notes are subtracted; cancelled documents are left out unless they are what is listed.
+   * Drafts are counted but add nothing to the amounts (nothing is billed yet), unless drafts are what is listed.
    */
   private async summarize(where: Prisma.InvoiceWhereInput, status?: FetchInvoicesDto['status']) {
     const groups = await this.prismaService.invoice.groupBy({
-      by: ['type'],
+      by: ['type', 'status'],
       where: status === 'CANCELLED' ? where : { AND: [where, { status: { not: 'CANCELLED' } }] },
       _sum: { untaxed: true, total: true, amountPaid: true },
       _count: { _all: true },
@@ -200,7 +212,9 @@ export class PosInvoiceService {
       round3(
         groups.reduce(
           (sum, group) =>
-            sum + (group.type === 'CREDIT_NOTE' ? -1 : 1) * Number(group._sum[field] ?? 0),
+            group.status === 'DRAFT' && status !== 'DRAFT'
+              ? sum
+              : sum + (group.type === 'CREDIT_NOTE' ? -1 : 1) * Number(group._sum[field] ?? 0),
           0,
         ),
       );

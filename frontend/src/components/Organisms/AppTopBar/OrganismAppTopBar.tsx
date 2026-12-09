@@ -1,5 +1,6 @@
 'use client';
 
+import { useDialog } from '@/hooks/useDialog';
 import { MouseEvent as ReactMouseEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
@@ -113,6 +114,7 @@ export default function OrganismAppTopBar({
     const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const [openMenu, setOpenMenu] = useState<string | null>(null);
     const [drawerOpen, setDrawerOpen] = useState(false);
+    const drawerRef = useDialog(() => setDrawerOpen(false));
     const userName =
         [session?.user?.firstName, session?.user?.lastName].filter(Boolean).join(' ') || tCommon('userFallback');
 
@@ -133,13 +135,8 @@ export default function OrganismAppTopBar({
     useEffect(() => {
         if (!drawerOpen) return;
         document.body.style.overflow = 'hidden';
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') setDrawerOpen(false);
-        };
-        document.addEventListener('keydown', handleKeyDown);
         return () => {
             document.body.style.overflow = '';
-            document.removeEventListener('keydown', handleKeyDown);
         };
     }, [drawerOpen]);
 
@@ -322,6 +319,7 @@ export default function OrganismAppTopBar({
                         className="absolute inset-0 h-full w-full cursor-pointer bg-black/40"
                     />
                     <aside
+                        ref={drawerRef}
                         role="dialog"
                         aria-modal="true"
                         aria-label={tSidebar('openMenu')}

@@ -276,8 +276,10 @@ export default function DailyIncomePage() {
         return map;
     }, [allLines]);
 
+    // Spaces and decimal commas are ignored, so 1200 finds an amount shown as 1 200,000.
+    const plain = (text: string) => text.toLowerCase().replace(/\s+/g, '').replace(/,/g, '.');
     const matches = (query: string, parts: (string | number | null | undefined)[]) =>
-        parts.join(' ').toLowerCase().includes(query.trim().toLowerCase());
+        plain(parts.join(' ')).includes(plain(query));
     const foundDays = daySearch.trim()
         ? days.filter((day) =>
               matches(daySearch, [
@@ -721,7 +723,8 @@ export default function DailyIncomePage() {
     if (!isAdmin) return null;
 
     type SummaryCard = Omit<IStatCard, 'isLoading' | 'className'> & { key: string };
-    const money = (value: number | undefined) => formatMoney(value ?? 0);
+    // A summary that failed to load shows a dash, never a made-up zero.
+    const money = (value: number | undefined) => (summary ? formatMoney(value ?? 0) : '—');
     // Income tab: what came in and where it was set aside.
     const incomeCards: SummaryCard[] = [
         ...(isGlobal

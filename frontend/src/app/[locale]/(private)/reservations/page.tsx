@@ -821,18 +821,18 @@ export default function ReservationsAdminPage() {
                         <Div className="grid gap-3 sm:grid-cols-2">
                             <UnpaidStatCard
                                 label={tProf('unpaidTotal')}
-                                value={formatMoney(unpaidSummary?.unpaidTotal ?? 0)}
+                                value={unpaidSummary ? formatMoney(unpaidSummary.unpaidTotal) : '—'}
                                 supportingText={tProf('unpaidCount', {
-                                    count: unpaidSummary?.unpaidCount ?? 0,
+                                    count: unpaidSummary?.unpaidCount ?? '—',
                                 })}
                                 isLoading={unpaidSummaryLoading}
                             />
                             <UnpaidStatCard
                                 tone="paid"
                                 label={tProf('paidTotal')}
-                                value={formatMoney(unpaidSummary?.paidTotal ?? 0)}
+                                value={unpaidSummary ? formatMoney(unpaidSummary.paidTotal) : '—'}
                                 supportingText={tProf('paidCount', {
-                                    count: unpaidSummary?.paidCount ?? 0,
+                                    count: unpaidSummary?.paidCount ?? '—',
                                 })}
                                 isLoading={unpaidSummaryLoading}
                             />

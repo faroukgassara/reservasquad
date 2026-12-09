@@ -462,7 +462,7 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
                                 id="pos-document-undo-reward"
                                 onClick={() => setConfirmUndo(true)}
                                 disabled={busy}
-                                className="mx-auto block cursor-pointer text-sm font-medium text-danger-600 underline-offset-2 hover:underline disabled:opacity-50"
+                                className="mx-auto flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium text-danger-600 underline-offset-2 hover:underline disabled:opacity-50"
                             >
                                 {t('undoReward')}
                             </button>
@@ -473,7 +473,7 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
                                 id="pos-document-cancel"
                                 onClick={() => setConfirmCancel(true)}
                                 disabled={busy}
-                                className="mx-auto block cursor-pointer text-sm font-medium text-danger-600 underline-offset-2 hover:underline disabled:opacity-50"
+                                className="mx-auto flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium text-danger-600 underline-offset-2 hover:underline disabled:opacity-50"
                             >
                                 {source === 'subscription' ? tSubscription('cancel') : t('cancelOrder')}
                             </button>

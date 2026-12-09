@@ -111,6 +111,8 @@ export default function IncomeReport({
     const savingsPercent = shareOfIncome(summary?.totalSavings ?? 0);
     const benefitsPercent = shareOfIncome(summary?.totalBenefits ?? 0);
 
+    // A summary that failed to load shows a dash, never a made-up zero.
+    const money = (value: number) => (summary ? formatMoney(value) : '—');
     const cards: IReportStatCard[] = [
         {
             key: 'income',
@@ -118,7 +120,7 @@ export default function IncomeReport({
             iconBg: 'bg-success-50',
             iconColor: 'text-success-700',
             label: tIncome('totalIncome'),
-            value: formatMoney(totalIncome),
+            value: money(totalIncome),
         },
         {
             key: 'net',
@@ -126,7 +128,7 @@ export default function IncomeReport({
             iconBg: 'bg-primary-50',
             iconColor: 'text-primary-600',
             label: `${tIncome('netBalance')} (${percentText(netMarginPercent)})`,
-            value: formatMoney(netBalance),
+            value: money(netBalance),
         },
         {
             key: 'totalExpenses',
@@ -134,7 +136,7 @@ export default function IncomeReport({
             iconBg: 'bg-warning-50',
             iconColor: 'text-warning-700',
             label: `${tReports('totalExpenses')} (${percentText(expensePercent)})`,
-            value: formatMoney(totalExpenses),
+            value: money(totalExpenses),
         },
         {
             key: 'savings',
@@ -142,7 +144,7 @@ export default function IncomeReport({
             iconBg: 'bg-success-50',
             iconColor: 'text-success-700',
             label: `${tIncome('totalSavings')} (${savingsPct}%)`,
-            value: formatMoney(summary?.totalSavings ?? 0),
+            value: money(summary?.totalSavings ?? 0),
         },
         {
             key: 'benefits',
@@ -150,7 +152,7 @@ export default function IncomeReport({
             iconBg: 'bg-accent-50',
             iconColor: 'text-accent-600',
             label: `${tIncome('totalBenefits')} (${benefitsPct}%)`,
-            value: formatMoney(summary?.totalBenefits ?? 0),
+            value: money(summary?.totalBenefits ?? 0),
         },
         {
             key: 'savingsForCharges',
@@ -158,7 +160,7 @@ export default function IncomeReport({
             iconBg: 'bg-gray-100',
             iconColor: 'text-gray-600',
             label: `${tIncome('totalSavingsForCharges')} (${savingsForChargesPct}%)`,
-            value: formatMoney(summary?.totalSavingsForCharges ?? 0),
+            value: money(summary?.totalSavingsForCharges ?? 0),
         },
         {
             key: 'previousMonthRest',
@@ -166,7 +168,7 @@ export default function IncomeReport({
             iconBg: 'bg-primary-50',
             iconColor: 'text-primary-600',
             label: tIncome('previousMonthRest'),
-            value: formatMoney(summary?.previousMonthRest ?? 0),
+            value: money(summary?.previousMonthRest ?? 0),
         },
     ];
 

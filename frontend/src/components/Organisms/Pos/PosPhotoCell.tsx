@@ -8,7 +8,7 @@ export default function PosPhotoCell({
     imageUrl,
 }: Readonly<{ firstName: string; lastName?: string; imageUrl?: string | null }>) {
     return (
-        <Div className="flex py-1 md:px-4 md:py-2">
+        <Div className="flex py-1 laptop:px-4 laptop:py-2">
             <EspaceAvatar firstName={firstName} lastName={lastName} imageUrl={imageUrl} />
         </Div>
     );

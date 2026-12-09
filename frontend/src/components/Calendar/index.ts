@@ -1,4 +1,3 @@
-export { default as DayRoomTimeline } from './DayRoomTimeline';
 export { default as EventCard } from './EventCard';
 export type { EventCardProps, CalendarEventBase } from './EventCard';
 

@@ -573,14 +573,15 @@ export default function NewsletterBodyEditor({
             {/* Link insertion mini modal */}
             {showLinkModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-                    <div ref={linkDialogRef} role="dialog" aria-modal="true" aria-labelledby="newsletter-link-title" className="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-5 shadow-xl">
+                    <div ref={linkDialogRef} onKeyDown={(e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && linkUrl.trim()) { e.preventDefault(); handleInsertLink(); } }} role="dialog" aria-modal="true" aria-labelledby="newsletter-link-title" className="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-5 shadow-xl">
                         <h3 id="newsletter-link-title" className="mb-3 text-base font-bold text-gray-900">{t('linkModalTitle')}</h3>
                         <div className="space-y-3">
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                                <label htmlFor="newsletter-link-text" className="block text-xs font-semibold text-gray-700 mb-1">
                                     {t('linkTextLabel')}
                                 </label>
                                 <input
+                                    id="newsletter-link-text"
                                     type="text"
                                     value={linkText}
                                     onChange={(e) => setLinkText(e.target.value)}
@@ -589,10 +590,11 @@ export default function NewsletterBodyEditor({
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                                <label htmlFor="newsletter-link-url" className="block text-xs font-semibold text-gray-700 mb-1">
                                     {t('linkUrlLabel')}
                                 </label>
                                 <input
+                                    id="newsletter-link-url"
                                     type="url"
                                     value={linkUrl}
                                     onChange={(e) => setLinkUrl(e.target.value)}
@@ -626,14 +628,15 @@ export default function NewsletterBodyEditor({
             {/* Image URL insertion mini modal */}
             {showImageUrlModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-                    <div ref={imageDialogRef} role="dialog" aria-modal="true" aria-labelledby="newsletter-image-title" className="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-5 shadow-xl">
+                    <div ref={imageDialogRef} onKeyDown={(e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && imageUrl.trim()) { e.preventDefault(); handleInsertImageUrl(); } }} role="dialog" aria-modal="true" aria-labelledby="newsletter-image-title" className="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-5 shadow-xl">
                         <h3 id="newsletter-image-title" className="mb-3 text-base font-bold text-gray-900">{t('imageUrlModalTitle')}</h3>
                         <div className="space-y-3">
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                                <label htmlFor="newsletter-image-url" className="block text-xs font-semibold text-gray-700 mb-1">
                                     {t('imageUrlLabel')}
                                 </label>
                                 <input
+                                    id="newsletter-image-url"
                                     type="url"
                                     value={imageUrl}
                                     onChange={(e) => setImageUrl(e.target.value)}
@@ -643,10 +646,11 @@ export default function NewsletterBodyEditor({
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                                <label htmlFor="newsletter-image-alt" className="block text-xs font-semibold text-gray-700 mb-1">
                                     {t('imageAltLabel')}
                                 </label>
                                 <input
+                                    id="newsletter-image-alt"
                                     type="text"
                                     value={imageAlt}
                                     onChange={(e) => setImageAlt(e.target.value)}

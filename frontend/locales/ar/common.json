@@ -219,6 +219,13 @@
         "clientPhotoNeedsAccount": "لا يوجد حساب طالب، لذا لا يمكن إضافة صورة",
         "clientPhotoUpdated": "تم تحديث الصورة",
         "photo": "الصورة",
+        "dateFrom": "من",
+        "dateTo": "إلى",
+        "sortNewest": "الأحدث أولاً",
+        "sortOldest": "الأقدم أولاً",
+        "sortAmountDesc": "الأعلى مبلغاً",
+        "sortAmountAsc": "الأقل مبلغاً",
+        "clearDates": "مسح التواريخ",
         "notFoundTitle": "الصفحة غير موجودة",
         "notFoundBody": "الصفحة المطلوبة غير موجودة أو تم نقلها.",
         "errorStateTitle": "تعذر التحميل",
@@ -351,6 +358,8 @@
         "noAccount": "ليس لديك حساب بعد؟",
         "contactSupport": "اتصل بالدعم",
         "loginFailed": "فشل تسجيل الدخول. يرجى المحاولة مرة أخرى.",
+
+        "noConnection": "لا يوجد اتصال بالإنترنت. تحقق من الشبكة ثم أعد المحاولة.",
         "loginAttemptsExceeded": "محاولات تسجيل دخول فاشلة كثيرة. يرجى إعادة تعيين كلمة المرور.",
         "forgotPasswordTitle": "نسيت كلمة المرور؟",
         "resetPasswordTitle": "إعادة تعيين كلمة المرور",
@@ -1503,6 +1512,10 @@
       "supplier": "المورّد",
       "invalidQuantity": "أدخل كمية صالحة.",
       "purchaseAdded": "تم تسجيل الشراء.",
+      "cancelPurchase": "إلغاء هذا الشراء",
+      "cancelPurchaseAction": "إلغاء الشراء",
+      "cancelPurchaseHint": "ستُخصم الكمية المشتراة من المخزون. غير ممكن إذا بيع جزء منها.",
+      "purchaseCancelled": "تم إلغاء الشراء.",
       "purchaseHistory": "سجل المشتريات",
       "adjustStock": "تعديل المخزون",
       "adjustStockHint": "صحّح الكمية في المخزون دون تسجيل عملية شراء.",
@@ -1650,9 +1663,9 @@
       "passQrClaimFailed": "تعذّر التحقق من هذا الرمز.",
       "productBarcodeAdded": "تمت إضافة المنتج — {name}",
       "productBarcodeUnknown": "لا يوجد منتج للرمز « {code} ».",
-      "membershipCheckedIn": "تم التسجيل — {name} · {pass}",
-      "membershipAlreadyCheckedIn": "مسجّل مسبقاً اليوم — {name} · {pass}",
-      "membershipAccessOnly": "الدخول مسموح — {name} · {pass}",
+      "membershipCheckedIn": "تم التسجيل — {name} · {pass} · {days, plural, =0 {آخر يوم} one {يوم واحد متبقٍ} two {يومان متبقيان} few {# أيام متبقية} many {# يوماً متبقياً} other {# يوم متبقٍ}}",
+      "membershipAlreadyCheckedIn": "مسجّل مسبقاً اليوم — {name} · {pass} · {days, plural, =0 {آخر يوم} one {يوم واحد متبقٍ} two {يومان متبقيان} few {# أيام متبقية} many {# يوماً متبقياً} other {# يوم متبقٍ}}",
+      "membershipAccessOnly": "الدخول مسموح — {name} · {pass} · {days, plural, =0 {آخر يوم} one {يوم واحد متبقٍ} two {يومان متبقيان} few {# أيام متبقية} many {# يوماً متبقياً} other {# يوم متبقٍ}}",
       "membershipCheckInFailed": "تعذّر تسجيل هذه البطاقة."
     },
     "client": {
@@ -1961,6 +1974,7 @@
       "untaxed": "دون أداءات",
       "total": "المجموع",
       "amountDueShort": "المستحق: {value}",
+      "amountDue": "المستحق",
       "paymentState": "الدفع",
       "paymentNOT_PAID": "غير مدفوعة",
       "paymentPARTIAL": "مدفوعة جزئيًا",
@@ -2631,6 +2645,10 @@
     }
   },
   "notifications": {
+
+    "loadFailed": "تعذّر تحميل الإشعارات.",
+
+    "retry": "إعادة المحاولة",
     "studentWheelTitle": "جائزة العجلة — {client}",
     "title": "الإشعارات",
     "bell": "الإشعارات",

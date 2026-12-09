@@ -1,5 +1,6 @@
 'use client';
 
+import PosDateSortBar, { type ListSort } from '@/components/Organisms/Pos/PosDateSortBar';
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -69,6 +70,9 @@ export default function PosSubscriptionsPage() {
     const [page, setPage] = useState(1);
     const [search, setSearch] = useState('');
     const [filter, setFilter] = useState<Filter>('all');
+    const [dateFrom, setDateFrom] = useState('');
+    const [dateTo, setDateTo] = useState('');
+    const [sort, setSort] = useState<ListSort>('newest');
     const debouncedSearch = useDebouncedValue(search);
     const columns = usePosSubscriptionColumns({ withClient: true });
 
@@ -99,9 +103,18 @@ export default function PosSubscriptionsPage() {
     });
 
     const { data, isLoading, isError, refetch } = useQuery({
-        queryKey: ['subscriptions', page, debouncedSearch, filter],
+        queryKey: ['subscriptions', page, debouncedSearch, filter, dateFrom, dateTo, sort],
         queryFn: () =>
-            fetchSubscriptions({ page, perPage: PER_PAGE, search: debouncedSearch || undefined, status, state }),
+            fetchSubscriptions({
+                page,
+                perPage: PER_PAGE,
+                search: debouncedSearch || undefined,
+                status,
+                state,
+                dateFrom: dateFrom || undefined,
+                dateTo: dateTo || undefined,
+                sort: sort === 'newest' ? undefined : sort,
+            }),
     });
 
     return (
@@ -243,6 +256,24 @@ export default function PosSubscriptionsPage() {
                             containerClassName="w-full sm:w-56"
                         />
                     </Div>
+                    <PosDateSortBar
+                        id="subscription"
+                        dateFrom={dateFrom}
+                        dateTo={dateTo}
+                        sort={sort}
+                        onDateFrom={(value) => {
+                            setDateFrom(value);
+                            setPage(1);
+                        }}
+                        onDateTo={(value) => {
+                            setDateTo(value);
+                            setPage(1);
+                        }}
+                        onSort={(value) => {
+                            setSort(value);
+                            setPage(1);
+                        }}
+                    />
                     {isError ? <ErrorState onRetry={() => void refetch()} /> : null}
                     <OrganismTable<Subscription>
                         columns={columns}

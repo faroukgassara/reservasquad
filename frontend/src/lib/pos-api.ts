@@ -523,6 +523,9 @@ export const fetchPosProductsStats = (ids: string[], range: PosStatsRange) =>
 export const fetchPosStockEntries = (id: string) =>
     posGet<PosStockEntry[]>(`products/${id}/stock-entries`, 'Failed to fetch purchases');
 
+export const deletePosStockEntry = (id: string, entryId: string) =>
+    posDelete(`products/${id}/stock-entries/${entryId}`, 'Failed to cancel purchase');
+
 export const createPosStockEntry = (
     id: string,
     body: { quantity: number; unitCost: number; supplier?: string; note?: string },
@@ -910,6 +913,9 @@ export const fetchInvoices = (params: {
     paymentState?: InvoicePaymentState;
     clientId?: string;
     payable?: boolean;
+    dateFrom?: string;
+    dateTo?: string;
+    sort?: 'newest' | 'oldest' | 'amountDesc' | 'amountAsc';
 }) =>
     posGet<Paginated<Invoice> & { summary?: InvoicesSummary }>(
         withQuery('invoices/list', { ...params, payable: params.payable ? 'true' : undefined }),
@@ -1082,6 +1088,10 @@ export const fetchSubscriptions = (params: {
     current?: boolean;
     /** Memberships that have ended, the latest to end first. */
     ended?: boolean;
+    /** Start date range. */
+    dateFrom?: string;
+    dateTo?: string;
+    sort?: 'newest' | 'oldest' | 'amountDesc' | 'amountAsc';
 }) =>
     posGet<Paginated<Subscription>>(
         withQuery('subscriptions/list', {
@@ -1116,6 +1126,8 @@ export const checkInMembershipCard = (token: string) =>
         recorded: boolean;
         alreadyCheckedIn: boolean;
         earnsPresence: boolean;
+        /** Days after today; 0 is the last day. */
+        daysLeft: number;
     }>('subscriptions/check-in', { token }, 'Failed to check in membership card');
 
 export interface SubscriptionSummary {

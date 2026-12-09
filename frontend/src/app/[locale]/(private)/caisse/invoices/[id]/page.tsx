@@ -64,7 +64,7 @@ import {
     type DocumentLineDraft,
 } from '@/lib/pos-documents';
 import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
-import { useDiscardGuard } from '@/hooks/useDiscardGuard';
+import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { usePosNote } from '@/hooks/usePosNote';
 import { Routes } from '@/lib/routes';
 import {
@@ -138,7 +138,7 @@ export default function PosInvoicePage() {
     );
     const [dirty, setDirty] = useState(false);
     const [showErrors, setShowErrors] = useState(false);
-    const discard = useDiscardGuard(dirty);
+    const discard = useLeaveGuard(dirty);
     const posNote = usePosNote();
 
     useEffect(() => {

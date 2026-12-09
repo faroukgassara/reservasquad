@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import ConfirmationModal from "@/components/Modals/ConfirmationModal/ConfirmationModal";
 import { IconComponentsEnum } from "@/Enum/Enum";
 import { useTranslation } from "@/features/espace-games/hooks/useTranslation";
+import { useGameUnderWay } from "./GameProgress";
 
 interface QuitButtonProps {
   label: string;
@@ -18,6 +19,8 @@ interface QuitButtonProps {
 export function QuitButton({ label, onQuit, confirm = true, className = "" }: QuitButtonProps) {
   const { t } = useTranslation();
   const [asking, setAsking] = useState(false);
+  // This button is only there while a game is being played.
+  useGameUnderWay(confirm);
 
   return (
     <>

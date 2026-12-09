@@ -12,7 +12,7 @@ import { Routes } from '@/lib/routes';
 import { navigateHomeForRole, waitForSessionRole } from '@/lib/session-home';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from '@/i18n/navigation';
-import { carriedLoginEmail, carryLoginEmail, rememberAuthOrigin } from '@/lib/auth-origin';
+import { carriedLoginEmail, forgetLoginEmail, carryLoginEmail, rememberAuthOrigin } from '@/lib/auth-origin';
 import { clearEspaceDeviceData } from '@/lib/espace-device';
 
 export default function LoginPage() {
@@ -68,14 +68,24 @@ export default function LoginPage() {
                 redirect: false,
             });
             if (result?.error) {
+                // No connection is not a wrong password: say so, and do not count it as an attempt.
+                if (typeof navigator !== 'undefined' && !navigator.onLine) {
+                    setLoginError(t('auth.noConnection'));
+                    return;
+                }
                 registerFailure(user.email, t('auth.loginFailed'));
                 return;
             }
             failedAttemptsRef.current = 0;
+            forgetLoginEmail();
             const role = await waitForSessionRole();
             navigateHomeForRole(role);
         } catch (error) {
             console.error(t('auth.loginFailed'), error);
+            if (typeof navigator !== 'undefined' && !navigator.onLine) {
+                setLoginError(t('auth.noConnection'));
+                return;
+            }
             registerFailure(user.email, t('auth.loginFailed'));
         }
     };

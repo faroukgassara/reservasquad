@@ -25,6 +25,8 @@ export default function ProtectedRoute({ children }: Readonly<ProtectedRouteProp
         if (status === 'loading') return;
 
         if (!session) {
+            // Offline the session cannot be read, which is not a sign-out: keep the page (and the offline pass).
+            if (typeof navigator !== 'undefined' && !navigator.onLine) return;
             router.replace(loginPath);
             return;
         }

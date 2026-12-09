@@ -1,5 +1,6 @@
 'use client';
 
+import { clearEspaceDeviceData } from '@/lib/espace-device';
 import { signIn } from 'next-auth/react';
 import { useForm } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
@@ -116,6 +117,7 @@ export default function ResetPasswordPage() {
                 return;
             }
 
+            clearEspaceDeviceData();
             const signInResult = await signIn('credentials', {
                 email,
                 password: payload.newPassword,

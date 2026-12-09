@@ -23,6 +23,7 @@ import { useToast } from '@/contexts/ToastContext'
 import { formatMoney } from '@/lib/daily-income-api'
 import {
   createPosStockEntry,
+  deletePosStockEntry,
   fetchPosProductStockMovements,
   fetchPosStockEntries,
   formatPosDateTime,
@@ -256,6 +257,7 @@ function PosProductPurchases({
   const { openToast } = useToast()
 
   const [pendingStock, setPendingStock] = useState<number | null>(null)
+  const [cancelEntry, setCancelEntry] = useState<{ id: string; quantity: number } | null>(null)
   const [pendingPurchase, setPendingPurchase] = useState<Parameters<typeof createPosStockEntry>[1] | null>(null)
 
   const { data: stats, isLoading: statsLoading, isError: statsFailed, refetch: refetchStats } = useQuery({
@@ -291,6 +293,21 @@ function PosProductPurchases({
     },
     onError: (error: Error) =>
       openToast(tCommon('error'), error.message, { type: EToastType.ERROR }),
+  })
+
+  const cancelMutation = useMutation({
+    mutationFn: (entryId: string) => deletePosStockEntry(product.id, entryId),
+    onSettled: () => setCancelEntry(null),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['pos-product-stock-movements', product.id] })
+      void queryClient.invalidateQueries({ queryKey: ['pos-product-stats', product.id] })
+      void queryClient.invalidateQueries({ queryKey: ['pos-stock-entries', product.id] })
+      void queryClient.invalidateQueries({ queryKey: ['pos-products'] })
+      void queryClient.invalidateQueries({ queryKey: ['pos-products-available'] })
+      void queryClient.invalidateQueries({ queryKey: ['pos-product', product.id] })
+      openToast(tCommon('success'), t('purchaseCancelled'), { type: EToastType.SUCCESS })
+    },
+    onError: (error: Error) => openToast(tCommon('error'), error.message, { type: EToastType.ERROR }),
   })
 
   const form = useForm({
@@ -351,6 +368,20 @@ function PosProductPurchases({
           isLoading={adjustStockMutation.isPending}
           onCancel={() => setPendingStock(null)}
           onSubmit={() => adjustStockMutation.mutate(pendingStock)}
+        />
+      ) : null}
+      {cancelEntry ? (
+        <ConfirmationModal
+          overlay
+          icon={IconComponentsEnum.alert}
+          title={t('cancelPurchase')}
+          itemName={`${product.name} : ${t('units', { count: cancelEntry.quantity })}`}
+          description={t('cancelPurchaseHint')}
+          submitBtnText={t('cancelPurchaseAction')}
+          cancelBtnText={tCommon('cancel')}
+          isLoading={cancelMutation.isPending}
+          onCancel={() => setCancelEntry(null)}
+          onSubmit={() => cancelMutation.mutate(cancelEntry.id)}
         />
       ) : null}
       {pendingPurchase ? (
@@ -536,17 +567,28 @@ function PosProductPurchases({
                       {formatPosDateTime(entry.createdAt)}
                     </Label>
                   </Div>
-                  <Div className="flex shrink-0 flex-col items-end">
-                    <Label
-                      variant={EVariantLabel.bodySmall}
-                      color="text-gray-900"
-                      className="font-semibold tabular-nums"
+                  <Div className="flex shrink-0 items-center gap-2">
+                    <Div className="flex flex-col items-end">
+                      <Label
+                        variant={EVariantLabel.bodySmall}
+                        color="text-gray-900"
+                        className="font-semibold tabular-nums"
+                      >
+                        {t('units', { count: toAmount(entry.quantity) })}
+                      </Label>
+                      <Label variant={EVariantLabel.caption} color="text-gray-500" className="tabular-nums">
+                        {t('unitCostValue', { value: formatMoney(toAmount(entry.unitCost)) })}
+                      </Label>
+                    </Div>
+                    <button
+                      type="button"
+                      aria-label={t('cancelPurchase')}
+                      title={t('cancelPurchase')}
+                      onClick={() => setCancelEntry({ id: entry.id, quantity: toAmount(entry.quantity) })}
+                      className="flex size-11 cursor-pointer items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-danger-600 sm:size-8"
                     >
-                      {t('units', { count: toAmount(entry.quantity) })}
-                    </Label>
-                    <Label variant={EVariantLabel.caption} color="text-gray-500" className="tabular-nums">
-                      {t('unitCostValue', { value: formatMoney(toAmount(entry.unitCost)) })}
-                    </Label>
+                      <Icon name={IconComponentsEnum.close} size={ESize.xs} color="text-gray-500" />
+                    </button>
                   </Div>
                 </Div>
               ))}

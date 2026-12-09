@@ -56,7 +56,7 @@ export default function NotificationBell() {
     const buttonRef = useRef<HTMLButtonElement>(null);
     const panelRef = useRef<HTMLDivElement>(null);
 
-    const { items, unread, isLoading, isFetchingMore, onScroll } = useNotificationInbox<AppNotification>({
+    const { items, unread, isLoading, isError, refetch, isFetchingMore, onScroll } = useNotificationInbox<AppNotification>({
         queryKey: QUERY_KEY,
         fetchPage: (page) => fetchNotifications(page, PAGE_SIZE),
         open,
@@ -189,6 +189,21 @@ export default function NotificationBell() {
                           {isLoading ? (
                               <Div className="flex justify-center py-8">
                                   <Spinner color="text-primary-500" size={ESize.md} />
+                              </Div>
+                          ) : isError && items.length === 0 ? (
+                              <Div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
+                                  <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
+                                      {t('loadFailed')}
+                                  </Label>
+                                  <button
+                                      type="button"
+                                      onClick={() => void refetch()}
+                                      className="min-h-11 cursor-pointer rounded-md px-3 hover:bg-gray-50"
+                                  >
+                                      <Label variant={EVariantLabel.caption} color="text-primary-600" className="font-semibold">
+                                          {t('retry')}
+                                      </Label>
+                                  </button>
                               </Div>
                           ) : items.length === 0 ? (
                               <Div className="px-4 py-8 text-center">

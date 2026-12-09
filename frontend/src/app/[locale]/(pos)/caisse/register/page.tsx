@@ -180,11 +180,11 @@ function PosRegister({
         mutationFn: (token: string) => checkInMembershipCard(token),
         onSuccess: (result) => {
             const name = personName(result.client);
-            let message = t('membershipCheckedIn', { name, pass: result.productName });
+            let message = t('membershipCheckedIn', { name, pass: result.productName, days: result.daysLeft });
             if (result.alreadyCheckedIn) {
-                message = t('membershipAlreadyCheckedIn', { name, pass: result.productName });
+                message = t('membershipAlreadyCheckedIn', { name, pass: result.productName, days: result.daysLeft });
             } else if (!result.earnsPresence) {
-                message = t('membershipAccessOnly', { name, pass: result.productName });
+                message = t('membershipAccessOnly', { name, pass: result.productName, days: result.daysLeft });
             }
             openToast(tCommon('success'), message, { type: EToastType.SUCCESS });
         },
@@ -241,6 +241,9 @@ function PosRegister({
             openToast(tCommon('error'), t('passQrClaimFailed'), { type: EToastType.ERROR });
         },
     });
+
+    // On the other screens a scan has no use, but its Enter must not press the button holding focus (it could validate a sale).
+    useHidScanner(() => undefined, { enabled: screen !== 'products' });
 
     // "Collect payment" on a client file lands here with ?collect=<client id>.
     const openCreditPayment = creditPaymentModal.openModal;

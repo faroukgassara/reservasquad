@@ -1,5 +1,6 @@
 'use client';
 
+import PosDateSortBar, { type ListSort } from '@/components/Organisms/Pos/PosDateSortBar';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
@@ -50,6 +51,9 @@ export default function PosInvoicesPage() {
     const [type, setType] = useState<'all' | InvoiceType>('all');
     const [status, setStatus] = useState<'all' | InvoiceStatus>('all');
     const [paymentState, setPaymentState] = useState<'all' | InvoicePaymentState>('all');
+    const [dateFrom, setDateFrom] = useState('');
+    const [dateTo, setDateTo] = useState('');
+    const [sort, setSort] = useState<ListSort>('newest');
     const [filtersOpen, setFiltersOpen] = useState(false);
     const hasActiveFilters = type !== 'all' || status !== 'all' || paymentState !== 'all';
     const debouncedSearch = useDebouncedValue(search.trim());
@@ -61,7 +65,7 @@ export default function PosInvoicesPage() {
     }, [authStatus, isAdmin, router]);
 
     const { data, isLoading, isError, refetch } = useQuery({
-        queryKey: ['invoices', page, debouncedSearch, type, status, paymentState],
+        queryKey: ['invoices', page, debouncedSearch, type, status, paymentState, dateFrom, dateTo, sort],
         queryFn: () =>
             fetchInvoices({
                 page,
@@ -70,6 +74,9 @@ export default function PosInvoicesPage() {
                 type: type === 'all' ? undefined : type,
                 status: status === 'all' ? undefined : status,
                 paymentState: paymentState === 'all' ? undefined : paymentState,
+                dateFrom: dateFrom || undefined,
+                dateTo: dateTo || undefined,
+                sort: sort === 'newest' ? undefined : sort,
             }),
         enabled: isAdmin,
     });
@@ -281,6 +288,24 @@ export default function PosInvoicesPage() {
                         />
                         </Div>
                     </Div>
+                    <PosDateSortBar
+                        id="invoice"
+                        dateFrom={dateFrom}
+                        dateTo={dateTo}
+                        sort={sort}
+                        onDateFrom={(value) => {
+                            setDateFrom(value);
+                            resetPage();
+                        }}
+                        onDateTo={(value) => {
+                            setDateTo(value);
+                            resetPage();
+                        }}
+                        onSort={(value) => {
+                            setSort(value);
+                            resetPage();
+                        }}
+                    />
                     {summary ? (
                         <section
                             aria-label={t('summaryTitle', { count: summary.count })}
@@ -294,7 +319,7 @@ export default function PosInvoicesPage() {
                                     [t('untaxed'), summary.untaxed],
                                     [t('total'), summary.total],
                                     [t('summaryPaid'), summary.amountPaid],
-                                    [t('amountDueShort'), summary.total - summary.amountPaid],
+                                    [t('amountDue'), summary.total - summary.amountPaid],
                                 ].map(([label, value]) => (
                                     <div key={label} className="min-w-0">
                                         <dt className="text-xs text-gray-600">{label}</dt>

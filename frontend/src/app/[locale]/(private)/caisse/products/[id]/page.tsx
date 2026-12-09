@@ -16,7 +16,7 @@ import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { useModal } from '@/contexts/ModalContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useAuthorization } from '@/hooks/useAuthorization';
-import { useDiscardGuard } from '@/hooks/useDiscardGuard';
+import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { Routes } from '@/lib/routes';
 import {
     createPosProduct,
@@ -64,7 +64,7 @@ export default function PosProductPage() {
     const isAdmin = isAllowed({ anyRoles: ['ADMIN'] });
     const { openModal, closeModal, modalPortal } = useModal();
     const [dirty, setDirty] = useState(false);
-    const discard = useDiscardGuard(dirty);
+    const discard = useLeaveGuard(dirty);
     const leave = () => discard.guard(() => router.push(Routes.Pos.products));
 
     useEffect(() => {

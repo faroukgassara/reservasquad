@@ -269,3 +269,9 @@ export async function validateBody<T extends object>(
   }
   return dto;
 }
+
+/** A day range for a date column; either end may be left out. Undefined when neither is given. */
+export function dateRange(from?: string, to?: string): { gte?: Date; lte?: Date } | undefined {
+  if (!from && !to) return undefined;
+  return { ...(from && { gte: toDateOnly(from) }), ...(to && { lte: toDateOnly(to) }) };
+}

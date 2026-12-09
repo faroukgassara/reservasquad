@@ -109,6 +109,16 @@ type ConfirmState = { type: ConfirmStateType; id: string; name: string } | null;
 // The deleted records have no common name field, so take the first one that identifies the row.
 function recordName(row: object): string {
     const record = row as Record<string, unknown>;
+    // A booking is told by its room and day; a subscription by its number and client.
+    const room = record.room as { name?: string } | undefined;
+    if (room?.name && typeof record.startAt === 'string') {
+        return `${room.name} · ${new Date(record.startAt).toLocaleDateString()}`;
+    }
+    const client = record.client as { name?: string; firstName?: string; lastName?: string } | undefined;
+    if (client && record.number) {
+        const owner = client.name || [client.firstName, client.lastName].filter(Boolean).join(' ');
+        return owner ? `#${record.number} · ${owner}` : `#${record.number}`;
+    }
     const person = [record.firstName, record.lastName].filter(Boolean).join(' ');
     const found = person || record.name || record.title || record.subject || record.displayNumber || record.productName;
     if (found) return String(found);

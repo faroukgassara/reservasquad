@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 import BrandLogo from '@/components/Primitives/BrandLogo/BrandLogo';
@@ -131,6 +132,8 @@ function ProductCard({ product, tone }: Readonly<{ product: MenuItem; tone: ITon
 
 export default function MenuBrowser({ sections, logoAlt }: Readonly<IMenuBrowser>) {
     const t = useTranslations('menu');
+    const tCommon = useTranslations('common');
+    const router = useRouter();
     const [query, setQuery] = useState('');
     const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -168,7 +171,21 @@ export default function MenuBrowser({ sections, logoAlt }: Readonly<IMenuBrowser
     );
 
     const renderProducts = () => {
-        if (sections === null) return renderEmptyState(t('loadError'));
+        
+        if (sections === null) {
+            return (
+                <div className="flex flex-col items-center gap-3">
+                    {renderEmptyState(t('loadError'))}
+                    <button
+                        type="button"
+                        onClick={() => router.refresh()}
+                        className="min-h-11 cursor-pointer rounded-xl border border-gray-200 bg-white px-4 text-sm font-semibold text-primary-700 hover:bg-gray-50"
+                    >
+                        {tCommon('retry')}
+                    </button>
+                </div>
+            );
+        }
         if (sections.length === 0) return renderEmptyState(t('empty'));
         if (searching && visibleSections.length === 0) {
             return renderEmptyState(t('noResults', { query: query.trim() }), IconComponentsEnum.search);
