@@ -201,7 +201,7 @@ export default function PosCloseSessionModal({
         }
         const color = differenceColor(difference);
         return (
-            <Div role="status" className={twMerge('space-y-2 rounded-xl border px-3 py-2.5', boxClassName)}>
+            <Div role="status" className={twMerge('rounded-xl border px-3 py-2.5', boxClassName)}>
                 <Div className="flex items-center gap-2">
                     <Icon
                         name={difference === 0 ? IconComponentsEnum.checkCircle : IconComponentsEnum.alert}
@@ -212,19 +212,12 @@ export default function PosCloseSessionModal({
                     <Label variant={EVariantLabel.bodySmall} color={color} className="font-semibold">
                         {status}
                     </Label>
+                    {difference === 0 ? null : (
+                        <Label variant={EVariantLabel.bodySmall} color={color} className="ms-auto font-bold tabular-nums">
+                            {signed(difference)}
+                        </Label>
+                    )}
                 </Div>
-                <dl className="grid grid-cols-3 gap-2 text-center">
-                    {[
-                        [t('expectedFloat'), formatMoney(expectedFloat), 'text-gray-900'],
-                        [t('counted'), formatMoney(countedValue), 'text-gray-900'],
-                        [t('difference'), signed(difference), color],
-                    ].map(([label, value, valueColor]) => (
-                        <div key={label} className="flex min-w-0 flex-col rounded-lg bg-white px-2 py-1.5">
-                            <dt className="text-xs text-gray-600">{label}</dt>
-                            <dd className={twMerge('text-sm font-semibold tabular-nums', valueColor)}>{value}</dd>
-                        </div>
-                    ))}
-                </dl>
             </Div>
         );
     };
