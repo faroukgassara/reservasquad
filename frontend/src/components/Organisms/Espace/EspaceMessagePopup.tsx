@@ -1,15 +1,17 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import MessageCard from '@/components/Organisms/Messages/MessageCard';
+import { useDialog } from '@/hooks/useDialog';
 import { fetchActiveMessages } from '@/lib/in-app-message-api';
 
 const SNOOZE_PREFIX = 'espace-message-snooze-';
+/** "Fermer" is remembered while the app stays open. */
+const CLOSED_KEY = 'espace-message-closed';
 /** "Ne plus afficher" hides a message on this phone for a week; it comes back if still live. */
 const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
 const REFRESH_MS = 5 * 60 * 1000;
@@ -22,18 +24,27 @@ function snoozedUntil(id: string): number {
     }
 }
 
+function readClosed(): string[] {
+    if (typeof window === 'undefined') return [];
+    try {
+        const stored: unknown = JSON.parse(sessionStorage.getItem(CLOSED_KEY) ?? '[]');
+        return Array.isArray(stored) ? (stored as string[]) : [];
+    } catch {
+        return [];
+    }
+}
+
 /**
  * Admin "Messages" shown as a pop-up on every page of the student space. ✕ / Fermer closes it
- * until the next page; "Ne plus afficher" snoozes it for 7 days on this phone. Newest first.
+ * for this visit; "Ne plus afficher" snoozes it for 7 days on this phone. Newest first.
  */
 export default function EspaceMessagePopup() {
     const t = useTranslations('espace.messagePopup');
-    const pathname = usePathname();
     const { data: session, status } = useSession();
     const isStudent = status === 'authenticated' && session?.user?.role === 'STUDENT';
 
-    // Messages closed on the current page only: a new page shows them again.
-    const [closed, setClosed] = useState<{ path: string; ids: string[] }>({ path: '', ids: [] });
+    // Nothing renders until the messages load (client only), so reading storage here is safe.
+    const [closed, setClosed] = useState<string[]>(readClosed);
     const { data: messages, dataUpdatedAt } = useQuery({
         queryKey: ['espace-active-messages'],
         queryFn: fetchActiveMessages,
@@ -43,35 +54,33 @@ export default function EspaceMessagePopup() {
         staleTime: 60_000,
     });
 
-    const closedHere = closed.path === pathname ? closed.ids : [];
     // Snoozes are compared with the last refresh time (every 5 min), not the live clock: renders stay pure.
     const current =
-        (messages ?? []).find((m) => !closedHere.includes(m.id) && snoozedUntil(m.id) <= dataUpdatedAt) ?? null;
+        (messages ?? []).find((m) => !closed.includes(m.id) && snoozedUntil(m.id) <= dataUpdatedAt) ?? null;
 
     const close = useCallback(() => {
         if (!current) return;
-        setClosed((prev) => ({ path: pathname, ids: [...(prev.path === pathname ? prev.ids : []), current.id] }));
-    }, [current, pathname]);
+        const next = [...closed, current.id];
+        try {
+            sessionStorage.setItem(CLOSED_KEY, JSON.stringify(next));
+        } catch {
+            // Storage unavailable: closed until the page reloads.
+        }
+        setClosed(next);
+    }, [current, closed]);
 
     const snooze = () => {
         if (!current) return;
         try {
             localStorage.setItem(SNOOZE_PREFIX + current.id, String(Date.now() + SNOOZE_MS));
         } catch {
-            // Storage unavailable: at least close it on this page.
+            // Storage unavailable: at least close it for this visit.
         }
         // Closing re-renders, and the snooze (now in the future) keeps it hidden on the next pages.
         close();
     };
 
-    useEffect(() => {
-        if (!current) return;
-        const onKey = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') close();
-        };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, [current, close]);
+    const dialogRef = useDialog(close);
 
     if (!current || typeof document === 'undefined') return null;
 
@@ -81,6 +90,7 @@ export default function EspaceMessagePopup() {
             onClick={close}
         >
             <div
+                ref={dialogRef}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby={`espace-message-${current.id}`}
@@ -97,7 +107,7 @@ export default function EspaceMessagePopup() {
                                 type="button"
                                 id="espace-message-snooze"
                                 onClick={snooze}
-                                className="cursor-pointer rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-100"
+                                className="min-h-11 cursor-pointer rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-100"
                             >
                                 {t('dontShowAgain')}
                             </button>

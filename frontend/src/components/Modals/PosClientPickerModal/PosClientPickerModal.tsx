@@ -2,12 +2,15 @@
 
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useStore } from '@tanstack/react-form';
 import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 import OrganismClientFormFields, {
     toClientInput,
     useClientForm,
 } from '@/components/Organisms/OrganismClientFormFields/OrganismClientFormFields';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
+import PosPartialHint from '@/components/Organisms/Pos/PosPartialHint';
 import Modal from '@/components/Primitives/Modal/Modal';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
@@ -16,6 +19,7 @@ import Label from '@/components/Primitives/Label/Label';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { useCurrentModal } from '@/contexts/ModalContext';
 import { useToast } from '@/contexts/ToastContext';
+import { useDiscardGuard } from '@/hooks/useDiscardGuard';
 import { createCreditClient, fetchCreditClients } from '@/lib/credit-api';
 import { formatMoney } from '@/lib/daily-income-api';
 import type { PosClientRef } from '@/lib/pos-api';
@@ -45,7 +49,7 @@ export default function PosClientPickerModal({ selectedId, onSelect }: Readonly<
     const [creating, setCreating] = useState(false);
     const debouncedSearch = useDebouncedValue(search.trim(), 250);
 
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, refetch } = useQuery({
         queryKey: ['credit-clients', 'pos-picker', debouncedSearch],
         queryFn: () => fetchCreditClients({ page: 1, perPage: 30, search: debouncedSearch || undefined }),
     });
@@ -69,9 +73,29 @@ export default function PosClientPickerModal({ selectedId, onSelect }: Readonly<
     });
 
     const clients = data?.data ?? [];
+    const formDirty = useStore(form.store, (state) => state.isDirty);
+    const discard = useDiscardGuard(creating && formDirty);
+
+    /** From "no client found": the typed name goes straight into the new client form. */
+    const createFromSearch = () => {
+        const [firstName = '', ...rest] = search.trim().split(/\s+/);
+        if (/\p{L}/u.test(search)) {
+            form.setFieldValue('firstName', firstName);
+            form.setFieldValue('lastName', rest.join(' '));
+        }
+        setCreating(true);
+    };
 
     return (
-        <Modal title={t('title')} subTitle={t('subtitle')} canClose canCloseOnClickOutisde className="w-[min(94vw,560px)]">
+        <Modal
+            title={t('title')}
+            subTitle={t('subtitle')}
+            canClose
+            canCloseOnClickOutisde
+            isDirty={creating && formDirty}
+            className="w-[min(94vw,560px)]"
+        >
+            {discard.dialog}
             <Div className="flex flex-col gap-4">
                 {creating ? (
                     <Div className="space-y-5">
@@ -82,7 +106,12 @@ export default function PosClientPickerModal({ selectedId, onSelect }: Readonly<
                                 type={EButtonType.secondary}
                                 size={EButtonSize.medium}
                                 text={tCommon('cancel')}
-                                onClick={() => setCreating(false)}
+                                onClick={() =>
+                                    discard.guard(() => {
+                                        form.reset();
+                                        setCreating(false);
+                                    })
+                                }
                                 className="flex-1"
                             />
                             <Button
@@ -101,6 +130,7 @@ export default function PosClientPickerModal({ selectedId, onSelect }: Readonly<
                         <Div className="flex gap-2">
                             <Input
                                 id="pos-client-search"
+                                autoFocus
                                 leftIcon="search"
                                 placeholder={t('search')}
                                 value={search}
@@ -124,10 +154,22 @@ export default function PosClientPickerModal({ selectedId, onSelect }: Readonly<
                                     <Spinner size={ESize.lg} color="text-primary-500" />
                                 </Div>
                             ) : null}
-                            {!isLoading && clients.length === 0 ? (
-                                <Label variant={EVariantLabel.bodySmall} color="text-gray-500" className="py-6">
-                                    {t('empty')}
-                                </Label>
+                            {isError && !data ? <ErrorState onRetry={() => void refetch()} /> : null}
+                            {data && clients.length === 0 ? (
+                                <Div className="flex flex-col items-center gap-3 py-6">
+                                    <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
+                                        {t('empty')}
+                                    </Label>
+                                    <Button
+                                        id="pos-client-create-from-empty"
+                                        type={EButtonType.primary}
+                                        size={EButtonSize.medium}
+                                        iconPosition="left"
+                                        icon={{ name: IconComponentsEnum.plus, size: ESize.sm, color: 'text-white' }}
+                                        text={t('createClient')}
+                                        onClick={createFromSearch}
+                                    />
+                                </Div>
                             ) : null}
                             {clients.map((client) => (
                                 <button
@@ -166,6 +208,7 @@ export default function PosClientPickerModal({ selectedId, onSelect }: Readonly<
                                 </button>
                             ))}
                         </Div>
+                        <PosPartialHint shown={clients.length} total={data?.meta?.total} />
 
                         {selectedId ? (
                             <Button

@@ -101,6 +101,12 @@ export class PosSaleOrderService {
       deletedAt: null,
       ...(query.status && { status: query.status }),
       ...(query.clientId && { clientId: query.clientId }),
+      ...((query.from || query.to) && {
+        orderDate: {
+          ...(query.from && { gte: new Date(query.from) }),
+          ...(query.to && { lt: new Date(query.to) }),
+        },
+      }),
       ...(query.payable && {
         status: 'CONFIRMED',
         OR: [
@@ -120,7 +126,14 @@ export class PosSaleOrderService {
     };
     const proxied = ProxyPrismaModel(this.prismaService.saleOrder as any);
     return proxied.findManyPaginated(
-      { where, orderBy: [{ orderDate: 'desc' }, { number: 'desc' }], include: listInclude },
+      {
+        where,
+        orderBy:
+          query.sortBy === 'total'
+            ? [{ total: query.sortOrder ?? 'desc' }, { number: 'desc' }]
+            : [{ orderDate: query.sortOrder ?? 'desc' }, { number: query.sortOrder ?? 'desc' }],
+        include: listInclude,
+      },
       pagination,
     );
   }

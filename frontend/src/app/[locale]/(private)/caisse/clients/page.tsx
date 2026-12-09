@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { twMerge } from 'tailwind-merge';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
 import CreditClientFormModal from '@/components/Modals/CreditClientFormModal/CreditClientFormModal';
 import ExportClientPhonesModal from '@/components/Modals/ExportClientPhonesModal/ExportClientPhonesModal';
@@ -13,14 +12,17 @@ import {
     type CreditClientFormValues,
 } from '@/components/Organisms/OrganismClientFormFields/OrganismClientFormFields';
 import OrganismTable from '@/components/Organisms/OrganismTable/OrganismTable';
+import PosPhotoCell from '@/components/Organisms/Pos/PosPhotoCell';
 import Badge from '@/components/Primitives/Badge/Badge';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Input from '@/components/Primitives/Input/Input';
 import Label from '@/components/Primitives/Label/Label';
 import StatCard from '@/components/Primitives/StatCard/StatCard';
+import Tabs from '@/components/Primitives/Tabs/Tabs';
 import { useModal } from '@/contexts/ModalContext';
 import { useToast } from '@/contexts/ToastContext';
 import { createCreditClient, fetchCreditClients, fetchCreditSummary, type CreditClientListItem } from '@/lib/credit-api';
@@ -43,7 +45,16 @@ import { IDropdownOption } from '@/interfaces/IPrimitives/IDropdown/IDropdown';
 
 const PER_PAGE = 10;
 type ClientFilter = 'all' | 'with_balance' | 'settled';
-type ClientSort = 'alpha_asc' | 'alpha_desc' | 'created_desc' | 'created_asc';
+type ClientSort = 'alpha_asc' | 'alpha_desc' | 'created_desc' | 'created_asc' | 'debt_desc' | 'debt_asc';
+
+const SORTS: Record<ClientSort, { by: string; order: 'asc' | 'desc'; label: string; icon: IconComponentsEnum }> = {
+    alpha_asc: { by: 'firstName', order: 'asc', label: 'sortAlphaAsc', icon: IconComponentsEnum.arrowUp },
+    alpha_desc: { by: 'firstName', order: 'desc', label: 'sortAlphaDesc', icon: IconComponentsEnum.arrowDown },
+    debt_desc: { by: 'remaining', order: 'desc', label: 'sortDebtDesc', icon: IconComponentsEnum.arrowDown },
+    debt_asc: { by: 'remaining', order: 'asc', label: 'sortDebtAsc', icon: IconComponentsEnum.arrowUp },
+    created_desc: { by: 'createdAt', order: 'desc', label: 'sortDateDesc', icon: IconComponentsEnum.clock },
+    created_asc: { by: 'createdAt', order: 'asc', label: 'sortDateAsc', icon: IconComponentsEnum.clock },
+};
 
 export default function PosClientsPage() {
     const t = useTranslations('pos.clients');
@@ -71,9 +82,8 @@ export default function PosClientsPage() {
     const [search, setSearch] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [filter, setFilter] = useState<ClientFilter>('all');
-    const [sortBy, setSortBy] = useState<string>('firstName');
-    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
     const [sortSelection, setSortSelection] = useState<ClientSort>('alpha_asc');
+    const { by: sortBy, order: sortOrder } = SORTS[sortSelection];
     const [page, setPage] = useState(1);
 
     useEffect(() => {
@@ -84,7 +94,7 @@ export default function PosClientsPage() {
         return () => clearTimeout(timer);
     }, [search]);
 
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, refetch } = useQuery({
         queryKey: ['credit-clients', page, debouncedSearch, filter, sortBy, sortOrder],
         queryFn: () =>
             fetchCreditClients({
@@ -117,75 +127,30 @@ export default function PosClientsPage() {
         await createMutation.mutateAsync(toClientInput(values));
     };
 
-    const filterOptions: IDropdownOption[] = useMemo(
-        () => [
-            {
-                value: 'all',
-                label: t('allClients'),
-                icon: <Icon name={IconComponentsEnum.users} size={ESize.sm} color="text-gray-400" />,
-            },
-            {
-                value: 'with_balance',
-                label: `${t('withBalance')}${summary?.clientsWithBalance ? ` (${summary.clientsWithBalance})` : ''}`,
-                icon: <Icon name={IconComponentsEnum.alert} size={ESize.sm} color="text-warning-600" />,
-            },
-            {
-                value: 'settled',
-                label: t('settled'),
-                icon: <Icon name={IconComponentsEnum.checkCircle} size={ESize.sm} color="text-success-600" />,
-            },
-        ],
-        [summary?.clientsWithBalance, t],
-    );
-
-    const sortOptions: IDropdownOption[] = useMemo(
-        () => [
-            {
-                value: 'alpha_asc',
-                label: t('sortAlphaAsc'),
-                icon: <Icon name={IconComponentsEnum.arrowUp} size={ESize.sm} color="text-gray-500" />,
-            },
-            {
-                value: 'alpha_desc',
-                label: t('sortAlphaDesc'),
-                icon: <Icon name={IconComponentsEnum.arrowDown} size={ESize.sm} color="text-gray-500" />,
-            },
-            {
-                value: 'created_desc',
-                label: t('sortDateDesc'),
-                icon: <Icon name={IconComponentsEnum.clock} size={ESize.sm} color="text-gray-500" />,
-            },
-            {
-                value: 'created_asc',
-                label: t('sortDateAsc'),
-                icon: <Icon name={IconComponentsEnum.clock} size={ESize.sm} color="text-gray-500" />,
-            },
-        ],
-        [t],
-    );
+    const sortOptions: IDropdownOption[] = (Object.keys(SORTS) as ClientSort[]).map((value) => ({
+        value,
+        label: t(SORTS[value].label as 'sortAlphaAsc'),
+        icon: <Icon name={SORTS[value].icon} size={ESize.sm} color="text-gray-500" />,
+    }));
 
     const handleSortChange = (val: string | number | (string | number)[]) => {
         if (typeof val !== 'string') return;
-        const next = val as ClientSort;
-        setSortSelection(next);
-        if (next === 'alpha_asc') {
-            setSortBy('firstName');
-            setSortOrder('asc');
-        } else if (next === 'alpha_desc') {
-            setSortBy('firstName');
-            setSortOrder('desc');
-        } else if (next === 'created_desc') {
-            setSortBy('createdAt');
-            setSortOrder('desc');
-        } else if (next === 'created_asc') {
-            setSortBy('createdAt');
-            setSortOrder('asc');
-        }
+        setSortSelection(val as ClientSort);
         setPage(1);
     };
 
     const columns = useMemo(
         (): ITableColumn<CreditClientListItem>[] => [
+            {
+                headerElement: {
+                    value: 'imageUrl',
+                    label: tCommon('photo'),
+                    mobile: 'secondary',
+                    render: (_: unknown, row: CreditClientListItem) => (
+                        <PosPhotoCell firstName={row.firstName} lastName={row.lastName} imageUrl={row.imageUrl} />
+                    ),
+                },
+            },
             {
                 headerElement: {
                     value: 'name',
@@ -249,6 +214,7 @@ export default function PosClientsPage() {
                 headerElement: {
                     value: 'remaining',
                     label: t('balance'),
+                    sortable: true,
                     mobile: 'secondary',
                     numeric: true,
                     render: (_: unknown, row: CreditClientListItem) => (
@@ -313,93 +279,57 @@ export default function PosClientsPage() {
                 }
                 mainSection={
                     <Div className="space-y-4">
-                        {/* Summary KPI Cards with quick-filter click */}
+                        {/* Figures only; filtering is the segmented control under them. */}
                         <Div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setFilter('with_balance');
-                                    setPage(1);
-                                }}
-                                className={twMerge(
-                                    'text-start rounded-2xl transition-all focus:outline-none cursor-pointer',
-                                    filter === 'with_balance'
-                                        ? 'ring-2 ring-warning-500 shadow-md'
-                                        : 'hover:border-gray-300 hover:shadow-xs',
-                                )}
-                            >
-                                <StatCard
-                                    icon={IconComponentsEnum.alert}
-                                    iconBg="bg-warning-50"
-                                    iconColor="text-warning-700"
-                                    label={tCredits('totalRemaining')}
-                                    value={summary ? formatMoney(summary.remaining) : '—'}
-                                />
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setFilter('all');
-                                    setPage(1);
-                                }}
-                                className={twMerge(
-                                    'text-start rounded-2xl transition-all focus:outline-none cursor-pointer',
-                                    filter === 'all'
-                                        ? 'ring-2 ring-primary-500 shadow-md'
-                                        : 'hover:border-gray-300 hover:shadow-xs',
-                                )}
-                            >
-                                <StatCard
-                                    icon={IconComponentsEnum.layers}
-                                    iconBg="bg-primary-50"
-                                    iconColor="text-primary-600"
-                                    label={tCredits('totalCredit')}
-                                    value={summary ? formatMoney(summary.totalCredit) : '—'}
-                                />
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setFilter('settled');
-                                    setPage(1);
-                                }}
-                                className={twMerge(
-                                    'text-start rounded-2xl transition-all focus:outline-none cursor-pointer',
-                                    filter === 'settled'
-                                        ? 'ring-2 ring-success-500 shadow-md'
-                                        : 'hover:border-gray-300 hover:shadow-xs',
-                                )}
-                            >
-                                <StatCard
-                                    icon={IconComponentsEnum.checkCircle}
-                                    iconBg="bg-success-50"
-                                    iconColor="text-success-700"
-                                    label={tCredits('totalPaid')}
-                                    value={summary ? formatMoney(summary.totalPaid) : '—'}
-                                />
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setFilter((current) => (current === 'with_balance' ? 'all' : 'with_balance'));
-                                    setPage(1);
-                                }}
-                                className={twMerge(
-                                    'text-start rounded-2xl transition-all focus:outline-none cursor-pointer',
-                                    filter === 'with_balance'
-                                        ? 'ring-2 ring-warning-500 shadow-md'
-                                        : 'hover:border-gray-300 hover:shadow-xs',
-                                )}
-                            >
-                                <StatCard
-                                    icon={IconComponentsEnum.users}
-                                    iconBg="bg-gray-100"
-                                    iconColor="text-gray-600"
-                                    label={tCredits('clientsWithBalance')}
-                                    value={summary ? String(summary.clientsWithBalance) : '—'}
-                                />
-                            </button>
+                            <StatCard
+                                icon={IconComponentsEnum.alert}
+                                iconBg="bg-warning-50"
+                                iconColor="text-warning-700"
+                                label={tCredits('totalRemaining')}
+                                value={summary ? formatMoney(summary.remaining) : '—'}
+                            />
+                            <StatCard
+                                icon={IconComponentsEnum.layers}
+                                iconBg="bg-primary-50"
+                                iconColor="text-primary-600"
+                                label={tCredits('totalCredit')}
+                                value={summary ? formatMoney(summary.totalCredit) : '—'}
+                            />
+                            <StatCard
+                                icon={IconComponentsEnum.checkCircle}
+                                iconBg="bg-success-50"
+                                iconColor="text-success-700"
+                                label={tCredits('totalPaid')}
+                                value={summary ? formatMoney(summary.totalPaid) : '—'}
+                            />
+                            <StatCard
+                                icon={IconComponentsEnum.users}
+                                iconBg="bg-gray-100"
+                                iconColor="text-gray-600"
+                                label={tCredits('clientsWithBalance')}
+                                value={summary ? String(summary.clientsWithBalance) : '—'}
+                            />
                         </Div>
+
+                        <Tabs
+                            variant="pills"
+                            options={[
+                                { value: 'all', label: t('allClients') },
+                                {
+                                    value: 'with_balance',
+                                    label: summary?.clientsWithBalance
+                                        ? `${t('withBalance')} (${summary.clientsWithBalance})`
+                                        : t('withBalance'),
+                                },
+                                { value: 'settled', label: t('settled') },
+                            ]}
+                            value={filter}
+                            onChange={(value) => {
+                                setFilter(value as ClientFilter);
+                                setPage(1);
+                            }}
+                            className="w-full sm:w-auto"
+                        />
 
                         {/* Dedicated, Optimized Search & Dropdown Toolbar */}
                         <Div className="flex flex-col gap-3 rounded-2xl border border-gray-100 bg-white p-3 shadow-xs lg:flex-row lg:items-center lg:justify-between">
@@ -408,6 +338,7 @@ export default function PosClientsPage() {
                                     id="pos-clients-search"
                                     leftIcon={IconComponentsEnum.search}
                                     rightIcon={search ? IconComponentsEnum.close : undefined}
+                                    rightIconLabel={tCommon('clearSearch')}
                                     onRightIconClick={() => {
                                         setSearch('');
                                         setDebouncedSearch('');
@@ -431,39 +362,8 @@ export default function PosClientsPage() {
 
                             <Div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
                                 <Dropdown
-                                    id="pos-clients-filter-dropdown"
-                                    leftIcon={
-                                        filter === 'with_balance'
-                                            ? IconComponentsEnum.alert
-                                            : filter === 'settled'
-                                              ? IconComponentsEnum.checkCircle
-                                              : IconComponentsEnum.filter
-                                    }
-                                    options={filterOptions}
-                                    value={filter}
-                                    onChange={(val) => {
-                                        setFilter(val as ClientFilter);
-                                        setPage(1);
-                                    }}
-                                    size={EInputSize.medium}
-                                    className={
-                                        filter === 'with_balance'
-                                            ? 'border-warning-300 bg-warning-50/25'
-                                            : filter === 'settled'
-                                              ? 'border-success-300 bg-success-50/25'
-                                              : ''
-                                    }
-                                    containerClassName="w-full sm:w-56"
-                                />
-                                <Dropdown
                                     id="pos-clients-sort-dropdown"
-                                    leftIcon={
-                                        sortSelection.startsWith('created')
-                                            ? IconComponentsEnum.clock
-                                            : sortSelection === 'alpha_desc'
-                                              ? IconComponentsEnum.arrowDown
-                                              : IconComponentsEnum.arrowUp
-                                    }
+                                    leftIcon={SORTS[sortSelection].icon}
                                     options={sortOptions}
                                     value={sortSelection}
                                     onChange={handleSortChange}
@@ -484,8 +384,6 @@ export default function PosClientsPage() {
                                             setDebouncedSearch('');
                                             setFilter('all');
                                             setSortSelection('alpha_asc');
-                                            setSortBy('firstName');
-                                            setSortOrder('asc');
                                             setPage(1);
                                         }}
                                     />
@@ -528,20 +426,12 @@ export default function PosClientsPage() {
                                 {sortSelection !== 'alpha_asc' ? (
                                     <Badge
                                         id="pos-clients-active-sort-badge"
-                                        text={
-                                            sortSelection === 'alpha_desc'
-                                                ? t('sortAlphaDesc')
-                                                : sortSelection === 'created_desc'
-                                                  ? t('sortDateDesc')
-                                                  : t('sortDateAsc')
-                                        }
+                                        text={t(SORTS[sortSelection].label as 'sortAlphaAsc')}
                                         type={EBadgeType.revprimary}
                                         size={EBadgeSize.small}
                                         isDismissible
                                         onDismiss={() => {
                                             setSortSelection('alpha_asc');
-                                            setSortBy('firstName');
-                                            setSortOrder('asc');
                                             setPage(1);
                                         }}
                                     />
@@ -557,33 +447,29 @@ export default function PosClientsPage() {
                         ) : null}
 
                         {/* Table */}
-                        <OrganismTable<CreditClientListItem>
-                            columns={columns}
-                            rows={data?.data ?? []}
-                            pageSize={PER_PAGE}
-                            searchable={false}
-                            sortConfig={{ key: sortBy === 'firstName' ? 'name' : sortBy, direction: sortOrder }}
-                            onSort={(key, direction) => {
-                                if (key === 'name') {
-                                    setSortBy('firstName');
-                                    setSortOrder(direction);
-                                    setSortSelection(direction === 'asc' ? 'alpha_asc' : 'alpha_desc');
-                                } else {
-                                    setSortBy(key);
-                                    setSortOrder(direction);
-                                    if (key === 'createdAt') {
-                                        setSortSelection(direction === 'desc' ? 'created_desc' : 'created_asc');
-                                    }
-                                }
-                                setPage(1);
-                            }}
-                            isLoading={isLoading}
-                            emptyMessage={hasActiveFilters ? t('noMatchingClients') : tCredits('emptyClients')}
-                            page={page}
-                            totalRows={totalRows}
-                            onPageChange={setPage}
-                            onClickRow={(row) => router.push(Routes.Pos.client(row.id))}
-                        />
+                        {isError ? (
+                            <ErrorState onRetry={() => void refetch()} />
+                        ) : (
+                            <OrganismTable<CreditClientListItem>
+                                columns={columns}
+                                rows={data?.data ?? []}
+                                pageSize={PER_PAGE}
+                                searchable={false}
+                                sortConfig={{ key: sortBy === 'firstName' ? 'name' : sortBy, direction: sortOrder }}
+                                onSort={(key, direction) => {
+                                    if (key === 'name') setSortSelection(direction === 'asc' ? 'alpha_asc' : 'alpha_desc');
+                                    else if (key === 'remaining') setSortSelection(direction === 'asc' ? 'debt_asc' : 'debt_desc');
+                                    else if (key === 'createdAt') setSortSelection(direction === 'asc' ? 'created_asc' : 'created_desc');
+                                    setPage(1);
+                                }}
+                                isLoading={isLoading}
+                                emptyMessage={hasActiveFilters ? t('noMatchingClients') : tCredits('emptyClients')}
+                                page={page}
+                                totalRows={totalRows}
+                                onPageChange={setPage}
+                                onClickRow={(row) => router.push(Routes.Pos.client(row.id))}
+                            />
+                        )}
                     </Div>
                 }
             />

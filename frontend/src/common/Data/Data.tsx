@@ -28,7 +28,7 @@ export const INPUT_SIZES: Record<EInputSize, { field: string; text: string; icon
 };
 
 export const INPUT_STATUS_FIELD: Record<EInputStatus, string> = {
-    [EInputStatus.default]: 'border-gray-200 bg-white hover:border-gray-300 focus-within:border-primary-400 focus-within:ring-3 focus-within:ring-primary-100',
+    [EInputStatus.default]: 'border-(--ds-control-border) bg-white hover:border-gray-500 focus-within:border-primary-400 focus-within:ring-3 focus-within:ring-primary-100',
     [EInputStatus.success]: 'border-success-500 bg-white focus-within:ring-3 focus-within:ring-success-100',
     [EInputStatus.error]: 'border-danger-500 bg-white focus-within:ring-3 focus-within:ring-danger-100',
 };

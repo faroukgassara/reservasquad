@@ -23,9 +23,12 @@ interface IOrganismPosRegisterBar {
     onCloseSession: () => void;
     onConnectAfficheur: () => void;
     afficheurConnected: boolean;
+    /** No open session: only the till controls are disabled, navigation and account stay usable. */
+    tillDisabled?: boolean;
+    scanner?: 'ready' | 'busy';
 }
 
-const TAB_BASE = 'flex min-h-10 items-center gap-2 rounded-lg px-3 py-1.5 transition-colors sm:min-h-0';
+const TAB_BASE = 'flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-3 py-1.5 transition-colors';
 
 export default function OrganismPosRegisterBar({
     ordersCount,
@@ -35,6 +38,8 @@ export default function OrganismPosRegisterBar({
     onCloseSession,
     onConnectAfficheur,
     afficheurConnected,
+    tillDisabled = false,
+    scanner,
 }: Readonly<IOrganismPosRegisterBar>) {
     const t = useTranslations('pos.register');
     const tPresence = useTranslations('pos.presence');
@@ -43,6 +48,7 @@ export default function OrganismPosRegisterBar({
         queryKey: PRESENCE_TODAY_QUERY_KEY,
         queryFn: fetchPresenceToday,
         refetchInterval: 30_000,
+        enabled: !tillDisabled,
     });
     const presentCount = presence?.count ?? 0;
     const tMemberships = useTranslations('pos.memberships');
@@ -87,8 +93,9 @@ export default function OrganismPosRegisterBar({
                         id="pos-register-orders"
                         type="button"
                         onClick={onOrders}
+                        disabled={tillDisabled}
                         aria-label={t('orders')}
-                        className={`${TAB_BASE} hover:bg-white/70 cursor-pointer`}
+                        className={`${TAB_BASE} hover:bg-white/70 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40`}
                     >
                         <Icon name={IconComponentsEnum.filetext} size={ESize.sm} color="text-gray-500" />
                         <Label variant={EVariantLabel.bodySmall} color="text-gray-700" className="hidden font-medium sm:inline">
@@ -105,6 +112,18 @@ export default function OrganismPosRegisterBar({
                         ) : null}
                     </button>
                 </nav>
+
+                {scanner ? (
+                    <span role="status" title={t('passQrHint')} className="flex items-center gap-1.5">
+                        <span
+                            aria-hidden="true"
+                            className={`size-2.5 rounded-full ${scanner === 'busy' ? 'bg-warning-500' : 'bg-success-500'}`}
+                        />
+                        <span className="sr-only text-xs font-medium text-gray-600 laptop:not-sr-only">
+                            {scanner === 'busy' ? t('passQrScanningShort') : t('scannerReady')}
+                        </span>
+                    </span>
+                ) : null}
             </Div>
 
             {/* Right section: controls, action buttons & account menu */}
@@ -113,9 +132,10 @@ export default function OrganismPosRegisterBar({
                     id="pos-register-presence"
                     type="button"
                     onClick={onPresence}
+                    disabled={tillDisabled}
                     title={tPresence('title')}
                     aria-label={tPresence('title')}
-                    className="relative inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white shadow-2xs transition-all hover:border-gray-300 hover:bg-gray-50"
+                    className="relative inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl disabled:cursor-not-allowed disabled:opacity-40 border border-gray-200 bg-white shadow-2xs transition-all hover:border-gray-300 hover:bg-gray-50"
                 >
                     <Icon name={IconComponentsEnum.userCheck} size={ESize.sm} color="text-gray-600" />
                     {presentCount > 0 ? (
@@ -133,16 +153,17 @@ export default function OrganismPosRegisterBar({
                     id="pos-register-memberships"
                     type="button"
                     onClick={onMemberships}
+                    disabled={tillDisabled}
                     title={tMemberships('title')}
                     aria-label={tMemberships('title')}
-                    className="relative inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white shadow-2xs transition-all hover:border-gray-300 hover:bg-gray-50"
+                    className="relative inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl disabled:cursor-not-allowed disabled:opacity-40 border border-gray-200 bg-white shadow-2xs transition-all hover:border-gray-300 hover:bg-gray-50"
                 >
                     <Icon name={IconComponentsEnum.idCard} size={ESize.sm} color="text-gray-600" />
                     {expiringCount > 0 ? (
                         <Label
                             variant={EVariantLabel.caption}
                             color="text-white"
-                            className="absolute -end-1.5 -top-1.5 min-w-4 rounded-full bg-warning-600 px-1 text-center"
+                            className="absolute -end-1.5 -top-1.5 min-w-4 rounded-full bg-solid-warning px-1 text-center"
                         >
                             {expiringCount > 99 ? '99+' : expiringCount}
                         </Label>
@@ -159,12 +180,13 @@ export default function OrganismPosRegisterBar({
                         id="pos-register-connect-afficheur"
                         type="button"
                         onClick={onConnectAfficheur}
+                        disabled={tillDisabled}
                         title={afficheurConnected ? t('afficheurConnected') : t('connectAfficheur')}
                         aria-label={afficheurConnected ? t('afficheurConnected') : t('connectAfficheur')}
                         className={
                             afficheurConnected
-                                ? 'inline-flex max-sm:hidden h-9 shrink-0 items-center gap-2 rounded-xl border border-success-200 bg-success-50 px-2.5 sm:px-3 text-xs font-semibold text-success-700 shadow-2xs transition-all hover:border-success-300 hover:bg-success-100 cursor-pointer'
-                                : 'inline-flex max-sm:hidden h-9 shrink-0 items-center gap-2 rounded-xl border border-gray-200 bg-white px-2.5 sm:px-3 text-xs font-semibold text-gray-700 shadow-2xs transition-all hover:border-gray-300 hover:bg-gray-50 hover:text-gray-900 cursor-pointer'
+                                ? 'inline-flex max-sm:hidden h-11 min-w-11 shrink-0 justify-center disabled:cursor-not-allowed disabled:opacity-40 items-center gap-2 rounded-xl border border-success-200 bg-success-50 px-2.5 sm:px-3 text-xs font-semibold text-success-700 shadow-2xs transition-all hover:border-success-300 hover:bg-success-100 cursor-pointer'
+                                : 'inline-flex max-sm:hidden h-11 min-w-11 shrink-0 justify-center disabled:cursor-not-allowed disabled:opacity-40 items-center gap-2 rounded-xl border border-gray-200 bg-white px-2.5 sm:px-3 text-xs font-semibold text-gray-700 shadow-2xs transition-all hover:border-gray-300 hover:bg-gray-50 hover:text-gray-900 cursor-pointer'
                         }
                     >
                         <Icon
@@ -182,7 +204,7 @@ export default function OrganismPosRegisterBar({
                         href={shortcut.href}
                         title={shortcut.label}
                         aria-label={shortcut.label}
-                        className="inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border border-gray-200 bg-white px-2.5 sm:px-3 text-xs font-semibold text-gray-700 shadow-2xs transition-all hover:border-gray-300 hover:bg-gray-50 hover:text-gray-900"
+                        className="inline-flex h-11 min-w-11 shrink-0 justify-center disabled:cursor-not-allowed disabled:opacity-40 items-center gap-2 rounded-xl border border-gray-200 bg-white px-2.5 sm:px-3 text-xs font-semibold text-gray-700 shadow-2xs transition-all hover:border-gray-300 hover:bg-gray-50 hover:text-gray-900"
                     >
                         <Icon name={shortcut.icon} size={ESize.xs} color="text-gray-600" />
                         <span className="hidden whitespace-nowrap sm:inline">{shortcut.label}</span>
@@ -193,9 +215,10 @@ export default function OrganismPosRegisterBar({
                         id="pos-register-close-session"
                         type="button"
                         onClick={onCloseSession}
+                        disabled={tillDisabled}
                         title={t('closeSession')}
                         aria-label={t('closeSession')}
-                        className="inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border border-danger-200 bg-danger-50 px-2.5 sm:px-3 text-xs font-semibold text-danger-700 shadow-2xs transition-all hover:border-danger-300 hover:bg-danger-100 hover:text-danger-800 cursor-pointer"
+                        className="inline-flex h-11 min-w-11 shrink-0 justify-center disabled:cursor-not-allowed disabled:opacity-40 items-center gap-2 rounded-xl border border-danger-200 bg-danger-50 px-2.5 sm:px-3 text-xs font-semibold text-danger-700 shadow-2xs transition-all hover:border-danger-300 hover:bg-danger-100 hover:text-danger-800 cursor-pointer"
                     >
                         <Icon name={IconComponentsEnum.lock} size={ESize.xs} color="text-danger-600" />
                         <span className="hidden whitespace-nowrap sm:inline">{t('closeSession')}</span>

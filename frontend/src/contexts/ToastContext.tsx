@@ -7,6 +7,7 @@ import {
     useCallback,
     useContext,
 } from 'react'
+import { useTranslations } from 'next-intl'
 import WithChildren from '@/types/WithChildren'
 import { ESize, EToastType, IconComponentsEnum } from '@/Enum/Enum'
 import type { ELabelColor } from '@/theme/labelColors'
@@ -104,6 +105,8 @@ const CustomToastContent: React.FC<{
     )
 
 const ToastProvider = ({ children }: WithChildren) => {
+    const tCommon = useTranslations('common')
+    const closeLabel = tCommon('close')
     const openToast = useCallback(
         (
             title: ReactNode,
@@ -127,8 +130,10 @@ const ToastProvider = ({ children }: WithChildren) => {
                     ? false
                     : ({ closeToast }) => (
                         <button
+                            type="button"
                             onClick={closeToast}
-                            className="absolute right-2 top-2 z-10 flex p-1 text-gray-500 transition-colors hover:text-gray-700"
+                            aria-label={closeLabel}
+                            className="absolute end-2 top-2 z-10 flex rounded-md p-1.5 text-gray-500 transition-colors hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-primary-500"
                         >
                             <Icon
                                 name={IconComponentsEnum.close}
@@ -176,7 +181,7 @@ const ToastProvider = ({ children }: WithChildren) => {
                 toastOptions
             )
         },
-        []
+        [closeLabel]
     )
 
     const closeToast = useCallback((id?: string) => {

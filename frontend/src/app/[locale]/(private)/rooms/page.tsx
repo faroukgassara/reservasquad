@@ -1,13 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from '@/i18n/navigation';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
 import OrganismTable from '@/components/Organisms/OrganismTable/OrganismTable';
 import StatCard from '@/components/Primitives/StatCard/StatCard';
 import Button from '@/components/Primitives/Button/Button';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import ConfirmationModal from '@/components/Modals/ConfirmationModal/ConfirmationModal';
 import RoomFormModal, { type RoomFormValues } from '@/components/Modals/RoomFormModal/RoomFormModal';
 import { useModal } from '@/contexts/ModalContext';
@@ -19,6 +21,7 @@ import {
     createRoom,
     deleteRoom,
     fetchRooms,
+    fetchRoomStats,
     updateRoom,
     type RoomRecord,
 } from '@/lib/room-api';
@@ -57,9 +60,17 @@ export default function RoomsAdminPage() {
         if (!canManage) router.replace(Routes.Calendar);
     }, [canManage, router]);
 
-    const { data, isLoading } = useQuery({
-        queryKey: ['rooms', page, searchValue],
-        queryFn: () => fetchRooms({ page, perPage: 10, search: searchValue || undefined }),
+    const debouncedSearch = useDebouncedValue(searchValue);
+    const { data, isLoading, isError, refetch } = useQuery({
+        queryKey: ['rooms', page, debouncedSearch],
+        queryFn: () => fetchRooms({ page, perPage: 10, search: debouncedSearch || undefined }),
+        placeholderData: keepPreviousData,
+        enabled: canManage,
+    });
+    // Totals come from the server: the list only holds ten rows.
+    const { data: stats } = useQuery({
+        queryKey: ['rooms', 'stats'],
+        queryFn: fetchRoomStats,
         enabled: canManage,
     });
 
@@ -72,7 +83,7 @@ export default function RoomsAdminPage() {
         mutationFn: createRoom,
         onSuccess: () => {
             invalidateRooms();
-            openToast(tCommon('success'), t('create'), { type: EToastType.SUCCESS });
+            openToast(tCommon('success'), t('created'), { type: EToastType.SUCCESS });
             setModalState(null);
         },
         onError: (error: Error) => openToast(tCommon('error'), error.message, { type: EToastType.ERROR }),
@@ -83,7 +94,7 @@ export default function RoomsAdminPage() {
             updateRoom(id, body),
         onSuccess: () => {
             invalidateRooms();
-            openToast(tCommon('success'), tCommon('save'), { type: EToastType.SUCCESS });
+            openToast(tCommon('success'), t('updated'), { type: EToastType.SUCCESS });
             setModalState(null);
         },
         onError: (error: Error) => openToast(tCommon('error'), error.message, { type: EToastType.ERROR }),
@@ -93,7 +104,7 @@ export default function RoomsAdminPage() {
         mutationFn: deleteRoom,
         onSuccess: () => {
             invalidateRooms();
-            openToast(tCommon('success'), tCommon('delete'), { type: EToastType.SUCCESS });
+            openToast(tCommon('success'), t('deleted'), { type: EToastType.SUCCESS });
             setModalState(null);
             closeModal();
         },
@@ -102,15 +113,6 @@ export default function RoomsAdminPage() {
 
     const rows = data?.data ?? [];
     const totalRows = data?.meta?.total ?? 0;
-
-    const stats = useMemo(() => {
-        const count = totalRows;
-        const totalCapacity = rows.reduce((acc, r) => acc + (Number(r.capacity) || 0), 0);
-        const avgPrice = rows.length
-            ? rows.reduce((acc, r) => acc + (Number(r.pricePerHour) || 0), 0) / rows.length
-            : 0;
-        return { count, totalCapacity, avgPrice };
-    }, [rows, totalRows]);
 
     const handleFormSubmit = useCallback(
         async (values: RoomFormValues) => {
@@ -202,9 +204,8 @@ export default function RoomsAdminPage() {
                     cancelBtnText={tCommon('cancel')}
                     onSubmit={() => deleteMutation.mutate(modalState.room.id)}
                     isLoading={deleteMutation.isPending}
-                    icon={IconComponentsEnum.info}
-                    iconBgColor="bg-danger-100"
-                    iconColor="text-danger-600"
+                    danger
+                    itemName={modalState.room.name}
                 />
             );
         }
@@ -237,7 +238,7 @@ export default function RoomsAdminPage() {
                                 iconBg="bg-primary-50"
                                 iconColor="text-primary-600"
                                 label={t('totalRooms')}
-                                value={String(stats.count)}
+                                value={stats ? String(stats.count) : '—'}
                                 isLoading={isLoading}
                             />
                             <StatCard
@@ -245,7 +246,7 @@ export default function RoomsAdminPage() {
                                 iconBg="bg-accent-50"
                                 iconColor="text-accent-600"
                                 label={t('totalCapacity')}
-                                value={String(stats.totalCapacity)}
+                                value={stats ? String(stats.totalCapacity) : '—'}
                                 isLoading={isLoading}
                             />
                             <StatCard
@@ -253,10 +254,11 @@ export default function RoomsAdminPage() {
                                 iconBg="bg-success-50"
                                 iconColor="text-success-600"
                                 label={t('averageRate')}
-                                value={formatMoney(stats.avgPrice)}
+                                value={stats && stats.count > 0 ? formatMoney(stats.averagePricePerHour) : '—'}
                                 isLoading={isLoading}
                             />
                         </div>
+                        {isError ? <ErrorState onRetry={() => void refetch()} /> : null}
                         <OrganismTable<RoomRecord>
                             columns={columns}
                             rows={rows}

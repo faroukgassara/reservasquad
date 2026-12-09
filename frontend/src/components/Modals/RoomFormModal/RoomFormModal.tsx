@@ -12,8 +12,10 @@ import {
 import Input from '@/components/Primitives/Input/Input';
 import Button from '@/components/Primitives/Button/Button';
 import ImageUpload from '@/components/Primitives/ImageUpload/ImageUpload';
+import FormCancelButton from '@/components/Modals/FormCancelButton/FormCancelButton';
+import { useFormDirty } from '@/hooks/useFormDirty';
 import { useCurrentModal } from '@/contexts/ModalContext';
-import { EButtonSize, EButtonType } from '@/Enum/Enum';
+import { EButtonSize, EButtonType, EInputType } from '@/Enum/Enum';
 import type { RoomRecord } from '@/lib/room-api';
 
 export interface RoomFormValues {
@@ -41,13 +43,15 @@ export default function RoomFormModal({
     const { closeModal } = useCurrentModal();
     const isEdit = mode === 'edit';
 
+    const defaultValues = {
+        name: room?.name ?? '',
+        capacity: room ? String(room.capacity) : '1',
+        pricePerHour: room ? String(room.pricePerHour) : '0',
+        imageUrl: room?.imageUrl ?? '',
+    };
+
     const form = useForm({
-        defaultValues: {
-            name: room?.name ?? '',
-            capacity: room ? String(room.capacity) : '1',
-            pricePerHour: room ? String(room.pricePerHour) : '0',
-            imageUrl: room?.imageUrl ?? '',
-        },
+        defaultValues,
         onSubmit: async ({ value }) => {
             await onSubmit(value as RoomFormValues);
             closeModal();
@@ -62,6 +66,8 @@ export default function RoomFormModal({
         form.setFieldValue('imageUrl', room.imageUrl ?? '');
     }, [room, form]);
 
+    const isDirty = useFormDirty(form, defaultValues);
+
     return (
         <Modal
             title={isEdit ? t('edit') : t('create')}
@@ -69,6 +75,7 @@ export default function RoomFormModal({
             canClose
             canCloseOnClickOutisde
             isDrawer
+            isDirty={isDirty}
         >
             <DrawerForm
                 onSubmit={(e) => {
@@ -81,7 +88,7 @@ export default function RoomFormModal({
                     <form.Field
                         name="name"
                         validators={{
-                            onSubmit: ({ value }) => (value?.trim() ? undefined : t('name')),
+                            onSubmit: ({ value }) => (value?.trim() ? undefined : t('nameRequired')),
                         }}
                     >
                         {({ state, handleChange }) => (
@@ -100,7 +107,7 @@ export default function RoomFormModal({
                         name="capacity"
                         validators={{
                             onSubmit: ({ value }) =>
-                                Number(value) >= 1 ? undefined : t('capacity'),
+                                Number(value) >= 1 ? undefined : t('capacityInvalid'),
                         }}
                     >
                         {({ state, handleChange }) => (
@@ -112,7 +119,7 @@ export default function RoomFormModal({
                                 required
                                 hintText={state.meta.errors?.[0]}
                                 error={!!state.meta.errors?.length}
-                                {...({ type: 'number' } as object)}
+                                type={EInputType.intNumber}
                             />
                         )}
                     </form.Field>
@@ -120,7 +127,7 @@ export default function RoomFormModal({
                         name="pricePerHour"
                         validators={{
                             onSubmit: ({ value }) =>
-                                Number(value) >= 0 ? undefined : t('pricePerHour'),
+                                value.trim() && Number(value) >= 0 ? undefined : t('priceInvalid'),
                         }}
                     >
                         {({ state, handleChange }) => (
@@ -132,7 +139,8 @@ export default function RoomFormModal({
                                 required
                                 hintText={state.meta.errors?.[0]}
                                 error={!!state.meta.errors?.length}
-                                {...({ type: 'number', step: '0.001' } as object)}
+                                type={EInputType.number}
+                                suffix={<span className="pe-2 text-sm text-gray-500">DT</span>}
                             />
                         )}
                     </form.Field>
@@ -150,14 +158,7 @@ export default function RoomFormModal({
                     </form.Field>
                 </DrawerScrollContent>
                 <DrawerActions>
-                    <Button
-                        id="room-cancel"
-                        type={EButtonType.secondary}
-                        size={EButtonSize.medium}
-                        text={tCommon('cancel')}
-                        onClick={closeModal}
-                        className="flex-1"
-                    />
+                    <FormCancelButton id="room-cancel" isDirty={isDirty} />
                     <Button
                         id="room-submit"
                         type={EButtonType.primary}

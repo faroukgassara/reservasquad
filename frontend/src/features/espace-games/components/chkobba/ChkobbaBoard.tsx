@@ -114,21 +114,21 @@ export function ChkobbaBoard({ source, interactive, onPlay, hideOthers = true }:
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-emerald-950 px-5 py-4 text-emerald-50 shadow-sm sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-primary-700 px-5 py-4 text-white shadow-sm sm:px-6">
         <p className="text-sm font-semibold">
           {t("chkScore", { a: matchScore[0], b: matchScore[1], target: source.kind === "local" ? source.state.matchTarget : source.view.matchTarget })}
         </p>
-        <p className="text-sm text-emerald-100/90">
+        <p className="text-sm text-primary-100">
           {t("chkChkobbas", { a: chkobbas[0], b: chkobbas[1] })} · {t("chkStock", { count: stockCount })}
         </p>
       </div>
 
       {source.kind === "local" && playerCount === 4 ? (
-        <p className="text-center text-sm text-stone-600 dark:text-stone-400">
+        <p className="text-center text-sm text-gray-600">
           {t("chkTeamsHint")} · {t("chkTurnOf", { name: seatLabel(turn, playerCount, mySeat, t) })}
         </p>
       ) : (
-        <p role="status" className="text-center text-sm font-semibold text-amber-700 dark:text-amber-300">
+        <p role="status" className="text-center text-sm font-semibold text-primary-700">
           {myTurn ? t("yourTurn") : t("chkWaitingTurn")}
         </p>
       )}
@@ -145,7 +145,7 @@ export function ChkobbaBoard({ source, interactive, onPlay, hideOthers = true }:
           {source.state.hands.map((hand, seat) =>
             seat === mySeat ? null : (
               <div key={seat} className="flex flex-col items-center gap-1">
-                <span className="text-xs font-medium text-stone-500">
+                <span className="text-xs font-medium text-gray-500">
                   {seatLabel(seat, playerCount, mySeat, t)}
                 </span>
                 <div className="flex gap-1">
@@ -159,11 +159,11 @@ export function ChkobbaBoard({ source, interactive, onPlay, hideOthers = true }:
         </div>
       )}
 
-      <div className="rounded-3xl border border-emerald-900/30 bg-[radial-gradient(circle_at_top,#1f6b4a,#0b3b2a_70%)] px-3 py-5 shadow-inner sm:px-5">
-        <p className="mb-3 text-center text-xs font-semibold uppercase tracking-wide text-emerald-100/80">{t("chkTable")}</p>
+      <div className="rounded-3xl border border-primary-700 bg-[radial-gradient(circle_at_top,var(--ds-primary-500),var(--ds-primary-700)_70%)] px-3 py-5 shadow-inner sm:px-5">
+        <p className="mb-3 text-center text-xs font-semibold uppercase tracking-wide text-white">{t("chkTable")}</p>
         <div className="flex min-h-24 flex-wrap items-center justify-center gap-2">
           {table.length === 0 ? (
-            <p className="text-sm text-emerald-100/70">{t("chkTableEmpty")}</p>
+            <p className="text-sm text-primary-100">{t("chkTableEmpty")}</p>
           ) : (
             table.map((card, index) => (
               <PlayingCard
@@ -180,7 +180,7 @@ export function ChkobbaBoard({ source, interactive, onPlay, hideOthers = true }:
       </div>
 
       <div className="flex flex-col gap-3">
-        <p className="text-center text-sm font-semibold text-stone-700 dark:text-stone-300">{t("chkYourHand")}</p>
+        <p className="text-center text-sm font-semibold text-gray-700">{t("chkYourHand")}</p>
         <div className="flex flex-wrap justify-center gap-2">
           {myHand.map((card, index) => (
             <PlayingCard

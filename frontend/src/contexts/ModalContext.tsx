@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence } from 'framer-motion'
 import {
     createContext,
     ReactNode,
@@ -14,16 +14,6 @@ import { IModalContextProps } from '@/interfaces/Contexts/Modal/IModalContextPro
 import { IUseModalProps } from '@/interfaces/Contexts/Modal/IUseModalProps'
 import Div from '@/components/Primitives/Div/Div'
 
-const Overlay = () => (
-  <motion.div
-    className="fixed inset-0 z-modal bg-black"
-    initial={{ opacity: 0 }}
-    animate={{ opacity: 0.5 }}
-    exit={{ opacity: 0.5 }}
-    transition={{ ease: 'easeInOut', duration: 0.2 }}
-  />
-)
-
 const ModalPortal = ({ children }: WithChildren) => {
   const { registerModal, unregisterModal } = useModals()
   const { closeModal, canCloseOnClickOutside, isDrawer, isLeftDrawer } = useCurrentModal()
@@ -35,14 +25,13 @@ const ModalPortal = ({ children }: WithChildren) => {
     }
   }, [registerModal, unregisterModal])
 
-  const onClick = (e: MouseEvent<HTMLDivElement, MouseEvent>) => {
+  const onClick = (e: MouseEvent<HTMLDivElement>) => {
     e.stopPropagation()
     canCloseOnClickOutside && closeModal()
   }
 
   return (
     <Portal node={document.getElementById('modal-portal')}>
-      <Overlay />
       <Div
         className={`fixed z-modal ${isDrawer ? `flex items-center ${isLeftDrawer ? 'justify-start' : 'justify-end'} top-0 right-0 w-full` : 'flex items-center justify-center inset-0'}`}
         onClickSelf={onClick}

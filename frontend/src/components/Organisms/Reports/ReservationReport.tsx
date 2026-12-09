@@ -59,6 +59,7 @@ function TopRoomsList({
     searchTerm: string;
     isGlobal?: boolean;
 }>) {
+    const tReports = useTranslations('reports');
     const sortedRooms = useMemo(() => {
         const copy = [...rooms];
         return copy.sort((a, b) =>
@@ -86,8 +87,8 @@ function TopRoomsList({
     if (filteredRooms.length === 0) return <EmptyChartState label={emptyLabel} />;
 
     return (
-        <Div className="overflow-hidden rounded-xl border border-gray-100 bg-white dark:border-gray-800 dark:bg-gray-900">
-            <Div className="grid grid-cols-[minmax(0,1.2fr)_8rem_minmax(0,1fr)] items-center gap-x-4 border-b border-gray-100 bg-gray-50 px-4 py-2.5 dark:border-gray-800 dark:bg-gray-800/50">
+        <Div className="overflow-hidden rounded-xl border border-gray-100 bg-white">
+            <Div className="grid grid-cols-[minmax(0,1.2fr)_8rem_minmax(0,1fr)] items-center gap-x-4 border-b border-gray-100 bg-gray-50 px-4 py-2.5">
                 <Label variant={EVariantLabel.caption} color="text-gray-500" className="font-medium">
                     {roomLabel}
                 </Label>
@@ -98,7 +99,7 @@ function TopRoomsList({
                     {shareLabel}
                 </Label>
             </Div>
-            <Div className="divide-y divide-gray-100 dark:divide-gray-800">
+            <Div className="divide-y divide-gray-100">
                 {filteredRooms.map((room, index) => {
                     const revenueValue = isGlobal ? room.totalRevenue : room.monthRevenue;
                     const sharePercent = totalRelevantRevenue > 0
@@ -109,17 +110,17 @@ function TopRoomsList({
                     return (
                         <Div
                             key={room.roomId}
-                            className="grid grid-cols-[minmax(0,1.2fr)_8rem_minmax(0,1fr)] items-center gap-x-4 px-4 py-3 transition-colors hover:bg-gray-50/80 dark:hover:bg-gray-800/40"
+                            className="grid grid-cols-[minmax(0,1.2fr)_8rem_minmax(0,1fr)] items-center gap-x-4 px-4 py-3 transition-colors hover:bg-gray-50/80"
                         >
                             <Div className="flex items-center gap-2 truncate">
-                                <Label variant={EVariantLabel.bodySmall} color="text-gray-800" className="truncate font-medium dark:text-gray-200">
+                                <Label variant={EVariantLabel.bodySmall} color="text-gray-800" className="truncate font-medium">
                                     {room.roomName}
                                 </Label>
                                 {isTop && (
                                     <Badge
                                         id={`top-room-badge-${room.roomId}`}
                                         type={EBadgeType.success}
-                                        text="Top"
+                                        text={tReports('topRoom')}
                                         size={EBadgeSize.small}
                                         className="shrink-0"
                                     />
@@ -128,7 +129,7 @@ function TopRoomsList({
                             <Label
                                 variant={EVariantLabel.bodySmall}
                                 color="text-primary-700"
-                                className="text-end font-semibold tabular-nums dark:text-primary-400"
+                                className="text-end font-semibold tabular-nums"
                             >
                                 {formatMoney(revenueValue)}
                             </Label>
@@ -227,8 +228,10 @@ export default function ReservationReport({
     // Insight metrics
     const monthRevenue = stats?.month.revenue ?? 0;
     const monthPaid = stats?.month.paidRevenue ?? 0;
+    // Nothing billed means no collection rate at all, not a perfect one.
     const collectionRate =
-        monthRevenue > 0 ? Math.min(100, Math.round((monthPaid / monthRevenue) * 100)) : 100;
+        monthRevenue > 0 ? Math.min(100, Math.round((monthPaid / monthRevenue) * 100)) : null;
+    const collectionRateText = collectionRate === null ? '—' : `${collectionRate}%`;
 
     const cards: IReportStatCard[] = [
         {
@@ -244,7 +247,7 @@ export default function ReservationReport({
             icon: IconComponentsEnum.checkCircle,
             iconBg: 'bg-success-50',
             iconColor: 'text-success-700',
-            label: `${isGlobal ? t('kpiTotalPaid') : t('kpiPaidMonth')} (${collectionRate}%)`,
+            label: `${isGlobal ? t('kpiTotalPaid') : t('kpiPaidMonth')} (${collectionRateText})`,
             value: formatMoney(monthPaid),
         },
         {
@@ -358,12 +361,16 @@ export default function ReservationReport({
                             ? tReports('summaryGlobal')
                             : tReports('summaryFor', { period: currentPeriodLabel })}
                     </Label>
-                    <Badge
-                        id="reservations-collection-badge"
-                        type={collectionRate >= 80 ? EBadgeType.success : collectionRate >= 50 ? EBadgeType.warning : EBadgeType.error}
-                        text={`${collectionRate}% ${tReports('collectionRate')}`}
-                        size={EBadgeSize.medium}
-                    />
+                    {collectionRate === null ? (
+                        <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-600">— {tReports('collectionRate')}</span>
+                    ) : (
+                        <Badge
+                            id="reservations-collection-badge"
+                            type={collectionRate >= 80 ? EBadgeType.success : collectionRate >= 50 ? EBadgeType.warning : EBadgeType.error}
+                            text={`${collectionRate}% ${tReports('collectionRate')}`}
+                            size={EBadgeSize.medium}
+                        />
+                    )}
                 </Div>
             </Div>
 

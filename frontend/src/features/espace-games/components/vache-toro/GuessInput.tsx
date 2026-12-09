@@ -127,7 +127,7 @@ export function GuessInput({ length, onSubmit, label, submitLabel, submitDisable
     <Card>
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         <fieldset>
-          <legend className="mb-3 text-sm font-medium text-stone-600 dark:text-stone-400">{label ?? t("yourGuess")}</legend>
+          <legend className="mb-3 text-sm font-medium text-gray-600">{label ?? t("yourGuess")}</legend>
           {/* Digit positions are always read left to right, even in RTL languages. */}
           <div
             dir="ltr"
@@ -152,21 +152,21 @@ export function GuessInput({ length, onSubmit, label, submitLabel, submitDisable
                 aria-label={t("digitLabel", { position: index + 1, length })}
                 aria-invalid={error !== null}
                 aria-describedby={error ? errorId : undefined}
-                className={`size-12 rounded-xl border-2 bg-stone-50 text-center font-mono text-2xl font-bold caret-transparent transition selection:bg-transparent focus:border-amber-500 focus:outline-none focus:ring-4 focus:ring-amber-500/30 sm:size-16 sm:text-3xl dark:bg-stone-950 ${
-                  error ? "border-rose-400 dark:border-rose-700" : digit ? "border-stone-400 dark:border-stone-500" : "border-stone-200 dark:border-stone-700"
+                className={`size-12 rounded-xl border-2 bg-gray-50 text-center font-mono text-2xl font-bold caret-transparent transition selection:bg-transparent focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500 sm:size-16 sm:text-3xl ${
+                  error ? "border-danger-300" : digit ? "border-gray-400" : "border-gray-200"
                 }`}
               />
             ))}
           </div>
         </fieldset>
-        <p id={errorId} role="alert" className="min-h-5 text-center text-sm font-medium text-rose-600 dark:text-rose-400">
+        <p id={errorId} role="alert" className="min-h-5 text-center text-sm font-medium text-danger-700">
           {error ? t(errorMessages[error], { length }) : ""}
         </p>
         <Button type="submit" disabled={submitDisabled} className="w-full text-lg">
           {submitLabel ?? t("submitGuess")}
         </Button>
         {submitDisabled && disabledNote && (
-          <p className="text-center text-sm text-stone-500">{disabledNote}</p>
+          <p className="text-center text-sm text-gray-500">{disabledNote}</p>
         )}
       </form>
     </Card>

@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import OrganismTable from '@/components/Organisms/OrganismTable/OrganismTable';
 import Badge from '@/components/Primitives/Badge/Badge';
 import Div from '@/components/Primitives/Div/Div';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Label from '@/components/Primitives/Label/Label';
 import Tabs from '@/components/Primitives/Tabs/Tabs';
 import { EBadgeSize, EBadgeType, EVariantLabel } from '@/Enum/Enum';
@@ -28,7 +29,7 @@ export default function PortalHistoryPage() {
     const [scope, setScope] = useState<PortalReservationScope>('upcoming');
     const [page, setPage] = useState(1);
 
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, refetch } = useQuery({
         queryKey: ['portal-reservations', scope, page],
         queryFn: () => fetchPortalReservations({ scope, page, perPage: PER_PAGE }),
     });
@@ -102,7 +103,7 @@ export default function PortalHistoryPage() {
     return (
         <Div className="space-y-6">
             <Div className="flex flex-col gap-1">
-                <Label variant={EVariantLabel.h3} color="text-gray-900">
+                <Label as="h1" variant={EVariantLabel.h3} color="text-gray-900">
                     {t('history.title')}
                 </Label>
                 <Label variant={EVariantLabel.body} color="text-gray-500">
@@ -127,17 +128,21 @@ export default function PortalHistoryPage() {
                 className="w-full sm:w-auto"
             />
 
-            <OrganismTable<PortalReservation>
-                columns={columns}
-                rows={data?.data ?? []}
-                pageSize={PER_PAGE}
-                searchable={false}
-                isLoading={isLoading}
-                emptyMessage={tCommon('empty')}
-                page={page}
-                totalRows={data?.meta.total ?? 0}
-                onPageChange={setPage}
-            />
+            {isError && !data ? (
+                <ErrorState message={t('loadError')} onRetry={() => void refetch()} />
+            ) : (
+                <OrganismTable<PortalReservation>
+                    columns={columns}
+                    rows={data?.data ?? []}
+                    pageSize={PER_PAGE}
+                    searchable={false}
+                    isLoading={isLoading}
+                    emptyMessage={tCommon('empty')}
+                    page={page}
+                    totalRows={data?.meta.total ?? 0}
+                    onPageChange={setPage}
+                />
+            )}
         </Div>
     );
 }

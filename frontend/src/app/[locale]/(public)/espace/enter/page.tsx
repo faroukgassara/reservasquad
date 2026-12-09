@@ -8,6 +8,9 @@ import ConfirmationModal from '@/components/Modals/ConfirmationModal/Confirmatio
 import EspacePassClaimQr from '@/components/Organisms/Espace/EspacePassClaimQr';
 import BrandLogo from '@/components/Primitives/BrandLogo/BrandLogo';
 import Button from '@/components/Primitives/Button/Button';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
+import Icon from '@/components/Primitives/Icon/Icon';
+import IconButton from '@/components/Primitives/IconButton/IconButton';
 import Div from '@/components/Primitives/Div/Div';
 import Label from '@/components/Primitives/Label/Label';
 import LanguageSwitcher from '@/components/Primitives/LanguageSwitcher/LanguageSwitcher';
@@ -16,6 +19,7 @@ import ThemeToggle from '@/components/Primitives/ThemeToggle/ThemeToggle';
 import { useToast } from '@/contexts/ToastContext';
 import { EButtonType, ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { Link } from '@/i18n/navigation';
+import { signOutStudent } from '@/lib/espace-device';
 import { formatMoney } from '@/lib/money';
 import { Routes } from '@/lib/routes';
 import {
@@ -35,26 +39,53 @@ function isDemiJourPass(pass: StudentPass): boolean {
     return n.includes('demi') && !n.includes('nuit') && !/\b\d+\s*j\b/.test(n);
 }
 
-function PassDurationLabel({ pass }: Readonly<{ pass: StudentPass }>) {
+function usePassDuration() {
     const t = useTranslations('espace.passes');
-    if (pass.hours) {
-        return (
-            <Label variant={EVariantLabel.caption} color="text-gray-500">
-                {pass.hours}
-            </Label>
-        );
-    }
-    if (!pass.duration || !pass.unit) {
-        return (
-            <Label variant={EVariantLabel.caption} color="text-gray-500">
-                {t('dayPass')}
-            </Label>
-        );
-    }
+    return (pass: StudentPass): string => {
+        if (pass.hours) return pass.hours;
+        if (!pass.duration || !pass.unit) return t('dayPass');
+        return t('duration', { count: pass.duration, unit: t(`unit${pass.unit}`) });
+    };
+}
+
+/** Home link and sign-out: an installed app has no browser Back. */
+function EnterHeader() {
+    const tCommon = useTranslations('common');
+    const tNav = useTranslations('espace.nav');
+    const tProfil = useTranslations('espace.profil');
+
     return (
-        <Label variant={EVariantLabel.caption} color="text-gray-500">
-            {t('duration', { count: pass.duration, unit: t(`unit${pass.unit}`) })}
-        </Label>
+        <header className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+                <Link
+                    id="espace-enter-home"
+                    href={Routes.Espace.index}
+                    aria-label={tNav('home')}
+                    title={tNav('home')}
+                    className="-ms-2 inline-flex size-11 shrink-0 items-center justify-center rounded-xl transition-colors hover:bg-gray-100"
+                >
+                    <Icon name={IconComponentsEnum.arrowLeft} size={ESize.md} color="text-gray-700" className="rtl:rotate-180" />
+                </Link>
+                <BrandLogo
+                    alt={tCommon('brandLogoAlt')}
+                    width={150}
+                    height={36}
+                    className="h-7 w-auto min-w-0 object-contain tablet:h-8"
+                    priority
+                />
+            </div>
+            <div className="flex shrink-0 items-center gap-1 tablet:gap-2">
+                <LanguageSwitcher flag menuPlacement="top" className="sm:hidden" />
+                <LanguageSwitcher menuPlacement="top" className="hidden w-auto sm:flex" />
+                <ThemeToggle />
+                <IconButton
+                    id="espace-enter-signout"
+                    icon={IconComponentsEnum.logOut}
+                    label={tProfil('signOut')}
+                    onClick={signOutStudent}
+                />
+            </div>
+        </header>
     );
 }
 
@@ -65,7 +96,8 @@ export default function EspaceEnterPage() {
     const queryClient = useQueryClient();
     const { status: sessionStatus } = useSession();
     const [applyingId, setApplyingId] = useState<string | null>(null);
-    const [pendingJourPass, setPendingJourPass] = useState<StudentPass | null>(null);
+    const [pendingPass, setPendingPass] = useState<StudentPass | null>(null);
+    const passDuration = usePassDuration();
 
     useEffect(() => {
         if (sessionStatus === 'unauthenticated') {
@@ -78,6 +110,12 @@ export default function EspaceEnterPage() {
         queryKey: ['student-enter'],
         queryFn: fetchStudentEnter,
         enabled: sessionStatus === 'authenticated',
+        // The till scans the claim QR and takes the payment elsewhere: follow it from here.
+        refetchInterval: (query) => {
+            const current = query.state.data;
+            if (!current || current.subscription || !current.todayApplication) return false;
+            return current.todayApplication.claimTokenUsed ? 10_000 : 4_000;
+        },
     });
 
     const applyMutation = useMutation({
@@ -92,49 +130,29 @@ export default function EspaceEnterPage() {
         },
         onSettled: () => {
             setApplyingId(null);
-            setPendingJourPass(null);
+            setPendingPass(null);
         },
     });
 
-    const requestPass = (pass: StudentPass) => {
-        if (isDemiJourPass(pass)) {
-            setPendingJourPass(pass);
-            return;
-        }
-        setApplyingId(pass.id);
-        applyMutation.mutate(pass.id);
-    };
+    const pendingIsJour = pendingPass ? isDemiJourPass(pendingPass) : false;
 
-    if (sessionStatus === 'loading' || sessionStatus === 'unauthenticated') {
+    if (sessionStatus === 'loading' || sessionStatus === 'unauthenticated' || enterQuery.isLoading) {
         return (
-            <div className="flex min-h-dvh items-center justify-center bg-gray-25">
+            <main className="flex min-h-dvh items-center justify-center bg-gray-25">
+                <h1 className="sr-only">{t('catalogTitle')}</h1>
                 <Spinner size={ESize.lg} color="text-primary-500" />
-            </div>
+            </main>
         );
     }
 
-    if (enterQuery.isLoading) {
+    // A failed background refresh keeps what is already on screen.
+    if (!enterQuery.data) {
         return (
-            <div className="flex min-h-dvh items-center justify-center bg-gray-25">
-                <Spinner size={ESize.lg} color="text-primary-500" />
-            </div>
-        );
-    }
-
-    if (enterQuery.error || !enterQuery.data) {
-        return (
-            <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-gray-25 px-4 text-center">
-                <Label variant={EVariantLabel.body} color="text-gray-700">
-                    {t('loadError')}
-                </Label>
-                <Button
-                    id="espace-enter-retry"
-                    type={EButtonType.primary}
-                    text={t('retry')}
-                    isLoading={enterQuery.isFetching}
-                    onClick={() => void enterQuery.refetch()}
-                />
-            </div>
+            <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-6 px-4 pt-4">
+                <EnterHeader />
+                <h1 className="sr-only">{t('catalogTitle')}</h1>
+                <ErrorState message={t('loadError')} onRetry={() => void enterQuery.refetch()} />
+            </main>
         );
     }
 
@@ -142,22 +160,10 @@ export default function EspaceEnterPage() {
 
     return (
         <div className="min-h-dvh bg-gray-25">
-            <div className="mx-auto flex w-full max-w-3xl flex-col px-4 pb-10 pt-4 tablet:px-6">
-                <div className="flex items-center justify-between gap-3">
-                    <BrandLogo
-                        alt={tCommon('brandLogoAlt')}
-                        width={150}
-                        height={36}
-                        className="h-8 w-auto object-contain"
-                        priority
-                    />
-                    <div className="flex items-center gap-2">
-                        <LanguageSwitcher menuPlacement="top" className="w-auto" />
-                        <ThemeToggle />
-                    </div>
-                </div>
+            <main className="mx-auto flex w-full max-w-3xl flex-col px-4 pb-10 pt-4 tablet:px-6">
+                <EnterHeader />
 
-                <Label variant={EVariantLabel.h4} color="text-gray-900" className="mt-8 block">
+                <Label as="h1" variant={EVariantLabel.h4} color="text-gray-900" className="mt-8 block">
                     {t('greeting', { name: profile.firstName })}
                 </Label>
                 <Label variant={EVariantLabel.bodySmall} color="text-gray-500" className="mt-1 block">
@@ -169,7 +175,7 @@ export default function EspaceEnterPage() {
                         <Label variant={EVariantLabel.caption} color="text-primary-100" className="block">
                             {t('activeTitle')}
                         </Label>
-                        <Label variant={EVariantLabel.h5} color="text-white" className="mt-2 block">
+                        <Label as="h2" variant={EVariantLabel.h5} color="text-white" className="mt-2 block">
                             {subscription.productName}
                         </Label>
                         <Label variant={EVariantLabel.bodySmall} color="text-primary-100" className="mt-3 block">
@@ -197,7 +203,12 @@ export default function EspaceEnterPage() {
 
                 {!subscription && todayApplication && (todayApplication.claimTokenUsed || !todayApplication.claimQrPayload) ? (
                     <Div className="mt-6 rounded-2xl border border-gray-200 bg-white px-5 py-6">
-                        <Label variant={EVariantLabel.h5} color="text-gray-900" className="block">
+                        {todayApplication.claimTokenUsed ? (
+                            <span className="mb-3 flex size-14 items-center justify-center rounded-full bg-success-50 motion-safe:animate-pop-in">
+                                <Icon name={IconComponentsEnum.checkCircle} size={ESize.lg} color="text-success-600" />
+                            </span>
+                        ) : null}
+                        <Label as="h2" variant={EVariantLabel.h5} color="text-gray-900" className="block">
                             {todayApplication.claimTokenUsed ? t('scannedTitle') : t('pendingTitle')}
                         </Label>
                         <Label variant={EVariantLabel.bodySmall} color="text-gray-500" className="mt-1 block">
@@ -208,6 +219,7 @@ export default function EspaceEnterPage() {
                                 {todayApplication.productName}
                             </Label>
                             <Label
+                                as="p"
                                 variant={EVariantLabel.h5}
                                 color="text-primary-500"
                                 className="mt-1 block tabular-nums"
@@ -229,7 +241,7 @@ export default function EspaceEnterPage() {
 
                 {canApply ? (
                     <section className="mt-6" aria-label={t('catalogTitle')}>
-                        <Label variant={EVariantLabel.h5} color="text-gray-900" className="block">
+                        <Label as="h2" variant={EVariantLabel.h5} color="text-gray-900" className="block">
                             {t('catalogTitle')}
                         </Label>
                         <Label variant={EVariantLabel.bodySmall} color="text-gray-500" className="mt-1 block">
@@ -256,13 +268,16 @@ export default function EspaceEnterPage() {
                                         </Label>
                                         <Div className="mt-2 flex items-baseline justify-between gap-2">
                                             <Label
+                                                as="p"
                                                 variant={EVariantLabel.h5}
                                                 color="text-primary-500"
                                                 className="tabular-nums"
                                             >
                                                 {formatMoney(pass.price)}
                                             </Label>
-                                            <PassDurationLabel pass={pass} />
+                                            <Label variant={EVariantLabel.caption} color="text-gray-500">
+                                                {passDuration(pass)}
+                                            </Label>
                                         </Div>
                                         <Button
                                             id={`espace-enter-apply-${pass.id}`}
@@ -271,7 +286,7 @@ export default function EspaceEnterPage() {
                                             className="mt-4 w-full justify-center"
                                             isLoading={applyingId === pass.id && applyMutation.isPending}
                                             disabled={applyMutation.isPending}
-                                            onClick={() => requestPass(pass)}
+                                            onClick={() => setPendingPass(pass)}
                                         />
                                     </li>
                                 ))}
@@ -282,27 +297,28 @@ export default function EspaceEnterPage() {
                         </Label>
                     </section>
                 ) : null}
-            </div>
+            </main>
 
-            {pendingJourPass ? (
+            {pendingPass ? (
                 <ConfirmationModal
                     overlay
                     icon={IconComponentsEnum.alert}
                     iconBgColor="bg-warning-100"
                     iconColor="text-warning-700"
-                    title={t('confirmJourTitle')}
-                    description={t('confirmJourBody')}
+                    title={pendingIsJour ? t('confirmJourTitle') : t('confirmTitle')}
+                    itemName={`${pendingPass.name} · ${formatMoney(pendingPass.price)} · ${passDuration(pendingPass)}`}
+                    description={pendingIsJour ? t('confirmJourBody') : t('dayLimitHint')}
                     cancelBtnText={tCommon('cancel')}
                     submitBtnText={t('confirmJourSubmit')}
                     isLoading={applyMutation.isPending}
                     onCancel={() => {
                         if (applyMutation.isPending) return;
-                        setPendingJourPass(null);
+                        setPendingPass(null);
                     }}
                     onSubmit={() => {
-                        if (applyMutation.isPending || !pendingJourPass) return;
-                        setApplyingId(pendingJourPass.id);
-                        applyMutation.mutate(pendingJourPass.id);
+                        if (applyMutation.isPending) return;
+                        setApplyingId(pendingPass.id);
+                        applyMutation.mutate(pendingPass.id);
                     }}
                 />
             ) : null}

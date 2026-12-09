@@ -1,9 +1,11 @@
 'use client';
 
+import { useId } from 'react';
 import { useTranslations } from 'next-intl';
 import Button from '@/components/Primitives/Button/Button';
 import Modal from '@/components/Primitives/Modal/Modal';
 import { useCurrentModal } from '@/contexts/ModalContext';
+import { useDialog } from '@/hooks/useDialog';
 import Div from '@/components/Primitives/Div/Div';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
@@ -14,6 +16,7 @@ import { ELabelColor } from '@/theme/labelColors';
 const ConfirmationModal = ({ overlay, ...props }: IConfirmationModalProps) => {
     const t = useTranslations('common');
     const { closeModal } = useCurrentModal();
+    const titleId = useId();
 
     const handleCancel = () => {
         props.onCancel?.();
@@ -22,10 +25,12 @@ const ConfirmationModal = ({ overlay, ...props }: IConfirmationModalProps) => {
     const handleSubmit = () => {
         props.onSubmit?.();
     };
+    const dismiss = props.isLoading ? undefined : handleCancel;
+    const overlayRef = useDialog(dismiss);
 
-    const iconName = props.icon ?? IconComponentsEnum.alert;
-    const iconBgColor = props.iconBgColor ?? 'bg-warning-100';
-    const iconColor = props.iconColor ?? 'text-warning-700';
+    const iconName = props.icon ?? (props.danger ? IconComponentsEnum.trash : IconComponentsEnum.alert);
+    const iconBgColor = props.iconBgColor ?? (props.danger ? 'bg-danger-100' : 'bg-warning-100');
+    const iconColor = props.iconColor ?? (props.danger ? 'text-danger-600' : 'text-warning-700');
 
     const modalContent = (
         <Div className="w-full flex flex-col gap-5">
@@ -37,10 +42,15 @@ const ConfirmationModal = ({ overlay, ...props }: IConfirmationModalProps) => {
                 />
             </Div>
 
-            <Div className="flex flex-col gap-1 w-full">
+            <Div id={titleId} className="flex flex-col gap-1 w-full">
                 {props.title && (
                     <Label color="text-primary-500" variant={EVariantLabel.h6}>
                         {props.title}
+                    </Label>
+                )}
+                {props.itemName && (
+                    <Label color="text-gray-900" variant={EVariantLabel.bodySmall} className="block font-bold break-words">
+                        {props.itemName}
                     </Label>
                 )}
                 {props.description && (
@@ -62,7 +72,7 @@ const ConfirmationModal = ({ overlay, ...props }: IConfirmationModalProps) => {
                 <Button
                     id="confirm-btn"
                     type={EButtonType.primary}
-                    className="flex-1"
+                    className={props.danger ? 'flex-1 bg-solid-danger hover:bg-solid-danger hover:brightness-90 active:brightness-90' : 'flex-1'}
                     text={props.submitBtnText ?? t('validate')}
                     isLoading={props.isLoading}
                     onClick={handleSubmit}
@@ -73,18 +83,21 @@ const ConfirmationModal = ({ overlay, ...props }: IConfirmationModalProps) => {
 
     if (overlay) {
         return (
+            // A bottom sheet on phones, a centred card from tablet up.
             <Div
-                className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-                onClickSelf={() => {
-                    if (!props.isLoading) handleCancel();
-                }}
+                className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 tablet:items-center tablet:p-4"
+                onClickSelf={() => dismiss?.()}
             >
-                <Div
-                    className="w-[min(92vw,400px)] rounded-xxl bg-white p-6 shadow-lg"
+                <div
+                    ref={overlayRef}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby={titleId}
+                    className="w-full rounded-t-3xl bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-lg tablet:w-[min(92vw,400px)] tablet:rounded-xxl tablet:pb-6"
                     onClick={(e) => e.stopPropagation()}
                 >
                     {modalContent}
-                </Div>
+                </div>
             </Div>
         );
     }
@@ -96,6 +109,8 @@ const ConfirmationModal = ({ overlay, ...props }: IConfirmationModalProps) => {
             canCloseOnClickOutisde={false}
             className={props.containerClassName ?? 'w-[min(92vw,400px)] bg-white rounded-xxl shadow-lg'}
             isDrawer={false}
+            ariaLabelledBy={titleId}
+            onEscape={dismiss}
         >
             {modalContent}
         </Modal>

@@ -47,11 +47,14 @@ import {
 import {
     SALE_STATUS_BADGE,
     draftFromLine,
+    draftTotals,
     draftToInput,
     isDraftValid,
     newDraftLine,
     type DocumentLineDraft,
 } from '@/lib/pos-documents';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
+import { useDiscardGuard } from '@/hooks/useDiscardGuard';
 import { Routes } from '@/lib/routes';
 import {
     EBadgeSize,
@@ -70,7 +73,7 @@ interface SaleForm {
     lines: DocumentLineDraft[];
 }
 
-type ModalState = 'client' | 'cancel' | 'delete' | null;
+type ModalState = 'client' | 'confirm' | 'invoice' | 'cancel' | 'delete' | null;
 type SaleAction = 'confirm' | 'cancel';
 
 function formFromOrder(order: SaleOrderDetail): SaleForm {
@@ -102,6 +105,7 @@ export default function PosSaleOrderPage() {
     );
     const [dirty, setDirty] = useState(false);
     const [showErrors, setShowErrors] = useState(false);
+    const discard = useDiscardGuard(dirty);
 
     useEffect(() => {
         if (authStatus !== 'loading' && !isAdmin) {
@@ -109,13 +113,13 @@ export default function PosSaleOrderPage() {
         }
     }, [authStatus, isAdmin, router]);
 
-    const { data: order, isLoading } = useQuery({
+    const { data: order, isLoading, isError, refetch } = useQuery({
         queryKey: ['sale-order', orderId],
         queryFn: () => fetchSaleOrder(orderId),
         enabled: isAdmin && !isNew,
     });
 
-    const { data: products } = useQuery({
+    const { data: products, isError: productsFailed, refetch: refetchProducts } = useQuery({
         queryKey: ['pos-products', 'documents'],
         queryFn: () => fetchPosProducts({ page: 1, perPage: 100 }),
         enabled: isAdmin,
@@ -234,6 +238,19 @@ export default function PosSaleOrderPage() {
         actionMutation.mutate({ action, payload });
     };
 
+    const requestConfirm = () => {
+        // An invalid draft is reported before asking anything.
+        if (dirty && !buildPayload()) return;
+        open('confirm');
+    };
+
+    /** What is about to change: number, client and amount. */
+    const documentSummary = () => {
+        if (!order || !form) return '';
+        const total = dirty ? draftTotals(form.lines).total : toAmount(order.total);
+        return [formatSaleNumber(order.number), personName(form.client), formatMoney(total)].join(' · ');
+    };
+
     const handlePrint = async () => {
         if (!order) return;
         try {
@@ -253,18 +270,46 @@ export default function PosSaleOrderPage() {
                 />
             );
         }
+        if (modalState === 'confirm') {
+            return (
+                <ConfirmationModal
+                    title={t('confirm')}
+                    description={t('confirmOrderBody')}
+                    itemName={documentSummary()}
+                    submitBtnText={t('confirm')}
+                    cancelBtnText={tCommon('cancel')}
+                    onSubmit={() => runAction('confirm')}
+                    isLoading={actionMutation.isPending}
+                    icon={IconComponentsEnum.alert}
+                />
+            );
+        }
+        if (modalState === 'invoice') {
+            return (
+                <ConfirmationModal
+                    title={t('createInvoice')}
+                    description={t('createInvoiceBody')}
+                    itemName={documentSummary()}
+                    submitBtnText={t('createInvoice')}
+                    cancelBtnText={tCommon('cancel')}
+                    onSubmit={() => invoiceMutation.mutate()}
+                    isLoading={invoiceMutation.isPending}
+                    icon={IconComponentsEnum.filetext}
+                />
+            );
+        }
         if (modalState === 'cancel') {
             return (
                 <ConfirmationModal
                     title={t('cancel')}
                     description={t('cancelConfirm')}
                     submitBtnText={t('cancel')}
-                    cancelBtnText={tCommon('cancel')}
+                    cancelBtnText={tCommon('return')}
                     onSubmit={() => runAction('cancel')}
                     isLoading={actionMutation.isPending}
-                    icon={IconComponentsEnum.info}
-                    iconBgColor="bg-danger-100"
-                    iconColor="text-danger-600"
+                    danger
+                    icon={IconComponentsEnum.alert}
+                    itemName={order ? `${formatSaleNumber(order.number)} · ${formatMoney(toAmount(order.total))}` : undefined}
                 />
             );
         }
@@ -277,9 +322,8 @@ export default function PosSaleOrderPage() {
                     cancelBtnText={tCommon('cancel')}
                     onSubmit={() => deleteMutation.mutate()}
                     isLoading={deleteMutation.isPending}
-                    icon={IconComponentsEnum.info}
-                    iconBgColor="bg-danger-100"
-                    iconColor="text-danger-600"
+                    danger
+                    itemName={order ? `${formatSaleNumber(order.number)} · ${formatMoney(toAmount(order.total))}` : undefined}
                 />
             );
         }
@@ -293,7 +337,7 @@ export default function PosSaleOrderPage() {
             size={EButtonSize.medium}
             iconPosition="only"
             icon={{ name: IconComponentsEnum.arrowLeft, size: ESize.md, color: 'text-primary-600' }}
-            onClick={() => router.push(Routes.Pos.sales)}
+            onClick={() => discard.guard(() => router.push(Routes.Pos.sales))}
             aria-label={tCommon('back')}
             className="mt-0.5 shrink-0 border-none bg-gray-100 hover:bg-gray-100 hover:opacity-70"
         />
@@ -312,7 +356,7 @@ export default function PosSaleOrderPage() {
                     size={EButtonSize.small}
                     text={t('confirm')}
                     disabled={busy}
-                    onClick={() => runAction('confirm')}
+                    onClick={requestConfirm}
                 />
             ) : null}
             {status === 'CONFIRMED' && !activeInvoice ? (
@@ -323,7 +367,7 @@ export default function PosSaleOrderPage() {
                     text={t('createInvoice')}
                     isLoading={invoiceMutation.isPending}
                     disabled={busy}
-                    onClick={() => invoiceMutation.mutate()}
+                    onClick={() => open('invoice')}
                 />
             ) : null}
             {order ? (
@@ -338,6 +382,7 @@ export default function PosSaleOrderPage() {
                     onClick={handlePrint}
                 />
             ) : null}
+            <Div className="flex flex-wrap gap-2 empty:hidden sm:ms-4 sm:border-s sm:border-gray-200 sm:ps-4">
             {/* Unpaid orders, or student rewards not handed over yet (cancelling gives the points back). */}
             {order &&
             status !== 'CANCELLED' &&
@@ -365,6 +410,7 @@ export default function PosSaleOrderPage() {
                     onClick={() => open('delete')}
                 />
             ) : null}
+            </Div>
         </Div>
     );
 
@@ -382,13 +428,16 @@ export default function PosSaleOrderPage() {
 
     return (
         <>
+            {discard.dialog}
             {modalPortal(renderModal())}
             <LayoutWrapper
                 title={t('title')}
                 subTitle={title}
                 leftActions={backButton}
                 mainSection={
-                    loading || !form ? (
+                    isError && !order ? (
+                        <ErrorState onRetry={() => void refetch()} />
+                    ) : loading || !form ? (
                         <Div className="flex min-h-48 items-center justify-center py-16">
                             <Spinner color="text-primary-500" size={ESize.lg} />
                         </Div>
@@ -417,8 +466,10 @@ export default function PosSaleOrderPage() {
                                         onClick={
                                             order.invoices.length > 0
                                                 ? () =>
-                                                      router.push(
-                                                          Routes.Pos.invoice((activeInvoice ?? order.invoices[0]).id),
+                                                      discard.guard(() =>
+                                                          router.push(
+                                                              Routes.Pos.invoice((activeInvoice ?? order.invoices[0]).id),
+                                                          ),
                                                       )
                                                 : undefined
                                         }
@@ -434,7 +485,7 @@ export default function PosSaleOrderPage() {
                             ) : null}
 
                             <Div className="space-y-5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-5">
-                                <Label variant={EVariantLabel.h3} color="text-gray-900" className="break-all">
+                                <Label as="h2" variant={EVariantLabel.h3} color="text-gray-900" className="break-all">
                                     {title}
                                 </Label>
 
@@ -493,16 +544,21 @@ export default function PosSaleOrderPage() {
                                     </Div>
                                 </Div>
 
+                                {editable && productsFailed ? (
+                                    <ErrorState onRetry={() => void refetchProducts()} />
+                                ) : null}
+
                                 <OrganismPosDocumentLines
                                     lines={form.lines}
                                     onChange={(lines) => patchForm({ lines })}
                                     products={products?.data ?? []}
+                                    totalProducts={products?.meta?.total}
                                     amountPaid={order ? amountPaid : undefined}
                                     readOnly={!editable}
                                     showErrors={showErrors}
                                 />
 
-                                {editable ? (
+                                {editable && !isEspaceOrderNote(form.note) ? (
                                     <Input
                                         id="sale-note"
                                         label={t('note')}
@@ -511,10 +567,13 @@ export default function PosSaleOrderPage() {
                                         value={form.note}
                                         onChange={(e) => patchForm({ note: e.target.value })}
                                     />
+                                ) : order?.note && isEspaceOrderNote(order.note) ? (
+                                    <Label variant={EVariantLabel.bodySmall} color="text-gray-600" className="block">
+                                        {t(`espaceOrigin.${order.note}`)}
+                                    </Label>
                                 ) : order?.note ? (
                                     <Label variant={EVariantLabel.bodySmall} color="text-gray-600" className="block whitespace-pre-line">
-                                        {/* Student-space orders carry a system marker, not a note written by staff. */}
-                                        {isEspaceOrderNote(order.note) ? t(`espaceOrigin.${order.note}`) : order.note}
+                                        {order.note}
                                     </Label>
                                 ) : null}
                             </Div>
@@ -522,7 +581,8 @@ export default function PosSaleOrderPage() {
                             {editable ? (
                                 <PosFormFooter
                                     id="sale"
-                                    onCancel={() => router.push(Routes.Pos.sales)}
+                                    onCancel={() => discard.guard(() => router.push(Routes.Pos.sales))}
+                                    dirty={dirty}
                                     onSave={handleSave}
                                     isSaving={saveMutation.isPending}
                                     disabled={busy || !(isNew || dirty)}

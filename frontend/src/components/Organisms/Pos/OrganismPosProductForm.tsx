@@ -1,14 +1,18 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
-import { useForm } from '@tanstack/react-form'
+import { useEffect, useState, type ReactNode } from 'react'
+import { useForm, useStore } from '@tanstack/react-form'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
+import ConfirmationModal from '@/components/Modals/ConfirmationModal/ConfirmationModal'
+import PosUnsavedChip from '@/components/Organisms/Pos/PosUnsavedChip'
 import Badge from '@/components/Primitives/Badge/Badge'
 import Button from '@/components/Primitives/Button/Button'
 import Div from '@/components/Primitives/Div/Div'
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState'
 import Dropdown from '@/components/Primitives/Dropdown/Dropdown'
 import Icon from '@/components/Primitives/Icon/Icon'
+import IconButton from '@/components/Primitives/IconButton/IconButton';
 import ImageUpload from '@/components/Primitives/ImageUpload/ImageUpload'
 import Input from '@/components/Primitives/Input/Input'
 import Label from '@/components/Primitives/Label/Label'
@@ -79,10 +83,31 @@ interface IOrganismPosProductForm {
   categories: PosCategory[]
   onSubmit: (values: PosProductFormValues) => Promise<void>
   onCancel: () => void
+  onDirtyChange?: (dirty: boolean) => void
   isLoading?: boolean
 }
 
 type ProductTab = 'general' | 'sale' | 'purchase'
+
+/** Key order matters: unsaved changes are found by comparing the serialised values. */
+function toFormValues(product: PosProduct | null): PosProductFormValues {
+  return {
+    name: product?.name ?? '',
+    imageUrl: product?.imageUrl ?? '',
+    type: product?.type ?? 'CONSUMABLE',
+    price: product ? String(toAmount(product.price)) : '',
+    cost: product ? String(toAmount(product.cost)) : '0',
+    categoryId: product?.categoryId ?? NO_CATEGORY,
+    reference: product?.reference ?? '',
+    barcodes: initialBarcodes(product),
+    availableInPos: product?.availableInPos ?? true,
+    eligibleForPoints: product?.eligibleForPoints ?? true,
+    minStock: product?.minStock !== null && product?.minStock !== undefined ? String(toAmount(product.minStock)) : '10',
+    taxRate: String(toAmount(product?.taxRate)),
+    isSubscription: !!product?.subscriptionDuration,
+    subscriptionDuration: String(subscriptionDays(product)),
+  }
+}
 
 function parseAmount(value: string): number {
   return Number(value.replace(',', '.'))
@@ -131,7 +156,7 @@ function ToggleRow({
           {hint}
         </Label>
       </Div>
-      <Toggle id={id} checked={checked} onChange={onChange} />
+      <Toggle id={id} label={title} checked={checked} onChange={onChange} />
     </Div>
   )
 }
@@ -151,6 +176,7 @@ function BarcodesField({
   addLabel: string
   placeholder: string
 }>) {
+  const tCommon = useTranslations('common')
   const [draft, setDraft] = useState('')
 
   const addCode = () => {
@@ -176,11 +202,13 @@ function BarcodesField({
               <Label variant={EVariantLabel.caption} color="text-gray-900">
                 {code}
               </Label>
-              <Icon
-                name={IconComponentsEnum.close}
-                size={ESize.sm}
-                color="text-gray-500"
-                handleClick={() => onChange(codes.filter((c) => c !== code))}
+              <IconButton
+                  icon={IconComponentsEnum.close}
+                  label={`${tCommon('delete')} ${code}`}
+                  size={ESize.sm}
+                  color="text-gray-500"
+                  className="-my-2 -me-2"
+                  onClick={() => onChange(codes.filter((c) => c !== code))}
               />
             </Div>
           ))}
@@ -227,11 +255,14 @@ function PosProductPurchases({
   const queryClient = useQueryClient()
   const { openToast } = useToast()
 
-  const { data: stats, isLoading: statsLoading } = useQuery({
+  const [pendingStock, setPendingStock] = useState<number | null>(null)
+  const [pendingPurchase, setPendingPurchase] = useState<Parameters<typeof createPosStockEntry>[1] | null>(null)
+
+  const { data: stats, isLoading: statsLoading, isError: statsFailed, refetch: refetchStats } = useQuery({
     queryKey: ['pos-product-stock-movements', product.id],
     queryFn: () => fetchPosProductStockMovements(product.id),
   })
-  const { data: entries = [], isLoading } = useQuery({
+  const { data: entries = [], isLoading, isError: entriesFailed, refetch: refetchEntries } = useQuery({
     queryKey: ['pos-stock-entries', product.id],
     queryFn: () => fetchPosStockEntries(product.id),
   })
@@ -239,6 +270,7 @@ function PosProductPurchases({
   const addMutation = useMutation({
     mutationFn: (body: Parameters<typeof createPosStockEntry>[1]) =>
       createPosStockEntry(product.id, body),
+    onSettled: () => setPendingPurchase(null),
     onSuccess: (entry) => {
       const unitCost = toAmount(entry.unitCost)
       if (unitCost > 0) onCostUpdated(unitCost)
@@ -267,8 +299,9 @@ function PosProductPurchases({
       unitCost: String(toAmount(product.cost)),
       supplier: '',
     },
+    // Only asks for confirmation: a purchase cannot be edited afterwards.
     onSubmit: async ({ value }) => {
-      await addMutation.mutateAsync({
+      setPendingPurchase({
         quantity: parseAmount(value.quantity),
         unitCost: parseAmount(value.unitCost) || 0,
         supplier: value.supplier.trim() || undefined,
@@ -286,6 +319,7 @@ function PosProductPurchases({
 
   const adjustStockMutation = useMutation({
     mutationFn: (stock: number) => setPosProductStock(product.id, stock),
+    onSettled: () => setPendingStock(null),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: ['pos-product-stock-movements', product.id],
@@ -305,7 +339,43 @@ function PosProductPurchases({
 
   return (
     <Div className="space-y-4">
-      <Div className="grid gap-3 sm:grid-cols-2">
+      {pendingStock !== null ? (
+        <ConfirmationModal
+          overlay
+          icon={IconComponentsEnum.alert}
+          title={t('adjustStock')}
+          itemName={`${product.name} : ${currentStock} → ${pendingStock}`}
+          description={t('adjustStockHint')}
+          submitBtnText={t('adjustStockAction')}
+          cancelBtnText={tCommon('cancel')}
+          isLoading={adjustStockMutation.isPending}
+          onCancel={() => setPendingStock(null)}
+          onSubmit={() => adjustStockMutation.mutate(pendingStock)}
+        />
+      ) : null}
+      {pendingPurchase ? (
+        <ConfirmationModal
+          overlay
+          icon={IconComponentsEnum.alert}
+          title={t('addPurchase')}
+          itemName={
+            product.type === 'STOCKABLE'
+              ? `${product.name} : ${currentStock} → ${currentStock + pendingPurchase.quantity}`
+              : product.name
+          }
+          description={t('purchaseConfirm', {
+            quantity: pendingPurchase.quantity,
+            cost: formatMoney(pendingPurchase.unitCost),
+          })}
+          submitBtnText={t('addPurchase')}
+          cancelBtnText={tCommon('cancel')}
+          isLoading={addMutation.isPending}
+          onCancel={() => setPendingPurchase(null)}
+          onSubmit={() => addMutation.mutate(pendingPurchase)}
+        />
+      ) : null}
+      {statsFailed ? <ErrorState onRetry={() => void refetchStats()} /> : null}
+      <Div className={statsFailed ? 'hidden' : 'grid gap-3 sm:grid-cols-2'}>
         <StatCard
           icon={IconComponentsEnum.archive}
           iconBg="bg-success-50"
@@ -339,7 +409,7 @@ function PosProductPurchases({
             stats?.soldOrdersCount && stats.soldOrdersCount > 0 ? (
               <Badge
                 id="pos-product-sold-orders-badge"
-                text={`${stats.soldOrdersCount} cmd`}
+                text={t('statsOrders', { count: stats.soldOrdersCount })}
                 type={EBadgeType.primary}
                 size={EBadgeSize.tiny}
               />
@@ -358,7 +428,11 @@ function PosProductPurchases({
               type={EInputType.number}
               value={stockValue}
               onChange={(e) => setStockValue(e.target.value)}
-              hintText={t('adjustStockHint')}
+              hintText={
+                isValidAmount(stockValue) && parseAmount(stockValue) !== currentStock
+                  ? `${currentStock} → ${parseAmount(stockValue)}`
+                  : t('adjustStockHint')
+              }
               error={stockValue.trim() !== '' && !isValidAmount(stockValue)}
             />
             <Button
@@ -366,10 +440,8 @@ function PosProductPurchases({
               type={EButtonType.secondary}
               size={EButtonSize.medium}
               text={t('adjustStockAction')}
-              isLoading={adjustStockMutation.isPending}
-              spinnerColor="text-primary-500"
               disabled={!isValidAmount(stockValue)}
-              onClick={() => adjustStockMutation.mutate(parseAmount(stockValue))}
+              onClick={() => setPendingStock(parseAmount(stockValue))}
               className="w-full"
             />
           </FormSection>
@@ -429,8 +501,6 @@ function PosProductPurchases({
             type={EButtonType.secondary}
             size={EButtonSize.medium}
             text={t('addPurchase')}
-            isLoading={addMutation.isPending}
-            spinnerColor="text-primary-500"
             onClick={() => form.handleSubmit()}
             className="w-full"
           />
@@ -438,7 +508,9 @@ function PosProductPurchases({
         </Div>
 
         <FormSection title={t('purchaseHistory')} className="lg:col-span-3">
-          {!isLoading && entries.length === 0 ? (
+          {entriesFailed ? (
+            <ErrorState onRetry={() => void refetchEntries()} />
+          ) : !isLoading && entries.length === 0 ? (
             <Div className="flex flex-col items-center gap-2 rounded-lg bg-gray-50 py-8">
               <Icon name={IconComponentsEnum.archive} size={ESize.md} color="text-gray-400" />
               <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
@@ -491,37 +563,32 @@ export default function OrganismPosProductForm({
   categories,
   onSubmit,
   onCancel,
+  onDirtyChange,
   isLoading = false,
 }: Readonly<IOrganismPosProductForm>) {
   const t = useTranslations('pos.products')
   const tCommon = useTranslations('common')
   const [tab, setTab] = useState<ProductTab>('general')
 
+  // What was last saved: anything else is unsaved work.
+  const [baseline, setBaseline] = useState(() => toFormValues(product))
+
   const form = useForm({
-    defaultValues: {
-      name: product?.name ?? '',
-      imageUrl: product?.imageUrl ?? '',
-      type: product?.type ?? 'CONSUMABLE',
-      price: product ? String(toAmount(product.price)) : '',
-      cost: product ? String(toAmount(product.cost)) : '0',
-      categoryId: product?.categoryId ?? NO_CATEGORY,
-      reference: product?.reference ?? '',
-      barcodes: initialBarcodes(product),
-      availableInPos: product?.availableInPos ?? true,
-      eligibleForPoints: product?.eligibleForPoints ?? true,
-      minStock: product?.minStock !== null && product?.minStock !== undefined ? String(toAmount(product.minStock)) : '10',
-      taxRate: String(toAmount(product?.taxRate)),
-      isSubscription: !!product?.subscriptionDuration,
-      subscriptionDuration: String(subscriptionDays(product)),
-    } as PosProductFormValues,
+    defaultValues: toFormValues(product),
     onSubmit: async ({ value }) => {
       await onSubmit({
         ...value,
         categoryId: value.categoryId === NO_CATEGORY ? '' : value.categoryId,
         taxRate: value.isSubscription ? '0' : value.taxRate,
       })
+      setBaseline(value)
     },
   })
+
+  const dirty = useStore(form.store, (state) => JSON.stringify(state.values) !== JSON.stringify(baseline))
+  useEffect(() => {
+    onDirtyChange?.(dirty)
+  }, [dirty, onDirtyChange])
 
   const tabOptions = [
     { value: 'general', label: t('tabGeneral') },
@@ -910,12 +977,16 @@ export default function OrganismPosProductForm({
         {product && tab === 'purchase' ? (
           <PosProductPurchases
             product={product}
-            onCostUpdated={(cost) => form.setFieldValue('cost', String(cost))}
+            onCostUpdated={(cost) => {
+              form.setFieldValue('cost', String(cost))
+              setBaseline((saved) => ({ ...saved, cost: String(cost) }))
+            }}
           />
         ) : null}
       </Div>
 
-      <Div className="flex justify-end gap-3 border-t border-gray-100 p-5">
+      <Div className="flex flex-wrap items-center justify-end gap-3 border-t border-gray-100 p-5">
+        {dirty ? <PosUnsavedChip /> : null}
         <Button
           id="pos-product-cancel"
           type={EButtonType.secondary}

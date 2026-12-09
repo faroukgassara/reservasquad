@@ -29,7 +29,7 @@ export default function OrganismPosReceiptScreen({ order, onNewOrder }: Readonly
                     <Div className="flex size-14 items-center justify-center rounded-full bg-success-50">
                         <Icon name={IconComponentsEnum.checkCircle} size={ESize.lg} color="text-success-700" />
                     </Div>
-                    <Label variant={EVariantLabel.h4} color="text-gray-900">
+                    <Label as="h1" variant={EVariantLabel.h4} color="text-gray-900">
                         {t('paymentSuccessful')}
                     </Label>
                     {change > 0 ? (
@@ -37,7 +37,7 @@ export default function OrganismPosReceiptScreen({ order, onNewOrder }: Readonly
                             <Label variant={EVariantLabel.caption} color="text-gray-500">
                                 {t('changeToGive')}
                             </Label>
-                            <Label variant={EVariantLabel.h3} color="text-success-700" className="tabular-nums">
+                            <Label as="p" variant={EVariantLabel.h3} color="text-success-700" className="tabular-nums">
                                 {formatMoney(change)}
                             </Label>
                         </Div>

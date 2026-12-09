@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import UnsavedBar from '@/components/Organisms/Settings/UnsavedBar';
@@ -51,7 +51,13 @@ function costPerSpin(slices: WheelSlice[], products: PosProduct[]): number {
     }, 0);
 }
 
-function Form({ settings, products }: Readonly<{ settings: WheelSettings; products: PosProduct[] }>) {
+type DirtyReport = (dirty: boolean) => void;
+
+function Form({
+    settings,
+    products,
+    onDirtyChange,
+}: Readonly<{ settings: WheelSettings; products: PosProduct[]; onDirtyChange: DirtyReport }>) {
     const t = useTranslations('settings.wheel');
     const tCommon = useTranslations('common');
     const { openToast } = useToast();
@@ -73,6 +79,9 @@ function Form({ settings, products }: Readonly<{ settings: WheelSettings; produc
             ...prev,
             slices: prev.slices.map((slice, i) => (i === index ? { ...slice, ...partial } : slice)),
         }));
+
+    const dirty = JSON.stringify(draft) !== JSON.stringify(settings);
+    useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
     const total = round3(draft.slices.reduce((sum, slice) => sum + slice.percent, 0));
     const cost = costPerSpin(draft.slices, products);
@@ -97,6 +106,7 @@ function Form({ settings, products }: Readonly<{ settings: WheelSettings; produc
                     </Div>
                     <Toggle
                         id="settings-wheel-enabled"
+                        label={t('title')}
                         checked={draft.enabled}
                         onChange={(enabled) => setDraft((prev) => ({ ...prev, enabled }))}
                     />
@@ -240,7 +250,7 @@ function Form({ settings, products }: Readonly<{ settings: WheelSettings; produc
             </section>
 
             <UnsavedBar
-                visible={JSON.stringify(draft) !== JSON.stringify(settings)}
+                visible={dirty}
                 isSaving={mutation.isPending}
                 onDiscard={() => setDraft(settings)}
                 onSave={() => mutation.mutate(draft)}
@@ -249,7 +259,10 @@ function Form({ settings, products }: Readonly<{ settings: WheelSettings; produc
     );
 }
 
-export default function OrganismWheelSettings({ products }: Readonly<{ products: PosProduct[] }>) {
+export default function OrganismWheelSettings({
+    products,
+    onDirtyChange,
+}: Readonly<{ products: PosProduct[]; onDirtyChange: DirtyReport }>) {
     const tCommon = useTranslations('common');
     const { data, error, isLoading } = useQuery({ queryKey: ['wheel-settings'], queryFn: fetchWheelSettings });
 
@@ -267,5 +280,5 @@ export default function OrganismWheelSettings({ products }: Readonly<{ products:
             </Label>
         );
     }
-    return <Form settings={data} products={products} />;
+    return <Form settings={data} products={products} onDirtyChange={onDirtyChange} />;
 }

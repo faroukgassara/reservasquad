@@ -1,8 +1,8 @@
 import type { Mark } from "@/features/espace-games/lib/tic-tac-toe";
 
 export const markColor: Record<Mark, string> = {
-  X: "text-rose-500 dark:text-rose-400",
-  O: "text-sky-500 dark:text-sky-400",
+  X: "text-danger-500",
+  O: "text-primary-500",
 };
 
 interface MarkIconProps {

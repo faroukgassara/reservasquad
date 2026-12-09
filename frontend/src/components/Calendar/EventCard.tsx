@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, type DragEvent, type MouseEvent } from 'react';
+import { memo, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import Div from '@/components/Primitives/Div/Div';
 import Label from '@/components/Primitives/Label/Label';
 import { EVariantLabel } from '@/Enum/Enum';
@@ -78,9 +78,21 @@ function EventCardInner<T extends CalendarEventBase = CalendarEventBase>({
 
     return (
         <Div
+            role={onEdit ? 'button' : undefined}
+            tabIndex={onEdit ? 0 : undefined}
+            onKeyDown={
+                onEdit
+                    ? (e: KeyboardEvent<HTMLDivElement>) => {
+                          if (e.key !== 'Enter' && e.key !== ' ') return;
+                          e.preventDefault();
+                          e.stopPropagation();
+                          onEdit(event);
+                      }
+                    : undefined
+            }
             draggable={draggable}
             className={`flex flex-col gap-1 rounded-xl border border-gray-200 bg-white p-2.5 transition-[border-color,box-shadow] duration-150 hover:border-gray-300 hover:shadow-sm ${
-                onEdit ? 'cursor-pointer' : ''
+                onEdit ? 'cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500' : ''
             } ${draggable ? 'cursor-grab active:cursor-grabbing' : ''}`}
             onClick={(e: MouseEvent) => {
                 e.stopPropagation();

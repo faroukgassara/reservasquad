@@ -1,5 +1,6 @@
 'use client';
 
+import PageLoader from '@/components/Primitives/PageLoader/PageLoader';
 import {
     useCallback,
     useEffect,
@@ -16,13 +17,17 @@ import Div from '@/components/Primitives/Div/Div';
 import Label from '@/components/Primitives/Label/Label';
 import Button from '@/components/Primitives/Button/Button';
 import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
-import Spinner from '@/components/Primitives/Spinner/Spinner';
 import Tabs from '@/components/Primitives/Tabs/Tabs';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
+import ConfirmationModal from '@/components/Modals/ConfirmationModal/ConfirmationModal';
 import ReservationFormModal, { type ReservationFormValues } from '@/components/Modals/ReservationFormModal/ReservationFormModal';
 import FindFreeRoomModal from '@/components/Modals/FindFreeRoomModal/FindFreeRoomModal';
 import {
+    cancelReservation,
     createReservation,
     createReservationSeries,
+    deleteFutureInSeries,
+    deleteReservation,
     fetchCalendar, resolveReservationFormPrice,
     updateReservation,
     type ReservationRecord
@@ -40,7 +45,8 @@ import {
     endOfDay,
     formatDayLabel,
     formatDayMonth,
-    formatMonthLabel, formatWeekdayShort,
+    formatDateTimeNumeric,
+    formatMonthLabel, formatTime, formatWeekdayShort,
     isSameDay, startOfDay,
     startOfMonth,
     startOfWeek,
@@ -48,7 +54,6 @@ import {
 } from '@/lib/date-utils';
 import {
     AddDayButton,
-    DayRoomTimeline,
     EmptySlot,
     EventCard,
     MonthView,
@@ -80,6 +85,7 @@ type CalendarModalState =
     }
     | { mode: 'edit'; reservation: ReservationRecord }
     | { mode: 'find-room'; day?: Date }
+    | { mode: 'cancel' | 'delete' | 'delete-series'; reservation: ReservationRecord }
     | null;
 
 function formatExportDate(date: Date): string {
@@ -127,7 +133,7 @@ export default function CalendarPage() {
     const tPay = useTranslations('admin.reservations');
     const tCommon = useTranslations('common');
     const locale = useLocale();
-    const { openToast } = useToast();
+    const { openToast, closeToast } = useToast();
     const { isAllowed } = useAuthorization();
     const canManage = isAllowed({ anyRoles: ['ADMIN', 'USER'] });
     const queryClient = useQueryClient();
@@ -145,6 +151,7 @@ export default function CalendarPage() {
     const [pendingFocus, setPendingFocus] = useState<{ key: string } | null>(null);
     const [today, setToday] = useState(() => startOfDay(new Date()));
     const dragEventRef = useRef<ReservationRecord | null>(null);
+    const [dragGhost, setDragGhost] = useState<{ label: string; originKey: string } | null>(null);
     const suppressClickRef = useRef(false);
     const { openModal, closeModal, modalPortal } = useModal({
         closeCallBack: () => setModalState(null),
@@ -221,7 +228,7 @@ export default function CalendarPage() {
         staleTime: 5 * 60 * 1000,
     });
 
-    const { data: events = [], isLoading, isFetching } = useQuery({
+    const { data: events = [], isLoading, isPlaceholderData, isError, refetch } = useQuery({
         queryKey: [
             'calendar',
             range.from.toISOString(),
@@ -250,7 +257,7 @@ export default function CalendarPage() {
             queryClient.invalidateQueries({ queryKey: ['calendar'] });
             queryClient.invalidateQueries({ queryKey: ['reservations'] });
             queryClient.invalidateQueries({ queryKey: ['professor-reservations'] });
-            openToast(tCommon('success'), tPay('create'), { type: EToastType.SUCCESS });
+            openToast(tCommon('success'), tPay('created'), { type: EToastType.SUCCESS });
             setModalState(null);
             closeModal();
         },
@@ -290,7 +297,7 @@ export default function CalendarPage() {
             queryClient.invalidateQueries({ queryKey: ['calendar'] });
             queryClient.invalidateQueries({ queryKey: ['reservations'] });
             queryClient.invalidateQueries({ queryKey: ['professor-reservations'] });
-            openToast(tCommon('success'), tPay('edit'), { type: EToastType.SUCCESS });
+            openToast(tCommon('success'), tPay('updated'), { type: EToastType.SUCCESS });
             setModalState(null);
             closeModal();
         },
@@ -307,17 +314,69 @@ export default function CalendarPage() {
         }: {
             id: string;
             body: Parameters<typeof updateReservation>[1];
+            /** Where the booking was, to offer "Undo". Absent for the undo itself. */
+            previous?: { startAt: string; endAt: string };
         }) => updateReservation(id, body),
-        onSuccess: () => {
+        onSuccess: (_result, { id, body, previous }) => {
             queryClient.invalidateQueries({ queryKey: ['calendar'] });
             queryClient.invalidateQueries({ queryKey: ['reservations'] });
             queryClient.invalidateQueries({ queryKey: ['professor-reservations'] });
-            openToast(tCommon('success'), t('rescheduleSuccess'), { type: EToastType.SUCCESS });
+            if (!previous) {
+                openToast(tCommon('success'), t('rescheduleUndone'), { type: EToastType.SUCCESS });
+                return;
+            }
+            const toastId = `calendar-move-${id}-${body.startAt}`;
+            openToast(
+                tCommon('success'),
+                <Div className="flex flex-wrap items-center gap-3">
+                    <span>{t('rescheduleTo', { at: formatDateTimeNumeric(body.startAt) })}</span>
+                    <Button
+                        id="cal-undo-move"
+                        type={EButtonType.secondary}
+                        size={EButtonSize.small}
+                        text={t('undo')}
+                        onClick={() => {
+                            closeToast(toastId);
+                            rescheduleMutation.mutate({ id, body: previous });
+                        }}
+                    />
+                </Div>,
+                { type: EToastType.SUCCESS, duration: 10000 },
+                toastId,
+            );
         },
         onError: (error: Error) =>
             openToast(tCommon('error'), mapReservationConflictMessage(error.message, tPay), {
                 type: EToastType.ERROR,
             }),
+    });
+
+    const closeAfterChange = (message: string) => {
+        queryClient.invalidateQueries({ queryKey: ['calendar'] });
+        queryClient.invalidateQueries({ queryKey: ['reservations'] });
+        queryClient.invalidateQueries({ queryKey: ['professor-reservations'] });
+        queryClient.invalidateQueries({ queryKey: ['professor'] });
+        queryClient.invalidateQueries({ queryKey: ['unpaid-summary'] });
+        openToast(tCommon('success'), message, { type: EToastType.SUCCESS });
+        setModalState(null);
+        closeModal();
+    };
+    const showError = (error: Error) => openToast(tCommon('error'), error.message, { type: EToastType.ERROR });
+
+    const cancelMutation = useMutation({
+        mutationFn: cancelReservation,
+        onSuccess: () => closeAfterChange(tPay('cancelled')),
+        onError: showError,
+    });
+    const deleteMutation = useMutation({
+        mutationFn: deleteReservation,
+        onSuccess: () => closeAfterChange(tPay('deleted')),
+        onError: showError,
+    });
+    const deleteSeriesMutation = useMutation({
+        mutationFn: deleteFutureInSeries,
+        onSuccess: () => closeAfterChange(tPay('seriesDeleted')),
+        onError: showError,
     });
 
     const handleFormSubmit = useCallback(
@@ -397,10 +456,14 @@ export default function CalendarPage() {
         (event: ReservationRecord, e: DragEvent) => {
             if (!canManage) return;
             dragEventRef.current = event;
+            setDragGhost({
+                label: `${formatTime(event.startAt, locale)} – ${formatTime(event.endAt, locale)}`,
+                originKey: new Date(event.startAt).toDateString(),
+            });
             e.dataTransfer.setData('text/plain', event.id);
             e.dataTransfer.effectAllowed = 'move';
         },
-        [canManage],
+        [canManage, locale],
     );
 
     const handleDayDrop = useCallback(
@@ -408,6 +471,7 @@ export default function CalendarPage() {
             e.preventDefault();
             e.stopPropagation();
             setDragOverKey(null);
+            setDragGhost(null);
             if (!canManage) return;
 
             const dragged =
@@ -423,6 +487,7 @@ export default function CalendarPage() {
             rescheduleMutation.mutate({
                 id: dragged.id,
                 body: { startAt: next.startAt, endAt: next.endAt },
+                previous: { startAt: dragged.startAt, endAt: dragged.endAt },
             });
         },
         [canManage, events, rescheduleMutation],
@@ -445,7 +510,11 @@ export default function CalendarPage() {
         setDragOverKey((current) => (current === day.toDateString() ? null : current));
     }, []);
 
-    const clearDragOver = useCallback(() => setDragOverKey(null), []);
+    const clearDragOver = useCallback(() => {
+        setDragOverKey(null);
+        setDragGhost(null);
+    }, []);
+    const ghostLabel = dragGhost && dragOverKey !== dragGhost.originKey ? dragGhost.label : null;
 
     const roomOptions = useMemo(
         () => [
@@ -699,8 +768,41 @@ export default function CalendarPage() {
 
     return (
         <>
+            {isLoading || isPlaceholderData ? <PageLoader /> : null}
             {modalPortal(
-                modalState?.mode === 'find-room' ? (
+                modalState?.mode === 'cancel' || modalState?.mode === 'delete' || modalState?.mode === 'delete-series' ? (
+                    <ConfirmationModal
+                        danger
+                        icon={modalState.mode === 'cancel' ? IconComponentsEnum.alert : undefined}
+                        title={
+                            modalState.mode === 'cancel'
+                                ? tPay('cancelAction')
+                                : modalState.mode === 'delete'
+                                    ? tCommon('delete')
+                                    : tPay('deleteSeriesFuture')
+                        }
+                        description={
+                            modalState.mode === 'cancel'
+                                ? tPay('cancelConfirm')
+                                : modalState.mode === 'delete'
+                                    ? tPay('deleteConfirm')
+                                    : tPay('deleteSeriesFutureConfirm')
+                        }
+                        itemName={[
+                            modalState.reservation.title || modalState.reservation.room?.name,
+                            formatDateTimeNumeric(modalState.reservation.startAt),
+                        ].filter(Boolean).join(' · ')}
+                        submitBtnText={modalState.mode === 'cancel' ? tPay('cancelAction') : tCommon('delete')}
+                        cancelBtnText={tCommon('return')}
+                        isLoading={cancelMutation.isPending || deleteMutation.isPending || deleteSeriesMutation.isPending}
+                        onSubmit={() => {
+                            const id = modalState.reservation.id;
+                            if (modalState.mode === 'cancel') cancelMutation.mutate(id);
+                            else if (modalState.mode === 'delete') deleteMutation.mutate(id);
+                            else deleteSeriesMutation.mutate(id);
+                        }}
+                    />
+                ) : modalState?.mode === 'find-room' ? (
                     <FindFreeRoomModal
                         defaultStartAt={modalState.day ? defaultCreateTimes(modalState.day).startAt : undefined}
                         defaultEndAt={modalState.day ? defaultCreateTimes(modalState.day).endAt : undefined}
@@ -729,6 +831,21 @@ export default function CalendarPage() {
                             createMutation.isPending ||
                             updateMutation.isPending ||
                             seriesMutation.isPending
+                        }
+                        onCancelReservation={
+                            modalState.mode === 'edit'
+                                ? () => setModalState({ mode: 'cancel', reservation: modalState.reservation })
+                                : undefined
+                        }
+                        onDelete={
+                            modalState.mode === 'edit'
+                                ? () => setModalState({ mode: 'delete', reservation: modalState.reservation })
+                                : undefined
+                        }
+                        onDeleteSeriesFuture={
+                            modalState.mode === 'edit' && modalState.reservation.seriesId
+                                ? () => setModalState({ mode: 'delete-series', reservation: modalState.reservation })
+                                : undefined
                         }
                         defaultRoomId={
                             modalState.mode === 'create' ? modalState.roomId : undefined
@@ -772,6 +889,7 @@ export default function CalendarPage() {
                                                 color: 'text-gray-600',
                                             }}
                                             aria-label={t('prev')}
+                                            className="rtl:-scale-x-100"
                                             onClick={goPrev}
                                         />
                                         <Button
@@ -792,6 +910,7 @@ export default function CalendarPage() {
                                                 color: 'text-gray-600',
                                             }}
                                             aria-label={t('next')}
+                                            className="rtl:-scale-x-100"
                                             onClick={goNext}
                                         />
                                     </Div>
@@ -830,9 +949,6 @@ export default function CalendarPage() {
                                                 }}
                                                 onClose={() => setDatePickerOpen(false)}
                                             />
-                                        ) : null}
-                                        {isFetching ? (
-                                            <Spinner size={ESize.sm} color="text-gray-400" />
                                         ) : null}
                                     </Div>
                                     <Tabs
@@ -954,6 +1070,8 @@ export default function CalendarPage() {
                             ) : null}
                         </Div>
 
+                        {isError ? <ErrorState onRetry={() => void refetch()} /> : null}
+
                         <Div
                             key={`${view}-${toIsoDateKey(range.from)}`}
                             className={`overflow-clip rounded-2xl border border-gray-100 bg-white shadow-sm ${calendarAnimClass}`}
@@ -995,6 +1113,11 @@ export default function CalendarPage() {
                                         ) : null}
                                     </Div>
                                     <Div className="p-4 sm:p-5">
+                                        {ghostLabel && dragOverKey === range.days[0].toDateString() ? (
+                                            <Div className="mb-3 rounded-lg border-2 border-dashed border-primary-400 bg-primary-25 px-2 py-1.5 text-center text-sm font-semibold text-primary-700">
+                                                {ghostLabel}
+                                            </Div>
+                                        ) : null}
                                         {isLoading ? (
                                             <SkeletonSlot variant="card" count={3} />
                                         ) : (eventsByDay.get(range.days[0].toDateString()) ?? []).length === 0 ? (
@@ -1011,14 +1134,23 @@ export default function CalendarPage() {
                                                 onClick={canManage ? () => openCreateForDay(range.days[0]) : undefined}
                                             />
                                         ) : (
-                                            <DayRoomTimeline
-                                                day={range.days[0]}
-                                                events={eventsByDay.get(range.days[0].toDateString()) ?? []}
-                                                locale={locale}
-                                                isToday={isSameDay(range.days[0], today)}
-                                                noProfessorLabel={tPay('noProfessor')}
-                                                onEdit={canManage ? openEditReservation : undefined}
-                                            />
+                                            <Div className="max-w-md space-y-2" onClick={(e) => e.stopPropagation()}>
+                                                {(eventsByDay.get(range.days[0].toDateString()) ?? []).map((event) => (
+                                                    <EventCard
+                                                        key={event.id}
+                                                        event={event}
+                                                        paidLabel={tPay('paid')}
+                                                        unpaidLabel={tPay('unpaid')}
+                                                        colorBy={colorBy}
+                                                        noProfessorLabel={tPay('noProfessor')}
+                                                        locale={locale}
+                                                        draggable={canManage}
+                                                        onDragStart={handleEventDragStart}
+                                                        onDragEnd={clearDragOver}
+                                                        onEdit={canManage ? openEditReservation : undefined}
+                                                    />
+                                                ))}
+                                            </Div>
                                         )}
                                     </Div>
                                 </Div>
@@ -1040,6 +1172,7 @@ export default function CalendarPage() {
                                     onAddDay={openCreateForDay}
                                     onCellClick={handleCellClick}
                                     dragOverKey={dragOverKey}
+                                    ghostLabel={ghostLabel}
                                     onDayDragOver={handleDayDragOver}
                                     onDayDragLeave={handleDayDragLeave}
                                     onDayDrop={handleDayDrop}
@@ -1071,6 +1204,48 @@ export default function CalendarPage() {
                                     onAddDay={openCreateForDay}
                                     onCellClick={handleCellClick}
                                     onSelectDay={goToDay}
+                                    ghostLabel={ghostLabel}
+                                    renderDayList={(day, dayEvents) => (
+                                        <Div className="space-y-3 border-t border-gray-100 p-4">
+                                            <Div className="flex flex-wrap items-center justify-between gap-2">
+                                                <Button
+                                                    id="cal-open-day"
+                                                    type={EButtonType.tertiary}
+                                                    size={EButtonSize.small}
+                                                    text={formatDayLabel(day, locale)}
+                                                    className="font-semibold capitalize"
+                                                    onClick={() => goToDay(day)}
+                                                />
+                                                {canManage ? (
+                                                    <Button
+                                                        id="cal-day-list-add"
+                                                        type={EButtonType.secondary}
+                                                        size={EButtonSize.small}
+                                                        text={t('addReservation')}
+                                                        onClick={() => openCreateForDay(day)}
+                                                    />
+                                                ) : null}
+                                            </Div>
+                                            {dayEvents.length === 0 ? (
+                                                <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
+                                                    {t('empty')}
+                                                </Label>
+                                            ) : (
+                                                dayEvents.map((event) => (
+                                                    <EventCard
+                                                        key={event.id}
+                                                        event={event}
+                                                        locale={locale}
+                                                        paidLabel={tPay('paid')}
+                                                        unpaidLabel={tPay('unpaid')}
+                                                        colorBy={colorBy}
+                                                        noProfessorLabel={tPay('noProfessor')}
+                                                        onEdit={canManage ? openEditReservation : undefined}
+                                                    />
+                                                ))
+                                            )}
+                                        </Div>
+                                    )}
                                     dragOverKey={dragOverKey}
                                     onDayDragOver={handleDayDragOver}
                                     onDayDragLeave={handleDayDragLeave}

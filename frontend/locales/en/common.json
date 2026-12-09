@@ -215,6 +215,47 @@
         }
     },
     "common": {
+        "changeClientPhoto": "Change photo",
+        "clientPhotoNeedsAccount": "No student account, so no photo",
+        "clientPhotoUpdated": "Photo updated",
+        "photo": "Photo",
+        "notFoundTitle": "Page not found",
+        "notFoundBody": "The page you asked for does not exist or has moved.",
+        "errorStateTitle": "Could not load",
+        "errorStateBody": "The data could not be loaded. Check the connection and try again.",
+        "discardTitle": "Discard your changes?",
+        "discardBody": "What you typed will not be saved.",
+        "discardConfirm": "Discard",
+        "keepEditing": "Keep editing",
+        "today": "Today",
+        "clear": "Clear",
+        "calendar": "Calendar",
+        "datePlaceholder": "dd/mm/yyyy",
+        "chooseTime": "Choose a time",
+        "hour": "Hour",
+        "minute": "Minute",
+        "confirmTime": "OK",
+        "browse": "Browse",
+        "unsupportedFile": "Unsupported file type: {names}",
+        "invalidFile": "Damaged or falsified file: {names}",
+        "uploading": "Uploading…",
+        "imageHint": "Drop an image or click to browse (JPG, PNG, WebP, GIF, max {size} MB)",
+        "imageTypeTitle": "Unsupported format",
+        "imageTypeMessage": "Please choose a valid image file (JPG, PNG, WebP, GIF).",
+        "fileTooLargeTitle": "File too large",
+        "fileTooLargeMessage": "The maximum size allowed is {size} MB.",
+        "uploadErrorTitle": "Upload failed",
+        "uploadErrorMessage": "The image could not be uploaded",
+        "select": "Select…",
+        "allSelected": "All selected",
+        "noOptions": "No options",
+        "previousMonth": "Previous month",
+        "nextMonth": "Next month",
+        "pickColor": "Pick a colour",
+        "clearSearch": "Clear search",
+        "filters": "Filters",
+        "showPassword": "Show password",
+        "hidePassword": "Hide password",
         "loading": "Loading...",
         "error": "Error",
         "success": "Success",
@@ -542,6 +583,9 @@
     }
   },
   "reports": {
+    "topRoom": "Top",
+    "peakDay": "Peak: day {day} ({amount})",
+    "dailyChartAria": "Chart of daily revenue for {period}",
     "reservationsTitle": "Reservation reports",
     "reservationsSubtitle": "Revenue, trends and room performance",
     "incomeTitle": "Income reports",
@@ -630,6 +674,11 @@
     },
     "admin": {
         "users": {
+            "created": "User created",
+            "updated": "User updated",
+            "deleted": "User deleted",
+            "cannotDeleteSelf": "You cannot delete your own account",
+            "cannotDeleteAdmin": "An administrator account cannot be deleted",
             "title": "Users",
             "subtitle": "Manage users",
             "add": "Add user",
@@ -665,6 +714,7 @@
             "modalEditTitle": "Edit user"
         },
         "studentSpace": {
+            "confirmPointsTitle": "Change the points balance?",
             "title": "Student space",
             "subtitle": "Student accounts, points and activity",
             "empty": "No students",
@@ -733,6 +783,10 @@
             }
         },
         "auditLog": {
+            "allActions": "All actions",
+            "allUsers": "All users",
+            "from": "From",
+            "to": "To",
             "title": "Audit log",
             "subtitle": "Track reservation and income changes",
             "empty": "No audit entries yet",
@@ -774,6 +828,12 @@
       }
     },
         "rooms": {
+            "nameRequired": "Enter the room name",
+            "capacityInvalid": "Enter a valid capacity",
+            "priceInvalid": "Enter a valid rate",
+            "created": "Room created",
+            "updated": "Room updated",
+            "deleted": "Room deleted",
             "title": "Rooms",
             "subtitle": "Manage rooms",
             "create": "Add room",
@@ -788,6 +848,11 @@
       "averageRate": "Average hourly rate"
         },
         "professors": {
+            "firstNameRequired": "Enter the first name",
+            "lastNameRequired": "Enter the last name",
+            "created": "Teacher created",
+            "updated": "Teacher updated",
+            "deleted": "Teacher deleted",
             "title": "Teacher space",
             "subtitle": "Teachers, rates and ranking",
       "totalProfessors": "Total professors",
@@ -855,6 +920,20 @@
       "portalPasswordError": "The password could not be updated."
         },
         "reservations": {
+            "move": "Move",
+            "movePreviousDay": "Previous day",
+            "moveNextDay": "Next day",
+            "moveNextWeek": "Next week",
+            "created": "Booking created",
+            "updated": "Booking updated",
+            "deleted": "Booking deleted",
+            "seriesDeleted": "Booking series deleted",
+            "sortNewest": "Newest first",
+            "sortOldest": "Oldest first",
+            "sortPriceHigh": "Price: high to low",
+            "sortPriceLow": "Price: low to high",
+            "sortStatus": "Status (A to Z)",
+            "sortStatusReverse": "Status (Z to A)",
             "title": "Reservations",
             "subtitle": "Manage reservations",
             "create": "Create reservation",
@@ -890,6 +969,9 @@
             "unpaid": "Unpaid",
             "cancel": "Cancel",
             "deleteConfirm": "Delete this reservation?",
+            "cancelAction": "Cancel reservation",
+            "cancelConfirm": "Cancel this reservation?",
+            "cancelled": "Reservation cancelled",
             "noProfessor": "No professor",
             "filterAllRooms": "All rooms",
             "filterAllProfessors": "All professors",
@@ -944,6 +1026,9 @@
       }
         },
         "calendar": {
+            "undo": "Undo",
+            "rescheduleUndone": "Move undone",
+            "rescheduleTo": "Move to {at}",
             "title": "Calendar",
             "subtitle": "Calendar view of reservations",
             "filterRoom": "Filter by room",
@@ -1036,6 +1121,16 @@
       "registerPaymentLocked": "This payment was collected at the register: refund the order from the register."
         },
         "dailyIncome": {
+            "dateRequired": "Choose a date",
+            "dayCreated": "Daily income recorded",
+            "dayUpdated": "Daily income updated",
+            "dayDeleted": "Daily income deleted",
+            "lineCreated": "Line added",
+            "lineUpdated": "Line updated",
+            "lineDeleted": "Line deleted",
+            "previousMonthRestSaved": "Previous month carry-over saved",
+            "showDetails": "Details",
+            "hideDetails": "Hide details",
             "ecofactureSpent": "Ecofacture spent",
             "title": "Daily income",
             "subtitle": "Enter the day's income — everything else is calculated automatically",
@@ -1162,6 +1257,7 @@
         "newsletters": "Newsletters"
       },
       "columns": {
+        "category": "Category",
         "deletedAt": "Deleted at",
             "name": "Name",
         "specialty": "Specialty",
@@ -1207,15 +1303,20 @@
       "remaining": "Time left",
       "renewed": "Renewed",
       "reminder": "Reminder",
-      "empty": "No membership in progress"
+      "empty": "No membership in progress",
+      "photo": "Photo",
+      "endedTitle": "Last 5 ended memberships",
+      "endedEmpty": "No ended memberships yet",
+      "endedBadge": "Ended"
     },
     "presence": {
+      "photo": "Photo",
       "title": "Attendance list",
       "subtitle": "People who checked in at the centre today",
       "inCentre": "In the centre",
       "halfDay": "Half day",
       "expectedToLeave": "Expected to leave",
-      "afterCutoff": "After 3:00 PM, a half day is no longer counted as someone still in the centre.",
+      "afterCutoff": "After 3:00 PM, a daytime half day is no longer counted as someone still in the centre.",
       "empty": "Nobody has checked in today",
       "emptyHalfDay": "No half-day attendance today",
       "emptyExpected": "Nobody is expected to leave",
@@ -1289,6 +1390,7 @@
       "invalidAmount": "Enter a valid amount."
     },
     "sessions": {
+      "cashCollectedAll": "Cash collected (all sessions)",
       "title": "Sessions",
       "subtitle": "Every cash session with its totals and orders.",
       "totalSessions": "Total sessions",
@@ -1331,6 +1433,8 @@
       "notOnMenu": "Hidden"
     },
     "products": {
+      "filterType": "Type",
+      "purchaseConfirm": "Purchase of {quantity} unit(s) at {cost} each. A recorded purchase cannot be edited.",
       "title": "Products",
       "subtitle": "Products sold at the register, with prices and stock.",
       "create": "New product",
@@ -1484,6 +1588,16 @@
       "statsSelectHint": "Select a product to see its sales and margin."
     },
     "register": {
+      "payHintEmpty": "Add a product to take payment.",
+      "payHintZero": "The total is zero: check quantities and prices.",
+      "payHintNegative": "The total is negative: check the order.",
+      "orderCleared": "Order cleared",
+      "undo": "Undo",
+      "itemsCount": "{count, plural, one {# item} other {# items}}",
+      "decreaseQuantity": "Decrease quantity",
+      "increaseQuantity": "Increase quantity",
+      "removeLine": "Remove {name}",
+      "scannerReady": "Scanner ready",
       "home": "Home",
       "saleNoResponse": "No answer from the server. Press Validate again: the sale will not be recorded twice.",
       "saleAlreadyRecorded": "The previous sale was recorded (order No. {number}). Check the cart before validating again.",
@@ -1542,6 +1656,7 @@
       "membershipCheckInFailed": "Could not check in this card."
     },
     "client": {
+      "createClient": "Create this client",
       "title": "Client",
       "subtitle": "Pick a credit client for this order.",
       "createAndSelect": "Create and select",
@@ -1553,6 +1668,14 @@
       "cinValue": "CIN: {value}"
     },
     "payment": {
+      "itemsCount": "{count, plural, one {# line} other {# lines}}",
+      "total": "Total",
+      "hintCASH": "Paid now in cash",
+      "hintCREDIT": "The whole amount goes on the client account",
+      "hintDEPOSIT": "Part now, the rest on account",
+      "editing": "Editing",
+      "selectedClient": "Selected client",
+      "changeClient": "Change",
       "back": "Back",
       "title": "Payment",
       "validate": "Validate",
@@ -1607,6 +1730,10 @@
       "invoiceLine": "Invoice {number}"
     },
     "close": {
+      "summaryTitle": "Session {number} closed",
+      "millimes": "{count} millimes",
+      "confirmDifferenceTitle": "Close with a difference?",
+      "confirmDifferenceBody": "Expected: {expected}. Counted: {counted}. Closing cannot be undone.",
       "title": "Close session",
       "subtitle": "Count the cash in the drawer and close the session.",
       "ordersTotal": "{count} orders: {total}",
@@ -1681,6 +1808,9 @@
       "invoiceLine": "Invoice {number}"
     },
     "clients": {
+      "sortDebtDesc": "Amount owed (highest)",
+      "sortDebtAsc": "Amount owed (lowest)",
+      "collectPayment": "Collect payment",
       "title": "Clients",
       "subtitle": "Client accounts, credits and their point of sale orders.",
       "entranceQr": "Entrance QR",
@@ -1731,6 +1861,15 @@
       }
     },
     "documents": {
+      "partialList": "Showing {shown} of {total}. Search to find the others.",
+      "dateFrom": "From",
+      "dateTo": "To",
+      "sortNewest": "Newest first",
+      "sortOldest": "Oldest first",
+      "sortHighest": "Highest amount",
+      "sortLowest": "Lowest amount",
+      "unsaved": "Unsaved changes",
+      "lineField": "{field}, line {line}",
       "product": "Product",
       "description": "Description",
       "quantity": "Quantity",
@@ -1751,8 +1890,11 @@
       "useAsFreeLine": "Use “{name}” as a free line"
     },
     "sales": {
+      "confirmOrderBody": "The quote becomes a confirmed order and the quantities leave the stock.",
+      "createInvoiceBody": "A draft invoice is created from this order.",
       "title": "Billing",
       "espaceOrigin": {
+        "ESPACE_ENTER": "Check-in recorded from the student area",
         "ESPACE_WHEEL_REWARD": "Wheel prize",
         "ESPACE_BUVETTE": "Ordered by the student from the student space",
         "ESPACE_REWARD": "Reward paid with student points",
@@ -1797,6 +1939,12 @@
       "note": "Terms and conditions"
         },
         "invoices": {
+      "daysAgo": "{count, plural, one {# day ago} other {# days ago}}",
+      "summaryTitle": "All filtered documents ({count}), credit notes deducted, cancelled excluded",
+      "summaryPaid": "Paid",
+      "postConfirm": "The invoice is dated and entered in the accounts.",
+      "resetConfirm": "The invoice leaves the accounts and can be edited again.",
+      "creditNoteConfirm": "A credit note is created to reverse all or part of this invoice.",
       "title": "Invoicing",
       "subtitle": "Customer invoices and credit notes",
       "new": "New invoice",
@@ -1838,6 +1986,7 @@
       "cancel": "Cancel",
       "cancelled": "Invoice cancelled",
       "cancelConfirm": "Cancel this invoice?",
+      "cancelAction": "Cancel invoice",
       "deleteConfirm": "Delete this invoice permanently?",
       "deletePaymentConfirm": "Delete this payment?",
       "saleOrderStat": "Sales order",
@@ -1975,6 +2124,13 @@
       "invoices": "Invoices"
     },
     "subscriptions": {
+      "subscriptionsCount": "{count, plural, one {# subscription} other {# subscriptions}}",
+      "dataDaily": "Daily data",
+      "dataMonthly": "Monthly data",
+      "volume": "Volume",
+      "totalSubscriptionsSeries": "Total subscriptions",
+      "plansCount": "{count, plural, one {# plan} other {# plans}}",
+      "salesCount": "{count, plural, one {# sale} other {# sales}}",
       "title": "Subscriptions",
       "subtitle": "Coworking space client subscriptions",
       "new": "New subscription",
@@ -2102,6 +2258,7 @@
       "sendReminderBtn": "Send reminder"
     },
     "creditPayment": {
+      "noOpenCredit": "This client has no debt to collect.",
       "title": "Pay a credit",
       "subtitle": "Pick the client, then the credit to collect",
       "search": "Search a client…",
@@ -2116,6 +2273,20 @@
       "creditCaption": "{date} · total {total}"
     },
     "analytics": {
+      "combined": "Combined",
+      "noProductSales": "No sales recorded for this product in this period.",
+      "trendFor": "Sales trend for {name}",
+      "currentPriceStock": "Current price: {price} · In stock: {stock}",
+      "unitsInOrders": "{units} units, {orders} orders",
+      "activeMonthsAverage": "Computed over active months",
+      "recordValue": "Record: {value}",
+      "versusValue": "{value} (compared with {year})",
+      "comparisonUnavailable": "No comparison available",
+      "monthlyComparison": "Monthly comparison ({years})",
+      "trendOverYear": "{metric} from {first} to {last}",
+      "comparisonTableTitle": "Monthly comparison table",
+      "comparisonTableSubtitle": "Detail and yearly growth ({latest} / {previous})",
+      "comparisonTableSingleYear": "Month by month for {year}",
       "title": "Product Sales Analytics",
       "subtitle": "Based on closed register sessions, dated by their closing time.",
       "timeframe": "Timeframe",
@@ -2344,6 +2515,7 @@
         "tableDetail2": "Detail 2"
       },
       "picker": {
+        "remove": "Remove recipient",
         "noResults": "No results found for this search.",
         "typeToSearch": "Type a first name, last name or email address.",
         "clearAll": "Clear all"
@@ -2368,6 +2540,7 @@
     "fileName": "card"
   },
   "newsletterUnsubscribe": {
+    "failed": "Unsubscribing failed. Please try again.",
     "errorTitle": "Invalid or expired link",
     "errorDesc": "This unsubscribe link was not found or has already been used.",
     "backToHome": "Back to home",
@@ -2716,6 +2889,7 @@
       "lastPlan": "Last plan: {name}"
     },
     "enter": {
+      "confirmTitle": "Confirm your pass",
       "greeting": "Hello {name}",
       "subtitle": "Choose your pass, generate a QR, then show it at the till. One request per day (midnight–midnight).",
       "loadError": "Could not load entrance. Please try again.",
@@ -2751,6 +2925,10 @@
       "print": "Print"
     },
     "buvette": {
+      "review": "Review order",
+      "addOf": "Add {name}",
+      "decreaseOf": "Remove one {name}",
+      "increaseOf": "Add one more {name}",
       "title": "Snack bar",
       "subtitle": "Pick your items, then pay at reception.",
       "catalogTitle": "Items",
@@ -2792,6 +2970,7 @@
       "unitYEAR": "year(s)"
     },
     "classement": {
+      "historyMore": "Load more",
       "title": "Rewards",
       "tabs": {
         "ranking": "Leaderboard",

@@ -9,6 +9,7 @@ import { EVariantLabel } from '@/Enum/Enum';
 import logoLight from '@/assets/images/bibliosquad-logo.png';
 import { formatMoney } from '@/lib/daily-income-api';
 import { documentLineName } from '@/lib/pos-documents';
+import { usePosNote } from '@/hooks/usePosNote';
 import {
     formatOrderNumber,
     formatPosDateTime,
@@ -26,6 +27,7 @@ interface IOrganismPosReceipt {
 export default function OrganismPosReceipt({ order, className }: Readonly<IOrganismPosReceipt>) {
     const t = useTranslations('pos.receipt');
     const tMethod = useTranslations('pos.methods');
+    const posNote = usePosNote();
     const isRefund = order.status === 'REFUND';
 
     return (
@@ -123,7 +125,7 @@ export default function OrganismPosReceipt({ order, className }: Readonly<IOrgan
 
             {order.note ? (
                 <Label variant={EVariantLabel.caption} color="text-gray-600" className="block italic">
-                    {order.note}
+                    {posNote(order.note)}
                 </Label>
             ) : null}
 

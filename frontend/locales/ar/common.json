@@ -215,6 +215,47 @@
         }
     },
     "common": {
+        "changeClientPhoto": "تغيير الصورة",
+        "clientPhotoNeedsAccount": "لا يوجد حساب طالب، لذا لا يمكن إضافة صورة",
+        "clientPhotoUpdated": "تم تحديث الصورة",
+        "photo": "الصورة",
+        "notFoundTitle": "الصفحة غير موجودة",
+        "notFoundBody": "الصفحة المطلوبة غير موجودة أو تم نقلها.",
+        "errorStateTitle": "تعذر التحميل",
+        "errorStateBody": "تعذر تحميل البيانات. تحقق من الاتصال ثم أعد المحاولة.",
+        "discardTitle": "هل تريد تجاهل التغييرات؟",
+        "discardBody": "لن يتم حفظ ما أدخلته.",
+        "discardConfirm": "تجاهل",
+        "keepEditing": "متابعة التعديل",
+        "today": "اليوم",
+        "clear": "مسح",
+        "calendar": "التقويم",
+        "datePlaceholder": "يوم/شهر/سنة",
+        "chooseTime": "اختيار الوقت",
+        "hour": "الساعة",
+        "minute": "الدقيقة",
+        "confirmTime": "موافق",
+        "browse": "تصفح",
+        "unsupportedFile": "نوع ملف غير مدعوم: {names}",
+        "invalidFile": "ملف تالف أو مزيف: {names}",
+        "uploading": "جارٍ الرفع…",
+        "imageHint": "اسحب صورة أو انقر للتصفح (JPG, PNG, WebP, GIF، بحد أقصى {size} ميغابايت)",
+        "imageTypeTitle": "صيغة غير مدعومة",
+        "imageTypeMessage": "يرجى اختيار ملف صورة صالح (JPG, PNG, WebP, GIF).",
+        "fileTooLargeTitle": "الملف كبير جدًا",
+        "fileTooLargeMessage": "الحجم الأقصى المسموح به هو {size} ميغابايت.",
+        "uploadErrorTitle": "تعذر الرفع",
+        "uploadErrorMessage": "تعذر رفع الصورة",
+        "select": "اختر…",
+        "allSelected": "تم تحديد الكل",
+        "noOptions": "لا توجد خيارات",
+        "previousMonth": "الشهر السابق",
+        "nextMonth": "الشهر التالي",
+        "pickColor": "التقاط لون",
+        "clearSearch": "مسح البحث",
+        "filters": "عوامل التصفية",
+        "showPassword": "إظهار كلمة المرور",
+        "hidePassword": "إخفاء كلمة المرور",
         "loading": "جاري التحميل...",
         "error": "خطأ",
         "success": "نجاح",
@@ -542,6 +583,9 @@
     }
   },
   "reports": {
+    "topRoom": "الأولى",
+    "peakDay": "الذروة: اليوم {day} ({amount})",
+    "dailyChartAria": "رسم بياني للمداخيل اليومية خلال {period}",
     "reservationsTitle": "تقارير الحجوزات",
     "reservationsSubtitle": "الإيرادات والاتجاهات وأداء القاعات",
     "incomeTitle": "تقارير المداخيل",
@@ -630,6 +674,11 @@
     },
     "admin": {
         "users": {
+            "created": "تم إنشاء المستخدم",
+            "updated": "تم تحديث المستخدم",
+            "deleted": "تم حذف المستخدم",
+            "cannotDeleteSelf": "لا يمكنك حذف حسابك",
+            "cannotDeleteAdmin": "لا يمكن حذف حساب المسؤول",
             "title": "المستخدمون",
             "subtitle": "إدارة المستخدمين",
             "add": "إضافة مستخدم",
@@ -665,6 +714,7 @@
             "modalEditTitle": "تعديل المستخدم"
         },
         "studentSpace": {
+            "confirmPointsTitle": "تغيير رصيد النقاط؟",
             "title": "فضاء الطالب",
             "subtitle": "حسابات الطلاب والنقاط والنشاط",
             "empty": "لا يوجد طلاب",
@@ -733,6 +783,10 @@
             }
         },
         "auditLog": {
+            "allActions": "كل الإجراءات",
+            "allUsers": "كل المستخدمين",
+            "from": "من",
+            "to": "إلى",
             "title": "سجل التدقيق",
             "subtitle": "تتبع تغييرات الحجوزات والدخل",
             "empty": "لا توجد سجلات تدقيق بعد",
@@ -774,6 +828,12 @@
       }
     },
         "rooms": {
+            "nameRequired": "أدخل اسم القاعة",
+            "capacityInvalid": "أدخل سعة صحيحة",
+            "priceInvalid": "أدخل سعرا صحيحا",
+            "created": "تم إنشاء القاعة",
+            "updated": "تم تحديث القاعة",
+            "deleted": "تم حذف القاعة",
             "title": "القاعات",
             "subtitle": "إدارة القاعات",
             "create": "إضافة قاعة",
@@ -788,6 +848,11 @@
       "averageRate": "متوسط السعر / ساعة"
         },
         "professors": {
+            "firstNameRequired": "أدخل الاسم",
+            "lastNameRequired": "أدخل اللقب",
+            "created": "تم إنشاء الأستاذ",
+            "updated": "تم تحديث بيانات الأستاذ",
+            "deleted": "تم حذف الأستاذ",
             "title": "فضاء الأستاذ",
             "subtitle": "الأساتذة والأسعار والترتيب",
       "totalProfessors": "إجمالي الأساتذة",
@@ -855,6 +920,20 @@
       "portalPasswordError": "تعذّر تحديث كلمة المرور."
         },
         "reservations": {
+            "move": "نقل",
+            "movePreviousDay": "اليوم السابق",
+            "moveNextDay": "اليوم التالي",
+            "moveNextWeek": "الأسبوع القادم",
+            "created": "تم إنشاء الحجز",
+            "updated": "تم تحديث الحجز",
+            "deleted": "تم حذف الحجز",
+            "seriesDeleted": "تم حذف سلسلة الحجوزات",
+            "sortNewest": "الأحدث أولا",
+            "sortOldest": "الأقدم أولا",
+            "sortPriceHigh": "السعر: من الأعلى",
+            "sortPriceLow": "السعر: من الأدنى",
+            "sortStatus": "الحالة (تصاعدي)",
+            "sortStatusReverse": "الحالة (تنازلي)",
             "title": "الحجوزات",
             "subtitle": "إدارة الحجوزات",
             "create": "إنشاء حجز",
@@ -890,6 +969,9 @@
             "unpaid": "غير مدفوع",
             "cancel": "إلغاء",
             "deleteConfirm": "حذف هذا الحجز؟",
+            "cancelAction": "إلغاء الحجز",
+            "cancelConfirm": "إلغاء هذا الحجز؟",
+            "cancelled": "تم إلغاء الحجز",
             "noProfessor": "بدون أستاذ",
             "filterAllRooms": "كل القاعات",
             "filterAllProfessors": "كل الأساتذة",
@@ -944,6 +1026,9 @@
       }
         },
         "calendar": {
+            "undo": "تراجع",
+            "rescheduleUndone": "تم التراجع عن النقل",
+            "rescheduleTo": "نقل إلى {at}",
             "title": "التقويم",
             "subtitle": "عرض التقويم للحجوزات",
             "filterRoom": "تصفية حسب القاعة",
@@ -1036,6 +1121,16 @@
       "registerPaymentLocked": "تم استخلاص هذه الدفعة في الصندوق: قم بإرجاع الطلب من الصندوق."
         },
         "dailyIncome": {
+            "dateRequired": "اختر تاريخا",
+            "dayCreated": "تم تسجيل دخل اليوم",
+            "dayUpdated": "تم تحديث دخل اليوم",
+            "dayDeleted": "تم حذف دخل اليوم",
+            "lineCreated": "تمت إضافة السطر",
+            "lineUpdated": "تم تحديث السطر",
+            "lineDeleted": "تم حذف السطر",
+            "previousMonthRestSaved": "تم حفظ باقي الشهر السابق",
+            "showDetails": "التفاصيل",
+            "hideDetails": "إخفاء التفاصيل",
             "ecofactureSpent": "مصاريف الإيكوفاكتور",
             "title": "الدخل اليومي",
             "subtitle": "أدخل دخل اليوم — الباقي يُحسب تلقائياً",
@@ -1162,6 +1257,7 @@
         "newsletters": "النشرات البريدية"
       },
       "columns": {
+        "category": "الفئة",
         "deletedAt": "تاريخ الحذف",
             "name": "الاسم",
         "specialty": "التخصص",
@@ -1207,15 +1303,20 @@
             "remaining": "المدة المتبقية",
             "renewed": "تم التجديد",
             "reminder": "تذكير",
-            "empty": "لا يوجد اشتراك ساري"
+            "empty": "لا يوجد اشتراك ساري",
+            "photo": "الصورة",
+            "endedTitle": "آخر 5 اشتراكات منتهية",
+            "endedEmpty": "لا توجد اشتراكات منتهية",
+            "endedBadge": "منتهي"
         },
         "presence": {
+            "photo": "الصورة",
             "title": "قائمة الحضور",
             "subtitle": "من سجّل حضوره في المركز اليوم",
             "inCentre": "في المركز",
             "halfDay": "نصف يوم",
             "expectedToLeave": "مغادرة متوقعة",
-            "afterCutoff": "بعد الساعة 15:00، لا يُحتسب نصف اليوم ضمن الموجودين في المركز.",
+            "afterCutoff": "بعد الساعة 15:00، لا يُحتسب نصف اليوم الصباحي ضمن الموجودين في المركز.",
             "empty": "لم يسجّل أحد حضوره اليوم",
             "emptyHalfDay": "لا حضور لنصف يوم اليوم",
             "emptyExpected": "لا أحد متوقع للمغادرة",
@@ -1289,6 +1390,7 @@
       "invalidAmount": "أدخل مبلغًا صالحًا."
     },
     "sessions": {
+      "cashCollectedAll": "النقد المقبوض (كل الحصص)",
       "title": "الجلسات",
       "subtitle": "كل جلسات الصندوق مع مجاميعها وطلباتها.",
       "totalSessions": "إجمالي الجلسات",
@@ -1331,6 +1433,8 @@
       "notOnMenu": "مخفي"
     },
     "products": {
+      "filterType": "النوع",
+      "purchaseConfirm": "شراء {quantity} وحدة بسعر {cost} للوحدة. لا يمكن تعديل الشراء بعد تسجيله.",
       "title": "المنتجات",
       "subtitle": "المنتجات المباعة في الصندوق مع الأسعار والمخزون.",
       "create": "منتج جديد",
@@ -1484,6 +1588,16 @@
       "statsSelectHint": "اختر منتجًا لعرض مبيعاته وهامشه."
     },
     "register": {
+      "payHintEmpty": "أضف منتجًا للدفع.",
+      "payHintZero": "المجموع صفر: تحقق من الكميات والأسعار.",
+      "payHintNegative": "المجموع سالب: تحقق من الطلب.",
+      "orderCleared": "تم إفراغ الطلب",
+      "undo": "تراجع",
+      "itemsCount": "{count, plural, zero {لا عناصر} one {عنصر واحد} two {عنصران} few {# عناصر} many {# عنصرًا} other {# عنصر}}",
+      "decreaseQuantity": "تقليل الكمية",
+      "increaseQuantity": "زيادة الكمية",
+      "removeLine": "إزالة {name}",
+      "scannerReady": "الماسح جاهز",
       "home": "الرئيسية",
       "saleNoResponse": "لا يوجد رد من الخادم. اضغط على تأكيد مرة أخرى: لن تُسجَّل عملية البيع مرتين.",
       "saleAlreadyRecorded": "سُجِّلت عملية البيع السابقة (الطلب رقم {number}). تحقق من السلة قبل التأكيد مجددًا.",
@@ -1542,6 +1656,7 @@
       "membershipCheckInFailed": "تعذّر تسجيل هذه البطاقة."
     },
     "client": {
+      "createClient": "إنشاء هذا الحريف",
       "title": "العميل",
       "subtitle": "اختر عميل ائتمان لهذا الطلب.",
       "createAndSelect": "إنشاء واختيار",
@@ -1553,6 +1668,14 @@
       "cinValue": "ب.ت.و: {value}"
     },
     "payment": {
+      "itemsCount": "{count, plural, zero {لا أسطر} one {سطر واحد} two {سطران} few {# أسطر} many {# سطرًا} other {# سطر}}",
+      "total": "المجموع",
+      "hintCASH": "دفع نقدي فوري",
+      "hintCREDIT": "يضاف المبلغ كاملًا إلى دين الحريف",
+      "hintDEPOSIT": "جزء الآن والباقي دينًا",
+      "editing": "قيد الإدخال",
+      "selectedClient": "الحريف المختار",
+      "changeClient": "تغيير",
       "back": "رجوع",
       "title": "الدفع",
       "validate": "تأكيد",
@@ -1607,6 +1730,10 @@
       "invoiceLine": "فاتورة {number}"
     },
     "close": {
+      "summaryTitle": "أُغلقت الحصة {number}",
+      "millimes": "{count} مليم",
+      "confirmDifferenceTitle": "الإغلاق مع وجود فرق؟",
+      "confirmDifferenceBody": "المنتظر: {expected}. المعدود: {counted}. لا يمكن التراجع عن الإغلاق.",
       "title": "إغلاق الجلسة",
       "subtitle": "عُدّ النقود في الدرج وأغلق الجلسة.",
       "ordersTotal": "{count} طلبات: {total}",
@@ -1681,6 +1808,9 @@
       "invoiceLine": "فاتورة {number}"
     },
     "clients": {
+      "sortDebtDesc": "الدين (الأعلى)",
+      "sortDebtAsc": "الدين (الأدنى)",
+      "collectPayment": "تحصيل دفعة",
       "title": "العملاء",
       "subtitle": "حسابات العملاء وديونهم وطلباتهم في نقطة البيع.",
       "entranceQr": "رمز QR للدخول",
@@ -1731,6 +1861,15 @@
       }
     },
     "documents": {
+      "partialList": "يُعرض {shown} من {total}. استعمل البحث للعثور على الباقي.",
+      "dateFrom": "من",
+      "dateTo": "إلى",
+      "sortNewest": "الأحدث أولًا",
+      "sortOldest": "الأقدم أولًا",
+      "sortHighest": "الأعلى مبلغًا",
+      "sortLowest": "الأدنى مبلغًا",
+      "unsaved": "تغييرات غير محفوظة",
+      "lineField": "{field}، السطر {line}",
       "product": "المنتج",
       "description": "الوصف",
       "quantity": "الكمية",
@@ -1751,8 +1890,11 @@
       "useAsFreeLine": "استخدام «{name}» كسطر حر"
     },
     "sales": {
+      "confirmOrderBody": "يصبح عرض السعر طلبًا مؤكدًا وتُخصم الكميات من المخزون.",
+      "createInvoiceBody": "تُنشأ فاتورة مسودة انطلاقًا من هذا الطلب.",
       "title": "الفوترة",
       "espaceOrigin": {
+        "ESPACE_ENTER": "دخول مسجل من فضاء الطالب",
         "ESPACE_WHEEL_REWARD": "جائزة العجلة",
         "ESPACE_BUVETTE": "طلبه الطالب من فضاء الطالب",
         "ESPACE_REWARD": "مكافأة مدفوعة بنقاط الطالب",
@@ -1797,6 +1939,12 @@
       "note": "الشروط العامة"
         },
         "invoices": {
+      "daysAgo": "{count, plural, zero {اليوم} one {منذ يوم} two {منذ يومين} few {منذ # أيام} many {منذ # يومًا} other {منذ # يوم}}",
+      "summaryTitle": "كل الوثائق المصفاة ({count})، بعد طرح إشعارات الدائن ودون الملغاة",
+      "summaryPaid": "المدفوع",
+      "postConfirm": "تُؤرَّخ الفاتورة وتُسجل في الحسابات.",
+      "resetConfirm": "تخرج الفاتورة من الحسابات وتصبح قابلة للتعديل.",
+      "creditNoteConfirm": "يُنشأ إشعار دائن لإلغاء هذه الفاتورة كليًا أو جزئيًا.",
       "title": "الفوترة",
       "subtitle": "فواتير الحرفاء والإشعارات الدائنة",
       "new": "فاتورة جديدة",
@@ -1838,6 +1986,7 @@
       "cancel": "إلغاء",
       "cancelled": "تم إلغاء الفاتورة",
       "cancelConfirm": "إلغاء هذه الفاتورة؟",
+      "cancelAction": "إلغاء الفاتورة",
       "deleteConfirm": "حذف هذه الفاتورة نهائيًا؟",
       "deletePaymentConfirm": "حذف هذه الدفعة؟",
       "saleOrderStat": "أمر البيع",
@@ -1975,6 +2124,13 @@
       "invoices": "الفواتير"
     },
     "subscriptions": {
+      "subscriptionsCount": "{count, plural, zero {لا اشتراكات} one {اشتراك واحد} two {اشتراكان} few {# اشتراكات} many {# اشتراكًا} other {# اشتراك}}",
+      "dataDaily": "بيانات يومية",
+      "dataMonthly": "بيانات شهرية",
+      "volume": "العدد",
+      "totalSubscriptionsSeries": "مجموع الاشتراكات",
+      "plansCount": "{count, plural, zero {لا صيغ} one {صيغة واحدة} two {صيغتان} few {# صيغ} many {# صيغة} other {# صيغة}}",
+      "salesCount": "{count, plural, zero {لا مبيعات} one {عملية بيع واحدة} two {عمليتا بيع} few {# عمليات بيع} many {# عملية بيع} other {# عملية بيع}}",
       "title": "الاشتراكات",
       "subtitle": "اشتراكات حرفاء فضاء العمل المشترك",
       "new": "اشتراك جديد",
@@ -2102,6 +2258,7 @@
       "sendReminderBtn": "إرسال التذكير"
     },
     "creditPayment": {
+      "noOpenCredit": "ليس على هذا الحريف دين.",
       "title": "تسديد دين",
       "subtitle": "اختر العميل ثم الدين المراد استخلاصه",
       "search": "ابحث عن عميل…",
@@ -2116,6 +2273,20 @@
       "creditCaption": "{date} · المجموع {total}"
     },
     "analytics": {
+      "combined": "مجمّع",
+      "noProductSales": "لا مبيعات لهذا المنتج خلال هذه الفترة.",
+      "trendFor": "تطور مبيعات {name}",
+      "currentPriceStock": "السعر الحالي: {price} · في المخزون: {stock}",
+      "unitsInOrders": "الوحدات: {units}، الطلبات: {orders}",
+      "activeMonthsAverage": "محسوب على الأشهر النشطة",
+      "recordValue": "الرقم القياسي: {value}",
+      "versusValue": "{value} (مقارنة بسنة {year})",
+      "comparisonUnavailable": "المقارنة غير متوفرة",
+      "monthlyComparison": "المقارنة الشهرية ({years})",
+      "trendOverYear": "{metric} من {first} إلى {last}",
+      "comparisonTableTitle": "جدول المقارنة الشهرية",
+      "comparisonTableSubtitle": "التفاصيل والنمو السنوي ({latest} / {previous})",
+      "comparisonTableSingleYear": "التفاصيل الشهرية لسنة {year}",
       "title": "تحليلات مبيعات المنتجات",
       "subtitle": "مبني على جلسات الصندوق المغلقة، مؤرَّخة بتاريخ إغلاقها.",
       "timeframe": "الفترة",
@@ -2344,6 +2515,7 @@
         "tableDetail2": "تفصيل 2"
       },
       "picker": {
+        "remove": "إزالة المستلم",
         "noResults": "لم يتم العثور على نتائج لهذا البحث.",
         "typeToSearch": "اكتب اسماً أو لقباً أو بريداً إلكترونياً.",
         "clearAll": "مسح الكل"
@@ -2368,6 +2540,7 @@
     "fileName": "card"
   },
   "newsletterUnsubscribe": {
+    "failed": "تعذّر إلغاء الاشتراك. حاول مرة أخرى.",
     "errorTitle": "رابط غير صالح أو منتهي",
     "errorDesc": "رابط إلغاء الاشتراك غير موجود أو تم استخدامه مسبقاً.",
     "backToHome": "العودة إلى الرئيسية",
@@ -2716,6 +2889,7 @@
       "lastPlan": "آخر خطة: {name}"
     },
     "enter": {
+      "confirmTitle": "تأكيد بطاقتك",
       "greeting": "مرحباً {name}",
       "subtitle": "اختر بطاقتك، أنشئ رمز QR، ثم اعرضه في الصندوق. طلب واحد يومياً (منتصف الليل–منتصف الليل).",
       "loadError": "تعذّر تحميل المدخل. حاول مرة أخرى.",
@@ -2751,6 +2925,10 @@
       "print": "طباعة"
     },
     "buvette": {
+      "review": "مراجعة الطلب",
+      "addOf": "إضافة {name}",
+      "decreaseOf": "إنقاص {name}",
+      "increaseOf": "زيادة {name}",
       "title": "المقصف",
       "subtitle": "اختر مقالاتك ثم ادفع عند الاستقبال.",
       "catalogTitle": "المنتجات",
@@ -2792,6 +2970,7 @@
       "unitYEAR": "سنة"
     },
     "classement": {
+      "historyMore": "عرض المزيد",
       "title": "المكافآت",
       "tabs": {
         "ranking": "الترتيب",

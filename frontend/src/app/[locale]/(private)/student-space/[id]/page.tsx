@@ -72,6 +72,7 @@ export default function StudentSpaceDetailPage() {
     const { isAllowed } = useAuthorization();
     const isAdmin = isAllowed({ anyRoles: ['ADMIN'] });
     const { openModal, closeModal, modalPortal } = useModal();
+    const pointsModal = useModal();
 
     const [balance, setBalance] = useState('');
     const [note, setNote] = useState('');
@@ -111,6 +112,7 @@ export default function StudentSpaceDetailPage() {
             void queryClient.invalidateQueries({ queryKey: ['student-space-students'] });
             void queryClient.invalidateQueries({ queryKey: ['student-space-summary'] });
             setNote('');
+            pointsModal.closeModal();
             openToast(tCommon('success'), t('pointsSaved'), { type: EToastType.SUCCESS });
         },
         onError: (error: Error) => openToast(tCommon('error'), error.message, { type: EToastType.ERROR }),
@@ -126,8 +128,17 @@ export default function StudentSpaceDetailPage() {
             openToast(tCommon('error'), t('noteRequired'), { type: EToastType.ERROR });
             return;
         }
-        pointsMutation.mutate();
+        pointsModal.openModal();
     };
+
+    const nextBalance = Number(balance);
+    const balanceChanged =
+        !!student && balance.trim() !== '' && Number.isFinite(nextBalance) && nextBalance >= 0 && nextBalance !== student.points;
+    const delta = student ? nextBalance - student.points : 0;
+    // Isolated left-to-right so the arrow and sign read the same in Arabic.
+    const pointsPreview = student
+        ? `\u2066${formatPoints(student.points)} → ${formatPoints(nextBalance)} (${delta < 0 ? '−' : '+'}${formatPoints(Math.abs(delta))})\u2069`
+        : '';
 
     if (!isAdmin) return null;
 
@@ -144,7 +155,26 @@ export default function StudentSpaceDetailPage() {
                         cancelBtnText={tCommon('cancel')}
                         onSubmit={() => statusMutation.mutate(nextStatus)}
                         isLoading={statusMutation.isPending}
+                        danger={nextStatus === 'INACTIVE'}
+                        itemName={`${student.firstName} ${student.lastName}`}
                         icon={IconComponentsEnum.info}
+                        iconBgColor={nextStatus === 'INACTIVE' ? 'bg-danger-100' : 'bg-warning-100'}
+                        iconColor={nextStatus === 'INACTIVE' ? 'text-danger-600' : 'text-warning-700'}
+                    />
+                ) : null,
+            )}
+
+            {pointsModal.modalPortal(
+                student ? (
+                    <ConfirmationModal
+                        title={t('confirmPointsTitle')}
+                        description={pointsPreview}
+                        itemName={`${student.firstName} ${student.lastName}`}
+                        submitBtnText={tCommon('save')}
+                        cancelBtnText={tCommon('cancel')}
+                        onSubmit={() => pointsMutation.mutate()}
+                        isLoading={pointsMutation.isPending}
+                        icon={IconComponentsEnum.star}
                         iconBgColor="bg-warning-100"
                         iconColor="text-warning-700"
                     />
@@ -286,6 +316,11 @@ export default function StudentSpaceDetailPage() {
                                         onChange={(e) => setNote(e.target.value)}
                                     />
                                 </Div>
+                                {balanceChanged ? (
+                                    <p aria-live="polite" className="mt-3 text-sm font-semibold tabular-nums text-gray-900">
+                                        {pointsPreview}
+                                    </p>
+                                ) : null}
                                 <Div className="mt-3">
                                     <Button
                                         id="student-points-save"

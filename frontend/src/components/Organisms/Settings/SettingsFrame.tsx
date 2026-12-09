@@ -9,11 +9,13 @@ import Label from '@/components/Primitives/Label/Label';
 import { ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { Link, usePathname } from '@/i18n/navigation';
 import { Routes } from '@/lib/routes';
+import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 
 export type SettingsSection = 'allocation' | 'caisse' | 'presence' | 'wheel';
 export const SETTINGS_SECTIONS: SettingsSection[] = ['allocation', 'caisse', 'presence', 'wheel'];
 
 type NavId = SettingsSection | 'notifications' | 'announcements' | 'newsletters';
+type DirtySections = Partial<Record<NavId, boolean>>;
 
 const ITEMS: { id: NavId; icon: IconComponentsEnum; href: string }[] = [
     { id: 'allocation', icon: IconComponentsEnum.layers, href: Routes.Settings.section('allocation') },
@@ -42,7 +44,7 @@ function useActiveItem(): NavId {
     return section;
 }
 
-function SettingsNav() {
+function SettingsNav({ dirty }: Readonly<{ dirty: DirtySections }>) {
     const t = useTranslations('settings');
     const active = useActiveItem();
     return (
@@ -80,6 +82,14 @@ function SettingsNav() {
                                 {t(`nav.${item.id}Hint`)}
                             </Label>
                         </Div>
+                        {dirty[item.id] ? (
+                            <span
+                                role="img"
+                                aria-label={t('unsavedChanges')}
+                                title={t('unsavedChanges')}
+                                className="ms-auto size-2 shrink-0 rounded-full bg-warning-500"
+                            />
+                        ) : null}
                     </Link>
                 );
             })}
@@ -91,11 +101,17 @@ function SettingsNav() {
  * Paramètres layout: the section menu (Répartition, Caisse, Présences, Notifications, Annonces,
  * Newsletter) on the left, the section's content on the right.
  */
-export default function SettingsFrame({ children }: Readonly<{ children: ReactNode }>) {
+export default function SettingsFrame({
+    children,
+    dirty = {},
+}: Readonly<{ children: ReactNode; dirty?: DirtySections }>) {
+    // Leaving the settings page throws the drafts away, so ask first.
+    const { dialog } = useLeaveGuard(Object.values(dirty).some(Boolean));
     return (
         <Div className="grid w-full gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-6">
-            <SettingsNav />
+            <SettingsNav dirty={dirty} />
             <Div className="min-w-0">{children}</Div>
+            {dialog}
         </Div>
     );
 }

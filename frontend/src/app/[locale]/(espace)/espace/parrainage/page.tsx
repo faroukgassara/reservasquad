@@ -5,6 +5,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
+import EspacePageHeader from '@/components/Organisms/Espace/EspacePageHeader';
 import Label from '@/components/Primitives/Label/Label';
 import Skeleton from '@/components/Primitives/Skeleton/Skeleton';
 import { useToast } from '@/contexts/ToastContext';
@@ -29,11 +31,11 @@ export default function EspaceParrainagePage() {
     const [copied, setCopied] = useState(false);
     const nativeShare = useSyncExternalStore(subscribeNoop, canNativeShare, () => false);
 
-    const { data, isLoading, isError } = useQuery({ queryKey: ['student-referral'], queryFn: fetchStudentReferral });
+    const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['student-referral'], queryFn: fetchStudentReferral });
 
     const link = data?.code ? shareLinkFor(data.code) : '';
-    const points = data?.rewardPoints ?? 5;
-    const inviteLimit = data?.inviteLimit ?? 3;
+    const points = data?.rewardPoints ?? 0;
+    const inviteLimit = data?.inviteLimit ?? 0;
     const invitesUsed = data?.invitesUsed ?? 0;
     const invitesRemaining = data?.invitesRemaining ?? Math.max(0, inviteLimit - invitesUsed);
     const canInvite = data?.canInvite ?? invitesRemaining > 0;
@@ -60,16 +62,14 @@ export default function EspaceParrainagePage() {
 
     return (
         <Div className="mx-auto w-full max-w-3xl">
-            <Label variant={EVariantLabel.h3} color="text-gray-900" className="block">
-                {t('title')}
-            </Label>
-            <Label variant={EVariantLabel.bodySmall} color="text-gray-500" className="mt-1 block">
-                {t('subtitle', { points })}
-            </Label>
+            {/* The reward is a setting: say nothing about points until the real figure is here. */}
+            <EspacePageHeader title={t('title')} subtitle={data ? t('subtitle', { points }) : undefined} />
 
             {isLoading ? (
                 <Skeleton className="mt-5 h-44 w-full rounded-2xl" />
-            ) : isError || !data?.code ? (
+            ) : isError && !data ? (
+                <ErrorState className="mt-5" message={t('loadFailed')} onRetry={() => void refetch()} />
+            ) : !data?.code ? (
                 <Div className="mt-5 rounded-2xl border border-gray-200 bg-white p-6 text-center">
                     <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
                         {t('loadFailed')}
@@ -134,10 +134,10 @@ export default function EspaceParrainagePage() {
                     </Div>
 
                     <Div className="mt-8 flex flex-wrap items-end justify-between gap-2">
-                        <Label variant={EVariantLabel.h6} color="text-gray-900" className="block">
+                        <Label as="h2" variant={EVariantLabel.h6} color="text-gray-900" className="block">
                             {t('friendsTitle', { count: data.friends.length })}
                         </Label>
-                        <Label variant={EVariantLabel.bodySmall} color="text-success-700" className="block font-semibold">
+                        <Label as="p" variant={EVariantLabel.bodySmall} color="text-success-700" className="block font-semibold">
                             {t('earned', { points: data.earnedPoints })}
                         </Label>
                     </Div>

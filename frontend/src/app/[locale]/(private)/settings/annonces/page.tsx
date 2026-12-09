@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
@@ -279,9 +279,8 @@ export default function MessagesPage() {
                     cancelBtnText={tCommon('cancel')}
                     onSubmit={() => withdrawMutation.mutate(modal.item.id)}
                     isLoading={withdrawMutation.isPending}
-                    icon={IconComponentsEnum.info}
-                    iconBgColor="bg-danger-100"
-                    iconColor="text-danger-600"
+                    danger
+                    icon={IconComponentsEnum.alert}
                 />
             );
         }
@@ -313,7 +312,7 @@ export default function MessagesPage() {
             title={t('title')}
             subTitle={t('subtitle')}
             mainSection={
-                <SettingsFrame>
+                <SettingsFrame dirty={{ announcements: title.trim().length > 0 || hasContent(body) || selected.length > 0 }}>
                 <Div className="min-h-full space-y-6">
                     <Div className="grid gap-5 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm laptop:grid-cols-[minmax(0,1fr)_24rem]">
                         <Div className="min-w-0 space-y-4">

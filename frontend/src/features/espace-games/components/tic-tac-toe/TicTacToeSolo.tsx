@@ -7,6 +7,7 @@ import { tttStatsStore } from "@/features/espace-games/lib/preferences";
 import { statsKey } from "@/features/espace-games/lib/tic-tac-toe-stats";
 import { Button } from "../Button";
 import { Card } from "../Card";
+import { QuitButton } from "../QuitButton";
 import { Board } from "./Board";
 import { MoveAnnouncer } from "./MoveAnnouncer";
 import { LevelPicker, VariantPicker } from "./Pickers";
@@ -56,9 +57,7 @@ export function TicTacToeSolo() {
           <Board key={session.round} game={session.game} interactive={!solo.computerTurn && !outcome} onPlay={solo.play} />
           <MoveAnnouncer game={session.game} />
           {!outcome && (
-            <Button variant="secondary" onClick={solo.quit} className="self-center">
-              {t("changeSettings")}
-            </Button>
+            <QuitButton label={t("changeSettings")} onQuit={solo.quit} className="self-center" />
           )}
         </>
       )}

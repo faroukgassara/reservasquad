@@ -20,6 +20,8 @@ import {
     type AppNotification,
 } from '@/lib/notification-api';
 import { formatDateTimeNumeric } from '@/lib/date-utils';
+import { useRouter } from '@/i18n/navigation';
+import { Routes } from '@/lib/routes';
 
 const STAFF_ROLES = new Set(['ADMIN', 'USER']);
 const PANEL_WIDTH = 384; // sm:w-96
@@ -31,8 +33,20 @@ function formatWhen(iso: string): string {
     return formatDateTimeNumeric(iso);
 }
 
+/** The screen a staff notification is about, when it names one. */
+function notificationHref({ type, data }: AppNotification): string | null {
+    if (type === 'STUDENT_FEEDBACK_SUBMITTED') return Routes.Feedback.index;
+    if (type === 'PROFESSOR_RESERVATION_CREATED') {
+        return data?.professorId ? Routes.Professors.show(data.professorId) : Routes.Reservations.index;
+    }
+    if (data?.subscriptionId) return Routes.Pos.subscription(data.subscriptionId);
+    if (data?.saleOrderId) return Routes.Pos.sale(data.saleOrderId);
+    return data?.clientId ? Routes.Pos.client(data.clientId) : null;
+}
+
 export default function NotificationBell() {
     const t = useTranslations('notifications');
+    const router = useRouter();
     const { data: session } = useSession();
     const isStaff = STAFF_ROLES.has(session?.user?.role ?? '');
     const queryClient = useQueryClient();
@@ -107,14 +121,21 @@ export default function NotificationBell() {
     const renderItem = (notification: AppNotification) => {
         const { title, body } = toText(notification);
         const isUnread = !notification.readAt;
+        const href = notificationHref(notification);
         return (
             <li key={notification.id}>
                 <button
                     type="button"
-                    onClick={() => isUnread && readOne.mutate(notification.id)}
+                    onClick={() => {
+                        if (isUnread) readOne.mutate(notification.id);
+                        if (!href) return;
+                        setOpen(false);
+                        router.push(href);
+                    }}
                     className={twMerge(
                         'flex w-full cursor-default items-start gap-3 px-4 py-3 text-start transition-colors hover:bg-gray-50',
-                        isUnread && 'cursor-pointer bg-primary-25',
+                        isUnread && 'bg-primary-25',
+                        (isUnread || href) && 'cursor-pointer',
                     )}
                 >
                     <span

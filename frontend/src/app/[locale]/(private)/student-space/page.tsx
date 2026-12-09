@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
 import OrganismTable from '@/components/Organisms/OrganismTable/OrganismTable';
@@ -12,6 +12,7 @@ import StatCard from '@/components/Primitives/StatCard/StatCard';
 import { useFormatPoints } from '@/components/Organisms/Espace/espacePoints';
 import { EBadgeSize, EBadgeType, IconComponentsEnum } from '@/Enum/Enum';
 import { useAuthorization } from '@/hooks/useAuthorization';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useRouter } from '@/i18n/navigation';
 import { ITableAction, ITableColumn } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
 import { formatMoney } from '@/lib/money';
@@ -48,6 +49,7 @@ export default function StudentSpaceAdminPage() {
     const isAdmin = isAllowed({ anyRoles: ['ADMIN'] });
 
     const [searchValue, setSearchValue] = useState('');
+    const search = useDebouncedValue(searchValue.trim());
     const [page, setPage] = useState(1);
     const [sortBy, setSortBy] = useState('createdAt');
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
@@ -63,12 +65,13 @@ export default function StudentSpaceAdminPage() {
     });
 
     const listQuery = useQuery({
-        queryKey: ['student-space-students', page, searchValue, sortBy, sortOrder],
+        queryKey: ['student-space-students', page, search, sortBy, sortOrder],
+        placeholderData: keepPreviousData,
         queryFn: () =>
             fetchStudentSpaceStudents({
                 page,
                 perPage: 10,
-                search: searchValue || undefined,
+                search: search || undefined,
                 sortBy,
                 sortOrder,
             }),

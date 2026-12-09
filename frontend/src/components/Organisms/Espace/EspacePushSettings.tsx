@@ -58,7 +58,7 @@ export default function EspacePushSettings() {
 
     return (
         <Div className="mt-6 border-t border-gray-200 pt-6">
-            <Label variant={EVariantLabel.h6} color="text-gray-900" className="block">
+            <Label as="h2" variant={EVariantLabel.h6} color="text-gray-900" className="block">
                 {t('title')}
             </Label>
             <Label variant={EVariantLabel.bodySmall} color="text-gray-500" className="mb-4 mt-1 block">

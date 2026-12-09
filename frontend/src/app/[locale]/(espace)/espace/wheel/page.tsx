@@ -6,16 +6,16 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import ConfirmationModal from '@/components/Modals/ConfirmationModal/ConfirmationModal';
 import EspaceCelebration from '@/components/Organisms/Espace/EspaceCelebration';
+import EspacePageHeader from '@/components/Organisms/Espace/EspacePageHeader';
 import EspaceWheelDisc from '@/components/Organisms/Espace/EspaceWheelDisc';
 import { useWheelCountdown, WHEEL_QUERY_KEY } from '@/components/Organisms/Espace/espaceWheel';
 import { useFormatPoints } from '@/components/Organisms/Espace/espacePoints';
 import Div from '@/components/Primitives/Div/Div';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Label from '@/components/Primitives/Label/Label';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { useToast } from '@/contexts/ToastContext';
 import { ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
-import { Link } from '@/i18n/navigation';
-import { Routes } from '@/lib/routes';
 import { fetchWheelState, spinWheel, type WheelSpinResult, type WheelState } from '@/lib/wheel-api';
 
 /** Degrees per second while waiting for the draw. */
@@ -147,8 +147,11 @@ export default function EspaceWheelPage() {
 
     if (isLoading) {
         return (
-            <Div className="flex justify-center py-16">
-                <Spinner size={ESize.lg} color="text-primary-500" />
+            <Div className="mx-auto flex w-full max-w-md flex-col gap-3">
+                <EspacePageHeader title={t('title')} />
+                <Div className="flex justify-center py-16">
+                    <Spinner size={ESize.lg} color="text-primary-500" />
+                </Div>
             </Div>
         );
     }
@@ -172,28 +175,19 @@ export default function EspaceWheelPage() {
 
     return (
         <Div className="mx-auto flex w-full max-w-md flex-col gap-3">
-            <Link href={Routes.Espace.index} className="inline-flex min-h-11 w-fit items-center gap-1.5">
-                <span aria-hidden="true" className="rtl:rotate-180">
-                    ←
-                </span>
-                <Label variant={EVariantLabel.bodySmall} color="text-gray-600" className="font-semibold">
-                    {t('back')}
-                </Label>
-            </Link>
+            <EspacePageHeader title={t('title')} subtitle={t('tagline')} />
 
-            {error || !state || !state.enabled ? (
+            {!state ? (
+                <ErrorState message={error ? (error as Error).message : undefined} onRetry={() => void refetch()} />
+            ) : !state.enabled ? (
                 <Div className="rounded-2xl border border-gray-200 bg-white px-4 py-10 text-center">
                     <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
-                        {error ? (error as Error).message : t('closed')}
+                        {t('closed')}
                     </Label>
                 </Div>
             ) : (
                 <section className="flex flex-col items-center gap-5 overflow-hidden rounded-3xl bg-[radial-gradient(120%_70%_at_50%_30%,#3a47a0_0%,#1b2257_55%,#10153a_100%)] px-5 pb-5 pt-5">
-                    <div className="flex w-full items-start justify-between gap-3">
-                        <div className="min-w-0">
-                            <h1 className="text-2xl font-extrabold text-[#fff]">{t('title')}</h1>
-                            <p className="text-sm text-[#c9d0f5]">{t('tagline')}</p>
-                        </div>
+                    <div className="flex w-full justify-end">
                         <span className="shrink-0 rounded-full border border-[#ffc53d] px-3 py-1 text-sm font-bold tabular-nums text-[#ffd56b]">
                             {t('balance', { points: formatPoints(state.balance) })}
                         </span>

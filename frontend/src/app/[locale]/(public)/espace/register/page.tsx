@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { signIn } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
@@ -14,6 +14,8 @@ import { useToast } from '@/contexts/ToastContext';
 import { EButtonSize, EButtonType, EInputType, EToastType, EVariantLabel } from '@/Enum/Enum';
 import { Link, useRouter } from '@/i18n/navigation';
 import { registerStudent } from '@/lib/auth-api';
+import { carryLoginEmail, rememberAuthOrigin } from '@/lib/auth-origin';
+import { focusFirstInvalid } from '@/lib/focus-invalid';
 import { Routes, safeEspaceEnterCallback } from '@/lib/routes';
 import { navigateHomeForRole, waitForSessionRole } from '@/lib/session-home';
 
@@ -43,6 +45,9 @@ export default function StudentRegisterPage() {
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [errors, setErrors] = useState<Record<string, string>>({});
+    const [submitError, setSubmitError] = useState<string | null>(null);
+
+    useEffect(() => rememberAuthOrigin('espace'), []);
 
     const validate = () => {
         const next: Record<string, string> = {};
@@ -68,8 +73,13 @@ export default function StudentRegisterPage() {
         return Object.keys(next).length === 0;
     };
 
-    const handleSubmit = async () => {
-        if (!validate()) return;
+    const handleSubmit = async (form: HTMLFormElement) => {
+        if (submitting) return;
+        setSubmitError(null);
+        if (!validate()) {
+            focusFirstInvalid(form);
+            return;
+        }
         setSubmitting(true);
         try {
             const result = await registerStudent({
@@ -85,6 +95,7 @@ export default function StudentRegisterPage() {
             // An existing till customer (same email) still confirms by email before signing in.
             if (!result.activated) {
                 openToast(t('common.success'), tEspace('success'), { type: EToastType.SUCCESS });
+                carryLoginEmail(result.email);
                 router.push(loginHref);
                 return;
             }
@@ -92,6 +103,7 @@ export default function StudentRegisterPage() {
             // New student: the account is active, so sign in with the password just chosen.
             const signedIn = await signIn('credentials', { email: result.email, password, redirect: false });
             if (signedIn?.error) {
+                carryLoginEmail(result.email);
                 router.push(loginHref);
                 return;
             }
@@ -102,9 +114,8 @@ export default function StudentRegisterPage() {
             }
             navigateHomeForRole(await waitForSessionRole());
         } catch (error) {
-            openToast(t('common.error'), error instanceof Error ? error.message : tEspace('failed'), {
-                type: EToastType.ERROR,
-            });
+            // Stays above the button: a toast alone is easy to miss on a long form.
+            setSubmitError(error instanceof Error ? error.message : tEspace('failed'));
         } finally {
             setSubmitting(false);
         }
@@ -115,13 +126,13 @@ export default function StudentRegisterPage() {
         <div className="min-h-dvh bg-white transition-colors duration-200 laptop:grid laptop:h-dvh laptop:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] laptop:overflow-hidden">
             <aside className="relative hidden flex-col justify-end gap-8 overflow-hidden bg-primary-700 px-12 pb-12 pt-20 laptop:flex xl:px-16">
                 <span aria-hidden className="ds-bookmark absolute start-12 top-0 h-16 w-6 bg-accent-500 xl:start-16" />
-                <Label variant={EVariantLabel.h2} color="text-white" className="block max-w-md">
+                <Label as="p" variant={EVariantLabel.h2} color="text-white" className="block max-w-md">
                     {tEspace('panelTitle')}
                 </Label>
                 <ul className="flex max-w-md flex-col">
                     {(['panelQr', 'panelPoints', 'panelMembership'] as const).map((key) => (
                         <li key={key} className="border-t border-primary-500 py-3">
-                            <Label variant={EVariantLabel.h6} color="text-primary-100">
+                            <Label as="span" variant={EVariantLabel.h6} color="text-primary-100">
                                 {tEspace(key)}
                             </Label>
                         </li>
@@ -148,7 +159,7 @@ export default function StudentRegisterPage() {
                 </header>
 
                 <main className="mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center px-5 pb-10 pt-8 sm:px-8">
-                    <Label variant={EVariantLabel.h4} color="text-gray-900" className="block">
+                    <Label as="h1" variant={EVariantLabel.h4} color="text-gray-900" className="block">
                         {tEspace('title')}
                     </Label>
                     <Label variant={EVariantLabel.bodySmall} color="text-gray-500" className="mt-1.5 block">
@@ -171,12 +182,13 @@ export default function StudentRegisterPage() {
                         noValidate
                         onSubmit={(e) => {
                             e.preventDefault();
-                            void handleSubmit();
+                            void handleSubmit(e.currentTarget);
                         }}
                     >
                         <div className="grid gap-4 sm:grid-cols-2">
                             <Input
                                 id="student-register-firstName"
+                                autoComplete="given-name"
                                 label={t('auth.firstName')}
                                 value={firstName}
                                 onChange={(e) => setFirstName(e.target.value)}
@@ -186,6 +198,7 @@ export default function StudentRegisterPage() {
                             />
                             <Input
                                 id="student-register-lastName"
+                                autoComplete="family-name"
                                 label={t('auth.lastName')}
                                 value={lastName}
                                 onChange={(e) => setLastName(e.target.value)}
@@ -196,6 +209,7 @@ export default function StudentRegisterPage() {
                         </div>
                         <Input
                             id="student-register-email"
+                            autoComplete="email"
                             type={EInputType.email}
                             label={t('auth.email')}
                             placeholder={t('auth.enterYourEmail')}
@@ -208,6 +222,7 @@ export default function StudentRegisterPage() {
                         <div className="grid gap-4 sm:grid-cols-2">
                             <Input
                                 id="student-register-phone"
+                                autoComplete="tel"
                                 type={EInputType.tel}
                                 label={tEspace('phone')}
                                 placeholder={tEspace('phonePlaceholder')}
@@ -229,6 +244,7 @@ export default function StudentRegisterPage() {
                         </div>
                         <Input
                             id="student-register-password"
+                            autoComplete="new-password"
                             label={t('auth.password')}
                             isPassword
                             type={EInputType.password}
@@ -241,6 +257,7 @@ export default function StudentRegisterPage() {
                         />
                         <Input
                             id="student-register-confirmPassword"
+                            autoComplete="new-password"
                             label={t('auth.confirmPassword')}
                             isPassword
                             type={EInputType.password}
@@ -252,6 +269,15 @@ export default function StudentRegisterPage() {
                             required
                         />
 
+                        {submitError ? (
+                            <div
+                                role="alert"
+                                className="rounded-xl border border-danger-100 bg-danger-25 px-4 py-3 text-sm font-medium text-danger-700"
+                            >
+                                {submitError}
+                            </div>
+                        ) : null}
+
                         <Button
                             id="student-register-submit"
                             htmlType="submit"
@@ -260,7 +286,6 @@ export default function StudentRegisterPage() {
                             className="mt-2 h-11 w-full justify-center rounded-xl"
                             text={tEspace('submit')}
                             isLoading={submitting}
-                            onClick={() => void handleSubmit()}
                         />
                     </form>
 

@@ -1,28 +1,21 @@
-'use client';
-
-import Error from 'next/error';
-import { Bricolage_Grotesque, Inter } from 'next/font/google';
-
-const display = Bricolage_Grotesque({
-  subsets: ['latin', 'latin-ext'],
-  axes: ['opsz', 'wdth'],
-  variable: '--font-display',
-  display: 'swap',
-})
-
-const inter = Inter({
-  weight: ['300', '400', '500', '600', '700'],
-  subsets: ['latin'],
-  variable: '--font-inter',
-  display: 'swap',
-})
-
+/**
+ * Only for addresses outside every language (app/[locale]/not-found.tsx covers the rest):
+ * no translations are available here, so the three languages are written together.
+ */
 export default function NotFound() {
-  return (
-    <html lang="en" className={`${display.variable} ${inter.variable}`}>
-      <body className={`${inter.className} bg-gray-25 text-gray-900 antialiased`}>
-        <Error statusCode={404} />
-      </body>
-    </html>
-  );
+    return (
+        <html lang="fr">
+            <body style={{ fontFamily: 'system-ui, sans-serif', textAlign: 'center', padding: '4rem 1rem' }}>
+                <h1>Page introuvable · Page not found</h1>
+                <p dir="rtl" lang="ar">
+                    الصفحة غير موجودة
+                </p>
+                <p>
+                    {/* A full page load on purpose: there is no app shell to navigate within. */}
+                    {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+                    <a href="/">Retour à l’accueil · Back to home</a>
+                </p>
+            </body>
+        </html>
+    );
 }

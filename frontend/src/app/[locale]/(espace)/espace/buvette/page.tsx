@@ -1,11 +1,15 @@
 'use client';
 
 import Image from 'next/image';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
+import EspaceCartSheet, { CartStepper, type CartLine } from '@/components/Organisms/Espace/EspaceCartSheet';
+import EspacePageHeader from '@/components/Organisms/Espace/EspacePageHeader';
 import Button from '@/components/Primitives/Button/Button';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Div from '@/components/Primitives/Div/Div';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Input from '@/components/Primitives/Input/Input';
@@ -13,6 +17,7 @@ import Label from '@/components/Primitives/Label/Label';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { useToast } from '@/contexts/ToastContext';
 import { EButtonType, ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
+import { BUVETTE_CART_KEY } from '@/lib/espace-device';
 import { getMediaUrl } from '@/lib/media-url';
 import { formatMoney } from '@/lib/money';
 import { formatSaleNumber } from '@/lib/pos-api';
@@ -27,12 +32,19 @@ import type { ELabelColor } from '@/theme/labelColors';
 /** Mirrors the backend's per-item limit for student orders (STUDENT_MAX_QTY_PER_LINE). */
 const MAX_QTY_PER_ITEM = 20;
 
-type CartLine = {
-    productId: string;
-    name: string;
-    unitPrice: number;
-    quantity: number;
-};
+/** The cart left on this device, ignoring anything that no longer reads as one. */
+function readStoredCart(): CartLine[] {
+    if (typeof window === 'undefined') return [];
+    try {
+        const stored: unknown = JSON.parse(localStorage.getItem(BUVETTE_CART_KEY) ?? '[]');
+        if (!Array.isArray(stored)) return [];
+        return (stored as CartLine[]).filter(
+            (line) => typeof line?.productId === 'string' && Number.isInteger(line.quantity) && line.quantity > 0,
+        );
+    } catch {
+        return [];
+    }
+}
 
 interface ITone {
     solid: string;
@@ -119,7 +131,8 @@ export default function EspaceBuvettePage() {
     const tEspace = useTranslations('espace');
     const { openToast } = useToast();
     const queryClient = useQueryClient();
-    const [cart, setCart] = useState<CartLine[]>([]);
+    const [cart, setCart] = useState<CartLine[]>(readStoredCart);
+    const [isReviewing, setReviewing] = useState(false);
     const [query, setQuery] = useState('');
     const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -128,14 +141,38 @@ export default function EspaceBuvettePage() {
         queryFn: fetchStudentBuvette,
     });
 
+    useEffect(() => {
+        try {
+            if (cart.length) localStorage.setItem(BUVETTE_CART_KEY, JSON.stringify(cart));
+            else localStorage.removeItem(BUVETTE_CART_KEY);
+        } catch {
+            // The cart then only lasts as long as the page.
+        }
+    }, [cart]);
+
+    // A remembered line follows today's catalogue: new price, or gone if no longer sold.
+    const lines = useMemo(() => {
+        const products = new Map(
+            (buvetteQuery.data?.categories ?? []).flatMap((section) =>
+                section.products.map((product) => [product.id, product] as const),
+            ),
+        );
+        return cart.flatMap((line) => {
+            const product = products.get(line.productId);
+            if (!product) return [];
+            return [{ ...line, name: product.name, unitPrice: product.price, quantity: Math.min(MAX_QTY_PER_ITEM, line.quantity) }];
+        });
+    }, [cart, buvetteQuery.data?.categories]);
+
     const submitMutation = useMutation({
         mutationFn: () =>
             createStudentBuvetteOrder(
-                cart.map((line) => ({ productId: line.productId, quantity: line.quantity })),
+                lines.map((line) => ({ productId: line.productId, quantity: line.quantity })),
             ),
         onSuccess: async () => {
             openToast(tCommon('success'), t('submitSuccess'), { type: EToastType.SUCCESS });
             setCart([]);
+            setReviewing(false);
             await queryClient.invalidateQueries({ queryKey: ['student-buvette'] });
         },
         onError: (error: Error) => {
@@ -143,11 +180,8 @@ export default function EspaceBuvettePage() {
         },
     });
 
-    const cartTotal = useMemo(
-        () => cart.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0),
-        [cart],
-    );
-    const cartCount = useMemo(() => cart.reduce((sum, line) => sum + line.quantity, 0), [cart]);
+    const cartTotal = lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0);
+    const cartCount = lines.reduce((sum, line) => sum + line.quantity, 0);
 
     const categories = useMemo(
         () =>
@@ -185,6 +219,8 @@ export default function EspaceBuvettePage() {
     const hasCatalog = categories.length > 0;
 
     const addProduct = (product: StudentBuvetteProduct) => {
+        // The sheet may have closed itself when the cart emptied: don't let it pop back up.
+        setReviewing(false);
         setCart((prev) => {
             const existing = prev.find((line) => line.productId === product.id);
             if (existing) {
@@ -214,27 +250,17 @@ export default function EspaceBuvettePage() {
         });
     };
 
-    if (buvetteQuery.isLoading) {
+    if (!buvetteQuery.data) {
         return (
-            <Div className="flex flex-1 items-center justify-center py-16">
-                <Spinner size={ESize.lg} color="text-primary-500" />
-            </Div>
-        );
-    }
-
-    if (buvetteQuery.error || !buvetteQuery.data) {
-        return (
-            <Div className="flex flex-1 flex-col items-center justify-center gap-4 py-16 text-center">
-                <Label variant={EVariantLabel.body} color="text-gray-700">
-                    {tEspace('loadError')}
-                </Label>
-                <Button
-                    id="espace-buvette-retry"
-                    type={EButtonType.primary}
-                    text={tEspace('retry')}
-                    isLoading={buvetteQuery.isFetching}
-                    onClick={() => void buvetteQuery.refetch()}
-                />
+            <Div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6">
+                <EspacePageHeader title={t('title')} />
+                {buvetteQuery.isLoading ? (
+                    <Div className="flex justify-center py-16">
+                        <Spinner size={ESize.lg} color="text-primary-500" />
+                    </Div>
+                ) : (
+                    <ErrorState message={tEspace('loadError')} onRetry={() => void buvetteQuery.refetch()} />
+                )}
             </Div>
         );
     }
@@ -249,7 +275,7 @@ export default function EspaceBuvettePage() {
     );
 
     const renderProductCard = (product: StudentBuvetteProduct, tone: ITone) => {
-        const inCart = cart.find((line) => line.productId === product.id);
+        const inCart = lines.find((line) => line.productId === product.id);
         return (
             <li
                 key={product.id}
@@ -278,42 +304,22 @@ export default function EspaceBuvettePage() {
                     </Label>
                 </Div>
                 {inCart ? (
-                    <Div className="flex shrink-0 items-center gap-1.5 pe-1">
-                        <button
-                            type="button"
-                            aria-label={t('decreaseQty')}
-                            className="flex size-8 items-center justify-center rounded-full bg-gray-100 text-sm font-bold text-gray-700 transition-colors hover:bg-gray-200"
-                            onClick={() => setQuantity(product.id, inCart.quantity - 1)}
-                        >
-                            −
-                        </button>
-                        <Label
-                            variant={EVariantLabel.bodySmall}
-                            color="text-gray-900"
-                            className="min-w-5 text-center tabular-nums font-semibold"
-                        >
-                            {String(inCart.quantity)}
-                        </Label>
-                        <button
-                            type="button"
-                            aria-label={t('increaseQty')}
-                            className="flex size-8 items-center justify-center rounded-full bg-primary-500 text-white transition-colors hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-40"
-                            disabled={inCart.quantity >= MAX_QTY_PER_ITEM}
-                            onClick={() => setQuantity(product.id, inCart.quantity + 1)}
-                        >
-                            <Icon name={IconComponentsEnum.plus} size={ESize.sm} color="text-white" />
-                        </button>
-                    </Div>
+                    <CartStepper
+                        name={product.name}
+                        quantity={inCart.quantity}
+                        max={MAX_QTY_PER_ITEM}
+                        onChange={(quantity) => setQuantity(product.id, quantity)}
+                    />
                 ) : (
                     <button
                         id={`espace-buvette-add-${product.id}`}
                         type="button"
                         onClick={() => addProduct(product)}
                         className={twMerge(
-                            'me-1 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-white shadow-2xs transition-transform hover:scale-105',
+                            'me-1 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-white shadow-2xs transition-transform hover:scale-105',
                             tone.solid,
                         )}
-                        aria-label={t('add')}
+                        aria-label={t('addOf', { name: product.name })}
                     >
                         <Icon name={IconComponentsEnum.plus} size={ESize.sm} color="text-white" />
                     </button>
@@ -328,7 +334,7 @@ export default function EspaceBuvettePage() {
             <section key={section.id} className="space-y-3">
                 <Div className="flex items-center gap-2.5">
                     <span className={twMerge('h-6 w-1.5 rounded-full', tone.dot)} />
-                    <Label variant={EVariantLabel.h5} color="text-gray-900" className="truncate">
+                    <Label as="h2" variant={EVariantLabel.h5} color="text-gray-900" className="truncate">
                         {section.name}
                     </Label>
                     <span
@@ -354,41 +360,18 @@ export default function EspaceBuvettePage() {
     };
 
     return (
-        <Div className="mx-auto flex w-full max-w-4xl flex-col gap-6 pb-28">
-            <Div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary-800 via-primary-700 to-primary-500 px-6 py-6 shadow-lg sm:px-8 sm:py-8">
-                <Div
-                    aria-hidden
-                    className="absolute -end-12 -top-16 size-48 rounded-full bg-accent-500/30 blur-2xl"
-                />
-                <Div
-                    aria-hidden
-                    className="absolute -bottom-20 end-1/3 size-40 rounded-full bg-white/10 blur-2xl"
-                />
-                <Div className="relative flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                    <Div className="flex flex-col gap-1">
-                        <Label variant={EVariantLabel.h3} color="text-white">
-                            {t('title')}
-                        </Label>
-                        <Label variant={EVariantLabel.bodySmall} color="text-white" className="opacity-80">
-                            {t('subtitle')}
-                        </Label>
-                    </Div>
-                    {hasCatalog ? (
-                        <span className="inline-flex w-fit items-center rounded-full bg-white/15 px-3.5 py-1.5 ring-1 ring-white/25">
-                            <Label variant={EVariantLabel.caption} color="text-white" className="font-medium">
-                                {t('summary', {
-                                    categories: categories.length,
-                                    products: totalProducts,
-                                })}
-                            </Label>
-                        </span>
-                    ) : null}
-                </Div>
-            </Div>
+        <Div className={twMerge('mx-auto flex w-full max-w-4xl flex-col gap-6', lines.length > 0 && 'pb-24')}>
+            <EspacePageHeader title={t('title')} subtitle={t('subtitle')} />
+            {hasCatalog ? (
+                <Label variant={EVariantLabel.caption} color="text-gray-500" className="-mt-3 block">
+                    {t('summary', { categories: categories.length, products: totalProducts })}
+                </Label>
+            ) : null}
 
             {hasCatalog ? (
                 <Input
                     id="espace-buvette-search"
+                    aria-label={t('searchPlaceholder')}
                     leftIcon="search"
                     placeholder={t('searchPlaceholder')}
                     value={query}
@@ -400,7 +383,7 @@ export default function EspaceBuvettePage() {
                 <section aria-label={t('pendingTitle')} className="space-y-3">
                     <Div className="flex items-center gap-2.5">
                         <span className="h-6 w-1.5 rounded-full bg-warning-500" />
-                        <Label variant={EVariantLabel.h5} color="text-gray-900" className="truncate">
+                        <Label as="h2" variant={EVariantLabel.h5} color="text-gray-900" className="truncate">
                             {t('pendingTitle')}
                         </Label>
                         <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-gradient-to-br from-warning-600 to-warning-400 px-2">
@@ -552,32 +535,55 @@ export default function EspaceBuvettePage() {
                 {t('footer')}
             </Label>
 
-            <Div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 border-t border-gray-100 bg-white/95 px-4 py-3 backdrop-blur-md laptop:bottom-0">
-                <Div className="mx-auto flex w-full max-w-4xl items-center gap-3">
-                    <Div className="min-w-0 flex-1">
-                        <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">
-                            {t('cartTitle')}
-                            {cartCount > 0 ? ` · ${cartCount}` : ''}
-                        </Label>
-                        <Label
-                            variant={EVariantLabel.h5}
-                            color="text-gray-900"
-                            className="block tabular-nums"
-                        >
-                            {cart.length ? formatMoney(cartTotal) : t('cartEmpty')}
-                        </Label>
-                    </Div>
-                    <Button
-                        id="espace-buvette-submit"
-                        type={EButtonType.primary}
-                        text={t('submit')}
-                        disabled={!cart.length}
-                        isLoading={submitMutation.isPending}
-                        className="shrink-0 rounded-xl"
-                        onClick={() => submitMutation.mutate()}
-                    />
-                </Div>
-            </Div>
+            <AnimatePresence>
+                {lines.length > 0 ? (
+                    <motion.div
+                        key="cart-bar"
+                        initial={{ y: 24, opacity: 0 }}
+                        animate={{ y: 0, opacity: 1 }}
+                        exit={{ y: 24, opacity: 0 }}
+                        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                        className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 border-t border-gray-100 bg-white/95 px-4 py-2 backdrop-blur-md laptop:bottom-0"
+                    >
+                        <Div className="mx-auto flex w-full max-w-4xl items-center gap-3">
+                            <button
+                                id="espace-buvette-cart"
+                                type="button"
+                                aria-haspopup="dialog"
+                                onClick={() => setReviewing(true)}
+                                className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 text-start"
+                            >
+                                <span className="min-w-0">
+                                    <span className="block text-xs text-gray-500">{`${t('cartTitle')} · ${cartCount}`}</span>
+                                    <span className="block text-lg font-semibold tabular-nums text-gray-900">
+                                        {formatMoney(cartTotal)}
+                                    </span>
+                                </span>
+                                <Icon name={IconComponentsEnum.chevronDown} size={ESize.sm} color="text-gray-500" className="rotate-180" />
+                            </button>
+                            <Button
+                                id="espace-buvette-review"
+                                type={EButtonType.primary}
+                                text={t('review')}
+                                className="shrink-0 rounded-xl"
+                                onClick={() => setReviewing(true)}
+                            />
+                        </Div>
+                    </motion.div>
+                ) : null}
+            </AnimatePresence>
+
+            {isReviewing && lines.length > 0 ? (
+                <EspaceCartSheet
+                    lines={lines}
+                    total={cartTotal}
+                    maxQuantity={MAX_QTY_PER_ITEM}
+                    isSending={submitMutation.isPending}
+                    onQuantity={setQuantity}
+                    onClose={() => setReviewing(false)}
+                    onConfirm={() => submitMutation.mutate()}
+                />
+            ) : null}
         </Div>
     );
 }

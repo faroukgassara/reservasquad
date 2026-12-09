@@ -4,6 +4,7 @@ import { useTranslation } from "@/features/espace-games/hooks/useTranslation";
 import type { SecretLength } from "@/features/espace-games/lib/game";
 import { Button } from "../Button";
 import { Card } from "../Card";
+import { GameIcon } from "../GameIcon";
 import { DifficultyPicker } from "./DifficultyPicker";
 
 interface StartPanelProps {
@@ -21,17 +22,17 @@ export function StartPanel({ length, onLengthChange, onStart }: StartPanelProps)
         <h2 id="rules-title" className="mb-3 text-lg font-bold">
           {t("rulesTitle")}
         </h2>
-        <ul className="flex flex-col gap-2 text-stone-700 dark:text-stone-300">
-          <li className="flex gap-3">
-            <span aria-hidden="true">🔢</span>
+        <ul className="flex flex-col gap-2 text-gray-700">
+          <li className="flex items-center gap-3">
+            <GameIcon name="numbers" className="size-4" />
             {t("ruleSecret", { length })}
           </li>
-          <li className="flex gap-3">
-            <span aria-hidden="true">🐂</span>
+          <li className="flex items-center gap-3">
+            <span aria-hidden="true" className="mx-0.5 size-3 shrink-0 rounded-full bg-accent-500" />
             {t("ruleBull")}
           </li>
-          <li className="flex gap-3">
-            <span aria-hidden="true">🐄</span>
+          <li className="flex items-center gap-3">
+            <span aria-hidden="true" className="mx-0.5 size-3 shrink-0 rounded-full border-2 border-primary-500" />
             {t("ruleCow")}
           </li>
         </ul>

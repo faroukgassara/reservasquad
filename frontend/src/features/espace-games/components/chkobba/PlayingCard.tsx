@@ -181,7 +181,7 @@ function CourtFigure({ suit, rank, size }: Readonly<{ suit: FrenchSuit; rank: Ra
   return (
     <div
       className={twMerge(
-        "absolute inset-[14%_10%] flex flex-col items-center justify-center gap-1 rounded-sm border border-stone-300",
+        "absolute inset-[14%_10%] flex flex-col items-center justify-center gap-1 rounded-sm border border-[#d6d3d1]",
         PAPER,
       )}
     >
@@ -293,9 +293,9 @@ export function PlayingCard({
     PAPER,
     PAPER_BORDER,
     sizeClass,
-    selected && "ring-4 ring-amber-400/50 -translate-y-1 border-amber-600",
+    selected && "ring-4 ring-accent-500 -translate-y-1 border-accent-500",
     dimmed && "opacity-40",
-    interactive && "cursor-pointer hover:-translate-y-0.5 hover:border-amber-700",
+    interactive && "cursor-pointer hover:-translate-y-0.5 hover:border-accent-600",
     disabled && "cursor-default",
   );
 

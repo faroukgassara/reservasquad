@@ -12,7 +12,7 @@ const OrganismTopSection = (props: IOrganismTopSection) => {
                 {props?.leftActions}
                 <Div className="flex min-w-0 flex-1 flex-col">
                     {typeof props?.title === 'string' || props?.title == null ? (
-                        <Label variant={EVariantLabel.h5} color="text-primary-500" className="truncate">
+                        <Label as="h1" variant={EVariantLabel.h5} color="text-primary-500" className="truncate">
                             {props?.title}
                         </Label>
                     ) : (

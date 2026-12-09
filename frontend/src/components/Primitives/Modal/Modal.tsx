@@ -1,7 +1,9 @@
-import { forwardRef, useEffect } from 'react'
+import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { useTranslations } from 'next-intl'
 import { useCurrentModal } from '@/contexts/ModalContext'
+import { useDialog } from '@/hooks/useDialog'
+import { useDiscardGuard } from '@/hooks/useDiscardGuard'
 import WithChildren from '@/types/WithChildren'
 import { twMerge } from 'tailwind-merge'
 import { EButtonSize, EButtonType, ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum'
@@ -19,12 +21,31 @@ const Modal = forwardRef<HTMLDivElement, WithChildren<IModal>>(
       title,
       isDrawer,
       className,
-      subTitle
+      subTitle,
+      onClose,
+      onEscape,
+      ariaLabelledBy,
+      isDirty,
     },
     ref
   ) => {
     const { closeModal, setCanClose, setCanCloseOnClickOutside, setIsDrawer } = useCurrentModal()
     const tCommon = useTranslations('common')
+    const { guard, dialog: discardDialog } = useDiscardGuard(!!isDirty)
+    const dismiss = onClose ?? closeModal
+    const close = () => guard(dismiss)
+    const titleId = useId()
+    const dialogRef = useDialog(onEscape ?? (canClose || canCloseOnClickOutisde ? close : undefined))
+    const panelRef = useRef<HTMLDivElement | null>(null)
+    useImperativeHandle(ref, () => panelRef.current as HTMLDivElement)
+    const attachPanel = useCallback(
+      (node: HTMLDivElement | null) => {
+        panelRef.current = node
+        return dialogRef(node)
+      },
+      [dialogRef],
+    )
+    const labelledBy = ariaLabelledBy ?? (canClose && title ? titleId : undefined)
     // Drawers sit on the inline-end edge, so they slide in from the left in RTL.
     const drawerOffset = typeof document !== 'undefined' && document.documentElement.dir === 'rtl' ? -1000 : 1000
 
@@ -52,7 +73,7 @@ const Modal = forwardRef<HTMLDivElement, WithChildren<IModal>>(
           "fixed inset-0 z-9999 flex items-center justify-center bg-black/45 backdrop-blur-[2px]",
           isDrawer && "items-stretch justify-end"
         )}
-        onClick={canCloseOnClickOutisde ? closeModal : undefined}
+        onClick={canCloseOnClickOutisde ? close : undefined}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -65,7 +86,11 @@ const Modal = forwardRef<HTMLDivElement, WithChildren<IModal>>(
               : 'h-auto max-h-[min(90dvh,720px)] w-[min(92vw,520px)] rounded-3xl',
             className,
           )}
-          ref={ref}
+          ref={attachPanel}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={labelledBy}
+          aria-label={!labelledBy && typeof title === 'string' && title ? title : undefined}
           initial={isDrawer ? { x: drawerOffset } : { opacity: 0, y: -20 }}
           animate={{ opacity: 1, x: 0, y: 0 }}
           exit={isDrawer ? { x: drawerOffset } : { opacity: 0, y: -20 }}
@@ -91,12 +116,12 @@ const Modal = forwardRef<HTMLDivElement, WithChildren<IModal>>(
                     color: 'text-primary-500',
                   }}
                   iconPosition="only"
-                  onClick={closeModal}
+                  onClick={close}
                   aria-label={tCommon('close')}
                   className="rtl:-scale-x-100"
                 />
               ) : null}
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <div id={titleId} className="flex min-w-0 flex-1 flex-col gap-1">
                 <Label color="text-gray-900" variant={EVariantLabel.h5}>{title}</Label>
                 {subTitle ? (
                   <Label color="text-gray-500" variant={EVariantLabel.bodySmall}>{subTitle}</Label>
@@ -113,7 +138,7 @@ const Modal = forwardRef<HTMLDivElement, WithChildren<IModal>>(
                     color: 'text-gray-500',
                   }}
                   iconPosition="only"
-                  onClick={closeModal}
+                  onClick={close}
                   aria-label={tCommon('close')}
                   className="-me-2 shrink-0"
                 />
@@ -131,6 +156,7 @@ const Modal = forwardRef<HTMLDivElement, WithChildren<IModal>>(
             {children}
           </div>
         </motion.div>
+        {discardDialog ? <div onClick={(e) => e.stopPropagation()}>{discardDialog}</div> : null}
       </motion.div>
     )
   }

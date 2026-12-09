@@ -1,13 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { useSession } from 'next-auth/react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
 import OrganismTable from '@/components/Organisms/OrganismTable/OrganismTable';
 import Button from '@/components/Primitives/Button/Button';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { EBadgeSize, EBadgeType, EButtonSize, EButtonType, ESize, EToastType, IconComponentsEnum } from '@/Enum/Enum';
 import { fetchUsers, createUser, updateUser, deleteUser, type UserRecord, type UserRole, type UserStatus } from '@/lib/user-api';
 import { useModal } from '@/contexts/ModalContext';
@@ -18,6 +20,7 @@ import ConfirmationModal from '@/components/Modals/ConfirmationModal/Confirmatio
 import UserFormModal, { type UserFormValues } from '@/components/Modals/UserFormModal/UserFormModal';
 import Badge from '@/components/Primitives/Badge/Badge';
 import { ITableAction, ITableColumn } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
+import { formatDateTimeNumeric } from '@/lib/date-utils';
 
 type ModalState =
     | { type: 'form'; user: UserRecord | null }
@@ -25,10 +28,7 @@ type ModalState =
     | null;
 
 function formatDate(value: string): string {
-    return new Date(value).toLocaleString('fr-FR', {
-        dateStyle: 'short',
-        timeStyle: 'short',
-    });
+    return formatDateTimeNumeric(value);
 }
 
 export default function UsersAdminPage() {
@@ -70,13 +70,15 @@ export default function UsersAdminPage() {
         }
     }, [isAdmin, router]);
 
-    const { data, isLoading } = useQuery({
-        queryKey: ['users', page, searchValue, sortBy, sortOrder],
+    const debouncedSearch = useDebouncedValue(searchValue);
+    const { data, isLoading, isError, refetch } = useQuery({
+        placeholderData: keepPreviousData,
+        queryKey: ['users', page, debouncedSearch, sortBy, sortOrder],
         queryFn: () =>
             fetchUsers({
                 page,
                 perPage: 10,
-                search: searchValue || undefined,
+                search: debouncedSearch || undefined,
                 sortBy,
                 sortOrder,
             }),
@@ -87,7 +89,7 @@ export default function UsersAdminPage() {
         mutationFn: createUser,
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['users'] });
-            openToast(tCommon('success'), tCommon('create'), { type: EToastType.SUCCESS });
+            openToast(tCommon('success'), t('created'), { type: EToastType.SUCCESS });
             setModalState(null);
         },
         onError: (error: Error) => openToast(tCommon('error'), error.message, { type: EToastType.ERROR }),
@@ -98,7 +100,7 @@ export default function UsersAdminPage() {
             updateUser(id, body),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['users'] });
-            openToast(tCommon('success'), tCommon('save'), { type: EToastType.SUCCESS });
+            openToast(tCommon('success'), t('updated'), { type: EToastType.SUCCESS });
             setModalState(null);
         },
         onError: (error: Error) => openToast(tCommon('error'), error.message, { type: EToastType.ERROR }),
@@ -108,7 +110,7 @@ export default function UsersAdminPage() {
         mutationFn: deleteUser,
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['users'] });
-            openToast(tCommon('success'), tCommon('delete'), { type: EToastType.SUCCESS });
+            openToast(tCommon('success'), t('deleted'), { type: EToastType.SUCCESS });
             setModalState(null);
             closeModal();
         },
@@ -237,13 +239,13 @@ export default function UsersAdminPage() {
                 isVisible: (row) => row.role !== 'ADMIN',
                 onClick: (row) => {
                     if (row.id === currentUserId) {
-                        openToast(tCommon('error'), tCommon('delete'), {
+                        openToast(tCommon('error'), t('cannotDeleteSelf'), {
                             type: EToastType.ERROR,
                         });
                         return;
                     }
                     if (row.role === 'ADMIN') {
-                        openToast(tCommon('error'), tCommon('delete'), {
+                        openToast(tCommon('error'), t('cannotDeleteAdmin'), {
                             type: EToastType.ERROR,
                         });
                         return;
@@ -253,7 +255,7 @@ export default function UsersAdminPage() {
                 },
             },
         ],
-        [currentUserId, openModal, openToast, tCommon],
+        [currentUserId, openModal, openToast, t, tCommon],
     );
 
     const renderModalContent = () => {
@@ -266,9 +268,8 @@ export default function UsersAdminPage() {
                     cancelBtnText={tCommon('cancel')}
                     onSubmit={() => deleteMutation.mutate(modalState.user.id)}
                     isLoading={deleteMutation.isPending}
-                    icon={IconComponentsEnum.info}
-                    iconBgColor="bg-danger-100"
-                    iconColor="text-danger-600"
+                    danger
+                    itemName={`${modalState.user.firstName} ${modalState.user.lastName}`.trim() || modalState.user.email}
                 />
             );
         }
@@ -300,6 +301,7 @@ export default function UsersAdminPage() {
                 subTitle={t('subtitle')}
                 mainSection={
                     <div className="min-h-full">
+                        {isError ? <ErrorState onRetry={() => void refetch()} className="mb-4" /> : null}
                         <OrganismTable<UserRecord>
                             columns={columns}
                             rows={rows}

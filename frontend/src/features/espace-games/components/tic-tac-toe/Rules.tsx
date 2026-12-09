@@ -17,7 +17,7 @@ export function Rules({ variant }: { variant: Variant }) {
       <h2 id={titleId} className="mb-3 text-lg font-bold">
         {t("rulesTitle")}
       </h2>
-      <ul className="flex list-disc flex-col gap-2 ps-5 text-stone-700 marker:text-amber-500 dark:text-stone-300">
+      <ul className="flex list-disc flex-col gap-2 ps-5 text-gray-700 marker:text-accent-500">
         {rules.map((rule) => (
           <li key={rule}>{rule}</li>
         ))}

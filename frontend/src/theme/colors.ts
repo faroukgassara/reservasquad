@@ -38,6 +38,7 @@ const colors = {
     700: 'oklch(0.2912 0.0633 270.86)',
     800: 'oklch(0.2663 0.0439 272.00)',
     900: 'oklch(0.2409 0.0238 270.23)',
+    950: 'oklch(0.2409 0.0238 270.23)',
   },
 
   // Rouge Squad — accent CTA / réservation, anchored on #E4191D at 500

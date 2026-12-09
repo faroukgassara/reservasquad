@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
 import Icon from '@/components/Primitives/Icon/Icon';
 import { ESize, IconComponentsEnum } from '@/Enum/Enum';
@@ -47,19 +47,27 @@ function ShareGlyph() {
     );
 }
 
+/** Whether the install invitation is on screen: other invitations wait for it. */
+export function useInstallBannerVisible(): boolean {
+    const pwa = useSyncExternalStore(subscribePwa, getPwaSnapshot, getPwaServerSnapshot);
+    // Browser-only facts, read after hydration so the server render stays empty.
+    const client = useSyncExternalStore(subscribeNoop, getClientFacts, () => null);
+    if (!client || pwa.isInstalled || client.dismissed || !client.phone) return false;
+    return pwa.canPrompt || client.ios;
+}
+
 /**
  * Invites students on a phone to install the student space as an app, right where they land
  * after joining or signing up. Android: one-tap install. iPhone: Share → Add to Home Screen.
  */
-export default function EspaceInstallBanner() {
+export default function EspaceInstallBanner({
+    visible,
+    onDismiss,
+}: Readonly<{ visible: boolean; onDismiss: () => void }>) {
     const t = useTranslations('espace.install');
     const pwa = useSyncExternalStore(subscribePwa, getPwaSnapshot, getPwaServerSnapshot);
-    // Browser-only facts, read after hydration so the server render stays empty.
-    const client = useSyncExternalStore(subscribeNoop, getClientFacts, () => null);
-    const [hidden, setHidden] = useState(false);
-
-    if (!client || hidden || pwa.isInstalled || client.dismissed || !client.phone) return null;
-    if (!pwa.canPrompt && !client.ios) return null;
+    if (!visible) return null;
+    const ios = isIosDevice();
 
     const dismiss = () => {
         try {
@@ -68,7 +76,7 @@ export default function EspaceInstallBanner() {
             // Storage unavailable: hide for this visit only.
         }
         if (clientFacts) clientFacts = { ...clientFacts, dismissed: true };
-        setHidden(true);
+        onDismiss();
     };
 
     return (
@@ -77,10 +85,10 @@ export default function EspaceInstallBanner() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/icons/icon-192.png" alt="" className="size-7 rounded-md" />
             </span>
-            <div className="min-w-0 flex-1 pe-6">
+            <div className="min-w-0 flex-1 pe-8">
                 <p className="text-sm font-semibold text-gray-900">{t('title')}</p>
                 <p className="mt-0.5 text-xs text-gray-600">
-                    {client.ios && !pwa.canPrompt ? (
+                    {ios && !pwa.canPrompt ? (
                         <>
                             {t('iosBefore')} <ShareGlyph /> {t('iosAfter')}
                         </>
@@ -102,7 +110,7 @@ export default function EspaceInstallBanner() {
                 type="button"
                 onClick={dismiss}
                 aria-label={t('dismiss')}
-                className="absolute end-2 top-2 flex size-8 cursor-pointer items-center justify-center rounded-full text-gray-500 hover:bg-gray-100"
+                className="absolute end-1 top-1 flex size-11 cursor-pointer items-center justify-center rounded-full text-gray-500 hover:bg-gray-100"
             >
                 <Icon name={IconComponentsEnum.close} size={ESize.sm} color="text-gray-500" />
             </button>

@@ -1,9 +1,10 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { twMerge } from 'tailwind-merge';
 import Button from '@/components/Primitives/Button/Button';
-import Div from '@/components/Primitives/Div/Div';
 import { EButtonSize, EButtonType } from '@/Enum/Enum';
+import { NUMPAD_BACKSPACE, NUMPAD_DECIMAL, NUMPAD_SIGN } from '@/lib/pos-numpad';
 
 export interface PosNumpadKey {
     value: string;
@@ -21,11 +22,70 @@ interface IPosNumpad {
     disabled?: boolean;
 }
 
+/** A barcode scanner types much faster than a person: keys closer than this are not keypad input. */
+const SCAN_GAP_MS = 45;
+const APPLY_DELAY_MS = 70;
+
+function keypadValue(key: string): string | null {
+    if (/^[0-9]$/.test(key)) return key;
+    if (key === '.' || key === ',') return NUMPAD_DECIMAL;
+    if (key === '-') return NUMPAD_SIGN;
+    if (key === 'Backspace') return NUMPAD_BACKSPACE;
+    return null;
+}
+
+/** The physical keyboard drives the visible keypad, except while typing in a field or in a dialog. */
+function usePhysicalKeypad(
+    container: React.RefObject<HTMLDivElement | null>,
+    onKey: (value: string) => void,
+    disabled: boolean,
+) {
+    const onKeyRef = useRef<(value: string) => void>(onKey);
+    useEffect(() => {
+        onKeyRef.current = onKey;
+    });
+
+    useEffect(() => {
+        if (disabled) return;
+        let lastAt = 0;
+        let pending: number | undefined;
+
+        const onKeyDown = (event: KeyboardEvent) => {
+            const now = Date.now();
+            const burst = now - lastAt < SCAN_GAP_MS;
+            lastAt = now;
+            if (burst) {
+                window.clearTimeout(pending);
+                return;
+            }
+            if (event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented) return;
+            const value = keypadValue(event.key);
+            if (value === null || !container.current?.offsetParent) return;
+            const target = event.target as HTMLElement | null;
+            if (target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+            if (document.querySelector('[aria-modal="true"]')) return;
+            event.preventDefault();
+            pending = window.setTimeout(() => onKeyRef.current?.(value), APPLY_DELAY_MS);
+        };
+
+        window.addEventListener('keydown', onKeyDown);
+        return () => {
+            window.removeEventListener('keydown', onKeyDown);
+            window.clearTimeout(pending);
+        };
+    }, [container, disabled]);
+}
+
 export default function PosNumpad({ id, rows, activeValue, onKey, disabled = false }: Readonly<IPosNumpad>) {
     const columns = Math.max(...rows.map((row) => row.length));
+    const gridRef = useRef<HTMLDivElement>(null);
+    usePhysicalKeypad(gridRef, onKey, disabled);
 
     return (
-        <Div
+        // A keypad keeps the same order in every language.
+        <div
+            ref={gridRef}
+            dir="ltr"
             className="grid gap-1.5"
             style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
         >
@@ -45,13 +105,13 @@ export default function PosNumpad({ id, rows, activeValue, onKey, disabled = fal
                             onKey(key.value);
                         }}
                         className={twMerge(
-                            'h-10 xl:h-11 rounded-lg px-1 tabular-nums font-semibold transition-all',
+                            'h-11 rounded-lg px-1 tabular-nums font-semibold transition-all',
                             key.accent && !isActive && 'bg-gray-100 hover:bg-gray-200 text-gray-800',
                             key.className,
                         )}
                     />
                 );
             })}
-        </Div>
+        </div>
     );
 }

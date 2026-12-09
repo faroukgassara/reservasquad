@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
+import PosPartialHint from '@/components/Organisms/Pos/PosPartialHint';
 import Modal from '@/components/Primitives/Modal/Modal';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
@@ -106,17 +108,17 @@ async function fetchPayableDocuments(
     source: PayableDocumentSource,
     captions: PickerCaptions,
     search?: string,
-): Promise<PayableDocument[]> {
+): Promise<{ documents: PayableDocument[]; total: number }> {
     const params = { page: 1, perPage: 30, payable: true, search };
     if (source === 'subscription') {
-        const { data } = await fetchSubscriptions(params);
-        return data.map((subscription) => ({
+        const { data, meta } = await fetchSubscriptions(params);
+        const documents = data.map((subscription) => ({
             id: subscription.id,
             number: formatSubscriptionNumber(subscription.number),
             label: subscription.productName,
             caption:
                 subscription.note === 'ESPACE_REWARD'
-                    ? `${subscription.productName} · points`
+                    ? `${subscription.productName} · ${captions.points}`
                     : subscription.note === 'ESPACE_PRESENCE_REWARD'
                       ? `${subscription.productName} · ${captions.subscriptionPresence}`
                       : subscription.note === 'ESPACE_WHEEL_REWARD'
@@ -127,10 +129,11 @@ async function fetchPayableDocuments(
             amountPaid: toAmount(subscription.amountPaid),
             isReward: isRewardNote(subscription.note),
         }));
+        return { documents, total: meta.total };
     }
     if (source === 'saleOrder') {
-        const { data } = await fetchSaleOrders(params);
-        return data.map((order) => {
+        const { data, meta } = await fetchSaleOrders(params);
+        const documents = data.map((order) => {
             const items = saleOrderItemsLabel(order.lines);
             return {
                 id: order.id,
@@ -143,9 +146,10 @@ async function fetchPayableDocuments(
                 isReward: isRewardNote(order.note),
             };
         });
+        return { documents, total: meta.total };
     }
-    const { data } = await fetchInvoices(params);
-    return data.map((invoice) => ({
+    const { data, meta } = await fetchInvoices(params);
+    const documents = data.map((invoice) => ({
         id: invoice.id,
         number: invoice.displayNumber,
         label: invoice.displayNumber,
@@ -154,6 +158,7 @@ async function fetchPayableDocuments(
         total: toAmount(invoice.total),
         amountPaid: toAmount(invoice.amountPaid),
     }));
+    return { documents, total: meta.total };
 }
 
 export default function PosDocumentPickerModal({ source, onSelect }: Readonly<PosDocumentPickerModalProps>) {
@@ -193,11 +198,11 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
         buvette: tSaleOrder('captionBuvette'),
         subscriptionPresence: tSubscription('captionPresence'),
     };
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, refetch } = useQuery({
         queryKey: [SOURCE_QUERY_KEY[source], 'payable', debouncedSearch],
         queryFn: () => fetchPayableDocuments(source, captions, debouncedSearch || undefined),
     });
-    const documents = Array.isArray(data) ? data : [];
+    const documents = data?.documents ?? [];
 
     const selectedRemaining = selected ? remainingOf(selected) : 0;
     const needsActivationOnly = source === 'subscription' && !!selected && selectedRemaining <= 0.0005;
@@ -478,6 +483,7 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
                     <>
                         <Input
                             id="pos-document-search"
+                            autoFocus
                             leftIcon="search"
                             placeholder={tSource('search')}
                             value={search}
@@ -489,7 +495,8 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
                                     <Spinner size={ESize.lg} color="text-primary-500" />
                                 </Div>
                             ) : null}
-                            {!isLoading && documents.length === 0 ? (
+                            {isError && !data ? <ErrorState onRetry={() => void refetch()} /> : null}
+                            {data && documents.length === 0 ? (
                                 <Label variant={EVariantLabel.bodySmall} color="text-gray-500" className="py-6">
                                     {tSource('empty')}
                                 </Label>
@@ -537,6 +544,7 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
                                 </button>
                             ))}
                         </Div>
+                        <PosPartialHint shown={documents.length} total={data?.total} />
                     </>
                 )}
             </Div>

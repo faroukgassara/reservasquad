@@ -1,10 +1,12 @@
 'use client'
 
 import { useMemo } from 'react'
-import { useForm } from '@tanstack/react-form'
+import { useForm, useStore } from '@tanstack/react-form'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import Modal from '@/components/Primitives/Modal/Modal'
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState'
+import FormCancelButton from '@/components/Modals/FormCancelButton/FormCancelButton'
 import {
   DrawerActions,
   DrawerForm,
@@ -66,7 +68,7 @@ export default function CreditFormModal({
   const tCommon = useTranslations('common')
   const { closeModal } = useCurrentModal()
 
-  const { data: products = [] } = useQuery({
+  const { data: products = [], isError, refetch } = useQuery({
     queryKey: ['pos-products-available'],
     queryFn: fetchAvailablePosProducts,
   })
@@ -101,8 +103,11 @@ export default function CreditFormModal({
     },
   })
 
+  const isDirty = useStore(form.store, (state) => state.isDirty)
+
   return (
     <Modal
+      isDirty={isDirty}
       title={t('createCredit')}
       subTitle={clientName}
       canClose
@@ -146,6 +151,7 @@ export default function CreditFormModal({
               </div>
             )}
           </form.Field>
+          {isError ? <ErrorState onRetry={() => void refetch()} /> : null}
           <form.Field
             name="productId"
             validators={{
@@ -229,14 +235,7 @@ export default function CreditFormModal({
           </form.Field>
         </DrawerScrollContent>
         <DrawerActions>
-          <Button
-            id="credit-cancel"
-            type={EButtonType.secondary}
-            size={EButtonSize.medium}
-            text={tCommon('cancel')}
-            onClick={closeModal}
-            className="flex-1"
-          />
+          <FormCancelButton id="credit-cancel" isDirty={isDirty} />
           <Button
             id="credit-submit"
             type={EButtonType.primary}

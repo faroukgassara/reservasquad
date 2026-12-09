@@ -1,19 +1,21 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useForm } from '@tanstack/react-form';
 import { useMutation } from '@tanstack/react-query';
 import { z } from 'zod';
 import { useLocale, useTranslations } from 'next-intl';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import TemplateForgotPassword from '@/components/Templates/TemplateForgotPassword/TemplateForgotPassword';
 import { FormSchema } from '@/common/Data/FormSchema';
 import { FormDefaultData } from '@/common/Data/FormDefaultData';
 import { Api } from '@/common/StandardApi/api';
 import { HttpStatus } from '@/common/StandardApi/interfaces/EHttpStatus';
-import { Routes } from '@/lib/routes';
 import { EToastType } from '@/Enum/Enum';
 import { useToast } from '@/contexts/ToastContext';
 import { CommonFunction } from '@/common/Function/Function';
+import { useRouter } from '@/i18n/navigation';
+import { carriedLoginEmail, carryLoginEmail, rememberAuthOrigin, useAuthOrigin } from '@/lib/auth-origin';
 
 export default function ForgotPasswordPage() {
     const t = useTranslations();
@@ -24,6 +26,8 @@ export default function ForgotPasswordPage() {
     const searchParams = useSearchParams();
     const api = new Api();
     const { openToast } = useToast();
+    const { loginPath } = useAuthOrigin();
+    const fromEspace = searchParams.get('from') === 'espace';
     const showMaxAttemptsHint = searchParams.get('reason') === 'max-attempts';
     type FormData = z.infer<
         ReturnType<typeof formSchema.forgotPasswordFormSchema>
@@ -54,25 +58,34 @@ export default function ForgotPasswordPage() {
         },
     });
 
+    useEffect(() => {
+        // Remembered for the emailed link, which opens in a new tab.
+        if (fromEspace) rememberAuthOrigin('espace');
+        const carried = carriedLoginEmail();
+        if (carried && !form.state.values.email) form.setFieldValue('email', carried);
+    }, [form, fromEspace]);
+
+    const fail = () =>
+        openToast(t('common.error'), t('auth.requestResetFailed'), {
+            type: EToastType.ERROR,
+        });
+
     const handleSubmit = async (payload: { email: string }) => {
         try {
             const res = await requestResetPasswordMutationAsync(payload);
 
             if (res.status !== HttpStatus.SuccessOK) {
-                openToast('Error', t('auth.requestResetFailed'), {
-                    type: EToastType.ERROR,
-                });
+                fail();
                 return;
             }
 
-            openToast('Success', t('auth.requestResetSent'), {
+            openToast(t('common.success'), t('auth.requestResetSent'), {
                 type: EToastType.SUCCESS,
             });
-            router.push(Routes.Login);
+            carryLoginEmail(payload.email);
+            router.push(loginPath);
         } catch {
-            openToast('Error', t('auth.requestResetFailed'), {
-                type: EToastType.ERROR,
-            });
+            fail();
         }
     };
 

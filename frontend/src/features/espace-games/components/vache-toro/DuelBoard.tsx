@@ -24,13 +24,13 @@ export function DuelBoard({ length, round, mySecret, turn, iCracked, theyCracked
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-stone-100 px-5 py-3 dark:bg-stone-900/60">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gray-100 px-5 py-3">
         <p
           role="status"
-          className={`flex items-center gap-2 text-lg font-bold ${myTurn ? "text-amber-600 dark:text-amber-400" : "text-stone-600 dark:text-stone-400"}`}
+          className={`flex items-center gap-2 text-lg font-bold ${myTurn ? "text-accent-600" : "text-gray-600"}`}
         >
           {myTurn ? (
-            <span aria-hidden="true" className="size-2.5 rounded-full bg-amber-500 motion-safe:animate-pulse" />
+            <span aria-hidden="true" className="size-2.5 rounded-full bg-accent-500 motion-safe:animate-pulse" />
           ) : (
             <Spinner />
           )}
@@ -40,7 +40,7 @@ export function DuelBoard({ length, round, mySecret, turn, iCracked, theyCracked
       </div>
 
       {(iCracked || theyCracked) && (
-        <p role="alert" className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-center font-medium text-amber-900 motion-safe:animate-pop-in dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200">
+        <p role="alert" className="rounded-2xl border border-warning-200 bg-warning-50 px-4 py-3 text-center font-medium text-warning-900 motion-safe:animate-pop-in">
           {iCracked ? t("lastChanceOpponent") : t("lastChanceYou")}
         </p>
       )}

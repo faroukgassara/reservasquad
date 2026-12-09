@@ -4,6 +4,7 @@ import { EButtonSize, EButtonType, EInputSize, ESize, EVariantLabel, IconCompone
 import { useEyeDropper } from '@/hooks/useEyeDropper';
 import { colord } from 'colord';
 import { useEffect, useId, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { HexAlphaColorPicker, HexColorInput, HslaStringColorPicker, RgbaStringColorPicker } from 'react-colorful';
 import { twMerge } from 'tailwind-merge';
 import { toFormattedColor } from '@/lib/colorUtils';
@@ -57,6 +58,7 @@ const ColorPicker = ({
     )
     const [isOpen, setIsOpen] = useState(false)
 
+    const tCommon = useTranslations('common')
     const activeFormat = format ?? internalFormat
     const activeColor = value ?? internalValue
     const pickerColor = toFormattedColor(activeColor, activeFormat, defaultColor)
@@ -157,6 +159,7 @@ const ColorPicker = ({
                         {enableEyeDropper && (
                             <Button
                                 id={`${inputId}-eyedropper`}
+                                aria-label={tCommon('pickColor')}
                                 icon={{
                                     name: IconComponentsEnum.drop,
                                     size: ESize.md,

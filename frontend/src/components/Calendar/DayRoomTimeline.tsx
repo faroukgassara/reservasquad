@@ -120,9 +120,9 @@ export default function DayRoomTimeline({
                                         key={`${row.id}-${tick}`}
                                         className={twMerge(
                                             'absolute top-0',
-                                            at <= 8 ? 'translate-x-0' : at >= 92 ? '-translate-x-full' : '-translate-x-1/2',
+                                            at <= 8 ? 'translate-x-0' : at >= 92 ? '-translate-x-full rtl:translate-x-full' : '-translate-x-1/2 rtl:translate-x-1/2',
                                         )}
-                                        style={{ left: `${at}%` }}
+                                        style={{ insetInlineStart: `${at}%` }}
                                     >
                                         <Label variant={EVariantLabel.caption} color="text-gray-500" className="tabular-nums">
                                             {formatMinute(tick, locale)}
@@ -135,7 +135,7 @@ export default function DayRoomTimeline({
                                 {model.showNow ? (
                                     <Div
                                         className="absolute top-1 bottom-1 z-20 w-0.5 rounded-full bg-gray-900"
-                                        style={{ left: `${model.toPct(model.nowMin)}%` }}
+                                        style={{ insetInlineStart: `${model.toPct(model.nowMin)}%` }}
                                     />
                                 ) : null}
                                 {row.bookings.map((booking) => {
@@ -157,7 +157,7 @@ export default function DayRoomTimeline({
                                                     ? 'bg-primary-600 enabled:hover:bg-primary-700'
                                                     : 'bg-accent-500 enabled:hover:bg-accent-600',
                                             )}
-                                            style={{ left: `${left}%`, width: `${width}%` }}
+                                            style={{ insetInlineStart: `${left}%`, width: `${width}%` }}
                                         >
                                             <Label variant={EVariantLabel.bodySmall} color="text-white" className="truncate">
                                                 {booking.name}

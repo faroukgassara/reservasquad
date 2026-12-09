@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
+import PosPartialHint from '@/components/Organisms/Pos/PosPartialHint';
 import Modal from '@/components/Primitives/Modal/Modal';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
@@ -22,6 +24,8 @@ import { formatPosDate, personName, type PosClientRef } from '@/lib/pos-api';
 import { EButtonSize, EButtonType, EInputType, ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 
 interface PosCreditPaymentModalProps {
+    /** Opened from a client file: start on that client's debts. */
+    initialClientId?: string | null;
     onSelect: (selection: { client: PosClientRef; credit: { id: string; label: string }; amount: number }) => void;
 }
 
@@ -33,13 +37,17 @@ function creditLabel(credit: CreditRecord): string {
     return credit.description || formatPosDate(credit.date);
 }
 
-export default function PosCreditPaymentModal({ onSelect }: Readonly<PosCreditPaymentModalProps>) {
+export default function PosCreditPaymentModal({
+    initialClientId,
+    onSelect,
+}: Readonly<PosCreditPaymentModalProps>) {
     const t = useTranslations('pos.creditPayment');
     const tCommon = useTranslations('common');
     const { closeModal } = useCurrentModal();
     const [search, setSearch] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
-    const [client, setClient] = useState<CreditClientListItem | null>(null);
+    const [pickedClient, setClient] = useState<CreditClientListItem | null>(null);
+    const [presetId, setPresetId] = useState(initialClientId ?? null);
     const [credit, setCredit] = useState<CreditRecord | null>(null);
     const [amount, setAmount] = useState('');
     const [amountError, setAmountError] = useState<string | null>(null);
@@ -49,7 +57,7 @@ export default function PosCreditPaymentModal({ onSelect }: Readonly<PosCreditPa
         return () => clearTimeout(timer);
     }, [search]);
 
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, refetch } = useQuery({
         queryKey: ['credit-clients', 'pos-credit-payment', debouncedSearch],
         queryFn: () =>
             fetchCreditClients({
@@ -61,11 +69,18 @@ export default function PosCreditPaymentModal({ onSelect }: Readonly<PosCreditPa
     });
     const clients = (data?.data ?? []).filter((c) => c.remaining > 0);
 
-    const { data: clientDetail, isLoading: creditsLoading } = useQuery({
-        queryKey: ['credit-client', client?.id],
-        queryFn: () => fetchCreditClient(client!.id),
-        enabled: !!client,
+    const clientId = pickedClient?.id ?? presetId;
+    const {
+        data: clientDetail,
+        isLoading: creditsLoading,
+        isError: creditsFailed,
+        refetch: refetchCredits,
+    } = useQuery({
+        queryKey: ['credit-client', clientId],
+        queryFn: () => fetchCreditClient(clientId!),
+        enabled: !!clientId,
     });
+    const client = pickedClient ?? (presetId ? clientDetail ?? null : null);
     const openCredits = (clientDetail?.credits ?? []).filter((c) => c.remaining > 0);
 
     const pickCredit = (next: CreditRecord) => {
@@ -76,6 +91,7 @@ export default function PosCreditPaymentModal({ onSelect }: Readonly<PosCreditPa
 
     const back = () => {
         setClient(null);
+        setPresetId(null);
         setCredit(null);
     };
 
@@ -116,6 +132,12 @@ export default function PosCreditPaymentModal({ onSelect }: Readonly<PosCreditPa
                     <Div className="flex justify-center py-6">
                         <Spinner size={ESize.lg} color="text-primary-500" />
                     </Div>
+                ) : null}
+                {creditsFailed && !clientDetail ? <ErrorState onRetry={() => void refetchCredits()} /> : null}
+                {clientDetail && openCredits.length === 0 ? (
+                    <Label variant={EVariantLabel.bodySmall} color="text-gray-500" className="block py-4">
+                        {t('noOpenCredit')}
+                    </Label>
                 ) : null}
                 {openCredits.map((item) => (
                     <button
@@ -181,8 +203,10 @@ export default function PosCreditPaymentModal({ onSelect }: Readonly<PosCreditPa
         <>
             <Input
                 id="pos-credit-payment-search"
+                autoFocus
                 leftIcon={IconComponentsEnum.search}
                 rightIcon={search ? IconComponentsEnum.close : undefined}
+                rightIconLabel={tCommon('clearSearch')}
                 onRightIconClick={() => setSearch('')}
                 placeholder={t('search')}
                 value={search}
@@ -198,7 +222,8 @@ export default function PosCreditPaymentModal({ onSelect }: Readonly<PosCreditPa
                         <Spinner size={ESize.lg} color="text-primary-500" />
                     </Div>
                 ) : null}
-                {!isLoading && clients.length === 0 ? (
+                {isError && !data ? <ErrorState onRetry={() => void refetch()} /> : null}
+                {data && clients.length === 0 ? (
                     <Label variant={EVariantLabel.bodySmall} color="text-gray-500" className="py-6">
                         {t('empty')}
                     </Label>
@@ -226,12 +251,13 @@ export default function PosCreditPaymentModal({ onSelect }: Readonly<PosCreditPa
                     </button>
                 ))}
             </Div>
+            <PosPartialHint shown={data?.data.length ?? 0} total={data?.meta?.total} />
         </>
     );
 
     return (
         <Modal title={t('title')} subTitle={t('subtitle')} canClose canCloseOnClickOutisde className="w-[min(94vw,560px)]">
-            <Div className="flex flex-col gap-4">{client ? renderCredits() : renderClients()}</Div>
+            <Div className="flex flex-col gap-4">{clientId ? renderCredits() : renderClients()}</Div>
         </Modal>
     );
 }

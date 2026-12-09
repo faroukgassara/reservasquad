@@ -162,6 +162,17 @@ export class ProfessorBackofficeController {
     }
   }
 
+  @Get('stats')
+  @swagger.ApiOperation({ summary: 'Totals over all active professors' })
+  async stats(@Res() res: Response) {
+    try {
+      const data = await this.professorService.getStats();
+      return res.status(HttpStatus.OK).json({ statusCode: HttpStatus.OK, data });
+    } catch (error: unknown) {
+      return sendCaughtError(res, error);
+    }
+  }
+
   @Get('deleted')
   @Roles({ roles: ['ADMIN'] })
   @swagger.ApiOperation({ summary: 'List soft-deleted professors' })

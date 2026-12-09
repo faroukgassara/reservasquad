@@ -243,7 +243,10 @@ export async function sendNewsletter(id: string): Promise<NewsletterRecord> {
 export async function getUnsubscribeInfo(token: string): Promise<{ maskedEmail: string; optedOut: boolean }> {
     const headers = await CommonFunction.createHeaders({ withToken: false });
     const res = await api.get(`/api/public/newsletter/unsubscribe/${token}`, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw errorFrom(res.data, 'Lien de désinscription invalide ou expiré');
+    // The status tells a refused token apart from a server that could not answer.
+    if (res.status !== HttpStatus.SuccessOK) {
+        throw Object.assign(errorFrom(res.data, 'Lien de désinscription invalide ou expiré'), { status: res.status });
+    }
     return unwrapData<{ maskedEmail: string; optedOut: boolean }>(
         res.data as { data?: { maskedEmail: string; optedOut: boolean } },
     );

@@ -9,7 +9,12 @@ import {
   Query,
   Req,
   Res,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { FileUploadService } from 'src/common/common-services/file-upload.service';
+import { assertValidImageFile, validateImgOnly } from 'src/common/validators/file.validator';
 import { Response } from 'express';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import * as swagger from '@nestjs/swagger';
@@ -47,6 +52,12 @@ const CLIENT_SORTING_OPTIONS: SortingDecoratorOptions = {
   defaultOrder: ESort.asc,
 };
 
+// The live list can also be ordered by what each client still owes (computed, not a column).
+const CLIENT_LIST_SORTING_OPTIONS: SortingDecoratorOptions = {
+  ...CLIENT_SORTING_OPTIONS,
+  allowedFields: [...CLIENT_SORTING_OPTIONS.allowedFields, 'remaining'],
+};
+
 const CLIENT_SEARCH_FIELDS = ['firstName', 'lastName', 'phone', 'email', 'cin', 'taxId'];
 
 @swagger.ApiTags('credit-backoffice')
@@ -61,7 +72,10 @@ const CLIENT_SEARCH_FIELDS = ['firstName', 'lastName', 'phone', 'email', 'cin', 
   { status: HttpStatus.INTERNAL_SERVER_ERROR, description: 'INTERNAL_SERVER_ERROR' },
 )
 export class CreditBackofficeController {
-  constructor(private readonly creditService: CreditService) {}
+  constructor(
+    private readonly creditService: CreditService,
+    private readonly fileUploadService: FileUploadService,
+  ) {}
 
   private async validateDto<T extends object>(
     cls: new () => T,
@@ -98,13 +112,13 @@ export class CreditBackofficeController {
   @Get('clients/list')
   @swagger.ApiOperation({ summary: 'List credit clients with their balance' })
   @ApiPaginationQuery({ defaultPage: 1, defaultPerPage: 10, maxPerPage: 100 })
-  @ApiSortingQuery(CLIENT_SORTING_OPTIONS)
+  @ApiSortingQuery(CLIENT_LIST_SORTING_OPTIONS)
   @ApiSearchQuery({ fields: CLIENT_SEARCH_FIELDS })
   async listClients(
     @Res() res: Response,
     @PaginationQuery({ defaultPage: 1, defaultPerPage: 10, maxPerPage: 100 })
     pagination: PaginationData,
-    @SortingQuery(CLIENT_SORTING_OPTIONS) orderBy: Record<string, unknown>[],
+    @SortingQuery(CLIENT_LIST_SORTING_OPTIONS) orderBy: Record<string, unknown>[],
     @SearchQuery({ fields: CLIENT_SEARCH_FIELDS }) search: object,
     @Query('filter') filter?: string,
   ) {
@@ -181,6 +195,30 @@ export class CreditBackofficeController {
   async getEspaceQr(@Res() res: Response, @Param('id') id: string) {
     try {
       const data = await this.creditService.getEspaceInviteQr(id);
+      return res.status(HttpStatus.OK).json({ statusCode: HttpStatus.OK, data });
+    } catch (error: unknown) {
+      return sendCaughtError(res, error);
+    }
+  }
+
+  @Post('clients/:id/photo')
+  @Roles({ roles: ['ADMIN'] })
+  @swagger.ApiOperation({ summary: "Replace the profile photo of a client's student account" })
+  @swagger.ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('file', validateImgOnly))
+  async setClientPhoto(
+    @Req() req: IRequest,
+    @Res() res: Response,
+    @Param('id') id: string,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    try {
+      assertValidImageFile(file);
+      const data = await this.creditService.setClientPhoto(
+        id,
+        () => this.fileUploadService.upload('student-avatars', file),
+        req.user?.id,
+      );
       return res.status(HttpStatus.OK).json({ statusCode: HttpStatus.OK, data });
     } catch (error: unknown) {
       return sendCaughtError(res, error);

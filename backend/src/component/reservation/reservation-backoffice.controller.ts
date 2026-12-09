@@ -44,7 +44,7 @@ import { sendCaughtError } from 'src/common/utils/caught-error.util';
 import { IRequest } from 'src/interface/request/request.interface';
 
 const RESERVATION_SORTING_OPTIONS: SortingDecoratorOptions = {
-  allowedFields: ['createdAt', 'updatedAt', 'startAt', 'endAt', 'status', 'deletedAt'],
+  allowedFields: ['createdAt', 'updatedAt', 'startAt', 'endAt', 'status', 'price', 'deletedAt'],
   defaultSort: 'startAt',
 };
 

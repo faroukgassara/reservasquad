@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Icon from "@/components/Primitives/Icon/Icon";
+import { ESize, IconComponentsEnum } from "@/Enum/Enum";
 import { useTranslation } from "@/features/espace-games/hooks/useTranslation";
 import { Button } from "./Button";
 import { Card } from "./Card";
@@ -34,19 +36,19 @@ export function WaitingRoom({ roomCode, onCancel }: WaitingRoomProps) {
       {roomCode && (
         <>
           <div>
-            <p className="text-sm text-stone-600 dark:text-stone-400">{t("roomCode")}</p>
-            <p dir="ltr" className="select-all font-mono text-4xl font-bold tracking-[0.3em] text-amber-600 dark:text-amber-400">
+            <p className="text-sm text-gray-600">{t("roomCode")}</p>
+            <p dir="ltr" className="select-all font-mono text-4xl font-bold tracking-[0.3em] text-accent-600">
               {roomCode}
             </p>
           </div>
-          <p className="text-stone-700 dark:text-stone-300">{t("shareRoom")}</p>
+          <p className="text-gray-700">{t("shareRoom")}</p>
           <Button onClick={copyLink} className="w-full">
-            <span aria-hidden="true">{copied ? "✅" : "🔗"}</span>
+            {copied ? <Icon name={IconComponentsEnum.check} size={ESize.sm} color="text-white" /> : null}
             {copied ? t("copied") : t("copyLink")}
           </Button>
         </>
       )}
-      <p role="status" className="flex items-center gap-2 text-stone-600 dark:text-stone-400">
+      <p role="status" className="flex items-center gap-2 text-gray-600">
         <Spinner />
         {roomCode ? t("waitingForOpponent") : t("connecting")}
       </p>

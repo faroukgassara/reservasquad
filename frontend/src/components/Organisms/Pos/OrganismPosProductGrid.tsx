@@ -5,6 +5,7 @@ import { memo, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 import Div from '@/components/Primitives/Div/Div';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Input from '@/components/Primitives/Input/Input';
 import Label from '@/components/Primitives/Label/Label';
@@ -24,6 +25,8 @@ interface IOrganismPosProductGrid {
     products: PosProduct[];
     categories: PosCategory[];
     isLoading: boolean;
+    /** Set when loading failed: shows an error with retry instead of an empty shop. */
+    onRetry?: () => void;
     onAdd: (product: PosProduct) => void;
 }
 
@@ -35,12 +38,12 @@ const CATEGORY_THEMES = [
     },
     {
         card: 'border-success-200/90 bg-gradient-to-br from-success-50/90 via-success-50/40 to-white hover:border-success-400 hover:shadow-success-500/10 text-success-950',
-        badge: 'bg-success-500 text-white shadow-success-500/25',
+        badge: 'bg-solid-success text-white shadow-success-500/25',
         icon: IconComponentsEnum.sparkles,
     },
     {
         card: 'border-warning-200/90 bg-gradient-to-br from-warning-50/90 via-warning-50/40 to-white hover:border-warning-400 hover:shadow-warning-500/10 text-warning-950',
-        badge: 'bg-warning-500 text-white shadow-warning-500/25',
+        badge: 'bg-solid-warning text-white shadow-warning-500/25',
         icon: IconComponentsEnum.printer,
     },
     {
@@ -96,6 +99,7 @@ function OrganismPosProductGrid({
     products,
     categories,
     isLoading,
+    onRetry,
     onAdd,
 }: Readonly<IOrganismPosProductGrid>) {
     const t = useTranslations('pos.register');
@@ -141,7 +145,7 @@ function OrganismPosProductGrid({
                         type="button"
                         onClick={() => setCategoryId(null)}
                         className={twMerge(
-                            'flex size-10 shrink-0 items-center justify-center gap-1.5 rounded-xl transition-all sm:size-auto sm:px-3 sm:py-2 cursor-pointer',
+                            'flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-xl transition-all sm:w-auto sm:px-3 cursor-pointer',
                             !activeCategory
                                 ? 'bg-primary-50 text-primary-700 font-bold border border-primary-200 shadow-2xs'
                                 : 'text-gray-600 hover:bg-gray-100',
@@ -164,7 +168,8 @@ function OrganismPosProductGrid({
                                 <button
                                     type="button"
                                     onClick={() => setCategoryId(null)}
-                                    className="hover:opacity-75 cursor-pointer"
+                                    aria-label={t('home')}
+                                    className="-my-2 -me-2 flex size-11 cursor-pointer items-center justify-center hover:opacity-75"
                                 >
                                     <Icon name={IconComponentsEnum.close} size={ESize.xs} color="text-primary-700" />
                                 </button>
@@ -230,7 +235,9 @@ function OrganismPosProductGrid({
                     </Div>
                 ) : null}
 
-                {!isLoading && visibleProducts.length === 0 ? (
+                {!isLoading && onRetry ? <ErrorState onRetry={onRetry} /> : null}
+
+                {!isLoading && !onRetry && visibleProducts.length === 0 ? (
                     <Div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
                         <Icon name={IconComponentsEnum.shoppingCart} size={ESize.lg} color="text-gray-300" />
                         <Label variant={EVariantLabel.bodySmall} color="text-gray-500" className="font-medium">
@@ -261,6 +268,11 @@ function OrganismPosProductGrid({
                                         alt={product.name}
                                         fallbackLetter={product.name?.charAt(0)}
                                     />
+                                    {outOfStock ? (
+                                        <span className="absolute inset-x-0 bottom-0 z-10 bg-solid-danger py-1 text-center text-[11px] font-bold uppercase text-white">
+                                            {t('outOfStock')}
+                                        </span>
+                                    ) : null}
                                     {/* Elevated High-Contrast Price Tag */}
                                     <div className="absolute end-2 top-2 z-10">
                                         <span className="inline-flex items-center rounded-xl bg-white/95 px-2.5 py-1 text-xs sm:text-sm font-black text-gray-900 shadow-md backdrop-blur-md border border-gray-200/90 transition-all duration-200 group-hover:scale-105 group-hover:bg-primary-600 group-hover:text-white group-hover:border-primary-600 group-hover:shadow-lg">

@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import Div from '@/components/Primitives/Div/Div';
-import Icon from '@/components/Primitives/Icon/Icon';
+import IconButton from '@/components/Primitives/IconButton/IconButton';
 import Label from '@/components/Primitives/Label/Label';
 import Skeleton from '@/components/Primitives/Skeleton/Skeleton';
 import { formatMoney, type DailyIncomeSummary as IDailyIncomeSummary } from '@/lib/daily-income-api';
@@ -25,7 +25,7 @@ function EnvelopeCard({
     isLoading,
 }: Readonly<{ envelope: IEnvelope; totalIncome: number; isLoading: boolean }>) {
     const t = useTranslations('admin.dailyIncome.summary');
-    const share = totalIncome > 0 ? Math.round((envelope.allocated / totalIncome) * 100) : 0;
+    const share = totalIncome > 0 ? Math.round((envelope.allocated / totalIncome) * 100) : null;
     const remainingRatio =
         envelope.allocated > 0 ? Math.min(100, Math.max(0, (envelope.available / envelope.allocated) * 100)) : 0;
     const isOverspent = envelope.available < 0;
@@ -40,7 +40,7 @@ function EnvelopeCard({
                     </Label>
                 </Div>
                 <Label variant={EVariantLabel.caption} color="text-gray-500" className="shrink-0 tabular-nums">
-                    {t('ofIncome', { value: share })}
+                    {share === null ? '—' : t('ofIncome', { value: share })}
                 </Label>
             </Div>
 
@@ -52,6 +52,7 @@ function EnvelopeCard({
                     <Skeleton className="mt-1 h-6 w-24" />
                 ) : (
                     <Label
+                        as="p"
                         variant={EVariantLabel.h5}
                         color={isOverspent ? 'text-danger-600' : 'text-gray-900'}
                         className="font-bold! tabular-nums"
@@ -122,6 +123,7 @@ export default function DailyIncomeSummary({
     onEditPreviousMonthRest: () => void;
 }>) {
     const t = useTranslations('admin.dailyIncome');
+    const tCommon = useTranslations('common');
 
     const totalIncome = summary?.totalIncome ?? 0;
     const netBalance = summary?.netBalance ?? 0;
@@ -185,7 +187,7 @@ export default function DailyIncomeSummary({
                     {isLoading ? (
                         <Skeleton className="mt-1 h-8 w-36" />
                     ) : (
-                        <Label variant={EVariantLabel.h3} color="text-gray-900" className="font-bold! tabular-nums">
+                        <Label as="p" variant={EVariantLabel.h3} color="text-gray-900" className="font-bold! tabular-nums">
                             {formatMoney(totalIncome)}
                         </Label>
                     )}
@@ -201,12 +203,13 @@ export default function DailyIncomeSummary({
                                     {formatMoney(summary?.previousMonthRest ?? 0)}
                                 </Label>
                             )}
-                            <Icon
-                                name={IconComponentsEnum.edit}
+                            <IconButton
+                                icon={IconComponentsEnum.edit}
+                                label={tCommon('edit')}
                                 size={ESize.xs}
                                 color="text-gray-500"
-                                className="cursor-pointer hover:text-primary-500"
-                                handleClick={onEditPreviousMonthRest}
+                                className="-m-2"
+                                onClick={onEditPreviousMonthRest}
                             />
                         </Div>
                     ) : null}
@@ -251,6 +254,7 @@ export default function DailyIncomeSummary({
                         <Skeleton className="mt-1 h-8 w-32" />
                     ) : (
                         <Label
+                            as="p"
                             variant={EVariantLabel.h3}
                             color={netBalance < 0 ? 'text-danger-600' : 'text-success-700'}
                             className="font-bold! tabular-nums"

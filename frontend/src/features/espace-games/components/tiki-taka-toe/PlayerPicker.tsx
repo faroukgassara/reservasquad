@@ -56,7 +56,7 @@ export function PlayerPicker({ index, prompt, excludeId, onPick, onCancel }: Pla
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50/60 p-4 motion-safe:animate-pop-in dark:border-amber-900 dark:bg-amber-950/20">
+    <div className="flex flex-col gap-3 rounded-2xl border border-accent-200 bg-primary-25 p-4 motion-safe:animate-pop-in">
       <label htmlFor={inputId} className="font-semibold">
         {prompt}
       </label>
@@ -80,14 +80,14 @@ export function PlayerPicker({ index, prompt, excludeId, onPick, onCancel }: Pla
             setActive(0);
           }}
           onKeyDown={handleKeyDown}
-          className="min-h-11 w-full rounded-xl border border-stone-300 bg-white px-4 text-base focus:border-amber-500 focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-500/40 dark:border-stone-700 dark:bg-stone-900"
+          className="min-h-11 w-full rounded-xl border border-gray-300 bg-white px-4 text-base focus:border-primary-500 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-500"
         />
         <ul
           id={listId}
           role="listbox"
           aria-label={t("searchPlayer")}
           hidden={!open}
-          className="mt-2 flex max-h-72 flex-col overflow-y-auto rounded-xl border border-stone-200 bg-white p-1 dark:border-stone-800 dark:bg-stone-900"
+          className="mt-2 flex max-h-72 flex-col overflow-y-auto rounded-xl border border-gray-200 bg-white p-1"
         >
           {results.map((player, position) => (
             <li
@@ -99,14 +99,14 @@ export function PlayerPicker({ index, prompt, excludeId, onPick, onCancel }: Pla
               onMouseEnter={() => setActive(position)}
               onClick={() => pick(position)}
               className={`cursor-pointer rounded-lg px-3 py-2.5 ${
-                position === active ? "bg-amber-500 text-stone-950" : "hover:bg-stone-100 dark:hover:bg-stone-800"
+                position === active ? "bg-primary-500 text-white" : "hover:bg-gray-100"
               }`}
             >
               {index.dataset.players[player].name}
             </li>
           ))}
           {results.length === 0 && (
-            <li role="presentation" className="px-3 py-2.5 text-stone-500 dark:text-stone-400">
+            <li role="presentation" className="px-3 py-2.5 text-gray-500">
               {t("noPlayersFound")}
             </li>
           )}

@@ -20,7 +20,7 @@ export interface PosCartLine {
     discountPct: number;
 }
 
-interface PosCartState {
+export interface PosCartState {
     lines: PosCartLine[];
     selectedLineId: string | null;
     client: PosClientRef | null;
@@ -54,6 +54,8 @@ interface PosCartContextValue extends PosCartState {
     setClient: (client: PosClientRef | null) => void;
     setNote: (note: string) => void;
     clear: () => void;
+    /** Undo of a clear: brings the removed lines back, with the number they had. */
+    restore: (snapshot: PosCartState) => void;
     /** A new number for this cart: its next validation is a new sale. */
     renewRequestId: () => void;
 }
@@ -217,6 +219,25 @@ export function PosCartProvider({ sessionId, children }: Readonly<{ sessionId: s
 
     const clear = useCallback(() => setState(emptyCart()), []);
 
+    const restore = useCallback((snapshot: PosCartState) => {
+        setState((prev) => {
+            if (prev.lines.length === 0) return snapshot;
+            // Something was added meanwhile: keep it, and don't add the same document twice.
+            const documentKey = (l: PosCartLine) => l.creditId || l.invoiceId || l.saleOrderId || l.subscriptionId;
+            const present = new Set(prev.lines.map(documentKey).filter(Boolean));
+            const back = snapshot.lines.filter((l) => {
+                const key = documentKey(l);
+                return !prev.lines.some((p) => p.id === l.id) && !(key && present.has(key));
+            });
+            return {
+                ...prev,
+                lines: [...back, ...prev.lines],
+                client: prev.client ?? snapshot.client,
+                note: prev.note || snapshot.note,
+            };
+        });
+    }, []);
+
     const renewRequestId = useCallback(() => {
         setState((prev) => ({ ...prev, requestId: newRequestId() }));
     }, []);
@@ -236,9 +257,10 @@ export function PosCartProvider({ sessionId, children }: Readonly<{ sessionId: s
             setClient,
             setNote,
             clear,
+            restore,
             renewRequestId,
         };
-    }, [state, addProduct, addDocumentLine, selectLine, updateLine, removeLine, setClient, setNote, clear, renewRequestId]);
+    }, [state, addProduct, addDocumentLine, selectLine, updateLine, removeLine, setClient, setNote, clear, restore, renewRequestId]);
 
     return <PosCartContext.Provider value={value}>{children}</PosCartContext.Provider>;
 }

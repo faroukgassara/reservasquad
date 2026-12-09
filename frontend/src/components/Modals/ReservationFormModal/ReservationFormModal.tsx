@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useForm, type ReactFormExtendedApi } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
@@ -14,9 +14,14 @@ import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
 import Checkbox from '@/components/Primitives/Checkbox/Checkbox';
 import DatePickerField from '@/components/Primitives/DatePicker/DatePickerField';
 import TimePickerField from '@/components/Primitives/DatePicker/TimePickerField';
+import ConfirmationModal from '@/components/Modals/ConfirmationModal/ConfirmationModal';
+import FormCancelButton from '@/components/Modals/FormCancelButton/FormCancelButton';
+import { useDiscardGuard } from '@/hooks/useDiscardGuard';
+import { useFormDirty } from '@/hooks/useFormDirty';
+import { addDays, toIsoDateKey } from '@/lib/date-utils';
 import { useCurrentModal } from '@/contexts/ModalContext';
 import { useToast } from '@/contexts/ToastContext';
-import { EButtonSize, EButtonType, EInputType, EToastType, EVariantLabel } from '@/Enum/Enum';
+import { EButtonSize, EButtonType, EInputType, ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import type { AvailabilityRoom, ReservationRecord, ReservationStatus } from '@/lib/reservation-api';
 import {
     calculateRoomReservationPrice,
@@ -25,6 +30,7 @@ import {
     type ReservationPriceMode,
     fetchAvailability,
     formatMoney,
+    resolveReservationFormPrice,
 } from '@/lib/reservation-api';
 import type { RoomRecord } from '@/lib/room-api';
 import type { ProfessorRecord } from '@/lib/professor-api';
@@ -201,6 +207,15 @@ function getDurationParts(startAt: string, endAt: string): { hours: number; minu
     };
 }
 
+/** The end that keeps the booking's length when its start moves, or null when there is none to keep. */
+function shiftEndTime(previousStart: string, previousEnd: string, nextStart: string): string | null {
+    const length = getTimeRangeMinutes(previousStart, previousEnd);
+    const match = /^(\d{2}):(\d{2})$/.exec(nextStart);
+    if (length === null || !match) return null;
+    const end = Math.min(Number(match[1]) * 60 + Number(match[2]) + length, 23 * 60 + 59);
+    return `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`;
+}
+
 function FormSection({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
     return (
         <Div className="space-y-3">
@@ -352,6 +367,10 @@ interface ReservationFormModalProps {
     defaultRoomId?: string;
     onDeleteSeriesFuture?: () => void;
     isDeletingSeries?: boolean;
+    /** Edit mode: open the "cancel this booking" confirmation. */
+    onCancelReservation?: () => void;
+    /** Edit mode: open the "delete this booking" confirmation. */
+    onDelete?: () => void;
 }
 
 export default function ReservationFormModal({
@@ -366,6 +385,8 @@ export default function ReservationFormModal({
     defaultRoomId,
     onDeleteSeriesFuture,
     isDeletingSeries = false,
+    onCancelReservation,
+    onDelete,
 }: Readonly<ReservationFormModalProps>) {
     const t = useTranslations('admin.reservations');
     const tCommon = useTranslations('common');
@@ -407,17 +428,51 @@ export default function ReservationFormModal({
 
     const { openToast } = useToast();
 
+    const [priceRejected, setPriceRejected] = useState(false);
+    const [confirmCancelStatus, setConfirmCancelStatus] = useState(false);
+
     const form = useForm({
         defaultValues,
         onSubmit: async ({ value }) => {
-            await onSubmit({
+            const values = {
                 ...value,
                 startAt: joinLocal(value.date, value.startTime),
                 endAt: joinLocal(value.date, value.endTime),
-            });
+            };
+            // A refused price keeps the dialog open, with the reason under the price.
+            if (resolveReservationFormPrice(values, rooms, professors) === null) {
+                setPriceRejected(true);
+                openToast(tCommon('error'), t('priceInvalid'), { type: EToastType.ERROR });
+                return;
+            }
+            setPriceRejected(false);
+            await onSubmit(values);
             closeModal();
         },
     });
+
+    const baseline: ReservationFormValues = reservation
+        ? {
+            ...defaultValues,
+            priceMode: inferReservationPriceMode(
+                reservation.price,
+                rooms.find((item) => item.id === reservation.roomId),
+                professors.find((item) => item.id === reservation.professorId),
+                defaultValues.startAt,
+                defaultValues.endAt,
+            ),
+        }
+        : defaultValues;
+    // startAt and endAt are derived from the date and the two times.
+    const isDirty = useFormDirty(form, baseline, ['startAt', 'endAt']);
+    const { guard, dialog: discardDialog } = useDiscardGuard(isDirty);
+
+    const moveByDays = (days: number) => {
+        const current = form.getFieldValue('date');
+        if (!current) return;
+        const next = toIsoDateKey(addDays(new Date(`${current}T00:00:00`), days));
+        syncReservationSlot(form, { date: next }, rooms, professors, false);
+    };
 
     useEffect(() => {
         if (!reservation) return;
@@ -462,6 +517,7 @@ export default function ReservationFormModal({
             canClose
             canCloseOnClickOutisde
             isDrawer
+            isDirty={isDirty}
         >
             <DrawerForm
                 onSubmit={async (e) => {
@@ -472,6 +528,25 @@ export default function ReservationFormModal({
             >
                 <DrawerScrollContent className="gap-6">
                     <FormSection title={t('sectionBooking')}>
+                        {isEdit ? (
+                            <Div className="flex flex-wrap items-center gap-2">
+                                <Label variant={EVariantLabel.bodySmall} color="text-gray-700">
+                                    {t('move')}
+                                </Label>
+                                {([[-1, 'movePreviousDay'], [1, 'moveNextDay'], [7, 'moveNextWeek']] as const).map(
+                                    ([days, key]) => (
+                                        <Button
+                                            key={key}
+                                            id={`reservation-${key}`}
+                                            type={EButtonType.secondary}
+                                            size={EButtonSize.small}
+                                            text={t(key)}
+                                            onClick={() => moveByDays(days)}
+                                        />
+                                    ),
+                                )}
+                            </Div>
+                        ) : null}
                         <Div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <form.Field
                                 name="professorId"
@@ -623,10 +698,15 @@ export default function ReservationFormModal({
                                                 value={state.value}
                                                 error={Boolean(errorMsg)}
                                                 onChange={(value) => {
+                                                    const endTime = shiftEndTime(
+                                                        form.getFieldValue('startTime'),
+                                                        form.getFieldValue('endTime'),
+                                                        value,
+                                                    );
                                                     handleChange(value);
                                                     syncReservationSlot(
                                                         form,
-                                                        { startTime: value },
+                                                        { startTime: value, ...(endTime ? { endTime } : {}) },
                                                         rooms,
                                                         professors,
                                                         !isEdit,
@@ -734,7 +814,11 @@ export default function ReservationFormModal({
                                 const duration = getDurationParts(startAt, endAt);
                                 if (!duration) return null;
                                 return (
-                                    <Label variant={EVariantLabel.caption} color="text-gray-500">
+                                    <Label
+                                        variant={EVariantLabel.caption}
+                                        color="text-primary-700"
+                                        className="w-fit rounded-full bg-primary-50 px-3 py-1 font-semibold"
+                                    >
                                         {t('duration', duration)}
                                     </Label>
                                 );
@@ -847,6 +931,7 @@ export default function ReservationFormModal({
                                                             ? String(state.meta.errors[0])
                                                             : undefined
                                                     }
+                                                    suffix={<span className="pe-2 text-sm text-gray-500">DT</span>}
                                                     onChange={(e) => handleChange(e.target.value)}
                                                 />
                                             )}
@@ -864,12 +949,22 @@ export default function ReservationFormModal({
                                             {t('price')}
                                         </Label>
                                         <Label
+                                            as="p"
                                             variant={EVariantLabel.h5}
                                             color="text-primary-700"
                                             className="mt-0.5 block"
                                         >
                                             {calculated === null ? '—' : formatMoney(calculated)}
                                         </Label>
+                                        {priceRejected && calculated === null ? (
+                                            <Label
+                                                variant={EVariantLabel.hint}
+                                                color="text-danger-600"
+                                                className="mt-1 block"
+                                            >
+                                                {t('priceInvalid')}
+                                            </Label>
+                                        ) : null}
                                         {priceMode === 'PROFESSOR' && professor?.specialPrice != null ? (
                                             <Label
                                                 variant={EVariantLabel.caption}
@@ -922,6 +1017,10 @@ export default function ReservationFormModal({
                                         ]}
                                         value={state.value}
                                         onChange={(value) => {
+                                            if (value === 'CANCELLED' && reservation?.status !== 'CANCELLED') {
+                                                if (state.value !== 'CANCELLED') setConfirmCancelStatus(true);
+                                                return;
+                                            }
                                             if (value === 'CONFIRMED' || value === 'CANCELLED') {
                                                 handleChange(value);
                                             }
@@ -1050,21 +1149,40 @@ export default function ReservationFormModal({
                                     size={EButtonSize.small}
                                     text={t('deleteSeriesFuture')}
                                     isLoading={isDeletingSeries}
-                                    onClick={onDeleteSeriesFuture}
+                                    onClick={() => guard(onDeleteSeriesFuture)}
+                                />
+                            ) : null}
+                        </Div>
+                    ) : null}
+
+                    {isEdit && (onCancelReservation || onDelete) ? (
+                        <Div className="flex flex-wrap gap-2 border-t border-gray-100 pt-4">
+                            {onCancelReservation && reservation?.status === 'CONFIRMED' ? (
+                                <Button
+                                    id="reservation-cancel-booking"
+                                    type={EButtonType.secondary}
+                                    size={EButtonSize.small}
+                                    text={t('cancelAction')}
+                                    onClick={() => guard(onCancelReservation)}
+                                />
+                            ) : null}
+                            {onDelete ? (
+                                <Button
+                                    id="reservation-delete-booking"
+                                    type={EButtonType.secondary}
+                                    size={EButtonSize.small}
+                                    iconPosition="left"
+                                    icon={{ name: IconComponentsEnum.trash, size: ESize.sm, color: 'text-danger-600' }}
+                                    text={tCommon('delete')}
+                                    className="border-danger-200! text-danger-600! hover:bg-danger-25!"
+                                    onClick={() => guard(onDelete)}
                                 />
                             ) : null}
                         </Div>
                     ) : null}
                 </DrawerScrollContent>
                 <DrawerActions>
-                    <Button
-                        id="reservation-cancel"
-                        type={EButtonType.secondary}
-                        size={EButtonSize.medium}
-                        text={tCommon('cancel')}
-                        onClick={closeModal}
-                        className="flex-1"
-                    />
+                    <FormCancelButton id="reservation-cancel" isDirty={isDirty} />
                     <Button
                         id="reservation-submit"
                         type={EButtonType.primary}
@@ -1076,6 +1194,23 @@ export default function ReservationFormModal({
                     />
                 </DrawerActions>
             </DrawerForm>
+            {discardDialog}
+            {confirmCancelStatus ? (
+                <ConfirmationModal
+                    overlay
+                    danger
+                    icon={IconComponentsEnum.alert}
+                    title={t('cancelAction')}
+                    description={t('cancelConfirm')}
+                    submitBtnText={t('cancelAction')}
+                    cancelBtnText={tCommon('return')}
+                    onCancel={() => setConfirmCancelStatus(false)}
+                    onSubmit={() => {
+                        form.setFieldValue('status', 'CANCELLED');
+                        setConfirmCancelStatus(false);
+                    }}
+                />
+            ) : null}
         </Modal>
     );
 }

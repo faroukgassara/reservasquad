@@ -12,6 +12,7 @@ import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
 import StatCard from '@/components/Primitives/StatCard/StatCard';
 import ProgressBar from '@/components/Primitives/ProgressBar/ProgressBar';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import PosThumbnail from './PosThumbnail';
 import { ProductSalesTrendChart, SingleProductSalesChart } from './ProductSalesCharts';
 import AnnualComparisonView from './AnnualComparisonView';
@@ -35,6 +36,8 @@ import {
 
 export default function OrganismProductAnalytics() {
     const t = useTranslations('pos.analytics');
+    const tProducts = useTranslations('pos.products');
+    const tCommon = useTranslations('common');
     const [preset, setPreset] = useState<AnalyticsTimeframePreset>('all');
     const [customStart, setCustomStart] = useState('');
     const [customEnd, setCustomEnd] = useState('');
@@ -69,7 +72,7 @@ export default function OrganismProductAnalytics() {
         preset,
     ];
 
-    const { data, isLoading, isError, error } = useQuery({
+    const { data, isLoading, isError, refetch } = useQuery({
         queryKey,
         queryFn: () =>
             fetchProductAnalytics({
@@ -104,27 +107,27 @@ export default function OrganismProductAnalytics() {
     const getRankBadge = (rank: number) => {
         if (rank === 1) {
             return (
-                <span className="flex size-7 items-center justify-center rounded-full bg-amber-100 font-bold text-amber-800 shadow-2xs dark:bg-amber-950/60 dark:text-amber-300">
+                <span className="flex size-7 items-center justify-center rounded-full bg-amber-100 font-bold text-amber-800 shadow-2xs">
                     🥇
                 </span>
             );
         }
         if (rank === 2) {
             return (
-                <span className="flex size-7 items-center justify-center rounded-full bg-slate-100 font-bold text-slate-700 shadow-2xs dark:bg-slate-800 dark:text-slate-300">
+                <span className="flex size-7 items-center justify-center rounded-full bg-slate-100 font-bold text-slate-700 shadow-2xs">
                     🥈
                 </span>
             );
         }
         if (rank === 3) {
             return (
-                <span className="flex size-7 items-center justify-center rounded-full bg-amber-50 font-bold text-amber-700 shadow-2xs dark:bg-amber-900/40 dark:text-amber-400">
+                <span className="flex size-7 items-center justify-center rounded-full bg-amber-50 font-bold text-amber-700 shadow-2xs">
                     🥉
                 </span>
             );
         }
         return (
-            <span className="flex size-7 items-center justify-center rounded-full bg-gray-100 text-xs font-bold text-gray-600 dark:bg-gray-800 dark:text-gray-400">
+            <span className="flex size-7 items-center justify-center rounded-full bg-gray-100 text-xs font-bold text-gray-600">
                 #{rank}
             </span>
         );
@@ -133,15 +136,16 @@ export default function OrganismProductAnalytics() {
     return (
         <Div className="space-y-6">
             {/* Filter Bar */}
-            <Div className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-2xs dark:border-gray-800 dark:bg-gray-900 sm:p-5">
+            <Div className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-2xs sm:p-5">
                 <Div className="flex flex-wrap items-center justify-between gap-3">
-                    <Div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
+                    <Div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-gray-100 p-1">
                         <button
                             type="button"
                             id="preset-all"
-                            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${preset === 'all'
-                                    ? 'bg-white text-primary-900 shadow-xs dark:bg-gray-700 dark:text-white'
-                                    : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
+                            aria-pressed={preset === 'all'}
+                            className={`min-h-11 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${preset === 'all'
+                                    ? 'bg-white text-primary-900 shadow-xs'
+                                    : 'text-gray-600 hover:text-gray-900'
                                 }`}
                             onClick={() => handlePresetChange('all')}
                         >
@@ -150,9 +154,10 @@ export default function OrganismProductAnalytics() {
                         <button
                             type="button"
                             id="preset-ytd"
-                            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${preset === 'ytd'
-                                    ? 'bg-white text-primary-900 shadow-xs dark:bg-gray-700 dark:text-white'
-                                    : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
+                            aria-pressed={preset === 'ytd'}
+                            className={`min-h-11 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${preset === 'ytd'
+                                    ? 'bg-white text-primary-900 shadow-xs'
+                                    : 'text-gray-600 hover:text-gray-900'
                                 }`}
                             onClick={() => handlePresetChange('ytd')}
                         >
@@ -161,9 +166,10 @@ export default function OrganismProductAnalytics() {
                         <button
                             type="button"
                             id="preset-30d"
-                            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${preset === '30d'
-                                    ? 'bg-white text-primary-900 shadow-xs dark:bg-gray-700 dark:text-white'
-                                    : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
+                            aria-pressed={preset === '30d'}
+                            className={`min-h-11 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${preset === '30d'
+                                    ? 'bg-white text-primary-900 shadow-xs'
+                                    : 'text-gray-600 hover:text-gray-900'
                                 }`}
                             onClick={() => handlePresetChange('30d')}
                         >
@@ -172,9 +178,10 @@ export default function OrganismProductAnalytics() {
                         <button
                             type="button"
                             id="preset-custom"
-                            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${preset === 'custom'
-                                    ? 'bg-white text-primary-900 shadow-xs dark:bg-gray-700 dark:text-white'
-                                    : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
+                            aria-pressed={preset === 'custom'}
+                            className={`min-h-11 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${preset === 'custom'
+                                    ? 'bg-white text-primary-900 shadow-xs'
+                                    : 'text-gray-600 hover:text-gray-900'
                                 }`}
                             onClick={() => handlePresetChange('custom')}
                         >
@@ -183,9 +190,10 @@ export default function OrganismProductAnalytics() {
                         <button
                             type="button"
                             id="preset-compare"
-                            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${preset === 'compare'
-                                    ? 'bg-white text-primary-900 shadow-xs dark:bg-gray-700 dark:text-white'
-                                    : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
+                            aria-pressed={preset === 'compare'}
+                            className={`min-h-11 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${preset === 'compare'
+                                    ? 'bg-white text-primary-900 shadow-xs'
+                                    : 'text-gray-600 hover:text-gray-900'
                                 }`}
                             onClick={() => handlePresetChange('compare')}
                         >
@@ -212,7 +220,7 @@ export default function OrganismProductAnalytics() {
 
                 {/* Custom Date Range Picker Inputs using primitive DatePickerField */}
                 {preset === 'custom' && (
-                    <Div className="flex flex-wrap items-end gap-3 border-t border-gray-100 pt-3 dark:border-gray-800">
+                    <Div className="flex flex-wrap items-end gap-3 border-t border-gray-100 pt-3">
                         <Div className="w-48 sm:w-56">
                             <DatePickerField
                                 id="analytics-custom-start"
@@ -242,15 +250,10 @@ export default function OrganismProductAnalytics() {
                 )}
             </Div>
 
-            {/* Error banner */}
-            {isError && (
-                <Div className="rounded-xl border border-danger-200 bg-danger-50 p-4 text-danger-800 dark:border-danger-900 dark:bg-danger-950/60 dark:text-danger-200">
-                    {error instanceof Error ? error.message : 'Error loading analytics'}
-                </Div>
-            )}
+            {isError ? <ErrorState onRetry={() => void refetch()} /> : null}
 
             {/* Content: Annual Comparison View or Standard Timeframe Views */}
-            {preset === 'compare' ? (
+            {isError ? null : preset === 'compare' ? (
                 <AnnualComparisonView
                     data={data?.monthlyTrends ?? []}
                     isLoading={isLoading}
@@ -268,7 +271,7 @@ export default function OrganismProductAnalytics() {
                     <Div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
                 <StatCard
                     icon={IconComponentsEnum.layers}
-                    iconBg="bg-primary-50 dark:bg-primary-950/60"
+                    iconBg="bg-primary-50"
                     iconColor="text-primary-600"
                     label={selectedProductId ? t('totalRevenue') : t('collectedRevenue')}
                     value={data ? formatMoney(data.summary.totalRevenue) : '—'}
@@ -276,15 +279,15 @@ export default function OrganismProductAnalytics() {
                 />
                 <StatCard
                     icon={IconComponentsEnum.shoppingCart}
-                    iconBg="bg-success-50 dark:bg-success-950/60"
+                    iconBg="bg-success-50"
                     iconColor="text-success-700"
                     label={t('totalUnitsSold')}
-                    value={data ? `${data.summary.totalUnitsSold} unités` : '—'}
+                    value={data ? tProducts('units', { count: data.summary.totalUnitsSold }) : '—'}
                     isLoading={isLoading}
                 />
                 <StatCard
                     icon={IconComponentsEnum.filetext}
-                    iconBg="bg-warning-50 dark:bg-warning-950/60"
+                    iconBg="bg-warning-50"
                     iconColor="text-warning-600"
                     label={t('totalOrders')}
                     value={data ? String(data.summary.totalOrdersCount) : '—'}
@@ -292,7 +295,7 @@ export default function OrganismProductAnalytics() {
                 />
                 <StatCard
                     icon={IconComponentsEnum.lock}
-                    iconBg="bg-accent-50 dark:bg-accent-950/60"
+                    iconBg="bg-accent-50"
                     iconColor="text-accent-600"
                     label={t('closedSessions')}
                     value={data ? String(data.summary.sessionsCount) : '—'}
@@ -302,7 +305,7 @@ export default function OrganismProductAnalytics() {
 
             {/* Product Breakdown Banner (if a specific product is filtered) */}
             {data?.productBreakdown && (
-                <Div className="overflow-hidden rounded-2xl border border-primary-200 bg-gradient-to-r from-primary-50/70 via-white to-white p-5 shadow-xs dark:border-primary-900/60 dark:from-primary-950/30 dark:via-gray-900 dark:to-gray-900">
+                <Div className="overflow-hidden rounded-2xl border border-primary-200 bg-gradient-to-r from-primary-50/70 via-white to-white p-5 shadow-xs">
                     <Div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                         <Div className="flex items-center gap-4">
                             <PosThumbnail
@@ -312,7 +315,7 @@ export default function OrganismProductAnalytics() {
                             />
                             <Div className="space-y-1">
                                 <Div className="flex items-center gap-2">
-                                    <Label variant={EVariantLabel.h4} color="text-gray-900" className="font-bold dark:text-gray-100">
+                                    <Label as="h2" variant={EVariantLabel.h4} color="text-gray-900" className="font-bold">
                                         {data.productBreakdown.product.name}
                                     </Label>
                                     {data.productBreakdown.product.categoryName && (
@@ -325,18 +328,25 @@ export default function OrganismProductAnalytics() {
                                     )}
                                 </Div>
                                 <Label variant={EVariantLabel.caption} color="text-gray-500">
-                                    {t('breakdownSubtitle')} · Prix actuel : {formatMoney(data.productBreakdown.product.price)} · En stock : {data.productBreakdown.product.stockQty}
+                                    {t('breakdownSubtitle')} ·{' '}
+                                    {t('currentPriceStock', {
+                                        price: formatMoney(data.productBreakdown.product.price),
+                                        stock: data.productBreakdown.product.stockQty,
+                                    })}
                                 </Label>
                             </Div>
                         </Div>
 
                         <Div className="flex items-center gap-4">
-                            <Div className="text-right">
-                                <span className="block text-xl font-extrabold text-primary-700 dark:text-primary-300">
+                            <Div className="text-end">
+                                <span className="block text-xl font-extrabold text-primary-700">
                                     {formatMoney(data.productBreakdown.totalRevenue)}
                                 </span>
                                 <span className="text-xs text-gray-500">
-                                    {data.productBreakdown.totalUnitsSold} unités en {data.productBreakdown.ordersCount} cmd
+                                    {t('unitsInOrders', {
+                                        units: data.productBreakdown.totalUnitsSold,
+                                        orders: data.productBreakdown.ordersCount,
+                                    })}
                                 </span>
                             </Div>
                             <Button
@@ -349,7 +359,7 @@ export default function OrganismProductAnalytics() {
                         </Div>
                     </Div>
 
-                    <Div className="mt-5 border-t border-gray-100 pt-4 dark:border-gray-800">
+                    <Div className="mt-5 border-t border-gray-100 pt-4">
                         <SingleProductSalesChart
                             data={data.productBreakdown.monthlyTrends}
                             productName={data.productBreakdown.product.name}
@@ -361,7 +371,7 @@ export default function OrganismProductAnalytics() {
             )}
 
             {/* Monthly Sales Trends Chart */}
-            <Div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-2xs dark:border-gray-800 dark:bg-gray-900 sm:p-6">
+            <Div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-2xs sm:p-6">
                 <ProductSalesTrendChart
                     data={data?.monthlyTrends ?? []}
                     title={data?.timeframe.granularity === 'session' ? t('salesTrendSessions') : t('salesTrend')}
@@ -373,10 +383,10 @@ export default function OrganismProductAnalytics() {
             </Div>
 
             {/* Top-Selling Products Leaderboard Card/Table */}
-            <Div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-2xs dark:border-gray-800 dark:bg-gray-900 sm:p-6">
+            <Div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-2xs sm:p-6">
                 <Div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <Div>
-                        <Label variant={EVariantLabel.h5} color="text-gray-900" className="font-semibold dark:text-gray-100">
+                        <Label as="h2" variant={EVariantLabel.h5} color="text-gray-900" className="font-semibold">
                             {t('topSellingProducts')}
                         </Label>
                         <Label variant={EVariantLabel.caption} color="text-gray-500">
@@ -385,13 +395,14 @@ export default function OrganismProductAnalytics() {
                     </Div>
 
                     {/* Toggle Leaderboard Order */}
-                    <Div className="inline-flex rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
+                    <Div className="inline-flex rounded-xl bg-gray-100 p-1">
                         <button
                             type="button"
                             id="leaderboard-tab-revenue"
-                            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${leaderboardTab === 'revenue'
-                                    ? 'bg-white text-primary-900 shadow-xs dark:bg-gray-700 dark:text-white'
-                                    : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
+                            aria-pressed={leaderboardTab === 'revenue'}
+                            className={`min-h-11 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${leaderboardTab === 'revenue'
+                                    ? 'bg-white text-primary-900 shadow-xs'
+                                    : 'text-gray-600 hover:text-gray-900'
                                 }`}
                             onClick={() => setLeaderboardTab('revenue')}
                         >
@@ -400,9 +411,10 @@ export default function OrganismProductAnalytics() {
                         <button
                             type="button"
                             id="leaderboard-tab-quantity"
-                            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${leaderboardTab === 'quantity'
-                                    ? 'bg-white text-primary-900 shadow-xs dark:bg-gray-700 dark:text-white'
-                                    : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
+                            aria-pressed={leaderboardTab === 'quantity'}
+                            className={`min-h-11 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${leaderboardTab === 'quantity'
+                                    ? 'bg-white text-primary-900 shadow-xs'
+                                    : 'text-gray-600 hover:text-gray-900'
                                 }`}
                             onClick={() => setLeaderboardTab('quantity')}
                         >
@@ -422,28 +434,28 @@ export default function OrganismProductAnalytics() {
                             {t('noData')}
                         </Div>
                     ) : (
-                        <table className="w-full min-w-[620px] text-left text-sm">
+                        <table className="w-full min-w-[620px] text-start text-sm">
                             <thead>
-                                <tr className="border-b border-gray-100 text-xs font-semibold uppercase tracking-wider text-gray-400 dark:border-gray-800 dark:text-gray-500">
-                                    <th className="py-3 pr-2 text-center w-12">{t('rank')}</th>
-                                    <th className="py-3 px-3">{t('product')}</th>
-                                    <th className="py-3 px-3">{t('price')}</th>
-                                    <th className="py-3 px-3 text-right">{t('unitsSold')}</th>
-                                    <th className="py-3 px-3 text-right">{t('revenue')}</th>
-                                    <th className="py-3 px-3 w-40">{t('percentOfCatalog')}</th>
-                                    <th className="py-3 pl-3 text-right">Action</th>
+                                <tr className="border-b border-gray-100 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                                    <th className="py-3 pe-2 text-center w-12">{t('rank')}</th>
+                                    <th className="py-3 px-3 text-start">{t('product')}</th>
+                                    <th className="py-3 px-3 text-start">{t('price')}</th>
+                                    <th className="py-3 px-3 text-end">{t('unitsSold')}</th>
+                                    <th className="py-3 px-3 text-end">{t('revenue')}</th>
+                                    <th className="py-3 px-3 w-40 text-start">{t('percentOfCatalog')}</th>
+                                    <th className="py-3 ps-3 text-end">{tCommon('actions')}</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                            <tbody className="divide-y divide-gray-100">
                                 {leaderboardItems.map((item: ProductLeaderboardItem) => {
                                     const isSelected = selectedProductId === item.productId;
                                     return (
                                         <tr
                                             key={item.productId}
-                                            className={`transition-colors hover:bg-gray-50/80 dark:hover:bg-gray-800/50 ${isSelected ? 'bg-primary-50/40 dark:bg-primary-950/20' : ''
+                                            className={`transition-colors hover:bg-gray-50/80 ${isSelected ? 'bg-primary-50/40' : ''
                                                 }`}
                                         >
-                                            <td className="py-3.5 pr-2 text-center">
+                                            <td className="py-3.5 pe-2 text-center">
                                                 <Div className="flex justify-center">
                                                     {getRankBadge(item.rank)}
                                                 </Div>
@@ -456,22 +468,22 @@ export default function OrganismProductAnalytics() {
                                                         className="size-9 rounded-xl"
                                                     />
                                                     <Div className="min-w-0">
-                                                        <span className="block truncate font-semibold text-gray-900 dark:text-gray-100">
+                                                        <span className="block truncate font-semibold text-gray-900">
                                                             {item.productName}
                                                         </span>
-                                                        <span className="text-xs text-gray-400 dark:text-gray-500">
+                                                        <span className="text-xs text-gray-400">
                                                             {item.categoryName ?? t('otherCategory')}
                                                         </span>
                                                     </Div>
                                                 </Div>
                                             </td>
-                                            <td className="py-3.5 px-3 text-gray-600 dark:text-gray-300">
+                                            <td className="py-3.5 px-3 text-gray-600">
                                                 {formatMoney(item.price)}
                                             </td>
-                                            <td className="py-3.5 px-3 text-right font-medium text-gray-900 dark:text-gray-100">
+                                            <td className="py-3.5 px-3 text-end font-medium text-gray-900">
                                                 {item.unitsSold}
                                             </td>
-                                            <td className="py-3.5 px-3 text-right font-bold text-gray-900 dark:text-gray-100">
+                                            <td className="py-3.5 px-3 text-end font-bold text-gray-900">
                                                 {formatMoney(item.totalRevenue)}
                                             </td>
                                             <td className="py-3.5 px-3">
@@ -481,19 +493,19 @@ export default function OrganismProductAnalytics() {
                                                         showPercent={false}
                                                         className="flex-1"
                                                     />
-                                                    <span className="w-10 text-right text-xs font-semibold text-gray-700 dark:text-gray-300 tabular-nums">
+                                                    <span className="w-10 text-end text-xs font-semibold text-gray-700 tabular-nums">
                                                         {item.percentageOfTotalSales}%
                                                     </span>
                                                 </Div>
                                             </td>
-                                            <td className="py-3.5 pl-3 text-right">
+                                            <td className="py-3.5 ps-3 text-end">
                                                 {item.productId.startsWith('doc:') ? null : (
                                                     <Button
                                                         id={`inspect-product-${item.productId}`}
                                                         text={isSelected ? t('selected') : t('detail')}
                                                         size={EButtonSize.small}
                                                         type={isSelected ? EButtonType.primary : EButtonType.secondary}
-                                                        className="rounded-lg px-2.5 py-1 text-xs"
+                                                        className="min-h-11 rounded-lg px-2.5 py-1 text-xs"
                                                         onClick={() =>
                                                             setSelectedProductId(
                                                                 isSelected ? null : item.productId,

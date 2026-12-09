@@ -5,6 +5,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 import Modal from '@/components/Primitives/Modal/Modal';
+import ConfirmationModal from '@/components/Modals/ConfirmationModal/ConfirmationModal';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
+import { useDiscardGuard } from '@/hooks/useDiscardGuard';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
 import Icon from '@/components/Primitives/Icon/Icon';
@@ -46,7 +49,7 @@ const TUNISIAN_DENOMINATIONS: CashDenomination[] = [
 ];
 
 const STEPPER_BUTTON =
-    'flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border text-lg font-semibold transition-colors active:scale-95 disabled:cursor-not-allowed disabled:opacity-30 sm:size-9';
+    'flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border text-lg font-semibold transition-colors active:scale-95 disabled:cursor-not-allowed disabled:opacity-30';
 
 function differenceColor(value: number): ELabelColor {
     if (value === 0) return 'text-success-700';
@@ -101,8 +104,12 @@ export default function PosCloseSessionModal({
     const [error, setError] = useState<string | null>(null);
     const [counts, setCounts] = useState<Record<string, number>>({});
     const [showCalculator, setShowCalculator] = useState(false);
+    const [confirmingDifference, setConfirmingDifference] = useState(false);
+    // A cash count takes minutes: never drop it without asking.
+    const isDirty = counted.trim() !== '' || note.trim() !== '';
+    const discard = useDiscardGuard(isDirty);
 
-    const { data: summary, isLoading: summaryLoading } = useQuery({
+    const { data: summary, isLoading: summaryLoading, isError, refetch } = useQuery({
         queryKey: ['pos-session-summary', sessionId],
         queryFn: () => fetchPosSessionSummary(sessionId),
     });
@@ -161,17 +168,28 @@ export default function PosCloseSessionModal({
     const expectedFloat = summary ? Math.min(summary.openingCash, summary.expectedCash) : 0;
     const difference = summary && hasCounted ? round3(countedValue - expectedFloat) : null;
 
+    const submit = () =>
+        onSubmit({
+            countedFloat: countedValue,
+            note: note.trim() || undefined,
+        });
+
     const handleSubmit = () => {
         if (!hasCounted) {
             setError(t('countedRequired'));
             return;
         }
         setError(null);
-        onSubmit({
-            countedFloat: countedValue,
-            note: note.trim() || undefined,
-        });
+        if (difference) {
+            setConfirmingDifference(true);
+            return;
+        }
+        submit();
     };
+
+    const signed = (value: number) => (value > 0 ? `+${formatMoney(value)}` : formatMoney(value));
+    const denominationLabel = (d: CashDenomination) =>
+        d.millimes < 1000 ? t('millimes', { count: d.millimes }) : `${d.millimes / 1000} DT`;
 
     const renderDifference = () => {
         if (difference === null) return null;
@@ -183,29 +201,30 @@ export default function PosCloseSessionModal({
         }
         const color = differenceColor(difference);
         return (
-            <Div
-                role="status"
-                className={twMerge('flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5', boxClassName)}
-            >
-                <Div className="flex min-w-0 items-center gap-2">
+            <Div role="status" className={twMerge('space-y-2 rounded-xl border px-3 py-2.5', boxClassName)}>
+                <Div className="flex items-center gap-2">
                     <Icon
                         name={difference === 0 ? IconComponentsEnum.checkCircle : IconComponentsEnum.alert}
                         size={ESize.sm}
                         color={color}
                         className="shrink-0"
                     />
-                    <Div className="flex min-w-0 flex-col">
-                        <Label variant={EVariantLabel.caption} color="text-gray-600">
-                            {t('differenceOnFloat')}
-                        </Label>
-                        <Label variant={EVariantLabel.bodySmall} color={color} className="font-semibold">
-                            {status}
-                        </Label>
-                    </Div>
+                    <Label variant={EVariantLabel.bodySmall} color={color} className="font-semibold">
+                        {status}
+                    </Label>
                 </Div>
-                <Label variant={EVariantLabel.subtitle} color={color} className="shrink-0 font-semibold tabular-nums">
-                    {difference > 0 ? `+${formatMoney(difference)}` : formatMoney(difference)}
-                </Label>
+                <dl className="grid grid-cols-3 gap-2 text-center">
+                    {[
+                        [t('expectedFloat'), formatMoney(expectedFloat), 'text-gray-900'],
+                        [t('counted'), formatMoney(countedValue), 'text-gray-900'],
+                        [t('difference'), signed(difference), color],
+                    ].map(([label, value, valueColor]) => (
+                        <div key={label} className="flex min-w-0 flex-col rounded-lg bg-white px-2 py-1.5">
+                            <dt className="text-xs text-gray-600">{label}</dt>
+                            <dd className={twMerge('text-sm font-semibold tabular-nums', valueColor)}>{value}</dd>
+                        </div>
+                    ))}
+                </dl>
             </Div>
         );
     };
@@ -223,7 +242,7 @@ export default function PosCloseSessionModal({
             >
                 <Div className="flex min-w-0 flex-1 flex-col">
                     <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="truncate font-semibold">
-                        {d.label}
+                        {denominationLabel(d)}
                     </Label>
                     <Label
                         variant={EVariantLabel.caption}
@@ -238,7 +257,7 @@ export default function PosCloseSessionModal({
                         type="button"
                         onClick={() => updateCount(d.id, -1)}
                         disabled={count <= 0}
-                        aria-label={t('decrease', { label: d.label })}
+                        aria-label={t('decrease', { label: denominationLabel(d) })}
                         className={twMerge(STEPPER_BUTTON, 'border-gray-200 bg-gray-50 text-gray-700 enabled:hover:bg-gray-100')}
                     >
                         −
@@ -250,13 +269,13 @@ export default function PosCloseSessionModal({
                         value={count === 0 ? '' : count}
                         placeholder="0"
                         onChange={(e) => setCountDirect(d.id, e.target.value)}
-                        aria-label={t('quantity', { label: d.label })}
+                        aria-label={t('quantity', { label: denominationLabel(d) })}
                         className="h-11 w-14 rounded-lg border border-gray-200 bg-white text-center text-base font-semibold tabular-nums text-gray-900 placeholder:text-gray-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 sm:h-9 sm:w-12 sm:text-sm"
                     />
                     <button
                         type="button"
                         onClick={() => updateCount(d.id, 1)}
-                        aria-label={t('increase', { label: d.label })}
+                        aria-label={t('increase', { label: denominationLabel(d) })}
                         className={twMerge(STEPPER_BUTTON, 'border-primary-200 bg-primary-50 text-primary-700 hover:bg-primary-100')}
                     >
                         +
@@ -276,12 +295,14 @@ export default function PosCloseSessionModal({
             title={t('title')}
             subTitle={t('subtitle')}
             canClose
-            canCloseOnClickOutisde
+            isDirty={isDirty}
             className="w-[min(94vw,620px)] max-h-[min(92dvh,820px)]"
             bodyClassName="flex min-h-0 flex-1 flex-col overflow-hidden p-0 sm:p-0"
         >
             <Div className="flex-1 min-h-0 overflow-y-auto px-4 pt-4 pb-6 sm:px-6 sm:pt-5 sm:pb-8 space-y-4">
-                {summaryLoading || !summary ? (
+                {isError && !summary ? (
+                    <ErrorState onRetry={() => void refetch()} />
+                ) : summaryLoading || !summary ? (
                     <Div className="flex justify-center py-10">
                         <Spinner size={ESize.lg} color="text-primary-500" />
                     </Div>
@@ -307,7 +328,7 @@ export default function PosCloseSessionModal({
                         <Div className="rounded-xl border border-warning-200 bg-warning-50 p-3">
                             <StepHeader
                                 step={1}
-                                badgeClassName="bg-warning-600"
+                                badgeClassName="bg-solid-warning"
                                 title={t('cashToSetAsideTitle')}
                                 subtitle={t('cashToSetAsideSubtitle')}
                                 aside={
@@ -437,7 +458,7 @@ export default function PosCloseSessionModal({
                     type={EButtonType.secondary}
                     size={EButtonSize.medium}
                     text={tCommon('cancel')}
-                    onClick={closeModal}
+                    onClick={() => discard.guard(closeModal)}
                     className="flex-1"
                 />
                 <Button
@@ -451,6 +472,25 @@ export default function PosCloseSessionModal({
                     className="flex-1 font-bold"
                 />
             </Div>
+            {discard.dialog}
+            {confirmingDifference && difference !== null ? (
+                <ConfirmationModal
+                    overlay
+                    danger
+                    icon={IconComponentsEnum.alert}
+                    title={t('confirmDifferenceTitle')}
+                    itemName={signed(difference)}
+                    description={t('confirmDifferenceBody', {
+                        expected: formatMoney(expectedFloat),
+                        counted: formatMoney(countedValue),
+                    })}
+                    submitBtnText={t('submit')}
+                    cancelBtnText={tCommon('cancel')}
+                    isLoading={isLoading}
+                    onSubmit={submit}
+                    onCancel={() => setConfirmingDifference(false)}
+                />
+            ) : null}
         </Modal>
     );
 }

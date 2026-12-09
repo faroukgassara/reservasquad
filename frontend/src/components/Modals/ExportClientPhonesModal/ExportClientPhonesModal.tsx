@@ -129,6 +129,7 @@ export default function ExportClientPhonesModal({
                             id="export-client-search"
                             leftIcon={IconComponentsEnum.search}
                             rightIcon={search ? IconComponentsEnum.close : undefined}
+                            rightIconLabel={tCommon('clearSearch')}
                             onRightIconClick={() => setSearch('')}
                             placeholder={t('searchPlaceholder')}
                             value={search}
@@ -145,6 +146,7 @@ export default function ExportClientPhonesModal({
                         </Label>
                         <Toggle
                             id="export-client-dedup"
+                            label={t('deduplicate')}
                             checked={deduplicate}
                             onChange={setDeduplicate}
                             size={EToggleSize.sm}

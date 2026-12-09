@@ -1,4 +1,6 @@
-import React, { createContext, forwardRef, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 import { EBadgeSize, EBadgeType, EInputSize, EInputStatus, EInputType, ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import Label from '../Label/Label';
@@ -6,6 +8,7 @@ import IDropdown, { IDropdownOption } from '@/interfaces/IPrimitives/IDropdown/I
 import Badge from '@/components/Primitives/Badge/Badge';
 import Icon from '../Icon/Icon';
 import Input from '@/components/Primitives/Input/Input';
+import { useFloatingPopover } from '@/components/Primitives/DatePicker/useFloatingPopover';
 import { INPUT_SIZES, INPUT_STATUS_FIELD, INPUT_STATUS_ICON_COLOR, INPUT_STATUS_HINT_COLOR } from '@/common/Data/Data';
 
 function resolveInputStatus(error?: boolean, status?: EInputStatus): EInputStatus {
@@ -62,124 +65,6 @@ function getTriggerWrapperClassName({
     );
 }
 
-interface DropdownContextType {
-    isOpen: boolean;
-    setIsOpen: (open: boolean) => void;
-    selectedValue: string | number | undefined;
-    handleSelect: (value: string | number) => void;
-    containerRef: React.RefObject<HTMLDivElement | null>;
-    contentRef: React.RefObject<HTMLDivElement | null>;
-    onClose?: () => void;
-}
-
-const DropdownContext = createContext<DropdownContextType | undefined>(undefined);
-
-export const useDropdown = () => {
-    const context = useContext(DropdownContext);
-    if (!context) {
-        throw new Error('useDropdown must be used within a DropdownProvider');
-    }
-    return context;
-};
-
-export const DropdownRoot = ({
-    children,
-    value,
-    onChange,
-    className,
-    keepOpen = false,
-    onClose,
-}: {
-    children: React.ReactNode;
-    value?: string | number;
-    onChange?: (value: string | number) => void;
-    className?: string;
-    keepOpen?: boolean;
-    onClose?: () => void;
-}) => {
-    const [isOpenState, setIsOpenState] = useState(false);
-    const containerRef = useRef<HTMLDivElement>(null);
-    const contentRef = useRef<HTMLDivElement>(null);
-
-    const setIsOpen = useCallback((open: boolean) => {
-        setIsOpenState(open);
-        if (!open) onClose?.();
-    }, [onClose]);
-
-    const handleSelect = useCallback((selected: string | number) => {
-        onChange?.(selected);
-        if (!keepOpen) setIsOpen(false);
-    }, [keepOpen, onChange, setIsOpen]);
-
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            const target = event.target as Node;
-            const inContainer = containerRef.current?.contains(target);
-            const inContent = contentRef.current?.contains(target);
-            if (!inContainer && !inContent) {
-                setIsOpen(false);
-            }
-        };
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, [setIsOpen]);
-
-    const contextValue = useMemo(
-        () => ({ isOpen: isOpenState, setIsOpen, selectedValue: value, handleSelect, containerRef, contentRef, onClose }),
-        [isOpenState, setIsOpen, value, handleSelect, onClose],
-    );
-
-    return (
-        <DropdownContext.Provider value={contextValue}>
-            <div ref={containerRef} className={twMerge('relative inline-block w-auto', className)}>
-                {children}
-            </div>
-        </DropdownContext.Provider>
-    );
-};
-
-export const DropdownTrigger = ({ children, className, disabled }: { children: React.ReactNode; className?: string; disabled?: boolean }) => {
-    const { isOpen, setIsOpen } = useDropdown();
-    return (
-        <button
-            type="button"
-            disabled={disabled}
-            aria-expanded={isOpen}
-            onClick={() => setIsOpen(!isOpen)}
-            className={twMerge('inline-flex w-full border-0 bg-transparent p-0 text-start', className)}
-        >
-            {children}
-        </button>
-    );
-};
-
-export const DropdownContent = ({
-    children,
-    className,
-    matchTriggerWidth = false,
-}: {
-    children: React.ReactNode;
-    className?: string;
-    matchTriggerWidth?: boolean;
-}) => {
-    const { isOpen, contentRef } = useDropdown();
-
-    if (!isOpen) return null;
-
-    return (
-        <div
-            ref={contentRef}
-            className={twMerge(
-                'absolute start-0 top-full z-dropdown mt-1 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg',
-                matchTriggerWidth ? 'w-full' : 'min-w-40',
-                className,
-            )}
-        >
-            {children}
-        </div>
-    );
-};
-
 const DropdownFieldLabel = ({
     label,
     required,
@@ -217,191 +102,6 @@ const DropdownHint = ({ hintText, error, status }: { hintText: string; error?: b
     );
 };
 
-interface IDropdownTriggerButton {
-    id: string;
-    placeholder?: string;
-    displayLabel?: string;
-    selectedOptions?: IDropdownOption[];
-    onRemoveOption?: (value: string | number) => void;
-    isMultiple?: boolean;
-    error?: boolean;
-    status?: EInputStatus;
-    size?: EInputSize;
-    disabled?: boolean;
-    className?: string;
-    leftIcon?: keyof typeof IconComponentsEnum;
-}
-
-const DropdownSelectedBadges = ({
-    id,
-    selectedOptions,
-    onRemoveOption,
-}: {
-    id: string;
-    selectedOptions: IDropdownOption[];
-    onRemoveOption?: (value: string | number) => void;
-}) => (
-    <>
-        {selectedOptions.map((option) => (
-            <span
-                key={option.value}
-                onClick={(event) => event.stopPropagation()}
-                onKeyDown={(event) => event.stopPropagation()}
-                role="none"
-            >
-                <Badge
-                    id={`${id}-badge-${option.value}`}
-                    text={option.label}
-                    type={EBadgeType.revprimary}
-                    size={EBadgeSize.tiny}
-                    isDismissible
-                    onDismiss={() => onRemoveOption?.(option.value)}
-                    onClick={(event: React.MouseEvent) => event.stopPropagation()}
-                />
-            </span>
-        ))}
-    </>
-);
-
-const DropdownTriggerContent = ({
-    id,
-    placeholder,
-    displayLabel,
-    selectedOptions,
-    onRemoveOption,
-    isMultiple,
-    size,
-    hasLeftIcon = false,
-}: {
-    id: string;
-    placeholder?: string;
-    displayLabel?: string;
-    selectedOptions: IDropdownOption[];
-    onRemoveOption?: (value: string | number) => void;
-    isMultiple: boolean;
-    size: EInputSize;
-    hasLeftIcon?: boolean;
-}) => {
-    const sizeConfig = INPUT_SIZES[size];
-    const hasSelectedBadges = isMultiple && selectedOptions.length > 0;
-    const hasValue = isMultiple ? hasSelectedBadges : Boolean(displayLabel);
-
-    if (isMultiple) {
-        return (
-            <div
-                className={twMerge(
-                    'flex min-w-0 flex-1 items-center',
-                    getTriggerHorizontalPadding(size, hasLeftIcon),
-                    hasSelectedBadges && 'flex-wrap gap-1',
-                )}
-            >
-                {hasSelectedBadges ? (
-                    <DropdownSelectedBadges
-                        id={id}
-                        selectedOptions={selectedOptions}
-                        onRemoveOption={onRemoveOption}
-                    />
-                ) : (
-                    <Label variant={EVariantLabel.bodySmall} color="text-gray-400" className="truncate">
-                        {placeholder || 'Select an option'}
-                    </Label>
-                )}
-            </div>
-        );
-    }
-
-    return (
-        <div
-            className={twMerge(
-                'flex h-full min-w-0 flex-1 items-center',
-                getTriggerHorizontalPadding(size, hasLeftIcon),
-                sizeConfig.text,
-            )}
-        >
-            <Label
-                variant={EVariantLabel.bodySmall}
-                color={hasValue ? 'text-gray-900' : 'text-gray-400'}
-                className="truncate leading-none"
-            >
-                {displayLabel || placeholder || 'Select an option'}
-            </Label>
-        </div>
-    );
-};
-
-const DropdownTriggerButton = forwardRef<HTMLButtonElement, IDropdownTriggerButton>(
-    ({
-        id,
-        error,
-        status,
-        size = EInputSize.medium,
-        className,
-        disabled,
-        placeholder,
-        displayLabel,
-        selectedOptions = [],
-        onRemoveOption,
-        isMultiple = false,
-        leftIcon,
-    }, ref) => {
-        const { isOpen, setIsOpen } = useDropdown();
-        const resolvedStatus = resolveInputStatus(error, status);
-        const sizeConfig = INPUT_SIZES[size];
-        const iconColor = INPUT_STATUS_ICON_COLOR[resolvedStatus];
-        const hasSelectedBadges = isMultiple && selectedOptions.length > 0;
-        const hasValue = isMultiple ? hasSelectedBadges : Boolean(displayLabel);
-        const hasLeftIcon = Boolean(leftIcon);
-
-        return (
-            <button
-                type="button"
-                id={id}
-                ref={ref}
-                disabled={disabled}
-                aria-expanded={isOpen}
-                onClick={() => setIsOpen(!isOpen)}
-                className={getTriggerWrapperClassName({
-                    status: resolvedStatus,
-                    size,
-                    disabled,
-                    hasValue,
-                    isOpen,
-                    isMultiple,
-                    hasSelectedBadges,
-                    className,
-                })}
-            >
-                {leftIcon && (
-                    <Icon
-                        color={iconColor}
-                        className={twMerge('pointer-events-none absolute top-1/2 -translate-y-1/2', sizeConfig.iconLeft)}
-                        name={leftIcon}
-                        size={sizeConfig.iconSize}
-                    />
-                )}
-                <DropdownTriggerContent
-                    id={id}
-                    placeholder={placeholder}
-                    displayLabel={displayLabel}
-                    selectedOptions={selectedOptions}
-                    onRemoveOption={onRemoveOption}
-                    isMultiple={isMultiple}
-                    size={size}
-                    hasLeftIcon={hasLeftIcon}
-                />
-                <Icon
-                    name={isOpen ? IconComponentsEnum.chevronUp : IconComponentsEnum.chevronDown}
-                    color={iconColor}
-                    className={twMerge('pointer-events-none absolute top-1/2 -translate-y-1/2', sizeConfig.iconRight)}
-                    size={sizeConfig.iconSize}
-                />
-            </button>
-        );
-    },
-);
-
-DropdownTriggerButton.displayName = 'DropdownTriggerButton';
-
 const DropdownOptionItem = ({
     option,
     isSelected,
@@ -413,11 +113,13 @@ const DropdownOptionItem = ({
 }) => (
     <button
         type="button"
+        role="option"
+        aria-selected={isSelected}
+        tabIndex={-1}
         onClick={onSelect}
-        data-selected={isSelected || undefined}
         className={twMerge(
             'flex w-full items-center justify-between gap-2 px-3 py-2 text-start text-sm text-gray-900',
-            'cursor-pointer transition-colors hover:bg-primary-50',
+            'cursor-pointer transition-colors hover:bg-primary-50 focus:bg-primary-50 focus:outline-none',
             isSelected && 'bg-gray-50',
         )}
     >
@@ -430,39 +132,6 @@ const DropdownOptionItem = ({
         )}
     </button>
 );
-
-const DropdownOptionsList = ({
-    options: visibleOptions,
-    isMultiple,
-    selectedValues,
-    onMultipleSelect,
-}: {
-    options: IDropdownOption[];
-    isMultiple: boolean;
-    selectedValues: (string | number)[];
-    onMultipleSelect: (value: string | number) => void;
-}) => {
-    const { handleSelect } = useDropdown();
-
-    return (
-        <>
-            {visibleOptions.map((option) => {
-                const isSelected = selectedValues.includes(option.value);
-                return (
-                    <DropdownOptionItem
-                        key={option.value}
-                        option={option}
-                        isSelected={!!isSelected}
-                        onSelect={() => {
-                            if (isMultiple) onMultipleSelect(option.value);
-                            else handleSelect(option.value);
-                        }}
-                    />
-                );
-            })}
-        </>
-    );
-};
 
 function isMultipleValue(value: IDropdown['value']): value is (string | number)[] {
     return Array.isArray(value);
@@ -482,17 +151,6 @@ function getSingleTriggerLabel(
     return selected?.label;
 }
 
-function getEmptyMessage(
-    search: string,
-    hideSelected: boolean,
-    selectedCount: number,
-    totalOptions: number,
-): string {
-    if (search) return 'No results';
-    if (hideSelected && selectedCount === totalOptions) return 'All selected';
-    return 'No options';
-}
-
 const Dropdown = ({
     id,
     label,
@@ -503,7 +161,7 @@ const Dropdown = ({
     hintText,
     disabled,
     className,
-    placeholder = 'Select...',
+    placeholder,
     containerClassName,
     leftIcon,
     options,
@@ -511,24 +169,28 @@ const Dropdown = ({
     onChange,
     searchable = false,
 }: IDropdown) => {
+    const tCommon = useTranslations('common');
     const generatedId = useId();
     const fieldId = id || generatedId;
     const searchId = `${fieldId}-search`;
+    const listId = `${fieldId}-list`;
+    const valueId = `${fieldId}-value`;
     const [search, setSearch] = useState('');
+    const [isOpen, setIsOpen] = useState(false);
+    const [width, setWidth] = useState(0);
+    const anchorRef = useRef<HTMLDivElement>(null);
+    const { mounted, triggerRef, popoverRef, popoverStyle, isPositioned } = useFloatingPopover(isOpen);
 
     const isMultiple = isMultipleValue(value);
     const selectedValues = useMemo(() => toSelectedValues(value), [value]);
-
-    const selectedOption = !isMultiple
-        ? options.find((option) => option.value === value)
-        : undefined;
-
     const selectedOptions = useMemo(
         () => options.filter((option) => selectedValues.includes(option.value)),
         [options, selectedValues],
     );
-
     const hideSelected = searchable && isMultiple;
+    const hasSelectedBadges = isMultiple && selectedOptions.length > 0;
+    const displayLabel = isMultiple ? undefined : getSingleTriggerLabel(selectedValues, options);
+    const placeholderText = placeholder || tCommon('select');
 
     const visibleOptions = useMemo(() => {
         const query = search.trim().toLowerCase();
@@ -539,110 +201,260 @@ const Dropdown = ({
         });
     }, [options, search, selectedValues, hideSelected]);
 
-    const handleClose = useCallback(() => setSearch(''), []);
+    const open = () => {
+        if (disabled) return;
+        setWidth(anchorRef.current?.offsetWidth ?? 0);
+        setIsOpen(true);
+    };
+
+    const close = useCallback((refocus: boolean) => {
+        setIsOpen(false);
+        setSearch('');
+        if (refocus) triggerRef.current?.focus();
+    }, [triggerRef]);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const onMouseDown = (event: MouseEvent) => {
+            const target = event.target as Node;
+            if (anchorRef.current?.contains(target) || popoverRef.current?.contains(target)) return;
+            close(false);
+        };
+        document.addEventListener('mousedown', onMouseDown);
+        return () => document.removeEventListener('mousedown', onMouseDown);
+    }, [isOpen, close, popoverRef]);
+
+    const optionNodes = () =>
+        Array.from(popoverRef.current?.querySelectorAll<HTMLButtonElement>('[role="option"]') ?? []);
+
+    // Focus moves into the list once it is on screen (the popover is hidden until it is placed).
+    useEffect(() => {
+        if (!isPositioned) return;
+        const popover = popoverRef.current;
+        if (searchable) {
+            // Not on touch screens: it would raise the keyboard over the list.
+            if (window.matchMedia('(pointer: fine)').matches) popover?.querySelector('input')?.focus({ preventScroll: true });
+            return;
+        }
+        const target = popover?.querySelector<HTMLElement>('[aria-selected="true"]') ?? popover?.querySelector<HTMLElement>('[role="option"]');
+        target?.focus({ preventScroll: true });
+    }, [isPositioned, searchable, popoverRef]);
 
     const scrollToSelected = useCallback((list: HTMLDivElement | null) => {
-        const selected = list?.querySelector<HTMLElement>('[data-selected="true"]');
+        const selected = list?.querySelector<HTMLElement>('[aria-selected="true"]');
         if (!list || !selected) return;
         const offset = selected.offsetTop - list.offsetTop;
         list.scrollTop = offset - list.clientHeight / 2 + selected.offsetHeight / 2;
     }, []);
 
-    const handleSingleSelect = useCallback((val: string | number) => {
-        onChange?.(val);
-    }, [onChange]);
-
-    const handleMultipleSelect = useCallback((val: string | number) => {
-        const current = toSelectedValues(value);
-        const isAdditive = searchable && hideSelected;
-
-        let next: (string | number)[];
-        if (isAdditive) {
-            next = current.includes(val) ? current : [...current, val];
-        } else if (current.includes(val)) {
-            next = current.filter((item) => item !== val);
-        } else {
-            next = [...current, val];
+    const select = (picked: string | number) => {
+        if (!isMultiple) {
+            onChange?.(picked);
+            close(true);
+            return;
         }
+        if (hideSelected) {
+            if (!selectedValues.includes(picked)) onChange?.([...selectedValues, picked]);
+            setSearch('');
+            // The picked option leaves the list: keep the focus in the popover.
+            popoverRef.current?.querySelector('input')?.focus({ preventScroll: true });
+            return;
+        }
+        onChange?.(
+            selectedValues.includes(picked)
+                ? selectedValues.filter((item) => item !== picked)
+                : [...selectedValues, picked],
+        );
+    };
 
-        onChange?.(next);
+    const onTriggerKeyDown = (event: React.KeyboardEvent) => {
+        if (isOpen && event.key === 'Escape') {
+            event.preventDefault();
+            close(true);
+        } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            if (isOpen) optionNodes()[0]?.focus();
+            else open();
+        }
+    };
 
-        if (isAdditive) setSearch('');
-    }, [onChange, searchable, hideSelected, value]);
+    const onPopoverKeyDown = (event: React.KeyboardEvent) => {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            close(true);
+            return;
+        }
+        // The browser then tabs on from the trigger.
+        if (event.key === 'Tab') {
+            close(true);
+            return;
+        }
+        const inSearch = event.target instanceof HTMLInputElement;
+        if (inSearch && event.key === 'Enter') {
+            event.preventDefault();
+            if (visibleOptions[0]) select(visibleOptions[0].value);
+            return;
+        }
+        const nodes = optionNodes();
+        const current = nodes.indexOf(event.target as HTMLButtonElement);
+        let next: number | undefined;
+        if (event.key === 'ArrowDown') next = current + 1;
+        else if (event.key === 'ArrowUp') next = current - 1;
+        else if (event.key === 'Home' && !inSearch) next = 0;
+        else if (event.key === 'End' && !inSearch) next = nodes.length - 1;
+        if (next === undefined || nodes.length === 0) return;
+        event.preventDefault();
+        nodes[(next + nodes.length) % nodes.length].focus();
+    };
 
-    const handleRemoveOption = useCallback((val: string | number) => {
-        const current = toSelectedValues(value);
-        onChange?.(current.filter((item) => item !== val));
-    }, [onChange, value]);
-
-    const displayLabel = !isMultiple
-        ? getSingleTriggerLabel(selectedValues, options) ?? selectedOption?.label
-        : undefined;
-
-    const emptyMessage = getEmptyMessage(
-        search,
-        hideSelected,
-        selectedValues.length,
-        options.length,
+    const resolvedStatus = resolveInputStatus(error, status);
+    const sizeConfig = INPUT_SIZES[size];
+    const iconColor = INPUT_STATUS_ICON_COLOR[resolvedStatus];
+    const boxClassName = getTriggerWrapperClassName({
+        status: resolvedStatus,
+        size,
+        disabled,
+        hasValue: isMultiple ? hasSelectedBadges : Boolean(displayLabel),
+        isOpen,
+        isMultiple,
+        hasSelectedBadges,
+        className,
+    });
+    const triggerProps = {
+        type: 'button' as const,
+        id: fieldId,
+        disabled,
+        'aria-haspopup': 'listbox' as const,
+        'aria-expanded': isOpen,
+        'aria-controls': isOpen ? listId : undefined,
+        onClick: () => (isOpen ? close(false) : open()),
+        onKeyDown: onTriggerKeyDown,
+    };
+    const icons = (
+        <>
+            {leftIcon && (
+                <Icon
+                    color={iconColor}
+                    className={twMerge('pointer-events-none absolute top-1/2 -translate-y-1/2', sizeConfig.iconLeft)}
+                    name={leftIcon}
+                    size={sizeConfig.iconSize}
+                />
+            )}
+            <Icon
+                name={isOpen ? IconComponentsEnum.chevronUp : IconComponentsEnum.chevronDown}
+                color={iconColor}
+                className={twMerge('pointer-events-none absolute top-1/2 -translate-y-1/2', sizeConfig.iconRight)}
+                size={sizeConfig.iconSize}
+            />
+        </>
     );
+    const padding = getTriggerHorizontalPadding(size, Boolean(leftIcon));
 
     return (
-        <DropdownRoot
-            value={!isMultiple ? (value as string | number | undefined) : undefined}
-            onChange={!isMultiple ? handleSingleSelect : undefined}
-            keepOpen={isMultiple}
-            onClose={handleClose}
-            className={twMerge('relative flex w-full flex-col', containerClassName)}
-        >
+        <div className={twMerge('relative flex w-full flex-col', containerClassName)}>
             {label && <DropdownFieldLabel label={label} required={required} fieldId={fieldId} />}
 
-            <div className="relative w-full">
-                <DropdownTriggerButton
-                    id={fieldId}
-                    className={className}
-                    error={error}
-                    status={status}
-                    size={size}
-                    disabled={disabled}
-                    placeholder={placeholder}
-                    displayLabel={displayLabel}
-                    isMultiple={isMultiple}
-                    selectedOptions={selectedOptions}
-                    onRemoveOption={handleRemoveOption}
-                    leftIcon={leftIcon}
-                />
-
-                <DropdownContent matchTriggerWidth className="flex flex-col">
-                    {searchable && (
-                        <div className="border-b border-gray-100 p-2">
-                            <Input
-                                id={searchId}
-                                type={EInputType.text}
-                                size={size}
-                                placeholder="Search..."
-                                value={search}
-                                onChange={(event: React.ChangeEvent<HTMLInputElement>) => setSearch(event.target.value)}
-                            />
+            <div ref={anchorRef} className="relative w-full">
+                {isMultiple ? (
+                    // The trigger lies under the badges: their remove buttons cannot sit inside another button.
+                    <div className={boxClassName}>
+                        <button
+                            {...triggerProps}
+                            ref={triggerRef}
+                            aria-label={label ? undefined : placeholderText}
+                            className="absolute inset-0 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-primary-500 disabled:cursor-not-allowed"
+                        />
+                        {icons}
+                        <div className={twMerge('pointer-events-none relative flex min-w-0 flex-1 items-center', padding, hasSelectedBadges && 'flex-wrap gap-1')}>
+                            {hasSelectedBadges ? (
+                                selectedOptions.map((option) => (
+                                    <span key={option.value} className="pointer-events-auto">
+                                        <Badge
+                                            id={`${fieldId}-badge-${option.value}`}
+                                            text={option.label}
+                                            type={EBadgeType.revprimary}
+                                            size={EBadgeSize.tiny}
+                                            isDismissible={!disabled}
+                                            onDismiss={() => onChange?.(selectedValues.filter((item) => item !== option.value))}
+                                        />
+                                    </span>
+                                ))
+                            ) : (
+                                <Label variant={EVariantLabel.bodySmall} color="text-gray-400" className="truncate">
+                                    {placeholderText}
+                                </Label>
+                            )}
                         </div>
-                    )}
-
-                    <div ref={scrollToSelected} className="max-h-48 overflow-y-auto py-1">
-                        {visibleOptions.length > 0 ? (
-                            <DropdownOptionsList
-                                options={visibleOptions}
-                                isMultiple={isMultiple}
-                                selectedValues={selectedValues}
-                                onMultipleSelect={handleMultipleSelect}
-                            />
-                        ) : (
-                            <div className="px-3 py-3 text-sm text-gray-400">{emptyMessage}</div>
-                        )}
                     </div>
-                </DropdownContent>
+                ) : (
+                    <button {...triggerProps} ref={triggerRef} aria-describedby={valueId} className={boxClassName}>
+                        {icons}
+                        <span id={valueId} className={twMerge('flex h-full min-w-0 flex-1 items-center', padding, sizeConfig.text)}>
+                            <Label
+                                variant={EVariantLabel.bodySmall}
+                                color={displayLabel ? 'text-gray-900' : 'text-gray-400'}
+                                className="truncate leading-none"
+                            >
+                                {displayLabel || placeholderText}
+                            </Label>
+                        </span>
+                    </button>
+                )}
             </div>
 
+            {isOpen && mounted &&
+                createPortal(
+                    <div
+                        ref={popoverRef}
+                        data-floating
+                        style={{ ...popoverStyle, width: width || undefined }}
+                        onKeyDown={onPopoverKeyDown}
+                        className="flex min-w-40 flex-col overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg"
+                    >
+                        {searchable && (
+                            <div className="border-b border-gray-100 p-2">
+                                <Input
+                                    id={searchId}
+                                    type={EInputType.text}
+                                    size={size}
+                                    aria-label={tCommon('search')}
+                                    placeholder={`${tCommon('search')}…`}
+                                    value={search}
+                                    onChange={(event: React.ChangeEvent<HTMLInputElement>) => setSearch(event.target.value)}
+                                />
+                            </div>
+                        )}
+
+                        <div
+                            ref={scrollToSelected}
+                            id={listId}
+                            role="listbox"
+                            aria-label={label || placeholderText}
+                            aria-multiselectable={isMultiple || undefined}
+                            className="max-h-48 overflow-y-auto py-1"
+                        >
+                            {visibleOptions.map((option) => (
+                                <DropdownOptionItem
+                                    key={option.value}
+                                    option={option}
+                                    isSelected={selectedValues.includes(option.value)}
+                                    onSelect={() => select(option.value)}
+                                />
+                            ))}
+                        </div>
+                        {visibleOptions.length === 0 && (
+                            <div className="px-3 py-3 text-sm text-gray-400">
+                                {search
+                                    ? tCommon('noResults')
+                                    : tCommon(hideSelected && options.length > 0 ? 'allSelected' : 'noOptions')}
+                            </div>
+                        )}
+                    </div>,
+                    document.body,
+                )}
+
             {hintText && <DropdownHint hintText={hintText} error={error} status={status} />}
-        </DropdownRoot>
+        </div>
     );
 };
 

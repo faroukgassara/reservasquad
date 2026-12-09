@@ -5,6 +5,7 @@ import { useTicTacToeDuel } from "@/features/espace-games/hooks/useTicTacToeDuel
 import { useTranslation } from "@/features/espace-games/hooks/useTranslation";
 import { Button } from "../Button";
 import { ConnectionLost } from "../ConnectionLost";
+import { QuitButton } from "../QuitButton";
 import { RoomLobby } from "../RoomLobby";
 import { Spinner } from "../Spinner";
 import { WaitingRoom } from "../WaitingRoom";
@@ -44,7 +45,7 @@ export function TicTacToeDuel() {
       {status === "closed" && <ConnectionLost onBack={room.leave} />}
 
       {!duel && connected && (
-        <p role="status" className="flex items-center justify-center gap-2 text-stone-600 dark:text-stone-400">
+        <p role="status" className="flex items-center justify-center gap-2 text-gray-600">
           <Spinner />
           {t("connecting")}
         </p>
@@ -60,7 +61,7 @@ export function TicTacToeDuel() {
                 connected &&
                 duel.rematch.opponent &&
                 !duel.rematch.me && (
-                  <p role="status" className="font-medium text-amber-700 dark:text-amber-300">
+                  <p role="status" className="font-medium text-primary-700">
                     {t("rematchOffered")}
                   </p>
                 )
@@ -79,9 +80,7 @@ export function TicTacToeDuel() {
           <Board key={duel.round} game={duel.game} interactive={room.myTurn && connected} onPlay={room.play} />
           <MoveAnnouncer game={duel.game} />
           {connected && !outcome && (
-            <Button variant="secondary" onClick={room.leave} className="self-center">
-              {t("leaveRoom")}
-            </Button>
+            <QuitButton label={t("leaveRoom")} onQuit={room.leave} className="self-center" />
           )}
         </>
       )}

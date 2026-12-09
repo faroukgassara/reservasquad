@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpStatus, Param, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpStatus, Param, Post, Query, Req, Res } from '@nestjs/common';
 import { Response } from 'express';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import * as swagger from '@nestjs/swagger';
@@ -11,7 +11,7 @@ import {
 import { PaginationData } from 'src/common/pagination/types';
 import { sendCaughtError } from 'src/common/utils/caught-error.util';
 import { IRequest } from 'src/interface/request/request.interface';
-import { ClosePosSessionDto, OpenPosSessionDto } from 'src/dto/pos/posSession.dto';
+import { ClosePosSessionDto, FetchPosSessionsDto, OpenPosSessionDto } from 'src/dto/pos/posSession.dto';
 import { PosSessionService } from './pos-session.service';
 import { validateBody } from './pos.utils';
 
@@ -59,9 +59,10 @@ export class PosSessionController {
     @Res() res: Response,
     @PaginationQuery({ defaultPage: 1, defaultPerPage: 10, maxPerPage: 100 })
     pagination: PaginationData,
+    @Query() query: FetchPosSessionsDto,
   ) {
     try {
-      const data = await this.sessionService.list(pagination);
+      const data = await this.sessionService.list(pagination, query);
       return res.status(HttpStatus.OK).json({ statusCode: HttpStatus.OK, data });
     } catch (error: unknown) {
       return sendCaughtError(res, error);

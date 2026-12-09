@@ -1,29 +1,25 @@
 'use client'
 
-import { HTMLAttributes, ReactNode, useEffect, useRef, MouseEvent } from 'react'
+import { HTMLAttributes, ReactNode, MouseEvent } from 'react'
 
 type Props = HTMLAttributes<HTMLDivElement> & {
     children?: ReactNode
-    onClickSelf?: (e: MouseEvent<HTMLDivElement, MouseEvent>) => void
+    /** Called for clicks on the element itself, not on its children (e.g. a backdrop). */
+    onClickSelf?: (e: MouseEvent<HTMLDivElement>) => void
 }
 
-const Div = ({ onClickSelf, ...rest }: Props) => {
-    const myRef = useRef<HTMLDivElement | null>(null)
-
-    useEffect(() => {
-        const handleClick = (event: globalThis.MouseEvent) => {
-            if (myRef.current && event.target === myRef.current) {
-                onClickSelf?.(event as unknown as MouseEvent<HTMLDivElement, MouseEvent>)
-            }
+const Div = ({ onClickSelf, onClick, ...rest }: Props) => (
+    <div
+        {...rest}
+        onClick={
+            onClickSelf
+                ? (event) => {
+                      onClick?.(event)
+                      if (event.target === event.currentTarget) onClickSelf(event)
+                  }
+                : onClick
         }
-
-        document.addEventListener('click', handleClick, true)
-        return () => {
-            document.removeEventListener('click', handleClick, true)
-        }
-    }, [myRef, onClickSelf])
-
-    return <div {...rest} ref={myRef} />
-}
+    />
+)
 
 export default Div

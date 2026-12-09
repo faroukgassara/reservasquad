@@ -14,8 +14,11 @@ import Label from '@/components/Primitives/Label/Label';
 import DatePickerField from '@/components/Primitives/DatePicker/DatePickerField';
 import Div from '@/components/Primitives/Div/Div';
 import Button from '@/components/Primitives/Button/Button';
+import FormCancelButton from '@/components/Modals/FormCancelButton/FormCancelButton';
+import { useFormDirty } from '@/hooks/useFormDirty';
 import { useCurrentModal } from '@/contexts/ModalContext';
-import { EButtonSize, EButtonType, EVariantLabel } from '@/Enum/Enum';
+import { EButtonSize, EButtonType, EInputType, EVariantLabel } from '@/Enum/Enum';
+import { todayDateInputValue } from '@/lib/credit-api';
 import {
     formatMoney,
     toDateInputValue,
@@ -73,11 +76,13 @@ export default function DailyIncomeFormModal({
     const benefitsPct = settings?.benefitsPercentage ?? 20;
     const savingsForChargesPct = settings?.savingsForChargesPercentage ?? 10;
 
+    const defaultValues = {
+        date: entry ? toDateInputValue(entry.date) : todayDateInputValue(),
+        totalIncome: entry ? String(entry.totalIncome) : '',
+    };
+
     const form = useForm({
-        defaultValues: {
-            date: entry ? toDateInputValue(entry.date) : '',
-            totalIncome: entry ? String(entry.totalIncome) : '',
-        },
+        defaultValues,
         onSubmit: async ({ value }) => {
             await onSubmit(value as DailyIncomeFormValues);
             closeModal();
@@ -89,6 +94,8 @@ export default function DailyIncomeFormModal({
         form.setFieldValue('date', toDateInputValue(entry.date));
         form.setFieldValue('totalIncome', String(entry.totalIncome));
     }, [entry, form]);
+
+    const isDirty = useFormDirty(form, defaultValues);
 
     return (
         <Modal
@@ -102,6 +109,7 @@ export default function DailyIncomeFormModal({
             canClose
             canCloseOnClickOutisde
             isDrawer
+            isDirty={isDirty}
         >
             <DrawerForm
                 onSubmit={(e) => {
@@ -114,7 +122,7 @@ export default function DailyIncomeFormModal({
                     <form.Field
                         name="date"
                         validators={{
-                            onSubmit: ({ value }) => (value ? undefined : t('date')),
+                            onSubmit: ({ value }) => (value ? undefined : t('dateRequired')),
                         }}
                     >
                         {({ state, handleChange }) => (
@@ -161,6 +169,8 @@ export default function DailyIncomeFormModal({
                                 label={t('totalIncome')}
                                 value={state.value}
                                 id="daily-income-total"
+                                type={EInputType.number}
+                                suffix={<span className="pe-2 text-sm text-gray-500">DT</span>}
                                 onChange={(e) => handleChange(e.target.value)}
                                 required
                                 hintText={state.meta.errors?.[0]}
@@ -245,14 +255,7 @@ export default function DailyIncomeFormModal({
                     </form.Subscribe>
                 </DrawerScrollContent>
                 <DrawerActions>
-                    <Button
-                        id="daily-income-cancel"
-                        type={EButtonType.secondary}
-                        size={EButtonSize.medium}
-                        text={tCommon('cancel')}
-                        onClick={closeModal}
-                        className="flex-1"
-                    />
+                    <FormCancelButton id="daily-income-cancel" isDirty={isDirty} />
                     <Button
                         id="daily-income-submit"
                         type={EButtonType.primary}

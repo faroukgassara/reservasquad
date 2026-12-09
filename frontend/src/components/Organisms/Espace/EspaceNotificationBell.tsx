@@ -39,8 +39,16 @@ function deepLink(notification: StudentNotification): string | null {
     return url;
 }
 
+/** Roughly more than the two lines the list shows. */
+function isLong(notification: StudentNotification): boolean {
+    const body = notification.body ?? '';
+    return notification.title.length > 60 || body.length > 70 || body.includes('\n');
+}
+
 export default function EspaceNotificationBell({ tone = 'default' }: Readonly<EspaceNotificationBellProps>) {
     const t = useTranslations('espace.inbox');
+    const tCommon = useTranslations('common');
+    const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
     const router = useRouter();
     const queryClient = useQueryClient();
     const [open, setOpen] = useState(false);
@@ -135,11 +143,25 @@ export default function EspaceNotificationBell({ tone = 'default' }: Readonly<Es
         };
     }, [open]);
 
-    const onItemClick = (notification: StudentNotification) => {
+    const toggleExpanded = (notification: StudentNotification) => {
         if (!notification.readAt) readOne.mutate(notification.id);
+        setExpanded((current) => {
+            const next = new Set(current);
+            if (!next.delete(notification.id)) next.add(notification.id);
+            return next;
+        });
+    };
+
+    /** A notification with a link goes there; one without stays open to be read. */
+    const onItemClick = (notification: StudentNotification) => {
         const href = deepLink(notification);
+        if (!href) {
+            toggleExpanded(notification);
+            return;
+        }
+        if (!notification.readAt) readOne.mutate(notification.id);
         setOpen(false);
-        if (href) router.push(href);
+        router.push(href);
     };
 
     const onDark = tone === 'onDark';
@@ -158,7 +180,7 @@ export default function EspaceNotificationBell({ tone = 'default' }: Readonly<Es
                       className="flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg"
                   >
                       <Div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-4 py-3">
-                          <Label variant={EVariantLabel.h6} color="text-gray-900" className="min-w-0 truncate">
+                          <Label as="p" variant={EVariantLabel.h6} color="text-gray-900" className="min-w-0 truncate">
                               {t('title')}
                           </Label>
                           {unread > 0 ? (
@@ -186,7 +208,7 @@ export default function EspaceNotificationBell({ tone = 'default' }: Readonly<Es
                                   <button
                                       type="button"
                                       onClick={() => void refetch()}
-                                      className="cursor-pointer rounded-md px-2 py-1 hover:bg-gray-50"
+                                      className="min-h-11 cursor-pointer rounded-md px-3 hover:bg-gray-50"
                                   >
                                       <Label variant={EVariantLabel.caption} color="text-primary-600" className="font-semibold">
                                           {t('retry')}
@@ -203,14 +225,21 @@ export default function EspaceNotificationBell({ tone = 'default' }: Readonly<Es
                               <ul className="divide-y divide-gray-100">
                                   {items.map((notification) => {
                                       const isUnread = !notification.readAt;
+                                      const long = isLong(notification);
+                                      const isExpanded = expanded.has(notification.id);
+                                      const textClass = isExpanded ? 'whitespace-pre-line break-words' : 'line-clamp-2';
                                       return (
-                                          <li key={notification.id}>
+                                          <li
+                                              key={notification.id}
+                                              className={twMerge('flex items-start', isUnread && 'bg-primary-25')}
+                                          >
                                               <button
                                                   type="button"
                                                   onClick={() => onItemClick(notification)}
+                                                  aria-expanded={long && !deepLink(notification) ? isExpanded : undefined}
                                                   className={twMerge(
-                                                      'flex w-full items-start gap-3 px-4 py-3 text-start transition-colors hover:bg-gray-50',
-                                                      isUnread && 'bg-primary-25',
+                                                      'flex min-w-0 flex-1 items-start gap-3 py-3 ps-4 text-start transition-colors hover:bg-gray-50',
+                                                      long ? 'pe-1' : 'pe-4',
                                                   )}
                                               >
                                                   <span
@@ -223,16 +252,12 @@ export default function EspaceNotificationBell({ tone = 'default' }: Readonly<Es
                                                       <Label
                                                           variant={EVariantLabel.bodySmall}
                                                           color="text-gray-900"
-                                                          className="line-clamp-2 font-semibold"
+                                                          className={twMerge(textClass, 'font-semibold')}
                                                       >
                                                           {notification.title}
                                                       </Label>
                                                       {notification.body ? (
-                                                          <Label
-                                                              variant={EVariantLabel.caption}
-                                                              color="text-gray-600"
-                                                              className="line-clamp-2"
-                                                          >
+                                                          <Label variant={EVariantLabel.caption} color="text-gray-600" className={textClass}>
                                                               {notification.body}
                                                           </Label>
                                                       ) : null}
@@ -241,6 +266,22 @@ export default function EspaceNotificationBell({ tone = 'default' }: Readonly<Es
                                                       </Label>
                                                   </Div>
                                               </button>
+                                              {long ? (
+                                                  <button
+                                                      type="button"
+                                                      onClick={() => toggleExpanded(notification)}
+                                                      aria-expanded={isExpanded}
+                                                      aria-label={tCommon(isExpanded ? 'hideDetails' : 'showDetails')}
+                                                      className="me-1 mt-1.5 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg hover:bg-gray-100"
+                                                  >
+                                                      <Icon
+                                                          name={IconComponentsEnum.chevronDown}
+                                                          size={ESize.sm}
+                                                          color="text-gray-500"
+                                                          className={twMerge('transition-transform', isExpanded && 'rotate-180')}
+                                                      />
+                                                  </button>
+                                              ) : null}
                                           </li>
                                       );
                                   })}

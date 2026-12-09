@@ -9,6 +9,7 @@ import Div from '@/components/Primitives/Div/Div';
 import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Toggle from '@/components/Primitives/Toggle/Toggle';
 import { useCurrentModal } from '@/contexts/ModalContext';
 import { useToast } from '@/contexts/ToastContext';
@@ -60,7 +61,7 @@ export default function PosExportInventoryModal({
     const categories = initialCategories?.length ? initialCategories : fetchedCategories;
 
     // Fetch products matching the current inventory filter
-    const { data: products = [], isLoading } = useQuery({
+    const { data: products = [], isLoading, isError, refetch } = useQuery({
         queryKey: ['pos-inventory-export-preview', selectedCategoryId, stockableOnly],
         queryFn: () =>
             fetchPosProductsInventory({
@@ -82,9 +83,9 @@ export default function PosExportInventoryModal({
         subtitle: t('exportInventorySubtitle'),
         scope: selectedCategoryName || t('exportScope'),
         date: tCommon('date'),
-        image: 'Image',
+        image: t('image'),
         productName: t('name'),
-        stock: 'Stock',
+        stock: t('stock'),
         category: t('category'),
         totalProducts: t('totalProducts'),
         totalUnits: t('totalUnits'),
@@ -125,7 +126,7 @@ export default function PosExportInventoryModal({
             });
             openToast(tCommon('success'), t('exportSuccess'), { type: EToastType.SUCCESS });
         } catch {
-            openToast(tCommon('error'), 'Export failed', { type: EToastType.ERROR });
+            openToast(tCommon('error'), tCommon('loadFailed'), { type: EToastType.ERROR });
         } finally {
             setIsExportingPdf(false);
         }
@@ -146,7 +147,7 @@ export default function PosExportInventoryModal({
             });
             openToast(tCommon('success'), t('exportSuccess'), { type: EToastType.SUCCESS });
         } catch {
-            openToast(tCommon('error'), 'Export failed', { type: EToastType.ERROR });
+            openToast(tCommon('error'), tCommon('loadFailed'), { type: EToastType.ERROR });
         } finally {
             setIsExportingCsv(false);
         }
@@ -182,6 +183,7 @@ export default function PosExportInventoryModal({
                         <Div className="flex items-center gap-2 pt-2 sm:pt-4">
                             <Toggle
                                 id="pos-export-stockable-toggle"
+                                label={t('stockableOnlyFilter')}
                                 checked={stockableOnly}
                                 onChange={setStockableOnly}
                                 size={EToggleSize.sm}
@@ -197,7 +199,9 @@ export default function PosExportInventoryModal({
                     </Div>
                 </Div>
 
-                {!isLoading && products.length === 0 ? (
+                {isError ? <ErrorState onRetry={() => void refetch()} /> : null}
+
+                {!isLoading && !isError && products.length === 0 ? (
                     <Div className="rounded-xl border border-dashed border-gray-200 bg-white py-6 text-center">
                         <Label variant={EVariantLabel.caption} color="text-gray-500">
                             {t('exportEmpty')}
@@ -242,7 +246,7 @@ export default function PosExportInventoryModal({
                     <Div className="flex flex-col justify-between rounded-2xl border-2 border-success-200/80 bg-gradient-to-br from-success-50/60 via-white to-white p-4 shadow-2xs transition-all hover:border-success-400">
                         <Div className="space-y-1.5">
                             <Div className="flex items-center gap-2">
-                                <div className="flex size-8 items-center justify-center rounded-lg bg-success-600 text-white shadow-xs">
+                                <div className="flex size-8 items-center justify-center rounded-lg bg-solid-success text-white shadow-xs">
                                     <Icon name={IconComponentsEnum.layers} size={ESize.xs} color="text-white" />
                                 </div>
                                 <span className="font-bold text-sm text-gray-900">{t('exportCsv')}</span>

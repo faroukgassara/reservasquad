@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { AnimatePresence, motion } from 'framer-motion';
 import { twMerge } from 'tailwind-merge';
@@ -13,7 +13,11 @@ import Checkbox from '@/components/Primitives/Checkbox/Checkbox';
 import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
 import DatePickerField from '@/components/Primitives/DatePicker/DatePickerField';
 import Div from '@/components/Primitives/Div/Div';
-import Icon from '@/components/Primitives/Icon/Icon';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
+import FilterChips, { type IFilterChip } from '@/components/Organisms/FilterChips/FilterChips';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { useUrlFilters } from '@/hooks/useUrlFilters';
+import { formatDateNumeric } from '@/lib/date-utils';
 import Label from '@/components/Primitives/Label/Label';
 import ConfirmationModal from '@/components/Modals/ConfirmationModal/ConfirmationModal';
 import ReservationFormModal, { type ReservationFormValues } from '@/components/Modals/ReservationFormModal/ReservationFormModal';
@@ -73,7 +77,7 @@ type PaidFilter = 'all' | 'paid' | 'unpaid';
 type StatusFilter = 'all' | ReservationStatus;
 
 function formatDate(value: string): string {
-    return new Date(value).toLocaleDateString('fr-FR', { dateStyle: 'short' });
+    return formatDateNumeric(value);
 }
 
 function formatTime(value: string): string {
@@ -91,17 +95,24 @@ export default function ReservationsAdminPage() {
     const tStatus = useTranslations('status');
     const { isAllowed } = useAuthorization();
     const canManage = isAllowed({ anyRoles: ['ADMIN', 'USER'] });
-    const [searchValue, setSearchValue] = useState('');
     const [page, setPage] = useState(1);
-    const [roomFilter, setRoomFilter] = useState('all');
-    const [professorFilter, setProfessorFilter] = useState('all');
-    const [paidFilter, setPaidFilter] = useState<PaidFilter>('all');
-    const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-    const [fromDate, setFromDate] = useState('');
-    const [toDate, setToDate] = useState('');
+    const { filters, update, reset } = useUrlFilters({
+        q: '',
+        room: 'all',
+        professor: 'all',
+        paid: 'all',
+        status: 'all',
+        from: '',
+        to: '',
+        sort: 'startAt:desc',
+    });
+    const { q: searchValue, room: roomFilter, professor: professorFilter, from: fromDate, to: toDate } = filters;
+    const paidFilter = filters.paid as PaidFilter;
+    const statusFilter = filters.status as StatusFilter;
+    const [sortBy, sortOrder] = filters.sort.split(':') as [string, 'asc' | 'desc'];
+    const debouncedSearch = useDebouncedValue(searchValue);
     const [modalState, setModalState] = useState<ModalState>(null);
-    const [selectedIds, setSelectedIds] = useState<string[]>([]);
-    const [selectedPaidIds, setSelectedPaidIds] = useState<string[]>([]);
+    const [checkedIds, setCheckedIds] = useState<string[]>([]);
     const queryClient = useQueryClient();
     const { openToast } = useToast();
     const { openModal, closeModal, modalPortal } = useModal({
@@ -113,23 +124,41 @@ export default function ReservationsAdminPage() {
         ? new Date(new Date(`${toDate}T00:00:00`).getTime() + 24 * 60 * 60 * 1000).toISOString()
         : undefined;
 
-    const { data, isLoading } = useQuery({
+    // A selection never outlives the rows it was made on: hidden bookings cannot be deleted.
+    const goToPage = (next: number) => {
+        setPage(next);
+        setCheckedIds([]);
+    };
+    const changeFilters = (patch: Partial<typeof filters>) => {
+        update(patch);
+        goToPage(1);
+    };
+    const resetFilters = () => {
+        reset();
+        goToPage(1);
+    };
+
+    const { data, isLoading, isError, refetch } = useQuery({
         queryKey: [
             'reservations',
             page,
-            searchValue,
+            debouncedSearch,
             roomFilter,
             professorFilter,
             paidFilter,
             statusFilter,
             fromDate,
             toDate,
+            filters.sort,
         ],
+        placeholderData: keepPreviousData,
         queryFn: () =>
             fetchReservations({
                 page,
                 perPage: 10,
-                search: searchValue || undefined,
+                search: debouncedSearch || undefined,
+                sortBy,
+                sortOrder,
                 ...(roomFilter !== 'all' ? { roomId: roomFilter } : {}),
                 ...(professorFilter !== 'all' ? { professorId: professorFilter } : {}),
                 ...(paidFilter === 'paid' ? { isPaid: true } : {}),
@@ -214,7 +243,7 @@ export default function ReservationsAdminPage() {
         mutationFn: createReservation,
         onSuccess: () => {
             invalidateReservations();
-            openToast(tCommon('success'), t('create'), { type: EToastType.SUCCESS });
+            openToast(tCommon('success'), t('created'), { type: EToastType.SUCCESS });
             setModalState(null);
         },
         onError: (error: Error) =>
@@ -243,7 +272,7 @@ export default function ReservationsAdminPage() {
             updateReservation(id, body),
         onSuccess: () => {
             invalidateReservations();
-            openToast(tCommon('success'), tCommon('save'), { type: EToastType.SUCCESS });
+            openToast(tCommon('success'), t('updated'), { type: EToastType.SUCCESS });
             setModalState(null);
         },
         onError: (error: Error) =>
@@ -256,7 +285,7 @@ export default function ReservationsAdminPage() {
         mutationFn: cancelReservation,
         onSuccess: () => {
             invalidateReservations();
-            openToast(tCommon('success'), t('cancel'), { type: EToastType.SUCCESS });
+            openToast(tCommon('success'), t('cancelled'), { type: EToastType.SUCCESS });
             setModalState(null);
             closeModal();
         },
@@ -267,7 +296,7 @@ export default function ReservationsAdminPage() {
         mutationFn: deleteReservation,
         onSuccess: () => {
             invalidateReservations();
-            openToast(tCommon('success'), tCommon('delete'), { type: EToastType.SUCCESS });
+            openToast(tCommon('success'), t('deleted'), { type: EToastType.SUCCESS });
             setModalState(null);
             closeModal();
         },
@@ -282,8 +311,7 @@ export default function ReservationsAdminPage() {
             openToast(tCommon('success'), t('bulkPaidSuccess', { count: result.updated }), {
                 type: EToastType.SUCCESS,
             });
-            setSelectedIds([]);
-            setSelectedPaidIds([]);
+            setCheckedIds([]);
             setModalState(null);
             closeModal();
         },
@@ -298,8 +326,7 @@ export default function ReservationsAdminPage() {
             openToast(tCommon('success'), t('bulkDeleteSuccess', { count: result.deleted }), {
                 type: EToastType.SUCCESS,
             });
-            setSelectedIds([]);
-            setSelectedPaidIds([]);
+            setCheckedIds([]);
             setModalState(null);
             closeModal();
         },
@@ -308,12 +335,11 @@ export default function ReservationsAdminPage() {
 
     const deleteSeriesMutation = useMutation({
         mutationFn: deleteFutureInSeries,
-        onSuccess: (result) => {
+        onSuccess: () => {
             invalidateReservations();
-            openToast(tCommon('success'), t('deleteSeriesFuture'), {
+            openToast(tCommon('success'), t('seriesDeleted'), {
                 type: EToastType.SUCCESS,
             });
-            void result;
             setModalState(null);
             closeModal();
         },
@@ -322,6 +348,10 @@ export default function ReservationsAdminPage() {
 
     const rows = data?.data ?? [];
     const totalRows = data?.meta?.total ?? 0;
+    const selectedIds = useMemo(
+        () => rows.filter((row) => checkedIds.includes(row.id)).map((row) => row.id),
+        [rows, checkedIds],
+    );
     const unpaidSelectableIds = useMemo(
         () => rows.filter((row) => !row.isPaid).map((row) => row.id),
         [rows],
@@ -331,7 +361,7 @@ export default function ReservationsAdminPage() {
         unpaidSelectableIds.every((id) => selectedIds.includes(id));
 
     const toggleSelectAllUnpaid = useCallback(() => {
-        setSelectedIds((prev) => {
+        setCheckedIds((prev) => {
             if (unpaidSelectableIds.every((id) => prev.includes(id))) {
                 return prev.filter((id) => !unpaidSelectableIds.includes(id));
             }
@@ -340,15 +370,14 @@ export default function ReservationsAdminPage() {
     }, [unpaidSelectableIds]);
 
     const unpaidSelectedIds = useMemo(
-        () => selectedIds.filter((id) => !selectedPaidIds.includes(id)),
-        [selectedIds, selectedPaidIds],
+        () => selectedIds.filter((id) => unpaidSelectableIds.includes(id)),
+        [selectedIds, unpaidSelectableIds],
     );
 
     const toggleSelectRow = useCallback((row: ReservationRecord) => {
-        const toggle = (prev: string[]) =>
-            prev.includes(row.id) ? prev.filter((item) => item !== row.id) : [...prev, row.id];
-        setSelectedIds(toggle);
-        if (row.isPaid) setSelectedPaidIds(toggle);
+        setCheckedIds((prev) =>
+            prev.includes(row.id) ? prev.filter((item) => item !== row.id) : [...prev, row.id],
+        );
     }, []);
 
     const handleFormSubmit = useCallback(
@@ -450,6 +479,7 @@ export default function ReservationsAdminPage() {
                 headerElement: {
                     value: 'startAt',
                     label: t('startAt'),
+                    sortable: true,
                     mobile: 'primary',
                     render: (_: unknown, row: ReservationRecord) => (
                         <OrganismTable.Cell
@@ -463,6 +493,7 @@ export default function ReservationsAdminPage() {
                 headerElement: {
                     value: 'price',
                     label: t('price'),
+                    sortable: true,
                     mobile: 'secondary',
                     render: (_: unknown, row: ReservationRecord) => (
                         <OrganismTable.Cell mainText={formatMoney(row.price)} />
@@ -488,6 +519,7 @@ export default function ReservationsAdminPage() {
                 headerElement: {
                     value: 'status',
                     label: t('status'),
+                    sortable: true,
                     mobile: 'primary',
                     render: (_: unknown, row: ReservationRecord) => (
                         <Badge
@@ -524,7 +556,7 @@ export default function ReservationsAdminPage() {
                     },
                 },
                 {
-                    label: t('cancel'),
+                    label: t('cancelAction'),
                     iconName: IconComponentsEnum.close,
                     isVisible: (row) => row.status === 'CONFIRMED',
                     onClick: (row) => {
@@ -567,9 +599,7 @@ export default function ReservationsAdminPage() {
                     cancelBtnText={tCommon('cancel')}
                     onSubmit={() => bulkDeleteMutation.mutate(selectedIds)}
                     isLoading={bulkDeleteMutation.isPending}
-                    icon={IconComponentsEnum.trash}
-                    iconBgColor="bg-danger-100"
-                    iconColor="text-danger-600"
+                    danger
                 />
             );
         }
@@ -582,9 +612,8 @@ export default function ReservationsAdminPage() {
                     cancelBtnText={tCommon('cancel')}
                     onSubmit={() => deleteSeriesMutation.mutate(modalState.reservation.id)}
                     isLoading={deleteSeriesMutation.isPending}
-                    icon={IconComponentsEnum.info}
-                    iconBgColor="bg-danger-100"
-                    iconColor="text-danger-600"
+                    danger
+                    itemName={[modalState.reservation.title || modalState.reservation.room?.name, `${formatDate(modalState.reservation.startAt)} ${formatTime(modalState.reservation.startAt)}`].filter(Boolean).join(' · ')}
                 />
             );
         }
@@ -597,19 +626,21 @@ export default function ReservationsAdminPage() {
                     cancelBtnText={tCommon('cancel')}
                     onSubmit={() => deleteMutation.mutate(modalState.reservation.id)}
                     isLoading={deleteMutation.isPending}
-                    icon={IconComponentsEnum.info}
-                    iconBgColor="bg-danger-100"
-                    iconColor="text-danger-600"
+                    danger
+                    itemName={[modalState.reservation.title || modalState.reservation.room?.name, `${formatDate(modalState.reservation.startAt)} ${formatTime(modalState.reservation.startAt)}`].filter(Boolean).join(' · ')}
                 />
             );
         }
         if (modalState?.type === 'cancel') {
             return (
                 <ConfirmationModal
-                    title={t('cancel')}
-                    description={t('deleteConfirm')}
-                    submitBtnText={t('cancel')}
-                    cancelBtnText={tCommon('cancel')}
+                    title={t('cancelAction')}
+                    description={t('cancelConfirm')}
+                    submitBtnText={t('cancelAction')}
+                    cancelBtnText={tCommon('return')}
+                    danger
+                    icon={IconComponentsEnum.alert}
+                    itemName={[modalState.reservation.title || modalState.reservation.room?.name, `${formatDate(modalState.reservation.startAt)} ${formatTime(modalState.reservation.startAt)}`].filter(Boolean).join(' · ')}
                     onSubmit={() => cancelMutation.mutate(modalState.reservation.id)}
                     isLoading={cancelMutation.isPending}
                 />
@@ -668,6 +699,41 @@ export default function ReservationsAdminPage() {
         return null;
     };
 
+    const sortOptions = [
+        { value: 'startAt:desc', label: t('sortNewest') },
+        { value: 'startAt:asc', label: t('sortOldest') },
+        { value: 'price:desc', label: t('sortPriceHigh') },
+        { value: 'price:asc', label: t('sortPriceLow') },
+        { value: 'status:asc', label: t('sortStatus') },
+        { value: 'status:desc', label: t('sortStatusReverse') },
+    ];
+
+    const chips: IFilterChip[] = [
+        searchValue && { key: 'q', label: `${tCommon('search')} : ${searchValue}`, onRemove: () => changeFilters({ q: '' }) },
+        roomFilter !== 'all' && {
+            key: 'room',
+            label: roomFilterOptions.find((o) => o.value === roomFilter)?.label ?? t('room'),
+            onRemove: () => changeFilters({ room: 'all' }),
+        },
+        professorFilter !== 'all' && {
+            key: 'professor',
+            label: professorFilterOptions.find((o) => o.value === professorFilter)?.label ?? t('professor'),
+            onRemove: () => changeFilters({ professor: 'all' }),
+        },
+        paidFilter !== 'all' && {
+            key: 'paid',
+            label: paidFilter === 'paid' ? t('paid') : t('unpaid'),
+            onRemove: () => changeFilters({ paid: 'all' }),
+        },
+        statusFilter !== 'all' && {
+            key: 'status',
+            label: statusFilter === 'CONFIRMED' ? tStatus('confirmed') : tStatus('cancelled'),
+            onRemove: () => changeFilters({ status: 'all' }),
+        },
+        fromDate && { key: 'from', label: `${t('filterFrom')} ${formatDateNumeric(fromDate)}`, onRemove: () => changeFilters({ from: '' }) },
+        toDate && { key: 'to', label: `${t('filterTo')} ${formatDateNumeric(toDate)}`, onRemove: () => changeFilters({ to: '' }) },
+    ].filter(Boolean) as IFilterChip[];
+
     return (
         <>
             {modalPortal(renderModalContent())}
@@ -676,15 +742,14 @@ export default function ReservationsAdminPage() {
                 subTitle={t('subtitle')}
                 mainSection={
                     <Div className={twMerge('min-h-full space-y-4', selectedIds.length > 0 && 'pb-28 sm:pb-20')}>
-                        <Div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+                        <Div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7">
                             <Dropdown
                                 label={t('room')}
                                 options={roomFilterOptions}
                                 value={roomFilter}
                                 onChange={(value) => {
                                     if (typeof value === 'string') {
-                                        setRoomFilter(value);
-                                        setPage(1);
+                                        changeFilters({ room: value });
                                     }
                                 }}
                             />
@@ -695,8 +760,7 @@ export default function ReservationsAdminPage() {
                                 searchable
                                 onChange={(value) => {
                                     if (typeof value === 'string') {
-                                        setProfessorFilter(value);
-                                        setPage(1);
+                                        changeFilters({ professor: value });
                                     }
                                 }}
                             />
@@ -706,8 +770,7 @@ export default function ReservationsAdminPage() {
                                 value={paidFilter}
                                 onChange={(value) => {
                                     if (value === 'all' || value === 'paid' || value === 'unpaid') {
-                                        setPaidFilter(value);
-                                        setPage(1);
+                                        changeFilters({ paid: value });
                                     }
                                 }}
                             />
@@ -721,8 +784,7 @@ export default function ReservationsAdminPage() {
                                         value === 'CONFIRMED' ||
                                         value === 'CANCELLED'
                                     ) {
-                                        setStatusFilter(value);
-                                        setPage(1);
+                                        changeFilters({ status: value });
                                     }
                                 }}
                             />
@@ -732,8 +794,7 @@ export default function ReservationsAdminPage() {
                                 value={fromDate}
                                 max={toDate || undefined}
                                 onChange={(value) => {
-                                    setFromDate(value);
-                                    setPage(1);
+                                    changeFilters({ from: value });
                                 }}
                             />
                             <DatePickerField
@@ -742,11 +803,20 @@ export default function ReservationsAdminPage() {
                                 value={toDate}
                                 min={fromDate || undefined}
                                 onChange={(value) => {
-                                    setToDate(value);
-                                    setPage(1);
+                                    changeFilters({ to: value });
+                                }}
+                            />
+                            <Dropdown
+                                label={tCommon('sort')}
+                                options={sortOptions}
+                                value={filters.sort}
+                                onChange={(value) => {
+                                    if (typeof value === 'string') changeFilters({ sort: value });
                                 }}
                             />
                         </Div>
+                        <FilterChips chips={chips} onReset={resetFilters} />
+                        {isError ? <ErrorState onRetry={() => void refetch()} /> : null}
 
                         <Div className="grid gap-3 sm:grid-cols-2">
                             <UnpaidStatCard
@@ -774,18 +844,24 @@ export default function ReservationsAdminPage() {
                             pageSize={10}
                             searchable
                             searchValue={searchValue}
-                            onSearchChange={(value) => {
-                                setSearchValue(value);
-                                setPage(1);
-                            }}
+                            onSearchChange={(value) => changeFilters({ q: value })}
+                            sortConfig={{ key: sortBy, direction: sortOrder }}
+                            onSort={(key, direction) => changeFilters({ sort: `${key}:${direction}` })}
                             placeholder={tCommon('search')}
                             actions={actions}
                             isLoading={isLoading}
                             emptyMessage={tCommon('empty')}
                             page={page}
                             totalRows={totalRows}
-                            onPageChange={setPage}
-                            onClickRow={canManage ? (row) => toggleSelectRow(row) : undefined}
+                            onPageChange={goToPage}
+                            onClickRow={
+                                canManage
+                                    ? (row) => {
+                                        setModalState({ type: 'form', reservation: row });
+                                        openModal();
+                                    }
+                                    : undefined
+                            }
                             getRowClassName={(row) =>
                                 row.status === 'CANCELLED'
                                     ? 'bg-danger-25 hover:bg-danger-50 shadow-[inset_3px_0_0_0_var(--ds-danger-500)] opacity-80'
@@ -892,15 +968,12 @@ export default function ReservationsAdminPage() {
                                     className="border-danger-200! text-danger-600! hover:bg-danger-25!"
                                 />
                             </Div>
-                            <Icon
-                                name={IconComponentsEnum.close}
-                                size={ESize.md}
-                                color="text-gray-500"
-                                className="cursor-pointer rounded-lg p-1.5 box-content hover:bg-gray-100 hover:text-gray-800"
-                                handleClick={() => {
-                                    setSelectedIds([]);
-                                    setSelectedPaidIds([]);
-                                }}
+                            <Button
+                                id="reservations-clear-selection"
+                                type={EButtonType.tertiary}
+                                size={EButtonSize.medium}
+                                text={tCommon('clear')}
+                                onClick={() => setCheckedIds([])}
                             />
                         </Div>
                     </motion.div>

@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import Modal from '@/components/Primitives/Modal/Modal';
 import { DrawerActions, DrawerForm, DrawerScrollContent } from '@/components/Primitives/DrawerLayout/DrawerLayout';
@@ -16,6 +16,7 @@ import {
     formatMoney,
     type AvailabilityRoom,
 } from '@/lib/reservation-api';
+import { formatDateTimeNumeric } from '@/lib/date-utils';
 
 export type FindFreeRoomSelection = {
     roomId: string;
@@ -139,48 +140,42 @@ export default function FindFreeRoomModal({
 
     const [startAt, setStartAt] = useState(initial.startAt);
     const [endAt, setEndAt] = useState(initial.endAt);
-    const [rooms, setRooms] = useState<AvailabilityRoom[] | null>(null);
-    const [error, setError] = useState('');
+    // Searching starts on demand (or at once with a prefilled range); the results then follow the fields.
+    const [searched, setSearched] = useState(Boolean(defaultStartAt && defaultEndAt));
 
-    const searchMutation = useMutation({
-        mutationFn: async () => {
-            if (!startAt || !endAt) {
-                throw new Error(t('findRoomRangeRequired'));
-            }
-            const start = new Date(startAt);
-            const end = new Date(endAt);
-            if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-                throw new Error(t('findRoomRangeRequired'));
-            }
-            if (end <= start) {
-                throw new Error(
-                    t('endAfterStart', {
-                        start: startAt,
-                        end: endAt,
-                    }),
-                );
-            }
-            return fetchAvailability({
-                startAt: localInputToIso(startAt),
-                endAt: localInputToIso(endAt),
-            });
-        },
-        onSuccess: (data) => {
-            setError('');
-            setRooms(data.rooms);
-        },
-        onError: (err: Error) => {
-            setRooms(null);
-            setError(err.message);
-        },
+    const start = new Date(startAt);
+    const end = new Date(endAt);
+    const isComplete = !Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime());
+    const isValidRange = isComplete && end > start;
+
+    const search = useQuery({
+        queryKey: ['find-free-room', startAt, endAt],
+        queryFn: () => fetchAvailability({ startAt: localInputToIso(startAt), endAt: localInputToIso(endAt) }),
+        enabled: searched && isValidRange,
+        staleTime: 0,
+        gcTime: 0,
     });
 
-    useEffect(() => {
-        if (!defaultStartAt || !defaultEndAt) return;
-        searchMutation.mutate();
-        // Auto-search once when opened with a prefilled range (e.g. calendar).
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional one-shot on mount defaults
-    }, []);
+    let error = '';
+    if (searched && !isComplete) error = t('findRoomRangeRequired');
+    else if (searched && !isValidRange) {
+        error = t('endAfterStart', { start: formatDateTimeNumeric(startAt), end: formatDateTimeNumeric(endAt) });
+    } else if (search.isError) error = search.error.message;
+    const rooms = searched && isValidRange ? search.data?.rooms : undefined;
+
+    const runSearch = () => {
+        if (searched && isValidRange) void search.refetch();
+        else setSearched(true);
+    };
+
+    /** Moving the start keeps the length of the slot. */
+    const changeStart = (value: string) => {
+        const nextStart = new Date(value);
+        if (isValidRange && !Number.isNaN(nextStart.getTime())) {
+            setEndAt(toLocalInputValue(new Date(nextStart.getTime() + (end.getTime() - start.getTime()))));
+        }
+        setStartAt(value);
+    };
 
     return (
         <Modal
@@ -193,7 +188,7 @@ export default function FindFreeRoomModal({
             <DrawerForm
                 onSubmit={(event) => {
                     event.preventDefault();
-                    searchMutation.mutate();
+                    runSearch();
                 }}
             >
                 <DrawerScrollContent>
@@ -201,7 +196,7 @@ export default function FindFreeRoomModal({
                         id="find-room-start"
                         label={t('startAt')}
                         value={startAt}
-                        onChange={setStartAt}
+                        onChange={changeStart}
                     />
                     <DateTimeField
                         id="find-room-end"
@@ -251,8 +246,8 @@ export default function FindFreeRoomModal({
                         type={EButtonType.primary}
                         size={EButtonSize.medium}
                         text={t('findRoomSearch')}
-                        isLoading={searchMutation.isPending}
-                        onClick={() => searchMutation.mutate()}
+                        isLoading={search.isFetching}
+                        onClick={runSearch}
                         className="flex-1"
                     />
                 </DrawerActions>

@@ -1,6 +1,7 @@
 'use client';
 
-import type { DragEvent, MouseEvent, ReactNode } from 'react';
+import { useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
 import Label from '@/components/Primitives/Label/Label';
@@ -49,6 +50,10 @@ export interface MonthViewProps<T extends CalendarEventBase = CalendarEventBase>
     colorLabels?: { paid: string; unpaid: string; noProfessor: string };
     onEditEvent?: (event: T) => void;
     maxPreview?: number;
+    /** Time range of the dragged booking, previewed on the day under the pointer. */
+    ghostLabel?: string | null;
+    /** On phones the cells show dots only and the tapped day is listed below with this. */
+    renderDayList?: (day: Date, events: T[]) => ReactNode;
 }
 
 export default function MonthView<T extends CalendarEventBase = CalendarEventBase>({
@@ -79,7 +84,17 @@ export default function MonthView<T extends CalendarEventBase = CalendarEventBas
     colorLabels,
     onEditEvent,
     maxPreview = 3,
+    ghostLabel,
+    renderDayList,
 }: Readonly<MonthViewProps<T>>) {
+    const isPhone = useMediaQuery('(max-width: 639px)');
+    const compact = Boolean(renderDayList) && isPhone;
+    const [pickedKey, setPickedKey] = useState<string | null>(null);
+    const selectedDay =
+        days.find((day) => day.toDateString() === pickedKey) ??
+        days.find((day) => anchor && isSameDay(day, anchor)) ??
+        days[0];
+
     const headers =
         weekdayHeaders ??
         Array.from({ length: 7 }, (_, i) =>
@@ -130,6 +145,8 @@ export default function MonthView<T extends CalendarEventBase = CalendarEventBas
                             onDrop={onDayDrop ? (e) => onDayDrop(day, e) : undefined}
                             className={`group min-h-28 border-b border-e border-gray-100 p-2 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-400 ${
                                 onCellClick && dayManageable ? 'cursor-pointer' : ''
+                            } ${compact ? 'min-h-14 cursor-pointer p-1' : ''} ${
+                                compact && isSameDay(day, selectedDay) ? 'ring-2 ring-inset ring-primary-500' : ''
                             } ${
                                 isDragOver
                                     ? 'bg-primary-25/80 ring-2 ring-inset ring-primary-400'
@@ -139,7 +156,7 @@ export default function MonthView<T extends CalendarEventBase = CalendarEventBas
                                         ? 'bg-gray-25'
                                         : 'bg-white hover:bg-primary-25/60'
                             }`}
-                            onClick={onCellClick ? () => onCellClick(day) : undefined}
+                            onClick={compact ? () => setPickedKey(dayKey) : onCellClick ? () => onCellClick(day) : undefined}
                         >
                             <Div className="mb-1.5 flex items-center justify-between">
                                 {onSelectDay ? (
@@ -147,8 +164,10 @@ export default function MonthView<T extends CalendarEventBase = CalendarEventBas
                                         type="button"
                                         onClick={(e: MouseEvent) => {
                                             e.stopPropagation();
-                                            onSelectDay(day);
+                                            if (compact) setPickedKey(dayKey);
+                                            else onSelectDay(day);
                                         }}
+                                        aria-pressed={compact ? isSameDay(day, selectedDay) : undefined}
                                         aria-label={formatDayLabel(day, locale)}
                                         className={`flex size-6 cursor-pointer items-center justify-center rounded-full transition-colors ${
                                             isToday
@@ -183,14 +202,37 @@ export default function MonthView<T extends CalendarEventBase = CalendarEventBas
                                         {day.getDate()}
                                     </Label>
                                 )}
-                                {dayManageable && onAddDay && inMonth ? (
+                                {dayManageable && onAddDay && inMonth && !compact ? (
                                     <AddDayButton
                                         onClick={() => onAddDay(day)}
                                         ariaLabel={addDayLabel ?? 'Add'}
                                     />
                                 ) : null}
                             </Div>
+                            {compact ? (
+                                <Div className="flex flex-wrap justify-center gap-0.5">
+                                    {dayEvents.slice(0, 4).map((event) => (
+                                        <span
+                                            key={event.id || event.key}
+                                            aria-hidden="true"
+                                            className={`size-1.5 rounded-full ${
+                                                colorBy && colorLabels
+                                                    ? getEventAccent(event as unknown as ReservationRecord, colorBy, colorLabels).dotClass
+                                                    : 'bg-primary-500'
+                                            }`}
+                                        />
+                                    ))}
+                                </Div>
+                            ) : (
                             <Div className="space-y-1" onClick={(e) => e.stopPropagation()}>
+                                {isDragOver && ghostLabel ? (
+                                    <div
+                                        aria-hidden="true"
+                                        className="mb-2 rounded-lg border-2 border-dashed border-primary-400 bg-primary-25 px-2 py-1.5 text-center text-xs font-semibold text-primary-700 tabular-nums"
+                                    >
+                                        {ghostLabel}
+                                    </div>
+                                ) : null}
                                 {isLoading ? (
                                     <SkeletonSlot variant="chip" count={2} />
                                 ) : (
@@ -227,6 +269,18 @@ export default function MonthView<T extends CalendarEventBase = CalendarEventBas
                                             return (
                                                 <Div
                                                     key={event.id || event.key}
+                                                    role={onEditEvent ? 'button' : undefined}
+                                                    tabIndex={onEditEvent ? 0 : undefined}
+                                                    onKeyDown={
+                                                        onEditEvent
+                                                            ? (e: KeyboardEvent<HTMLDivElement>) => {
+                                                                  if (e.key !== 'Enter' && e.key !== ' ') return;
+                                                                  e.preventDefault();
+                                                                  e.stopPropagation();
+                                                                  onEditEvent(event);
+                                                              }
+                                                            : undefined
+                                                    }
                                                     draggable={
                                                         dayManageable && Boolean(onEventDragStart)
                                                     }
@@ -234,7 +288,7 @@ export default function MonthView<T extends CalendarEventBase = CalendarEventBas
                                                         dayManageable && onEventDragStart
                                                             ? 'cursor-grab active:cursor-grabbing'
                                                             : ''
-                                                    } ${onEditEvent ? 'cursor-pointer' : ''}`}
+                                                    } ${onEditEvent ? 'cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500' : ''}`}
                                                     onDragStart={
                                                         onEventDragStart
                                                             ? (e: DragEvent) =>
@@ -299,10 +353,12 @@ export default function MonthView<T extends CalendarEventBase = CalendarEventBas
                                     </>
                                 )}
                             </Div>
+                            )}
                         </Div>
                     );
                 })}
             </Div>
+            {compact && selectedDay ? renderDayList?.(selectedDay, eventsByDay.get(selectedDay.toDateString()) ?? []) : null}
         </Div>
     );
 }

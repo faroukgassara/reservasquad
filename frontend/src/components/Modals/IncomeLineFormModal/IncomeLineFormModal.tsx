@@ -15,9 +15,12 @@ import Label from '@/components/Primitives/Label/Label';
 import DatePickerField from '@/components/Primitives/DatePicker/DatePickerField';
 import Button from '@/components/Primitives/Button/Button';
 import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
+import FormCancelButton from '@/components/Modals/FormCancelButton/FormCancelButton';
+import { useFormDirty } from '@/hooks/useFormDirty';
 import ChargeCategoriesManageModal from '@/components/Modals/ChargeCategoriesManageModal/ChargeCategoriesManageModal';
 import { useCurrentModal } from '@/contexts/ModalContext';
-import { EButtonSize, EButtonType, ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
+import { EButtonSize, EButtonType, EInputType, ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
+import { todayDateInputValue } from '@/lib/credit-api';
 import {
     fetchChargeCategories,
     isIncomeLineType,
@@ -60,14 +63,16 @@ export default function IncomeLineFormModal({
         queryFn: fetchChargeCategories,
     });
 
+    const defaultValues = {
+        date: line ? toDateInputValue(line.date) : todayDateInputValue(),
+        type: (line?.type ?? defaultType) as IncomeLineType,
+        categoryId: line?.categoryId ?? line?.category?.id ?? '',
+        description: line?.description ?? '',
+        amount: line ? String(line.amount) : '',
+    };
+
     const form = useForm({
-        defaultValues: {
-            date: line ? toDateInputValue(line.date) : '',
-            type: (line?.type ?? defaultType) as IncomeLineType,
-            categoryId: line?.categoryId ?? line?.category?.id ?? '',
-            description: line?.description ?? '',
-            amount: line ? String(line.amount) : '',
-        },
+        defaultValues,
         onSubmit: async ({ value }) => {
             await onSubmit(value as IncomeLineFormValues);
             closeModal();
@@ -83,6 +88,8 @@ export default function IncomeLineFormModal({
         form.setFieldValue('amount', String(line.amount));
     }, [line, form]);
 
+    const isDirty = useFormDirty(form, defaultValues);
+
     const categoryOptions = categories.map((category) => ({
         value: category.id,
         label: category.name,
@@ -96,6 +103,7 @@ export default function IncomeLineFormModal({
                 canClose
                 canCloseOnClickOutisde
                 isDrawer
+                isDirty={isDirty}
             >
                 <DrawerForm
                     onSubmit={(e) => {
@@ -108,7 +116,7 @@ export default function IncomeLineFormModal({
                         <form.Field
                             name="date"
                             validators={{
-                                onSubmit: ({ value }) => (value ? undefined : t('date')),
+                                onSubmit: ({ value }) => (value ? undefined : t('dateRequired')),
                             }}
                         >
                             {({ state, handleChange }) => (
@@ -240,6 +248,8 @@ export default function IncomeLineFormModal({
                                     label={t('amount')}
                                     value={state.value}
                                     id="income-line-amount"
+                                    type={EInputType.number}
+                                    suffix={<span className="pe-2 text-sm text-gray-500">DT</span>}
                                     onChange={(e) => handleChange(e.target.value)}
                                     required
                                     hintText={state.meta.errors?.[0]}
@@ -249,14 +259,7 @@ export default function IncomeLineFormModal({
                         </form.Field>
                     </DrawerScrollContent>
                     <DrawerActions>
-                        <Button
-                            id="income-line-cancel"
-                            type={EButtonType.secondary}
-                            size={EButtonSize.medium}
-                            text={tCommon('cancel')}
-                            onClick={closeModal}
-                            className="flex-1"
-                        />
+                        <FormCancelButton id="income-line-cancel" isDirty={isDirty} />
                         <Button
                             id="income-line-submit"
                             type={EButtonType.primary}

@@ -61,14 +61,14 @@ export function TikiPlay({ index, game, interactive, status, myMark, onAction }:
   return (
     <div className="flex flex-col gap-4">
       {!outcome && (
-        <div className="flex flex-col gap-2 rounded-2xl bg-stone-100 px-5 py-3 dark:bg-stone-900/60">
+        <div className="flex flex-col gap-2 rounded-2xl bg-gray-100 px-5 py-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p
               role="status"
-              className={`flex items-center gap-2 text-lg font-bold ${interactive ? "text-amber-600 dark:text-amber-400" : "text-stone-600 dark:text-stone-400"}`}
+              className={`flex items-center gap-2 text-lg font-bold ${interactive ? "text-accent-600" : "text-gray-600"}`}
             >
               {interactive ? (
-                <span aria-hidden="true" className="size-2.5 rounded-full bg-amber-500 motion-safe:animate-pulse" />
+                <span aria-hidden="true" className="size-2.5 rounded-full bg-accent-500 motion-safe:animate-pulse" />
               ) : (
                 <Spinner />
               )}
@@ -76,14 +76,14 @@ export function TikiPlay({ index, game, interactive, status, myMark, onAction }:
               {status}
             </p>
             {myMark && (
-              <p className="flex items-center gap-1.5 text-sm font-medium text-stone-600 dark:text-stone-400">
+              <p className="flex items-center gap-1.5 text-sm font-medium text-gray-600">
                 <MarkIcon mark={myMark} className="size-5" />
                 {t("youPlay", { mark: myMark })}
               </p>
             )}
           </div>
           {(game.steals.X > 0 || game.steals.O > 0) && (
-            <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-stone-600 dark:text-stone-400">
+            <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-600">
               {(["X", "O"] as const).map((mark) => (
                 <span key={mark}>{t("stealsLeft", { mark, count: game.steals[mark] })}</span>
               ))}
@@ -125,8 +125,8 @@ export function TikiPlay({ index, game, interactive, status, myMark, onAction }:
 const eventKeys = { claimed: "eventClaimed", stolen: "eventStolen", wrong: "eventWrong" } as const;
 
 const eventStyles = {
-  claimed: "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200",
-  stolen: "bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200",
-  wrong: "bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-200",
-  skipped: "bg-stone-100 text-stone-700 dark:bg-stone-900 dark:text-stone-300",
+  claimed: "bg-success-50 text-success-800",
+  stolen: "bg-warning-50 text-warning-800",
+  wrong: "bg-danger-25 text-danger-700",
+  skipped: "bg-gray-100 text-gray-700",
 };

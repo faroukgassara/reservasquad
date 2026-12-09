@@ -10,8 +10,11 @@ import {
 } from '@/components/Primitives/DrawerLayout/DrawerLayout';
 import Input from '@/components/Primitives/Input/Input';
 import Button from '@/components/Primitives/Button/Button';
+import FormCancelButton from '@/components/Modals/FormCancelButton/FormCancelButton';
+import { useFormDirty } from '@/hooks/useFormDirty';
 import { useCurrentModal } from '@/contexts/ModalContext';
 import { EButtonSize, EButtonType } from '@/Enum/Enum';
+import { parseAmount } from '@/lib/amount';
 
 interface PreviousMonthRestFormModalProps {
     periodLabel: string;
@@ -30,13 +33,17 @@ export default function PreviousMonthRestFormModal({
     const tCommon = useTranslations('common');
     const { closeModal } = useCurrentModal();
 
+    const defaultValues = { amount: amount ? String(amount) : '' };
+
     const form = useForm({
-        defaultValues: { amount: amount ? String(amount) : '' },
+        defaultValues,
         onSubmit: async ({ value }) => {
-            await onSubmit(Number(value.amount));
+            await onSubmit(parseAmount(value.amount));
             closeModal();
         },
     });
+
+    const isDirty = useFormDirty(form, defaultValues);
 
     return (
         <Modal
@@ -45,6 +52,7 @@ export default function PreviousMonthRestFormModal({
             canClose
             canCloseOnClickOutisde
             isDrawer
+            isDirty={isDirty}
         >
             <DrawerForm
                 onSubmit={(e) => {
@@ -58,7 +66,7 @@ export default function PreviousMonthRestFormModal({
                         name="amount"
                         validators={{
                             onSubmit: ({ value }) =>
-                                value.trim() && !Number.isNaN(Number(value))
+                                !Number.isNaN(parseAmount(value))
                                     ? undefined
                                     : t('amountInvalid'),
                         }}
@@ -68,6 +76,8 @@ export default function PreviousMonthRestFormModal({
                                 label={t('amount')}
                                 value={state.value}
                                 id="previous-month-rest-amount"
+                                inputMode="decimal"
+                                suffix={<span className="pe-2 text-sm text-gray-500">DT</span>}
                                 onChange={(e) => handleChange(e.target.value)}
                                 required
                                 hintText={state.meta.errors?.[0]}
@@ -77,14 +87,7 @@ export default function PreviousMonthRestFormModal({
                     </form.Field>
                 </DrawerScrollContent>
                 <DrawerActions>
-                    <Button
-                        id="previous-month-rest-cancel"
-                        type={EButtonType.secondary}
-                        size={EButtonSize.medium}
-                        text={tCommon('cancel')}
-                        onClick={closeModal}
-                        className="flex-1"
-                    />
+                    <FormCancelButton id="previous-month-rest-cancel" isDirty={isDirty} />
                     <Button
                         id="previous-month-rest-submit"
                         type={EButtonType.primary}

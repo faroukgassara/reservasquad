@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { AnyFieldApi, AnyFormState } from '@tanstack/react-form';
 import Input from '@/components/Primitives/Input/Input';
@@ -12,22 +11,25 @@ import LanguageSwitcher from '@/components/Primitives/LanguageSwitcher/LanguageS
 import Label from '@/components/Primitives/Label/Label';
 import { ITemplateLogin } from '@/interfaces';
 import { EButtonSize, EButtonType, EInputType, EVariantLabel } from '@/Enum/Enum';
+import { Link } from '@/i18n/navigation';
+import { carryLoginEmail } from '@/lib/auth-origin';
+import { focusFirstInvalid } from '@/lib/focus-invalid';
 import { Routes } from '@/lib/routes';
 
-const TemplateLogin: React.FC<ITemplateLogin> = ({ form }) => {
+const TemplateLogin: React.FC<ITemplateLogin & { errorMessage?: string | null }> = ({ form, errorMessage }) => {
     const t = useTranslations();
 
     return (
         <div className="grid min-h-dvh bg-white transition-colors duration-200 laptop:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
             <aside className="relative hidden flex-col justify-end gap-10 overflow-hidden bg-primary-700 px-12 pb-14 pt-24 laptop:flex xl:px-16">
                 <span aria-hidden className="ds-bookmark absolute start-12 top-0 h-16 w-6 bg-accent-500 xl:start-16" />
-                <Label variant={EVariantLabel.h2} color="text-white" className="block max-w-md">
+                <Label as="p" variant={EVariantLabel.h2} color="text-white" className="block max-w-md">
                     {t('auth.panelTitle')}
                 </Label>
                 <ul className="flex max-w-md flex-col">
                     {(['panelRooms', 'panelPos', 'panelIncome'] as const).map((key) => (
                         <li key={key} className="border-t border-primary-500 py-3.5">
-                            <Label variant={EVariantLabel.h6} color="text-primary-100">
+                            <Label as="span" variant={EVariantLabel.h6} color="text-primary-100">
                                 {t(`auth.${key}`)}
                             </Label>
                         </li>
@@ -35,7 +37,7 @@ const TemplateLogin: React.FC<ITemplateLogin> = ({ form }) => {
                 </ul>
             </aside>
 
-            <div className="flex flex-col p-4 sm:p-6">
+            <main className="flex flex-col p-4 sm:p-6">
                 <div className="flex items-center justify-end gap-2">
                     <LanguageSwitcher menuPlacement="top" className="w-auto" />
                     <ThemeToggle />
@@ -50,7 +52,7 @@ const TemplateLogin: React.FC<ITemplateLogin> = ({ form }) => {
                             className="h-10 w-auto object-contain"
                             priority
                         />
-                        <Label variant={EVariantLabel.h4} color="text-gray-900" className="mt-6 block">
+                        <Label as="h1" variant={EVariantLabel.h4} color="text-gray-900" className="mt-6 block">
                             {t('auth.login')}
                         </Label>
                         <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
@@ -61,16 +63,12 @@ const TemplateLogin: React.FC<ITemplateLogin> = ({ form }) => {
                     {/* Form */}
                     <form
                         className="w-full"
+                        noValidate
                         onSubmit={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
-                            form.handleSubmit();
-                        }}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                                e.preventDefault();
-                                form.handleSubmit();
-                            }
+                            const element = e.currentTarget;
+                            void form.handleSubmit().then(() => focusFirstInvalid(element));
                         }}
                     >
                         <form.Field name="email">
@@ -81,6 +79,8 @@ const TemplateLogin: React.FC<ITemplateLogin> = ({ form }) => {
                                     placeholder={t('auth.enterYourEmail')}
                                     value={state.value}
                                     id="login-email"
+                                    autoComplete="username"
+                                    type={EInputType.email}
                                     onChange={(e) => handleChange(e.target.value)}
                                     hintText={state.meta.errors[0]?.message}
                                     error={state.meta.errors[0]}
@@ -99,6 +99,7 @@ const TemplateLogin: React.FC<ITemplateLogin> = ({ form }) => {
                                     placeholder={t('auth.enterYourPassword')}
                                     value={state.value}
                                     id="login-password"
+                                    autoComplete="current-password"
                                     onChange={(e) => handleChange(e.target.value)}
                                     hintText={state.meta.errors[0]?.message}
                                     error={state.meta.errors[0]}
@@ -108,35 +109,42 @@ const TemplateLogin: React.FC<ITemplateLogin> = ({ form }) => {
                         </form.Field>
 
                         {/* Forgot password link aligned right */}
-                        <div className="mb-6 flex justify-end">
+                        <div className="mb-3 flex justify-end">
                             <Link
                                 href={Routes.ForgotPassword}
-                                className="text-xs font-medium text-gray-500 transition-colors hover:text-primary-600"
+                                onClick={() => carryLoginEmail(form.state.values.email)}
+                                className="inline-flex min-h-11 items-center text-xs font-medium text-gray-500 transition-colors hover:text-primary-600"
                             >
                                 {t('auth.forgotPasswordTitle')}
                             </Link>
                         </div>
 
+                        {errorMessage ? (
+                            <div
+                                role="alert"
+                                className="mb-4 rounded-xl border border-danger-100 bg-danger-25 px-4 py-3 text-sm font-medium text-danger-700"
+                            >
+                                {errorMessage}
+                            </div>
+                        ) : null}
+
                         {/* Submit Button */}
-                        <form.Subscribe selector={(state: AnyFormState) => [state.canSubmit, state.isSubmitting]}>
-                            {([canSubmit, isSubmitting]: boolean[]) => (
+                        <form.Subscribe selector={(state: AnyFormState) => state.isSubmitting}>
+                            {(isSubmitting: boolean) => (
                                 <Button
                                     id="login-submit-btn"
                                     htmlType="submit"
                                     type={EButtonType.primary}
                                     size={EButtonSize.medium}
                                     className="h-11 w-full justify-center rounded-xl"
-                                    disabled={!canSubmit}
                                     isLoading={isSubmitting}
                                     text={t('auth.signIn')}
-                                    onClick={() => form.handleSubmit()}
                                 />
                             )}
                         </form.Subscribe>
                     </form>
-
                 </div>
-            </div>
+            </main>
         </div>
     );
 };

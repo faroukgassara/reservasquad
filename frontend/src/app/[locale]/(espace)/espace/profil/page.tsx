@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { signOut } from 'next-auth/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Input from '@/components/Primitives/Input/Input';
 import Label from '@/components/Primitives/Label/Label';
@@ -21,7 +21,8 @@ import {
     promptPwaInstall,
     subscribePwa,
 } from '@/lib/pwa';
-import { Routes } from '@/lib/routes';
+import { signOutStudent } from '@/lib/espace-device';
+import { focusFirstInvalid } from '@/lib/focus-invalid';
 import {
     changeStudentPassword,
     fetchStudentMe,
@@ -41,7 +42,7 @@ function InstallApp() {
     if (pwa.canPrompt) {
         return (
             <Div className="mt-6 border-t border-gray-200 pt-6">
-                <Label variant={EVariantLabel.h6} color="text-gray-900" className="block">
+                <Label as="h2" variant={EVariantLabel.h6} color="text-gray-900" className="block">
                     {t('installTitle')}
                 </Label>
                 <Label variant={EVariantLabel.bodySmall} color="text-gray-500" className="mb-4 mt-1 block">
@@ -61,7 +62,7 @@ function InstallApp() {
     if (isIosDevice()) {
         return (
             <Div className="mt-6 border-t border-gray-200 pt-6">
-                <Label variant={EVariantLabel.h6} color="text-gray-900" className="block">
+                <Label as="h2" variant={EVariantLabel.h6} color="text-gray-900" className="block">
                     {t('installTitle')}
                 </Label>
                 <Label variant={EVariantLabel.bodySmall} color="text-gray-500" className="mt-1 block">
@@ -82,7 +83,7 @@ export default function EspaceProfilPage() {
     const queryClient = useQueryClient();
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const { data, isLoading, error, refetch, isFetching } = useQuery({
+    const { data, isLoading, refetch } = useQuery({
         queryKey: ['student-me'],
         queryFn: fetchStudentMe,
     });
@@ -98,6 +99,7 @@ export default function EspaceProfilPage() {
     const [newPassword, setNewPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [passwordErrors, setPasswordErrors] = useState<Record<string, string>>({});
+    const [isPasswordOpen, setPasswordOpen] = useState(false);
 
     useEffect(() => {
         if (!data?.profile) return;
@@ -130,7 +132,7 @@ export default function EspaceProfilPage() {
             setPasswordErrors({});
             // The backend revokes every session on a password change, this one included.
             openToast(tCommon('success'), t('profil.passwordSavedSignIn'), { type: EToastType.SUCCESS });
-            void signOut({ callbackUrl: Routes.Espace.login });
+            signOutStudent();
         },
         onError: (err: Error) => {
             openToast(tCommon('error'), err.message || t('profil.passwordFailed'), {
@@ -155,24 +157,17 @@ export default function EspaceProfilPage() {
     if (isLoading) {
         return (
             <Div className="flex justify-center py-24">
+                <h1 className="sr-only">{t('profil.title')}</h1>
                 <Spinner size={ESize.lg} color="text-primary-500" />
             </Div>
         );
     }
 
-    if (error || !data) {
+    if (!data) {
         return (
-            <Div className="flex flex-col items-center gap-4 px-2 py-16 text-center">
-                <Label variant={EVariantLabel.body} color="text-gray-700">
-                    {t('loadError')}
-                </Label>
-                <Button
-                    id="espace-profil-retry"
-                    type={EButtonType.primary}
-                    text={t('retry')}
-                    isLoading={isFetching}
-                    onClick={() => void refetch()}
-                />
+            <Div className="py-10">
+                <h1 className="sr-only">{t('profil.title')}</h1>
+                <ErrorState message={t('loadError')} onRetry={() => void refetch()} />
             </Div>
         );
     }
@@ -226,7 +221,7 @@ export default function EspaceProfilPage() {
 
     return (
         <Div className="mx-auto w-full max-w-6xl">
-            <Label variant={EVariantLabel.h3} color="text-gray-900" className="mb-5 hidden laptop:block">
+            <Label as="h1" variant={EVariantLabel.h3} color="text-gray-900" className="sr-only laptop:not-sr-only laptop:mb-5 laptop:block">
                 {t('profil.title')}
             </Label>
 
@@ -266,7 +261,7 @@ export default function EspaceProfilPage() {
                         />
                     </Div>
                     <Div className="mt-3 min-w-0 tablet:mt-0">
-                        <Label variant={EVariantLabel.h5} color="text-gray-900" className="block">
+                        <Label as="p" variant={EVariantLabel.h5} color="text-gray-900" className="block">
                             {`${profile.firstName} ${profile.lastName}`.trim()}
                         </Label>
                         <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">
@@ -285,7 +280,7 @@ export default function EspaceProfilPage() {
 
                 <Div className="mt-6 grid grid-cols-2 gap-3">
                     <Div className="rounded-2xl bg-primary-25 px-4 py-4 text-center">
-                        <Label variant={EVariantLabel.h4} color="text-primary-500" className="block tabular-nums">
+                        <Label as="p" variant={EVariantLabel.h4} color="text-primary-500" className="block tabular-nums">
                             {points.balance}
                         </Label>
                         <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">
@@ -293,7 +288,7 @@ export default function EspaceProfilPage() {
                         </Label>
                     </Div>
                     <Div className="rounded-2xl bg-primary-25 px-4 py-4 text-center">
-                        <Label variant={EVariantLabel.h4} color="text-primary-500" className="block tabular-nums">
+                        <Label as="p" variant={EVariantLabel.h4} color="text-primary-500" className="block tabular-nums">
                             {points.monthlyRank ? `#${points.monthlyRank}` : '—'}
                         </Label>
                         <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">
@@ -331,13 +326,33 @@ export default function EspaceProfilPage() {
                     ) : null}
                 </Div>
 
-                <Div className="mt-8">
-                    <Label variant={EVariantLabel.h6} color="text-gray-900" className="block">
+                <form
+                    className="mt-8"
+                    noValidate
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        if (profileMutation.isPending) return;
+                        if (!validateProfile()) {
+                            focusFirstInvalid(event.currentTarget);
+                            return;
+                        }
+                        // Emptied phone or ID are sent as such: the server clears them.
+                        profileMutation.mutate({
+                            firstName: firstName.trim(),
+                            lastName: lastName.trim(),
+                            email: email.trim(),
+                            phone: phone.trim(),
+                            cin: cin.trim(),
+                        });
+                    }}
+                >
+                    <Label as="h2" variant={EVariantLabel.h6} color="text-gray-900" className="block">
                         {t('profil.editInfo')}
                     </Label>
                     <Div className="mt-4 grid gap-3 tablet:grid-cols-2">
                         <Input
                             id="espace-profil-firstName"
+                            autoComplete="given-name"
                             label={t('profil.firstName')}
                             value={firstName}
                             onChange={(e) => setFirstName(e.target.value)}
@@ -346,6 +361,7 @@ export default function EspaceProfilPage() {
                         />
                         <Input
                             id="espace-profil-lastName"
+                            autoComplete="family-name"
                             label={t('profil.lastName')}
                             value={lastName}
                             onChange={(e) => setLastName(e.target.value)}
@@ -354,6 +370,7 @@ export default function EspaceProfilPage() {
                         />
                         <Input
                             id="espace-profil-email"
+                            autoComplete="email"
                             label={t('profil.email')}
                             type={EInputType.email}
                             value={email}
@@ -363,6 +380,7 @@ export default function EspaceProfilPage() {
                         />
                         <Input
                             id="espace-profil-phone"
+                            autoComplete="tel"
                             label={t('profil.phone')}
                             value={phone}
                             onChange={(e) => setPhone(e.target.value)}
@@ -379,32 +397,53 @@ export default function EspaceProfilPage() {
                     </Div>
                     <Button
                         id="espace-profil-save"
+                        htmlType="submit"
                         type={EButtonType.primary}
                         text={t('profil.saveInfo')}
                         className="mt-4 w-full justify-center tablet:w-auto"
                         isLoading={profileMutation.isPending}
-                        onClick={() => {
-                            if (!validateProfile()) return;
-                            profileMutation.mutate({
-                                firstName: firstName.trim(),
-                                lastName: lastName.trim(),
-                                email: email.trim(),
-                                phone: phone.trim() || undefined,
-                                cin: cin.trim() || undefined,
-                            });
-                        }}
                     />
-                </Div>
+                </form>
 
-                <Div className="mt-8 border-t border-gray-200 pt-8">
-                    <Label variant={EVariantLabel.h6} color="text-gray-900" className="block">
-                        {t('profil.changePassword')}
-                    </Label>
-                    <Div className="mt-4 grid gap-3 tablet:grid-cols-2">
+                <Div className="mt-6 border-t border-gray-200 pt-4">
+                    <h2>
+                        <button
+                            type="button"
+                            id="espace-profil-password-toggle"
+                            aria-expanded={isPasswordOpen}
+                            aria-controls="espace-profil-password-form"
+                            onClick={() => setPasswordOpen((open) => !open)}
+                            className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 text-start text-base font-semibold text-gray-900"
+                        >
+                            {t('profil.changePassword')}
+                            <Icon
+                                name={IconComponentsEnum.chevronDown}
+                                size={ESize.sm}
+                                color="text-gray-500"
+                                className={isPasswordOpen ? 'rotate-180' : undefined}
+                            />
+                        </button>
+                    </h2>
+                    <form
+                        id="espace-profil-password-form"
+                        hidden={!isPasswordOpen}
+                        noValidate
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            if (passwordMutation.isPending) return;
+                            if (!validatePassword()) {
+                                focusFirstInvalid(event.currentTarget);
+                                return;
+                            }
+                            passwordMutation.mutate({ currentPassword, newPassword });
+                        }}
+                    >
+                    <Div className="mt-2 grid gap-3 tablet:grid-cols-2">
                         <Input
                             id="espace-profil-current-password"
+                            autoComplete="current-password"
                             label={t('profil.currentPassword')}
-                            type={EInputType.password}
+                            isPassword
                             value={currentPassword}
                             onChange={(e) => setCurrentPassword(e.target.value)}
                             hintText={passwordErrors.currentPassword}
@@ -413,8 +452,9 @@ export default function EspaceProfilPage() {
                         />
                         <Input
                             id="espace-profil-new-password"
+                            autoComplete="new-password"
                             label={t('profil.newPassword')}
-                            type={EInputType.password}
+                            isPassword
                             value={newPassword}
                             onChange={(e) => setNewPassword(e.target.value)}
                             hintText={passwordErrors.newPassword}
@@ -422,8 +462,9 @@ export default function EspaceProfilPage() {
                         />
                         <Input
                             id="espace-profil-confirm-password"
+                            autoComplete="new-password"
                             label={t('profil.confirmPassword')}
-                            type={EInputType.password}
+                            isPassword
                             value={confirmPassword}
                             onChange={(e) => setConfirmPassword(e.target.value)}
                             hintText={passwordErrors.confirmPassword}
@@ -432,15 +473,13 @@ export default function EspaceProfilPage() {
                     </Div>
                     <Button
                         id="espace-profil-password-save"
+                        htmlType="submit"
                         type={EButtonType.secondary}
                         text={t('profil.savePassword')}
                         className="mt-4 w-full justify-center tablet:w-auto"
                         isLoading={passwordMutation.isPending}
-                        onClick={() => {
-                            if (!validatePassword()) return;
-                            passwordMutation.mutate({ currentPassword, newPassword });
-                        }}
                     />
+                    </form>
                 </Div>
 
                 <InstallApp />
@@ -452,7 +491,7 @@ export default function EspaceProfilPage() {
                     type={EButtonType.secondary}
                     text={t('profil.signOut')}
                     className="mt-8 w-full justify-center tablet:w-auto"
-                    onClick={() => void signOut({ callbackUrl: Routes.Espace.login })}
+                    onClick={signOutStudent}
                 />
             </Div>
         </Div>

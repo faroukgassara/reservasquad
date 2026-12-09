@@ -5,8 +5,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 import OrganismTable from '@/components/Organisms/OrganismTable/OrganismTable';
+import PosPhotoCell from '@/components/Organisms/Pos/PosPhotoCell';
 import Badge from '@/components/Primitives/Badge/Badge';
 import Div from '@/components/Primitives/Div/Div';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Label from '@/components/Primitives/Label/Label';
 import StatCard from '@/components/Primitives/StatCard/StatCard';
 import Tabs from '@/components/Primitives/Tabs/Tabs';
@@ -17,9 +19,11 @@ import { fetchPresenceToday, type PresenceEntry, type PresenceKind } from '@/lib
 export const PRESENCE_TODAY_QUERY_KEY = ['pos-presence-today'] as const;
 
 // One colour per value, so the two columns read at a glance: membership green, day pass purple,
-// full day blue, half day amber. None is red, which would read as a problem.
-const DAY_PASS_BADGE = 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-200';
-const FULL_DAY_BADGE = 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200';
+// full day blue, half day amber, night half day black. None is red, which would read as a problem.
+const DAY_PASS_BADGE = 'bg-purple-100 text-purple-800';
+const FULL_DAY_BADGE = 'bg-sky-100 text-sky-800';
+// Fixed hex values so it stays black in dark mode too; the ring keeps it visible there.
+const NIGHT_BADGE = 'bg-[#000] text-[#fff] ring-1 ring-gray-300';
 
 type PresenceTab = 'present' | 'halfDay' | 'expected';
 type KindFilter = 'ALL' | PresenceKind;
@@ -41,7 +45,7 @@ export default function OrganismPosPresenceList() {
     const [tab, setTab] = useState<PresenceTab>('present');
     const [kind, setKind] = useState<KindFilter>('ALL');
 
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, refetch } = useQuery({
         queryKey: PRESENCE_TODAY_QUERY_KEY,
         queryFn: fetchPresenceToday,
         refetchInterval: 30_000,
@@ -67,6 +71,19 @@ export default function OrganismPosPresenceList() {
         (): ITableColumn<PresenceEntry>[] => [
             {
                 headerElement: {
+                    // Keyed on the phone so the search box still finds a student by number.
+                    value: 'phone',
+                    label: t('photo'),
+                    mobile: 'secondary',
+                    // Initials stand in for a student who has no photo.
+                    render: (_: unknown, row: PresenceEntry) => {
+                        const [firstName, ...rest] = row.name.split(' ');
+                        return <PosPhotoCell firstName={firstName} lastName={rest.join(' ')} imageUrl={row.imageUrl} />;
+                    },
+                },
+            },
+            {
+                headerElement: {
                     value: 'name',
                     label: tCommon('name'),
                     sortable: true,
@@ -74,14 +91,6 @@ export default function OrganismPosPresenceList() {
                     render: (_: unknown, row: PresenceEntry) => (
                         <OrganismTable.Cell mainText={row.name} cellClassName={WRAP_CELL} />
                     ),
-                },
-            },
-            {
-                headerElement: {
-                    value: 'phone',
-                    label: tCommon('phone'),
-                    mobile: 'secondary',
-                    render: (_: unknown, row: PresenceEntry) => <OrganismTable.Cell mainText={row.phone || '—'} />,
                 },
             },
             {
@@ -128,7 +137,7 @@ export default function OrganismPosPresenceList() {
                             id={`presence-session-${row.id}`}
                             text={row.halfDay ? t('halfDay') : t('fullDay')}
                             type={EBadgeType.warning}
-                            className={row.halfDay ? undefined : FULL_DAY_BADGE}
+                            className={!row.halfDay ? FULL_DAY_BADGE : /nuit/i.test(row.passName ?? '') ? NIGHT_BADGE : undefined}
                             size={EBadgeSize.small}
                         />
                     ),
@@ -155,6 +164,9 @@ export default function OrganismPosPresenceList() {
         { id: 'DAY_PASS', label: t('dayPass') },
         { id: 'SUBSCRIPTION', label: t('subscription') },
     ];
+
+    // A failed refresh keeps the last list on screen; a failed first load must not look empty.
+    if (isError && !data) return <ErrorState onRetry={() => void refetch()} />;
 
     return (
         <Div className="flex flex-col gap-4">
@@ -209,7 +221,7 @@ export default function OrganismPosPresenceList() {
                             aria-pressed={selected}
                             onClick={() => setKind(filter.id)}
                             className={twMerge(
-                                'cursor-pointer rounded-full border px-3 py-1',
+                                'min-h-11 cursor-pointer rounded-full border px-3 py-1',
                                 selected
                                     ? 'border-primary-500 bg-primary-50'
                                     : 'border-gray-200 bg-white hover:bg-gray-50',

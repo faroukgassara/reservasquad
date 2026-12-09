@@ -99,6 +99,21 @@ export class RoomService {
     });
   }
 
+  /** Totals over every active room, for the cards above the list. */
+  async getStats(): Promise<{ count: number; totalCapacity: number; averagePricePerHour: number }> {
+    const result = await this.prismaService.room.aggregate({
+      where: { deletedAt: null },
+      _count: true,
+      _sum: { capacity: true },
+      _avg: { pricePerHour: true },
+    });
+    return {
+      count: result._count,
+      totalCapacity: result._sum.capacity ?? 0,
+      averagePricePerHour: Number(result._avg.pricePerHour ?? 0),
+    };
+  }
+
   async countActive(): Promise<number> {
     return this.prismaService.room.count({
       where: { deletedAt: null },

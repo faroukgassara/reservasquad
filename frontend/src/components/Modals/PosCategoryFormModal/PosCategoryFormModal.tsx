@@ -1,8 +1,9 @@
 'use client';
 
-import { useForm } from '@tanstack/react-form';
+import { useForm, useStore } from '@tanstack/react-form';
 import { useTranslations } from 'next-intl';
 import Modal from '@/components/Primitives/Modal/Modal';
+import FormCancelButton from '@/components/Modals/FormCancelButton/FormCancelButton';
 import {
     DrawerActions,
     DrawerForm,
@@ -14,7 +15,6 @@ import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
 import Label from '@/components/Primitives/Label/Label';
 import Toggle from '@/components/Primitives/Toggle/Toggle';
-import { useCurrentModal } from '@/contexts/ModalContext';
 import { EButtonSize, EButtonType, EInputType, EVariantLabel } from '@/Enum/Enum';
 import type { PosCategory } from '@/lib/pos-api';
 
@@ -38,7 +38,6 @@ export default function PosCategoryFormModal({
 }: Readonly<PosCategoryFormModalProps>) {
     const t = useTranslations('pos.categories');
     const tCommon = useTranslations('common');
-    const { closeModal } = useCurrentModal();
 
     const form = useForm({
         defaultValues: {
@@ -52,8 +51,11 @@ export default function PosCategoryFormModal({
         },
     });
 
+    const isDirty = useStore(form.store, (state) => state.isDirty);
+
     return (
         <Modal
+            isDirty={isDirty}
             title={category ? t('edit') : t('create')}
             subTitle={t('subtitle')}
             canClose
@@ -108,7 +110,7 @@ export default function PosCategoryFormModal({
                                         {t('showOnMenuHint')}
                                     </Label>
                                 </Div>
-                                <Toggle id="pos-category-show-on-menu" checked={state.value} onChange={handleChange} />
+                                <Toggle id="pos-category-show-on-menu" label={t('showOnMenu')} checked={state.value} onChange={handleChange} />
                             </Div>
                         )}
                     </form.Field>
@@ -126,14 +128,7 @@ export default function PosCategoryFormModal({
                     </form.Field>
                 </DrawerScrollContent>
                 <DrawerActions>
-                    <Button
-                        id="pos-category-cancel"
-                        type={EButtonType.secondary}
-                        size={EButtonSize.medium}
-                        text={tCommon('cancel')}
-                        onClick={closeModal}
-                        className="flex-1"
-                    />
+                    <FormCancelButton id="pos-category-cancel" isDirty={isDirty} />
                     <Button
                         id="pos-category-submit"
                         type={EButtonType.primary}

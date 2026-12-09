@@ -140,7 +140,7 @@ export default function LauncherPage() {
         <Div className="flex flex-col gap-6 laptop:h-full laptop:gap-5">
             <Div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
                 <Div className="flex flex-col gap-1">
-                    <Label variant={EVariantLabel.h3} color="text-gray-900" className="font-bold! break-words">
+                    <Label as="h1" variant={EVariantLabel.h3} color="text-gray-900" className="font-bold! break-words">
                         {firstName ? t('greeting', { name: firstName }) : t('greetingFallback')}
                     </Label>
                     <Label variant={EVariantLabel.body} color="text-gray-500">

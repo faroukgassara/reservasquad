@@ -1,6 +1,8 @@
 import useDisableNumberInputScroll from '@/hooks/useDisableNumberInputScroll';
 import { EInputSize, EInputStatus, EInputType, ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { forwardRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import IconButton from '../IconButton/IconButton';
 import { twMerge } from 'tailwind-merge';
 import { IInput } from '@/interfaces/IPrimitives/IInput/IInput';
 import Label from '../Label/Label';
@@ -10,6 +12,15 @@ import { INPUT_SIZES, INPUT_STATUS_FIELD, INPUT_STATUS_HINT_COLOR, INPUT_STATUS_
 function resolveInputStatus(error?: boolean, status?: EInputStatus): EInputStatus {
     if (error) return EInputStatus.error;
     return status ?? EInputStatus.default;
+}
+
+/** Keeps digits and, for decimals, one separator written as a dot. */
+function cleanNumber(raw: string, integer: boolean): string {
+    if (integer) return raw.replace(/\D/g, '');
+    const kept = raw.replace(/[^\d.,]/g, '');
+    const last = Math.max(kept.lastIndexOf('.'), kept.lastIndexOf(','));
+    if (last < 0) return kept;
+    return `${kept.slice(0, last).replace(/[.,]/g, '')}.${kept.slice(last + 1)}`;
 }
 
 function getHorizontalPadding(
@@ -97,12 +108,25 @@ const Input = forwardRef<HTMLInputElement, IInput>(
             onKeyDown,
             onRightIconClick,
             suffix,
+            name,
+            autoComplete,
+            inputMode,
+            min,
+            max,
+            step,
+            maxLength,
+            autoFocus,
+            pattern,
+            rightIconLabel,
+            'aria-label': ariaLabel,
         },
         ref,
     ) => {
         useDisableNumberInputScroll();
+        const tCommon = useTranslations('common');
 
-        const [inputType, setInputType] = useState(type);
+        // A password field starts masked even when the caller gives no `type`.
+        const [inputType, setInputType] = useState(type ?? (isPassword ? EInputType.password : undefined));
 
         const resolvedStatus = resolveInputStatus(error, status);
         const sizeConfig = INPUT_SIZES[size];
@@ -120,46 +144,54 @@ const Input = forwardRef<HTMLInputElement, IInput>(
 
         const fieldClassName = getFieldClassName(size, Boolean(leftIcon), hasRightSlot, isTextArea);
 
-        const handleOnChangeInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-            onChange?.(e);
+        const isInteger = inputType === EInputType.intNumber;
+        const isNumeric = isInteger || inputType === EInputType.number;
+
+        // What is being typed ("12.") is kept on screen while the caller holds the same number (12).
+        const [draft, setDraft] = useState<string | null>(null);
+        const keepsDraft = isNumeric && draft !== null && (draft === String(value ?? '') || Number(draft) === Number(value));
+        const shownValue = keepsDraft ? draft : value;
+
+        const fieldId = isTextArea ? `${id}-textarea` : id;
+        const hintId = `${id}-hint`;
+        const isInvalid = resolvedStatus === EInputStatus.error;
+        const describedProps = {
+            'aria-invalid': isInvalid || undefined,
+            'aria-describedby': hintText ? hintId : undefined,
+            'aria-required': required || undefined,
+            'aria-label': ariaLabel,
         };
 
-        const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-            const allowedKeys = new Set(['Backspace', 'Tab', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
-            const keyNumber = Number(e.key);
-
-            if (inputType === EInputType.number) {
-                const isNumber = !Number.isNaN(keyNumber);
-                const isDecimalSeparator = e.key === '.' || e.key === ',';
-                const hasDecimalAlready = e.currentTarget.value.includes('.') || e.currentTarget.value.includes(',');
-
-                if (!isNumber && !isDecimalSeparator && !allowedKeys.has(e.key)) {
-                    e.preventDefault();
+        const handleOnChangeInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+            if (isNumeric) {
+                const field = e.target;
+                const raw = field.value;
+                const previous = String(shownValue ?? '');
+                const typedSecondSeparator =
+                    raw.length === previous.length + 1 && (raw.match(/[.,]/g)?.length ?? 0) > 1;
+                const cleaned = typedSecondSeparator ? previous : cleanNumber(raw, isInteger);
+                if (cleaned !== raw) {
+                    const caret = Math.max(0, (field.selectionStart ?? raw.length) - (raw.length - cleaned.length));
+                    field.value = cleaned;
+                    field.setSelectionRange(caret, caret);
                 }
-
-                if (isDecimalSeparator && hasDecimalAlready) {
-                    e.preventDefault();
-                }
+                setDraft(cleaned);
             }
-
-            if (inputType === EInputType.intNumber) {
-                const isNumber = !Number.isNaN(keyNumber);
-                if (!isNumber && !allowedKeys.has(e.key)) {
-                    e.preventDefault();
-                }
-            }
+            onChange?.(e);
         };
 
         const renderLabel = () => {
             if (!label) return null;
 
             return (
-                <Label className="mb-1.5" variant={EVariantLabel.bodySmall} color="text-gray-900">
+                <Label htmlFor={fieldId} className="mb-1.5" variant={EVariantLabel.bodySmall} color="text-gray-900">
                     {label}
                     {required && (
-                        <Label color="text-primary-500" className="align-middle" variant={EVariantLabel.bodySmall}>
-                            *
-                        </Label>
+                        <span aria-hidden="true">
+                            <Label color="text-primary-500" className="align-middle" variant={EVariantLabel.bodySmall}>
+                                *
+                            </Label>
+                        </span>
                     )}
                 </Label>
             );
@@ -169,7 +201,7 @@ const Input = forwardRef<HTMLInputElement, IInput>(
             if (!hintText) return null;
 
             return (
-                <div className="mt-1.5 flex items-center gap-1.5">
+                <div id={hintId} role={isInvalid ? 'alert' : undefined} className="mt-1.5 flex items-center gap-1.5">
                     <Icon
                         color={hintColor}
                         name={IconComponentsEnum.info}
@@ -197,30 +229,42 @@ const Input = forwardRef<HTMLInputElement, IInput>(
 
         const renderRightIcon = () => {
             if (showPasswordToggle) {
+                const masked = inputType === EInputType.password;
                 return (
-                    <Icon
+                    <IconButton
+                        icon={masked ? IconComponentsEnum.eye : IconComponentsEnum.eyeClose}
+                        label={tCommon(masked ? 'showPassword' : 'hidePassword')}
+                        onClick={() => setInputType(masked ? EInputType.text : EInputType.password)}
                         color={iconColor}
-                        className={twMerge('absolute top-1/2 -translate-y-1/2 cursor-pointer select-none', sizeConfig.iconRight)}
-                        handleClick={() => setInputType(inputType === EInputType.password ? EInputType.text : EInputType.password)}
-                        name={inputType === EInputType.password ? IconComponentsEnum.eye : IconComponentsEnum.eyeClose}
                         size={sizeConfig.iconSize}
+                        disabled={disabled}
+                        className="absolute end-0 top-0 h-full w-11 sm:h-full sm:w-11"
                     />
                 );
             }
 
             if (!rightIcon) return null;
 
+            if (onRightIconClick) {
+                return (
+                    <IconButton
+                        icon={rightIcon}
+                        label={rightIconLabel ?? label ?? placeholder ?? ''}
+                        onClick={onRightIconClick}
+                        color={iconColor}
+                        size={sizeConfig.iconSize}
+                        disabled={disabled}
+                        className="absolute end-0 top-0 h-full w-11 sm:h-full sm:w-11"
+                    />
+                );
+            }
+
             return (
                 <Icon
                     color={iconColor}
-                    className={twMerge(
-                        'absolute top-1/2 -translate-y-1/2 select-none',
-                        sizeConfig.iconRight,
-                        onRightIconClick ? 'cursor-pointer hover:opacity-70 transition-all active:scale-95' : 'pointer-events-none',
-                    )}
+                    className={twMerge('pointer-events-none absolute top-1/2 -translate-y-1/2 select-none', sizeConfig.iconRight)}
                     name={rightIcon}
                     size={sizeConfig.iconSize}
-                    handleClick={onRightIconClick}
                 />
             );
         };
@@ -240,7 +284,11 @@ const Input = forwardRef<HTMLInputElement, IInput>(
                             ref={ref as React.Ref<HTMLTextAreaElement>}
                             className={fieldClassName}
                             disabled={disabled}
-                            id={`${id}-textarea`}
+                            id={fieldId}
+                            name={name}
+                            maxLength={maxLength}
+                            autoFocus={autoFocus}
+                            {...describedProps}
                             readOnly={readOnly}
                             rows={rows}
                             value={value}
@@ -252,19 +300,27 @@ const Input = forwardRef<HTMLInputElement, IInput>(
                     ) : (
                         <input
                             ref={ref}
-                            type={inputType}
+                            type={isNumeric ? 'text' : inputType}
+                            inputMode={inputMode ?? (isInteger ? 'numeric' : isNumeric ? 'decimal' : undefined)}
+                            name={name}
+                            autoComplete={autoComplete}
+                            min={min}
+                            max={max}
+                            step={step}
+                            maxLength={maxLength}
+                            autoFocus={autoFocus}
+                            pattern={pattern}
+                            {...describedProps}
                             className={fieldClassName}
                             disabled={disabled}
                             id={id}
                             readOnly={readOnly}
-                            value={value}
+                            value={shownValue}
                             placeholder={placeholder}
                             onClick={onClick}
                             onChange={handleOnChangeInput}
-                            onKeyDown={(e) => {
-                                handleKeyDown(e);
-                                onKeyDown?.(e);
-                            }}
+                            onKeyDown={onKeyDown}
+                            onBlur={() => setDraft(null)}
                         />
                     )}
                     {renderRightIcon()}

@@ -7,5 +7,7 @@ export interface IToggle {
   size?: EToggleSize;
   variant?: 'rounded' ;
   id?: string;
+  /** What the switch turns on, read by screen readers. */
+  label?: string;
   className?: string;
 }

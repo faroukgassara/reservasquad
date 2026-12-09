@@ -25,6 +25,8 @@ import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
 import StatCard from '@/components/Primitives/StatCard/StatCard';
 import ProgressBar from '@/components/Primitives/ProgressBar/ProgressBar';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
+import { useTrendLabel } from '@/hooks/useTrendLabel';
 import { useAuthorization } from '@/hooks/useAuthorization';
 import {
     fetchPosProducts,
@@ -100,14 +102,15 @@ function useChartColors() {
 }
 
 function SubscriptionChartTooltip({ active, payload, label }: Readonly<TooltipContentProps>) {
+    const t = useTranslations('pos.subscriptions');
     if (!active || !payload?.length) return null;
     return (
-        <Div className="rounded-xl border border-gray-200/80 bg-white p-3 shadow-lg dark:border-gray-700 dark:bg-gray-800">
+        <Div className="rounded-xl border border-gray-200/80 bg-white p-3 shadow-lg">
             {label ? (
                 <Label
                     variant={EVariantLabel.caption}
                     color="text-gray-900"
-                    className="mb-1.5 block font-bold dark:text-gray-100"
+                    className="mb-1.5 block font-bold"
                 >
                     {label}
                 </Label>
@@ -117,7 +120,7 @@ function SubscriptionChartTooltip({ active, payload, label }: Readonly<TooltipCo
                     const isRevenue = String(entry.dataKey) === 'revenue';
                     const displayValue = isRevenue
                         ? formatMoney(Number(entry.value))
-                        : `${entry.value} abonnements`;
+                        : t('subscriptionsCount', { count: Number(entry.value) });
 
                     return (
                         <Div key={String(entry.dataKey)} className="flex items-center gap-2">
@@ -125,8 +128,8 @@ function SubscriptionChartTooltip({ active, payload, label }: Readonly<TooltipCo
                                 className="size-2 shrink-0 rounded-full"
                                 style={{ backgroundColor: entry.color }}
                             />
-                            <Label variant={EVariantLabel.caption} color="text-gray-600" className="dark:text-gray-300">
-                                {entry.name}: <span className="font-semibold text-gray-900 dark:text-gray-100">{displayValue}</span>
+                            <Label variant={EVariantLabel.caption} color="text-gray-600" className="">
+                                {entry.name}: <span className="font-semibold text-gray-900">{displayValue}</span>
                             </Label>
                         </Div>
                     );
@@ -139,6 +142,9 @@ function SubscriptionChartTooltip({ active, payload, label }: Readonly<TooltipCo
 export default function OrganismSubscriptionAnalytics() {
     const t = useTranslations('pos.subscriptions');
     const tCommon = useTranslations('common');
+    const tProducts = useTranslations('pos.products');
+    const tAnalytics = useTranslations('pos.analytics');
+    const trendLabel = useTrendLabel();
     const router = useRouter();
     const chartColors = useChartColors();
     const { isAllowed } = useAuthorization();
@@ -173,7 +179,7 @@ export default function OrganismSubscriptionAnalytics() {
 
     const interval = preset === '30d' ? 'day' : 'month';
 
-    const { data, isLoading, isError, error } = useQuery({
+    const { data, isLoading, isError, refetch } = useQuery({
         queryKey: [
             'subscription-analytics',
             effectiveDates.startDate,
@@ -211,34 +217,34 @@ export default function OrganismSubscriptionAnalytics() {
     };
 
     const summary = data?.summary;
-    const trends = data?.trends ?? [];
+    const trends = (data?.trends ?? []).map((point) => ({ ...point, label: trendLabel(point.date, point.label) }));
     const planBreakdown = data?.planBreakdown ?? [];
     const topSubscribers = data?.topSubscribers ?? [];
 
     const getRankBadge = (rank: number) => {
         if (rank === 1) {
             return (
-                <span className="flex size-7 items-center justify-center rounded-full bg-amber-100 font-bold text-amber-800 shadow-2xs dark:bg-amber-950/60 dark:text-amber-300">
+                <span className="flex size-7 items-center justify-center rounded-full bg-amber-100 font-bold text-amber-800 shadow-2xs">
                     🥇
                 </span>
             );
         }
         if (rank === 2) {
             return (
-                <span className="flex size-7 items-center justify-center rounded-full bg-slate-100 font-bold text-slate-700 shadow-2xs dark:bg-slate-800 dark:text-slate-300">
+                <span className="flex size-7 items-center justify-center rounded-full bg-slate-100 font-bold text-slate-700 shadow-2xs">
                     🥈
                 </span>
             );
         }
         if (rank === 3) {
             return (
-                <span className="flex size-7 items-center justify-center rounded-full bg-amber-50 font-bold text-amber-700 shadow-2xs dark:bg-amber-900/40 dark:text-amber-400">
+                <span className="flex size-7 items-center justify-center rounded-full bg-amber-50 font-bold text-amber-700 shadow-2xs">
                     🥉
                 </span>
             );
         }
         return (
-            <span className="flex size-7 items-center justify-center rounded-full bg-gray-100 text-xs font-semibold text-gray-600 dark:bg-gray-800 dark:text-gray-400">
+            <span className="flex size-7 items-center justify-center rounded-full bg-gray-100 text-xs font-semibold text-gray-600">
                 #{rank}
             </span>
         );
@@ -247,11 +253,11 @@ export default function OrganismSubscriptionAnalytics() {
     return (
         <Div className="space-y-6">
             {/* Filter Bar */}
-            <Div className="rounded-2xl border border-gray-200/80 bg-white p-4 shadow-xs dark:border-gray-800 dark:bg-gray-900">
+            <Div className="rounded-2xl border border-gray-200/80 bg-white p-4 shadow-xs">
                 <Div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                     {/* Timeframe Presets */}
                     <Div className="flex flex-wrap items-center gap-1.5">
-                        <Label variant={EVariantLabel.caption} color="text-gray-500" className="mr-1 font-medium">
+                        <Label variant={EVariantLabel.caption} color="text-gray-500" className="me-1 font-medium">
                             {t('period')}:
                         </Label>
                         {(
@@ -270,10 +276,11 @@ export default function OrganismSubscriptionAnalytics() {
                                     type="button"
                                     id={`subscription-preset-${key}`}
                                     onClick={() => handlePresetChange(key)}
-                                    className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                                    aria-pressed={isActive}
+                                    className={`min-h-11 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
                                         isActive
-                                            ? 'bg-primary-600 text-white shadow-xs dark:bg-primary-500'
-                                            : 'bg-gray-50 text-gray-700 hover:bg-gray-100 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
+                                            ? 'bg-primary-600 text-white shadow-xs'
+                                            : 'bg-gray-50 text-gray-700 hover:bg-gray-100'
                                     }`}
                                 >
                                     {label}
@@ -296,7 +303,7 @@ export default function OrganismSubscriptionAnalytics() {
 
                 {/* Custom Date Pickers */}
                 {preset === 'custom' && (
-                    <Div className="mt-4 flex flex-wrap items-end gap-3 border-t border-gray-100 pt-4 dark:border-gray-800">
+                    <Div className="mt-4 flex flex-wrap items-end gap-3 border-t border-gray-100 pt-4">
                         <Div className="w-44">
                             <DatePickerField
                                 id="sub-analytics-start"
@@ -326,18 +333,12 @@ export default function OrganismSubscriptionAnalytics() {
 
             {/* Loading & Error States */}
             {isLoading && (
-                <Div className="flex h-64 items-center justify-center rounded-2xl border border-gray-200/80 bg-white dark:border-gray-800 dark:bg-gray-900">
+                <Div className="flex h-64 items-center justify-center rounded-2xl border border-gray-200/80 bg-white">
                     <Spinner size={ESize.lg} color="text-primary-600" />
                 </Div>
             )}
 
-            {isError && (
-                <Div className="rounded-2xl border border-danger-200 bg-danger-50/50 p-6 text-center dark:border-danger-900/60 dark:bg-danger-950/20">
-                    <Label variant={EVariantLabel.body} color="text-danger-700" className="dark:text-danger-400">
-                        {error instanceof Error ? error.message : t('emptyAnalytics')}
-                    </Label>
-                </Div>
-            )}
+            {isError ? <ErrorState onRetry={() => void refetch()} /> : null}
 
             {summary && !isLoading && (
                 <>
@@ -383,38 +384,39 @@ export default function OrganismSubscriptionAnalytics() {
                     </div>
 
                     {/* Trends Chart */}
-                    <Div className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900">
+                    <Div className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-xs">
                         <Div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                             <Div>
-                                <Label variant={EVariantLabel.h5} color="text-gray-900" className="font-bold dark:text-gray-100">
+                                <Label as="h2" variant={EVariantLabel.h5} color="text-gray-900" className="font-bold">
                                     {t('trendsTitle')}
                                 </Label>
                                 <Label variant={EVariantLabel.caption} color="text-gray-500" className="block mt-0.5">
-                                    {interval === 'day' ? 'Données journalières' : 'Données mensuelles'} · {summary.totalSubscriptions} souscriptions
+                                    {interval === 'day' ? t('dataDaily') : t('dataMonthly')} ·{' '}
+                                    {t('subscriptionsCount', { count: summary.totalSubscriptions })}
                                 </Label>
                             </Div>
 
                             {/* View Switcher */}
-                            <Div className="inline-flex rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
+                            <Div className="inline-flex rounded-xl bg-gray-100 p-1">
                                 <button
                                     type="button"
                                     id="chart-mode-both"
-                                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer ${
+                                    className={`min-h-11 rounded-lg px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer ${
                                         chartMode === 'both'
-                                            ? 'bg-white text-primary-900 shadow-xs dark:bg-gray-700 dark:text-white'
-                                            : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
+                                            ? 'bg-white text-primary-900 shadow-xs'
+                                            : 'text-gray-600 hover:text-gray-900'
                                     }`}
                                     onClick={() => setChartMode('both')}
                                 >
-                                    Combiné
+                                    {tAnalytics('combined')}
                                 </button>
                                 <button
                                     type="button"
                                     id="chart-mode-revenue"
-                                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer ${
+                                    className={`min-h-11 rounded-lg px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer ${
                                         chartMode === 'revenue'
-                                            ? 'bg-white text-primary-900 shadow-xs dark:bg-gray-700 dark:text-white'
-                                            : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
+                                            ? 'bg-white text-primary-900 shadow-xs'
+                                            : 'text-gray-600 hover:text-gray-900'
                                     }`}
                                     onClick={() => setChartMode('revenue')}
                                 >
@@ -423,26 +425,26 @@ export default function OrganismSubscriptionAnalytics() {
                                 <button
                                     type="button"
                                     id="chart-mode-volume"
-                                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer ${
+                                    className={`min-h-11 rounded-lg px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer ${
                                         chartMode === 'volume'
-                                            ? 'bg-white text-primary-900 shadow-xs dark:bg-gray-700 dark:text-white'
-                                            : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
+                                            ? 'bg-white text-primary-900 shadow-xs'
+                                            : 'text-gray-600 hover:text-gray-900'
                                     }`}
                                     onClick={() => setChartMode('volume')}
                                 >
-                                    Volume
+                                    {t('volume')}
                                 </button>
                             </Div>
                         </Div>
 
                         {trends.length === 0 ? (
-                            <Div className="flex h-64 flex-col items-center justify-center rounded-xl border border-dashed border-gray-200 bg-gray-50/50 p-6 text-center dark:border-gray-700 dark:bg-gray-800/40">
+                            <Div className="flex h-64 flex-col items-center justify-center rounded-xl border border-dashed border-gray-200 bg-gray-50/50 p-6 text-center">
                                 <Label variant={EVariantLabel.body} color="text-gray-400">
                                     {t('emptyAnalytics')}
                                 </Label>
                             </Div>
                         ) : (
-                            <Div role="img" aria-label={t('trendsTitle')} className="w-full">
+                            <Div role="img" aria-label={t('trendsTitle')} className="w-full" dir="ltr">
                                 <ResponsiveContainer width="100%" height={300}>
                                     <ComposedChart data={trends} margin={{ top: 10, right: 16, left: -8, bottom: 4 }}>
                                         <CartesianGrid vertical={false} stroke={chartColors.grid} />
@@ -489,7 +491,7 @@ export default function OrganismSubscriptionAnalytics() {
                                                 yAxisId="volume"
                                                 type="monotone"
                                                 dataKey="totalCount"
-                                                name="Total abonnements"
+                                                name={t('totalSubscriptionsSeries')}
                                                 stroke={chartColors.lineVolume}
                                                 strokeWidth={2.5}
                                                 dot={{ r: 4, fill: chartColors.lineVolume, strokeWidth: 0 }}
@@ -517,13 +519,13 @@ export default function OrganismSubscriptionAnalytics() {
                     {/* Plans Distribution & Status Breakdown Grid */}
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                         {/* Plans Breakdown */}
-                        <Div className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900">
+                        <Div className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-xs">
                             <Div className="mb-4 flex items-center justify-between">
-                                <Label variant={EVariantLabel.h5} color="text-gray-900" className="font-bold dark:text-gray-100">
+                                <Label as="h2" variant={EVariantLabel.h5} color="text-gray-900" className="font-bold">
                                     {t('plansTitle')}
                                 </Label>
                                 <span className="text-xs font-semibold text-gray-500">
-                                    {planBreakdown.length} formule(s)
+                                    {t('plansCount', { count: planBreakdown.length })}
                                 </span>
                             </Div>
 
@@ -538,19 +540,23 @@ export default function OrganismSubscriptionAnalytics() {
                                     {planBreakdown.map((plan) => (
                                         <Div
                                             key={plan.productId || plan.productName}
-                                            className="rounded-xl border border-gray-100 bg-gray-50/50 p-3.5 transition-all hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-800/40"
+                                            className="rounded-xl border border-gray-100 bg-gray-50/50 p-3.5 transition-all hover:bg-gray-50"
                                         >
                                             <Div className="flex items-center justify-between gap-2">
                                                 <Div className="min-w-0">
-                                                    <span className="block truncate text-sm font-bold text-gray-900 dark:text-gray-100">
+                                                    <span className="block truncate text-sm font-bold text-gray-900">
                                                         {plan.productName}
                                                     </span>
-                                                    <span className="text-xs text-gray-500 dark:text-gray-400">
-                                                        {plan.duration} {plan.unit} · {plan.subscriptionsCount} vente(s)
+                                                    <span className="text-xs text-gray-500">
+                                                        {tProducts('durationValue', {
+                                                            count: plan.duration,
+                                                            unit: tProducts(`unit${plan.unit}` as 'unitDAY'),
+                                                        })}{' '}
+                                                        · {t('salesCount', { count: plan.subscriptionsCount })}
                                                     </span>
                                                 </Div>
-                                                <Div className="text-right shrink-0">
-                                                    <span className="block text-sm font-bold text-primary-600 dark:text-primary-400 tabular-nums">
+                                                <Div className="text-end shrink-0">
+                                                    <span className="block text-sm font-bold text-primary-600 tabular-nums">
                                                         {formatMoney(plan.revenue)}
                                                     </span>
                                                     <Badge
@@ -571,9 +577,9 @@ export default function OrganismSubscriptionAnalytics() {
                         </Div>
 
                         {/* Top Subscribers Leaderboard */}
-                        <Div className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900">
+                        <Div className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-xs">
                             <Div className="mb-4 flex items-center justify-between">
-                                <Label variant={EVariantLabel.h5} color="text-gray-900" className="font-bold dark:text-gray-100">
+                                <Label as="h2" variant={EVariantLabel.h5} color="text-gray-900" className="font-bold">
                                     {t('leaderboardTitle')}
                                 </Label>
                                 <span className="text-xs font-semibold text-gray-500">
@@ -588,31 +594,31 @@ export default function OrganismSubscriptionAnalytics() {
                                     </Label>
                                 </Div>
                             ) : (
-                                <Div className="divide-y divide-gray-100 dark:divide-gray-800">
+                                <Div className="divide-y divide-gray-100">
                                     {topSubscribers.map((subscriber, index) => (
                                         <Div
                                             key={subscriber.clientId}
                                             onClick={() => router.push(Routes.Pos.client(subscriber.clientId))}
-                                            className="group flex items-center justify-between gap-3 py-3 px-1 transition-colors hover:bg-gray-50/80 dark:hover:bg-gray-800/40 rounded-xl cursor-pointer"
+                                            className="group flex items-center justify-between gap-3 py-3 px-1 transition-colors hover:bg-gray-50/80 rounded-xl cursor-pointer"
                                         >
                                             <Div className="flex items-center gap-3 min-w-0">
                                                 {getRankBadge(index + 1)}
                                                 <Div className="min-w-0">
-                                                    <span className="block truncate text-sm font-bold text-gray-900 group-hover:text-primary-600 dark:text-gray-100 dark:group-hover:text-primary-400 transition-colors">
+                                                    <span className="block truncate text-sm font-bold text-gray-900 group-hover:text-primary-600 transition-colors">
                                                         {subscriber.clientName}
                                                     </span>
-                                                    <span className="block truncate text-xs text-gray-500 dark:text-gray-400">
+                                                    <span className="block truncate text-xs text-gray-500">
                                                         {subscriber.clientPhone || subscriber.clientEmail || t('client')}
                                                     </span>
                                                 </Div>
                                             </Div>
 
-                                            <Div className="text-right shrink-0">
-                                                <span className="block text-sm font-bold text-gray-900 dark:text-gray-100 tabular-nums">
+                                            <Div className="text-end shrink-0">
+                                                <span className="block text-sm font-bold text-gray-900 tabular-nums">
                                                     {formatMoney(subscriber.totalSpent)}
                                                 </span>
-                                                <span className="text-xs text-gray-500 dark:text-gray-400">
-                                                    {subscriber.subscriptionsCount} {t('title').toLowerCase()}
+                                                <span className="text-xs text-gray-500">
+                                                    {t('subscriptionsCount', { count: subscriber.subscriptionsCount })}
                                                 </span>
                                             </Div>
                                         </Div>

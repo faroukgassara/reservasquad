@@ -7,6 +7,7 @@ import Div from '@/components/Primitives/Div/Div';
 import Label from '@/components/Primitives/Label/Label';
 import { ProgressBar } from '@/components/Organisms/Espace/EspaceProgress';
 import { EVariantLabel } from '@/Enum/Enum';
+import { saveOfflinePass } from '@/lib/espace-device';
 import type { StudentMe } from '@/lib/student-api';
 import { dayFirstLocale } from '@/lib/date-utils';
 
@@ -70,6 +71,15 @@ export default function EspacePassTicket({
               })
             : t('passes.dayPass');
 
+    const fullName = `${profile.firstName} ${profile.lastName}`.trim();
+    const plan = `${subscription.productName} · ${durationLabel}`;
+
+    // Kept on the device so the door QR still opens without a connection (public/offline.html).
+    useEffect(() => {
+        if (!qrCode) return;
+        saveOfflinePass({ name: fullName, plan, endDate: subscription.endDate, qr: qrCode, lang: locale });
+    }, [qrCode, fullName, plan, subscription.endDate, locale]);
+
     return (
         <motion.section
             aria-label={t('home.passLabel')}
@@ -131,16 +141,16 @@ export default function EspacePassTicket({
                         </Div>
                     </Div>
 
-                    <Label variant={EVariantLabel.h4} color="text-white" className="mt-3 block">
-                        {`${profile.firstName} ${profile.lastName}`.trim()}
+                    <Label as="p" variant={EVariantLabel.h4} color="text-white" className="mt-3 block">
+                        {fullName}
                     </Label>
                     <Label variant={EVariantLabel.bodySmall} color="text-primary-100" className="mt-1 block">
-                        {subscription.productName} · {durationLabel}
+                        {plan}
                     </Label>
 
                     <Div className="mt-auto pt-8">
                         <Div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                            <Label variant={EVariantLabel.h5} color="text-white" className="whitespace-nowrap tabular-nums">
+                            <Label as="p" variant={EVariantLabel.h5} color="text-white" className="whitespace-nowrap tabular-nums">
                                 {t('home.daysLeft', { count: daysLeft })}
                             </Label>
                             <Label

@@ -55,6 +55,19 @@ export async function fetchRooms(params: {
     return unwrapData<PaginatedRooms>(res.data as { data?: PaginatedRooms });
 }
 
+export interface RoomStats {
+    count: number;
+    totalCapacity: number;
+    averagePricePerHour: number;
+}
+
+export async function fetchRoomStats(): Promise<RoomStats> {
+    const headers = await CommonFunction.createHeaders({ withToken: true });
+    const res = await api.get('/api/rooms/stats', headers);
+    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to fetch room totals');
+    return unwrapData<RoomStats>(res.data as { data?: RoomStats });
+}
+
 export async function uploadRoomImage(file: File): Promise<string> {
     const headers = await CommonFunction.createHeaders({ withToken: true, contentType: null });
     const formData = new FormData();

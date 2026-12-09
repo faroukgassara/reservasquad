@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
+import PosPartialHint from '@/components/Organisms/Pos/PosPartialHint';
 import Modal from '@/components/Primitives/Modal/Modal';
 import { DrawerScrollContent } from '@/components/Primitives/DrawerLayout/DrawerLayout';
 import Badge from '@/components/Primitives/Badge/Badge';
@@ -31,7 +33,7 @@ export default function PosSessionOrdersModal({ sessionId }: Readonly<PosSession
         return () => clearTimeout(timer);
     }, [search]);
 
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, refetch } = useQuery({
         queryKey: ['pos-orders', 'session', sessionId, debouncedSearch],
         queryFn: () =>
             fetchPosOrders({ sessionId, page: 1, perPage: 100, search: debouncedSearch || undefined }),
@@ -60,6 +62,7 @@ export default function PosSessionOrdersModal({ sessionId }: Readonly<PosSession
                     <>
                         <Input
                             id="pos-session-orders-search"
+                            autoFocus
                             leftIcon="search"
                             placeholder={t('searchPlaceholder')}
                             value={search}
@@ -70,7 +73,8 @@ export default function PosSessionOrdersModal({ sessionId }: Readonly<PosSession
                                 <Spinner size={ESize.lg} color="text-primary-500" />
                             </Div>
                         ) : null}
-                        {!isLoading && orders.length === 0 ? (
+                        {isError && !data ? <ErrorState onRetry={() => void refetch()} /> : null}
+                        {data && orders.length === 0 ? (
                             <Label variant={EVariantLabel.bodySmall} color="text-gray-500" className="py-6">
                                 {t('empty')}
                             </Label>
@@ -109,6 +113,7 @@ export default function PosSessionOrdersModal({ sessionId }: Readonly<PosSession
                                 </button>
                             ))}
                         </Div>
+                        <PosPartialHint shown={orders.length} total={data?.meta?.total} />
                     </>
                 )}
             </DrawerScrollContent>

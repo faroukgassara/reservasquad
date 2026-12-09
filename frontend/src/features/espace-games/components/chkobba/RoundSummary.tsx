@@ -4,6 +4,7 @@ import { useTranslation } from "@/features/espace-games/hooks/useTranslation";
 import type { RoundBreakdown, TeamIndex } from "@/features/espace-games/lib/chkobba";
 import { Button } from "../Button";
 import { Card } from "../Card";
+import { QuitButton } from "../QuitButton";
 
 interface RoundSummaryProps {
   breakdown: RoundBreakdown;
@@ -13,6 +14,8 @@ interface RoundSummaryProps {
   myTeam: TeamIndex;
   onContinue: () => void;
   onQuit: () => void;
+  /** Defaults to asking whenever the match is not over. */
+  confirmQuit?: boolean;
   continueLabel?: string;
 }
 
@@ -33,6 +36,7 @@ export function RoundSummary({
   myTeam,
   onContinue,
   onQuit,
+  confirmQuit = phase === "roundEnd",
   continueLabel,
 }: Readonly<RoundSummaryProps>) {
   const { t } = useTranslation();
@@ -40,23 +44,21 @@ export function RoundSummary({
 
   return (
     <Card className="flex flex-col gap-4 motion-safe:animate-pop-in">
-      <h2 className="text-xl font-bold text-stone-900 dark:text-stone-50">{title}</h2>
-      <ul className="space-y-1 text-sm text-stone-700 dark:text-stone-300">
+      <h2 className="text-xl font-bold text-gray-900">{title}</h2>
+      <ul className="space-y-1 text-sm text-gray-700">
         <li>{t("chkLineChkobbas", { a: breakdown.chkobbas[0], b: breakdown.chkobbas[1] })}</li>
         <li>{t("chkLineCartes", { team: teamName(breakdown.cartes, myTeam, t) })}</li>
         <li>{t("chkLineDenari", { team: teamName(breakdown.denari, myTeam, t) })}</li>
         <li>{t("chkLineSette", { team: teamName(breakdown.settebello, myTeam, t) })}</li>
         <li>{t("chkLinePremiera", { team: teamName(breakdown.premiera, myTeam, t) })}</li>
-        <li className="font-semibold text-stone-900 dark:text-stone-100">
+        <li className="font-semibold text-gray-900">
           {t("chkRoundPoints", { a: breakdown.points[0], b: breakdown.points[1] })}
         </li>
         <li>{t("chkScore", { a: matchScore[0], b: matchScore[1], target: 21 })}</li>
       </ul>
       <div className="flex flex-wrap gap-2">
         <Button onClick={onContinue}>{continueLabel ?? (phase === "matchEnd" ? t("rematch") : t("chkNextRound"))}</Button>
-        <Button variant="secondary" onClick={onQuit}>
-          {t("changeSettings")}
-        </Button>
+        <QuitButton label={t("changeSettings")} onQuit={onQuit} confirm={confirmQuit} />
       </div>
     </Card>
   );

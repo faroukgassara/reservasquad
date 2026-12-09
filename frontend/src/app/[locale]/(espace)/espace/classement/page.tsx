@@ -38,7 +38,7 @@ function HeroStat({
         <Div className="min-w-0 rounded-xl bg-black/15 px-3 py-2.5">
             <Div className="flex items-center gap-1.5">
                 <EspaceGlyph name={glyph} className={`size-5 ${tone}`} />
-                <Label variant={EVariantLabel.h6} color="text-white" className="tabular-nums">
+                <Label as="span" variant={EVariantLabel.h6} color="text-white" className="tabular-nums">
                     {value}
                 </Label>
             </Div>
@@ -87,6 +87,10 @@ export default function EspaceClassementPage() {
 
     return (
         <Div className="mx-auto flex w-full max-w-6xl flex-col">
+            {/* The phone header already shows the title. */}
+            <Label as="h1" variant={EVariantLabel.h3} color="text-gray-900" className="sr-only laptop:not-sr-only laptop:mb-5 laptop:block">
+                {t('classement.title')}
+            </Label>
             <motion.section
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -116,7 +120,7 @@ export default function EspaceClassementPage() {
                         {t('classement.pointsBalanceLabel')}
                     </Label>
                     <Div className="mt-1 flex items-baseline gap-2">
-                        <Label variant={EVariantLabel.h2} color="text-white">
+                        <Label as="p" variant={EVariantLabel.h2} color="text-white">
                             <CountUp value={points?.balance ?? 0} />
                         </Label>
                         <span className="text-lg font-semibold text-(--espace-gold)">{t('classement.pointsUnit')}</span>
@@ -155,7 +159,8 @@ export default function EspaceClassementPage() {
             <Div
                 role="tablist"
                 aria-label={t('classement.title')}
-                className="-mx-1 mt-4 flex gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none] laptop:mt-5 [&::-webkit-scrollbar]:hidden"
+                // A segmented control with equal columns: every tab is on screen, none to scroll to.
+                className="mt-4 grid auto-cols-fr grid-flow-col gap-1 rounded-2xl bg-white p-1 ring-1 ring-gray-200 laptop:mt-5"
             >
                 {tabs.map((tab) => {
                     const active = tab === activeTab;
@@ -171,20 +176,18 @@ export default function EspaceClassementPage() {
                             tabIndex={active ? 0 : -1}
                             onClick={() => setMainTab(tab)}
                             onKeyDown={onTabKeyDown}
-                            className={`ds-btn relative flex shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-                                active
-                                    ? 'text-white'
-                                    : 'bg-white text-gray-700 ring-1 ring-gray-200 hover:text-gray-900 hover:ring-gray-300'
+                            className={`relative flex min-h-12 min-w-0 cursor-pointer items-center justify-center rounded-xl px-0.5 py-1.5 text-xs font-semibold transition-colors tablet:px-3 tablet:text-sm ${
+                                active ? 'text-white' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
                             }`}
                         >
                             {active ? (
                                 <motion.span
                                     layoutId="espace-rewards-tab"
-                                    className="absolute inset-0 rounded-full bg-primary-500"
+                                    className="absolute inset-0 rounded-xl bg-primary-500"
                                     transition={{ type: 'spring', stiffness: 500, damping: 38 }}
                                 />
                             ) : null}
-                            <span className="relative flex items-center gap-2">
+                            <span className="relative flex min-w-0 max-w-full flex-col items-center gap-1 tablet:flex-row tablet:gap-2">
                                 {meta.glyph ? (
                                     <EspaceGlyph name={meta.glyph} className="size-[18px]" />
                                 ) : meta.icon ? (
@@ -194,9 +197,9 @@ export default function EspaceClassementPage() {
                                         color={active ? 'text-white' : 'text-gray-700'}
                                     />
                                 ) : null}
-                                {meta.label}
+                                <span className="max-w-full truncate">{meta.label}</span>
                                 {tab === 'challenges' && ready > 0 ? (
-                                    <span className="flex min-w-5 items-center justify-center rounded-full bg-accent-500 px-1.5 text-xs font-bold leading-5 text-white tabular-nums">
+                                    <span className="absolute -top-1 end-0 flex min-w-5 items-center justify-center rounded-full bg-accent-500 px-1.5 text-xs font-bold leading-5 text-white tabular-nums tablet:static">
                                         {ready}
                                     </span>
                                 ) : null}

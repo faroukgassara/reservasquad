@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
@@ -308,12 +308,11 @@ export default function AnnouncementsPage() {
                     title={t('cancelConfirmTitle')}
                     description={t('cancelConfirmBody', { title: modal.item.title })}
                     submitBtnText={t('cancel')}
-                    cancelBtnText={tCommon('cancel')}
+                    cancelBtnText={tCommon('return')}
                     onSubmit={() => cancelMutation.mutate(modal.item.id)}
                     isLoading={cancelMutation.isPending}
-                    icon={IconComponentsEnum.info}
-                    iconBgColor="bg-danger-100"
-                    iconColor="text-danger-600"
+                    danger
+                    icon={IconComponentsEnum.alert}
                 />
             );
         }
@@ -342,7 +341,7 @@ export default function AnnouncementsPage() {
             title={t('title')}
             subTitle={t('subtitle')}
             mainSection={
-                <SettingsFrame>
+                <SettingsFrame dirty={{ notifications: title.trim().length > 0 || body.trim().length > 0 || selected.length > 0 }}>
                 <Div className="min-h-full space-y-6">
                     <Div className="grid gap-5 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm laptop:grid-cols-[minmax(0,1fr)_20rem]">
                         <Div className="space-y-4">

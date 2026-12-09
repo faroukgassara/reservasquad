@@ -39,7 +39,7 @@ function EmptyNotice({
                 <Icon name={icon} size={ESize.lg} color="text-primary-500" />
             </span>
             {title ? (
-                <Label variant={EVariantLabel.h6} color="text-gray-900" className="mt-4 block">
+                <Label as="h2" variant={EVariantLabel.h6} color="text-gray-900" className="mt-4 block">
                     {title}
                 </Label>
             ) : null}
@@ -129,7 +129,7 @@ function Podium({
                             transition={{ duration: 0.5, delay: 0.08 * index, ease: EASE }}
                             className={`flex w-full origin-bottom items-start justify-center rounded-t-xl pt-2.5 ${style.height} ${style.plinth}`}
                         >
-                            <Label variant={EVariantLabel.h5} color={style.number} className="tabular-nums">
+                            <Label as="span" variant={EVariantLabel.h5} color={style.number} className="tabular-nums">
                                 {place}
                             </Label>
                         </motion.div>
@@ -239,7 +239,7 @@ export default function EspaceLeaderboard({
                             <Label variant={EVariantLabel.caption} color="text-primary-100" className="block">
                                 {t('classement.yourPosition')}
                             </Label>
-                            <Label variant={EVariantLabel.h4} color="text-white" className="block tabular-nums">
+                            <Label as="p" variant={EVariantLabel.h4} color="text-white" className="block tabular-nums">
                                 {`#${myRank}`}
                             </Label>
                         </Div>

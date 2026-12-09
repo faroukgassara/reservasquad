@@ -5,7 +5,7 @@ import { useForm } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 import { useLocale, useTranslations } from 'next-intl';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import TemplateResetPassword from '@/components/Templates/TemplateResetPassword/TemplateResetPassword';
 import { FormSchema } from '@/common/Data/FormSchema';
 import { FormDefaultData } from '@/common/Data/FormDefaultData';
@@ -15,6 +15,8 @@ import { EToastType } from '@/Enum/Enum';
 import { Routes } from '@/lib/routes';
 import { useToast } from '@/contexts/ToastContext';
 import { CommonFunction } from '@/common/Function/Function';
+import { useRouter } from '@/i18n/navigation';
+import { carryLoginEmail, useAuthOrigin } from '@/lib/auth-origin';
 
 export default function ResetPasswordPage() {
     const t = useTranslations();
@@ -25,6 +27,7 @@ export default function ResetPasswordPage() {
     const router = useRouter();
     const api = new Api();
     const { openToast } = useToast();
+    const { isStudent, loginPath } = useAuthOrigin();
 
     const tokenParam = Array.isArray(params?.token)
         ? params.token[0]
@@ -45,11 +48,16 @@ export default function ResetPasswordPage() {
                 headers,
             );
 
-            return response.status === HttpStatus.SuccessOK;
+            if (response.status === HttpStatus.SuccessOK) return true;
+            // A server or rate-limit failure says nothing about the link: let the visitor retry.
+            if (response.status >= 500 || response.status === 429) {
+                throw new Error('validate-reset-token failed');
+            }
+            return false;
         },
     });
 
-    const isValidatingToken = Boolean(token) && validateTokenQuery.isPending;
+    const isValidatingToken = Boolean(token) && validateTokenQuery.isFetching;
     const isTokenValid = Boolean(token) && validateTokenQuery.data === true;
 
     type FormData = z.infer<
@@ -68,6 +76,11 @@ export default function ResetPasswordPage() {
             await handleSubmit(value);
         },
     });
+
+    const fail = () =>
+        openToast(t('common.error'), t('auth.resetPasswordFailed'), {
+            type: EToastType.ERROR,
+        });
 
     const handleSubmit = async (payload: {
         newPassword: string;
@@ -91,19 +104,15 @@ export default function ResetPasswordPage() {
             );
 
             if (response.status !== HttpStatus.SuccessOK) {
-                openToast('Error', t('auth.resetPasswordFailed'), {
-                    type: EToastType.ERROR,
-                });
+                fail();
                 return;
             }
 
             const email = response?.data?.data?.email;
 
             if (!email) {
-                openToast('Error', t('auth.resetPasswordFailed'), {
-                    type: EToastType.ERROR,
-                });
-                router.push(Routes.Login);
+                fail();
+                router.push(loginPath);
                 return;
             }
 
@@ -113,27 +122,26 @@ export default function ResetPasswordPage() {
                 redirect: false,
             });
 
+            openToast(t('common.success'), t('auth.resetPasswordSuccess'), {
+                type: EToastType.SUCCESS,
+            });
+
             if (signInResult?.error) {
-                openToast('Success', t('auth.resetPasswordSuccess'), {
-                    type: EToastType.SUCCESS,
-                });
-                router.push(Routes.Login);
+                carryLoginEmail(email);
+                router.push(loginPath);
                 return;
             }
 
-            openToast('Success', t('auth.resetPasswordSuccess'), {
-                type: EToastType.SUCCESS,
-            });
+            // Signed in: the home route sends each role to its own space.
             router.push(Routes.Home);
         } catch {
-            openToast('Error', t('auth.resetPasswordFailed'), {
-                type: EToastType.ERROR,
-            });
+            fail();
         }
     };
 
-    const variant =
-        !token || (!isValidatingToken && !isTokenValid) ? 'invalid' : 'valid';
+    let variant: 'valid' | 'invalid' | 'error' = 'valid';
+    if (!token || validateTokenQuery.data === false) variant = 'invalid';
+    else if (validateTokenQuery.isError) variant = 'error';
 
     return (
         <TemplateResetPassword
@@ -141,8 +149,11 @@ export default function ResetPasswordPage() {
             form={form}
             isTokenValid={isTokenValid}
             isValidatingToken={isValidatingToken}
-            onCancel={() => router.push(Routes.Login)}
-            onBackToForgotPassword={() => router.push(Routes.ForgotPassword)}
+            onCancel={() => router.push(loginPath)}
+            onBackToForgotPassword={() =>
+                router.push(isStudent ? `${Routes.ForgotPassword}?from=espace` : Routes.ForgotPassword)
+            }
+            onRetry={() => void validateTokenQuery.refetch()}
         />
     );
 }

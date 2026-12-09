@@ -10,7 +10,9 @@ import OrganismPosProductGrid from '@/components/Organisms/Pos/OrganismPosProduc
 import OrganismPosRegisterBar from '@/components/Organisms/Pos/OrganismPosRegisterBar';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Icon from '@/components/Primitives/Icon/Icon';
+import IconButton from '@/components/Primitives/IconButton/IconButton';
 import Input from '@/components/Primitives/Input/Input';
 import Label from '@/components/Primitives/Label/Label';
 import { PosCartProvider } from '@/contexts/PosCartContext';
@@ -24,13 +26,58 @@ import {
     fetchPosSettings,
     formatPosDateTime,
     openPosSession,
+    toAmount,
+    type PosSession,
 } from '@/lib/pos-api';
 import { Routes } from '@/lib/routes';
 
 const noop = () => {};
 
+/** What the cashier just closed: the figures to write down or hand over. */
+function ClosingSummary({ session, onDismiss }: Readonly<{ session: PosSession; onDismiss?: () => void }>) {
+    const t = useTranslations('pos');
+    const tCommon = useTranslations('common');
+    const difference = toAmount(session.difference);
+    const counted = toAmount(session.countedCash);
+    const rows = [
+        [t('close.expectedCashTotal'), formatMoney(toAmount(session.expectedCash))],
+        [t('sessions.closingBalance'), formatMoney(counted)],
+        [t('session.difference'), formatMoney(difference)],
+        ...(session.removedCash == null
+            ? []
+            : [
+                  [t('sessions.removedCash'), formatMoney(toAmount(session.removedCash))],
+                  [t('sessions.floatLeft'), formatMoney(counted - toAmount(session.removedCash))],
+              ]),
+    ];
+
+    return (
+        <section className="border-b border-gray-100 bg-success-50 px-6 py-4">
+            <Div className="flex items-center justify-between gap-3">
+                <Label as="h2" variant={EVariantLabel.bodySmall} color="text-gray-900" className="font-semibold">
+                    {t('close.summaryTitle', { number: session.number })}
+                </Label>
+                {onDismiss ? (
+                    <IconButton icon={IconComponentsEnum.close} label={tCommon('close')} onClick={onDismiss} />
+                ) : null}
+            </Div>
+            <dl className="space-y-1 text-sm">
+                {rows.map(([label, value]) => (
+                    <div key={label} className="flex justify-between gap-3">
+                        <dt className="text-gray-600">{label}</dt>
+                        <dd className="font-semibold text-gray-900 tabular-nums">{value}</dd>
+                    </div>
+                ))}
+            </dl>
+        </section>
+    );
+}
+
 /** The till when no session is open: a blurred, inert register with the "open session" card on top. */
-export default function OrganismPosClosedTill() {
+export default function OrganismPosClosedTill({
+    closedSession,
+    onDismissSummary,
+}: Readonly<{ closedSession?: PosSession | null; onDismissSummary?: () => void }>) {
     const t = useTranslations('pos');
     const tCommon = useTranslations('common');
     const queryClient = useQueryClient();
@@ -45,7 +92,12 @@ export default function OrganismPosClosedTill() {
         queryKey: ['pos-session-last-closed'],
         queryFn: fetchLastClosedPosSession,
     });
-    const { data: posSettings, isLoading: posSettingsLoading } = useQuery({
+    const {
+        data: posSettings,
+        isLoading: posSettingsLoading,
+        isError: posSettingsFailed,
+        refetch: refetchPosSettings,
+    } = useQuery({
         queryKey: ['pos-settings'],
         queryFn: fetchPosSettings,
     });
@@ -95,17 +147,18 @@ export default function OrganismPosClosedTill() {
 
     return (
         <>
+            <OrganismPosRegisterBar
+                tillDisabled
+                ordersCount={0}
+                onOrders={noop}
+                onPresence={noop}
+                onMemberships={noop}
+                onCloseSession={noop}
+                onConnectAfficheur={noop}
+                afficheurConnected={false}
+            />
             <Div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
                 <div inert aria-hidden="true" className="flex min-h-0 flex-1 select-none flex-col blur-[2px]">
-                    <OrganismPosRegisterBar
-                        ordersCount={0}
-                        onOrders={noop}
-                        onPresence={noop}
-                        onMemberships={noop}
-                        onCloseSession={noop}
-                        onConnectAfficheur={noop}
-                        afficheurConnected={false}
-                    />
                     <Div className="flex min-h-0 flex-1">
                         <Div className="hidden min-h-0 flex-col border-gray-200 tablet:flex tablet:w-96 tablet:flex-none tablet:border-e laptop:w-[460px] xl:w-[500px] 2xl:w-[540px]">
                             {/* An empty cart under a placeholder id: the real panel, with nothing to sell yet. */}
@@ -132,13 +185,16 @@ export default function OrganismPosClosedTill() {
 
                 <Div className="absolute inset-0 flex overflow-y-auto bg-gray-900/40 p-4">
                     <Div className="m-auto w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
+                        {closedSession ? (
+                            <ClosingSummary session={closedSession} onDismiss={onDismissSummary} />
+                        ) : null}
                         <form onSubmit={openSession} noValidate className="flex flex-col gap-5 p-6">
                             <Div className="flex items-start gap-4">
                                 <Div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-warning-50">
                                     <Icon name={IconComponentsEnum.lock} size={ESize.sm} color="text-warning-600" />
                                 </Div>
                                 <Div className="flex min-w-0 flex-col gap-1">
-                                    <Label variant={EVariantLabel.bodyLarge} color="text-gray-900" className="font-semibold">
+                                    <Label as="h1" variant={EVariantLabel.bodyLarge} color="text-gray-900" className="font-semibold">
                                         {t('register.closedTitle')}
                                     </Label>
                                     <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
@@ -146,6 +202,9 @@ export default function OrganismPosClosedTill() {
                                     </Label>
                                 </Div>
                             </Div>
+                            {posSettingsFailed && !posSettings ? (
+                                <ErrorState onRetry={() => void refetchPosSettings()} />
+                            ) : null}
                             {posSettings && locked ? (
                                 <Div className="flex flex-col gap-1">
                                     <Div className="flex items-center justify-between gap-3 rounded-xl bg-gray-50 px-4 py-3">
@@ -209,7 +268,7 @@ export default function OrganismPosClosedTill() {
                             <Link
                                 id="pos-closed-shortcut"
                                 href={shortcut.href}
-                                className="ms-auto inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-gray-600 hover:bg-gray-200/60 hover:text-gray-900"
+                                className="ms-auto inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-gray-600 hover:bg-gray-200/60 hover:text-gray-900"
                             >
                                 <Icon name={shortcut.icon} size={ESize.xs} color="text-gray-500" />
                                 {shortcut.label}

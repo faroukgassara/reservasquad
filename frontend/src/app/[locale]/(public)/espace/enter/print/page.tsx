@@ -45,7 +45,7 @@ export default function EspaceEnterPrintPage() {
         <div className="min-h-dvh bg-white px-6 py-10 text-center print:px-0 print:py-8">
             <div className="mx-auto flex max-w-lg flex-col items-center gap-6">
                 <BrandLogo alt="Biblio Squad" width={180} height={42} className="h-10 w-auto print:h-12" priority />
-                <Label variant={EVariantLabel.h3} color="text-gray-900" className="block">
+                <Label as="h1" variant={EVariantLabel.h3} color="text-gray-900" className="block">
                     {t('title')}
                 </Label>
                 <Label variant={EVariantLabel.bodySmall} color="text-gray-500" className="block max-w-sm">

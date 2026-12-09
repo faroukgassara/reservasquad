@@ -187,7 +187,7 @@ export default function MenuBrowser({ sections, logoAlt }: Readonly<IMenuBrowser
                         <section key={section.id} className="space-y-3">
                             <div className="flex items-center gap-2.5">
                                 <span className={twMerge('h-6 w-1.5 rounded-full', tone.dot)} />
-                                <Label variant={EVariantLabel.h5} color="text-gray-900" className="truncate">
+                                <Label as="h2" variant={EVariantLabel.h5} color="text-gray-900" className="truncate">
                                     {section.name}
                                 </Label>
                                 <span
@@ -227,6 +227,7 @@ export default function MenuBrowser({ sections, logoAlt }: Readonly<IMenuBrowser
                     <div className="mx-auto w-full max-w-4xl px-4 pb-3 sm:px-6">
                         <Input
                             id="menu-search"
+                            aria-label={t('searchPlaceholder')}
                             leftIcon="search"
                             placeholder={t('searchPlaceholder')}
                             value={query}
@@ -242,7 +243,7 @@ export default function MenuBrowser({ sections, logoAlt }: Readonly<IMenuBrowser
                     <div aria-hidden="true" className="absolute -bottom-20 end-1/3 size-40 rounded-full bg-white/10 blur-2xl" />
                     <div className="relative flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                         <div className="flex flex-col gap-1">
-                            <Label variant={EVariantLabel.h3} color="text-white">
+                            <Label as="h1" variant={EVariantLabel.h3} color="text-white">
                                 {t('title')}
                             </Label>
                             <Label variant={EVariantLabel.bodySmall} color="text-white" className="opacity-80">

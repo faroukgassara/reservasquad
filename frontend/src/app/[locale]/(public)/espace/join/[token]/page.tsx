@@ -1,8 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { signIn } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
@@ -13,6 +12,10 @@ import Label from '@/components/Primitives/Label/Label';
 import LanguageSwitcher from '@/components/Primitives/LanguageSwitcher/LanguageSwitcher';
 import ThemeToggle from '@/components/Primitives/ThemeToggle/ThemeToggle';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
+import { Link, useRouter } from '@/i18n/navigation';
+import { rememberAuthOrigin } from '@/lib/auth-origin';
+import { focusFirstInvalid } from '@/lib/focus-invalid';
 import { useToast } from '@/contexts/ToastContext';
 import { EButtonSize, EButtonType, EInputType, ESize, EToastType, EVariantLabel } from '@/Enum/Enum';
 import { completeEspaceJoin, fetchEspaceJoinInfo, resendEspaceJoinActivation } from '@/lib/student-api';
@@ -40,7 +43,13 @@ export default function EspaceJoinPage() {
     const [confirmPassword, setConfirmPassword] = useState('');
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [submitting, setSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState<string | null>(null);
 
+    useEffect(() => rememberAuthOrigin('espace'), []);
+
+    const linkStatus = (infoQuery.error as (Error & { status?: number }) | null)?.status;
+    // Only a refused token is a dead link; a failed request can simply be retried.
+    const isDeadLink = !token || linkStatus === 400 || linkStatus === 404;
     const info = infoQuery.data;
     const needsEmail = Boolean(info?.needsEmail);
 
@@ -58,8 +67,13 @@ export default function EspaceJoinPage() {
         return Object.keys(next).length === 0;
     };
 
-    const handleComplete = async () => {
-        if (!validate()) return;
+    const handleComplete = async (form: HTMLFormElement) => {
+        if (submitting) return;
+        setSubmitError(null);
+        if (!validate()) {
+            focusFirstInvalid(form);
+            return;
+        }
         setSubmitting(true);
         try {
             const result = await completeEspaceJoin(token, {
@@ -92,11 +106,7 @@ export default function EspaceJoinPage() {
             openToast(t('common.success'), tJoin('activatedSignedIn'), { type: EToastType.SUCCESS });
             navigateHomeForRole(await waitForSessionRole());
         } catch (error) {
-            openToast(
-                t('common.error'),
-                error instanceof Error ? error.message : tJoin('failed'),
-                { type: EToastType.ERROR },
-            );
+            setSubmitError(error instanceof Error ? error.message : tJoin('failed'));
         } finally {
             setSubmitting(false);
         }
@@ -125,10 +135,10 @@ export default function EspaceJoinPage() {
         <div className="grid min-h-dvh bg-white transition-colors duration-200 laptop:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
             <aside className="relative hidden flex-col justify-end gap-10 overflow-hidden bg-primary-700 px-12 pb-14 pt-24 laptop:flex xl:px-16">
                 <span aria-hidden className="ds-bookmark absolute start-12 top-0 h-16 w-6 bg-accent-500 xl:start-16" />
-                <Label variant={EVariantLabel.h2} color="text-white" className="block max-w-md">
+                <Label as="p" variant={EVariantLabel.h2} color="text-white" className="block max-w-md">
                     {tJoin('panelTitle')}
                 </Label>
-                <Label variant={EVariantLabel.h6} color="text-primary-100" className="max-w-md">
+                <Label as="p" variant={EVariantLabel.h6} color="text-primary-100" className="max-w-md">
                     {tJoin('panelSubtitle')}
                 </Label>
             </aside>
@@ -150,9 +160,14 @@ export default function EspaceJoinPage() {
                         />
                         {infoQuery.isLoading ? (
                             <Spinner size={ESize.lg} color="text-primary-500" />
-                        ) : infoQuery.error || !info ? (
+                        ) : infoQuery.error && !isDeadLink ? (
                             <>
-                                <Label variant={EVariantLabel.h4} color="text-gray-900" className="mt-6 block">
+                                <h1 className="sr-only">{tJoin('panelTitle')}</h1>
+                                <ErrorState onRetry={() => void infoQuery.refetch()} className="mt-4 w-full" />
+                            </>
+                        ) : !info ? (
+                            <>
+                                <Label as="h1" variant={EVariantLabel.h4} color="text-gray-900" className="mt-6 block">
                                     {tJoin('invalidTitle')}
                                 </Label>
                                 <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
@@ -164,7 +179,7 @@ export default function EspaceJoinPage() {
                             </>
                         ) : info.status === 'ready' ? (
                             <>
-                                <Label variant={EVariantLabel.h4} color="text-gray-900" className="mt-6 block">
+                                <Label as="h1" variant={EVariantLabel.h4} color="text-gray-900" className="mt-6 block">
                                     {tJoin('readyTitle', { name: info.firstName })}
                                 </Label>
                                 <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
@@ -182,7 +197,7 @@ export default function EspaceJoinPage() {
                         ) : info.status === 'needs_activation' ? (
                             // An existing account is never re-passworded from the QR; its owner activates it by email.
                             <>
-                                <Label variant={EVariantLabel.h4} color="text-gray-900" className="mt-6 block">
+                                <Label as="h1" variant={EVariantLabel.h4} color="text-gray-900" className="mt-6 block">
                                     {tJoin('pendingTitle', { name: info.firstName })}
                                 </Label>
                                 <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
@@ -203,7 +218,7 @@ export default function EspaceJoinPage() {
                             </>
                         ) : (
                             <>
-                                <Label variant={EVariantLabel.h4} color="text-gray-900" className="mt-6 block">
+                                <Label as="h1" variant={EVariantLabel.h4} color="text-gray-900" className="mt-6 block">
                                     {tJoin('completeTitle', { name: info.firstName })}
                                 </Label>
                                 <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
@@ -212,14 +227,16 @@ export default function EspaceJoinPage() {
 
                                 <form
                                     className="mt-6 w-full"
+                                    noValidate
                                     onSubmit={(e) => {
                                         e.preventDefault();
-                                        void handleComplete();
+                                        void handleComplete(e.currentTarget);
                                     }}
                                 >
                                     {needsEmail ? (
                                         <Input
                                             id="espace-join-email"
+                                            autoComplete="email"
                                             containerClassName="mb-4"
                                             type={EInputType.email}
                                             label={t('auth.email')}
@@ -242,6 +259,7 @@ export default function EspaceJoinPage() {
 
                                     <Input
                                         id="espace-join-password"
+                                        autoComplete="new-password"
                                         containerClassName="mb-4"
                                         label={t('auth.password')}
                                         isPassword
@@ -255,6 +273,7 @@ export default function EspaceJoinPage() {
                                     />
                                     <Input
                                         id="espace-join-confirm"
+                                        autoComplete="new-password"
                                         containerClassName="mb-6"
                                         label={t('auth.confirmPassword')}
                                         isPassword
@@ -266,6 +285,14 @@ export default function EspaceJoinPage() {
                                         error={Boolean(errors.confirmPassword)}
                                         required
                                     />
+                                    {submitError ? (
+                                        <div
+                                            role="alert"
+                                            className="mb-4 rounded-xl border border-danger-100 bg-danger-25 px-4 py-3 text-sm font-medium text-danger-700"
+                                        >
+                                            {submitError}
+                                        </div>
+                                    ) : null}
                                     <Button
                                         id="espace-join-submit"
                                         htmlType="submit"
@@ -274,7 +301,6 @@ export default function EspaceJoinPage() {
                                         className="h-11 w-full justify-center rounded-xl"
                                         text={tJoin('submit')}
                                         isLoading={submitting}
-                                        onClick={() => void handleComplete()}
                                     />
                                 </form>
                             </>

@@ -19,7 +19,7 @@
   --ds-gray-100: oklch(0.9280 0.0070 268.00);
   --ds-gray-200: oklch(0.8850 0.0090 270.00);
   --ds-gray-300: oklch(0.7442 0.0106 267.33);
-  --ds-gray-400: oklch(0.6504 0.0138 271.20);
+  --ds-gray-400: oklch(0.5500 0.0160 271.20); /* subtle text: 4.5:1 on white */
   --ds-gray-500: oklch(0.4280 0.0225 268.77);
   --ds-gray-600: oklch(0.3830 0.0215 267.47);
   --ds-gray-700: oklch(0.3443 0.0205 265.97);
@@ -38,6 +38,10 @@
   --ds-primary-700: oklch(0.2912 0.0633 270.86);
   --ds-primary-800: oklch(0.2663 0.0439 272.00);
   --ds-primary-900: oklch(0.2409 0.0238 270.23);
+  --ds-primary-950: oklch(0.2000 0.0200 270.23);
+
+  --ds-focus: var(--ds-primary-500);
+  --ds-control-border: oklch(0.6500 0.0138 271.20); /* 3:1 against a field */
 
   --ds-accent-25: oklch(0.9588 0.0174 17.46);
   --ds-accent-50: oklch(0.9222 0.0333 17.77);
@@ -100,9 +104,9 @@
   --ds-gray-100: oklch(0.39 0.03 270.4); /* card borders must read on the raised surface */
   --ds-gray-200: oklch(0.3937 0.0323 270.3);
   --ds-gray-300: oklch(0.4635 0.0341 270.2);
-  --ds-gray-400: oklch(0.5542 0.0308 269.4);
-  --ds-gray-500: oklch(0.6486 0.0275 268.6);
-  --ds-gray-600: oklch(0.7168 0.0231 267.7);
+  --ds-gray-400: oklch(0.6700 0.0290 269.4);
+  --ds-gray-500: oklch(0.7100 0.0260 268.6);
+  --ds-gray-600: oklch(0.7600 0.0220 267.7);
   --ds-gray-700: oklch(0.7821 0.0187 266.8);
   --ds-gray-800: oklch(0.8465 0.0143 265.9);
   --ds-gray-900: oklch(0.9108 0.0102 264.9);
@@ -122,6 +126,10 @@
   --ds-primary-700: oklch(0.3212 0.0697 271);
   --ds-primary-800: oklch(0.2663 0.0439 272.00);
   --ds-primary-900: oklch(0.2409 0.0238 270.23);
+  --ds-primary-950: oklch(0.2000 0.0200 270.23);
+
+  --ds-focus: oklch(0.7900 0.0900 285);
+  --ds-control-border: oklch(0.5900 0.0300 269.4);
 
   /* Accent / danger: tints become dark washes, text shades brighten. */
   --ds-accent-25: oklch(0.2682 0.0458 25.5);
@@ -210,6 +218,29 @@
   color: oklch(0.88 0.025 275);
 }
 
+/* Red text on dark surfaces needs the lighter shade to be readable. */
+.dark .text-danger-500,
+.dark .text-accent-500 {
+  color: oklch(0.7241 0.1806 27);
+}
+
+/* Keyboard focus and the navy button must stand out from the dark surface. */
+.dark .focus-visible\:ring-primary-500:focus-visible {
+  --tw-ring-color: var(--ds-focus);
+}
+
+.dark .focus-visible\:outline-primary-500:focus-visible {
+  outline-color: var(--ds-focus);
+}
+
+.dark .focus-within\:border-primary-400:focus-within {
+  border-color: var(--ds-focus);
+}
+
+.dark .ds-btn.bg-primary-500:not(:disabled) {
+  box-shadow: inset 0 0 0 1px oklch(0.6200 0.0900 273);
+}
+
 .dark .hover\:text-primary-600:hover {
   color: oklch(0.7094 0.0661 274.5);
 }
@@ -277,7 +308,7 @@ table {
  * ------------------------------------------------------------------------- */
 /* .ds-input-field is excluded: its rounded wrapper already shows focus via focus-within. */
 :where(a[href], button, [role='button'], input:not(.ds-input-field), select, textarea:not(.ds-input-field), summary, [tabindex]:not([tabindex='-1'])):focus-visible {
-  outline: 2px solid var(--ds-primary-500);
+  outline: 2px solid var(--ds-focus);
   outline-offset: 2px;
 }
 
@@ -478,6 +509,20 @@ input[type='number'] {
   .cal-anim-fade {
     animation: none;
   }
+}
+
+/* Solid fills that carry white text keep one deep value in both themes (the -500 greens and
+   ambers are too light for it, and the dark theme brightens the -600/-700 shades). */
+@utility bg-solid-success {
+  background-color: oklch(0.504 0.12 156.66);
+}
+
+@utility bg-solid-warning {
+  background-color: oklch(0.5399 0.1562 43.11);
+}
+
+@utility bg-solid-danger {
+  background-color: oklch(0.5307 0.2067 27.5);
 }
 
 /* Espace games (ported from VacheToro) */

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
 import ProfessorPasswordModal from '@/components/Modals/ProfessorPasswordModal/ProfessorPasswordModal';
@@ -14,6 +14,7 @@ import { useModal } from '@/contexts/ModalContext';
 import { useToast } from '@/contexts/ToastContext';
 import { EBadgeSize, EBadgeType, EToastType, IconComponentsEnum } from '@/Enum/Enum';
 import { useAuthorization } from '@/hooks/useAuthorization';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useRouter } from '@/i18n/navigation';
 import { ITableAction, ITableColumn } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
 import {
@@ -47,6 +48,7 @@ export default function TeacherSpacePage() {
 
     const [filter, setFilter] = useState<AccessFilter>('ALL');
     const [search, setSearch] = useState('');
+    const debouncedSearch = useDebouncedValue(search.trim());
     const [page, setPage] = useState(1);
     const [passwordFor, setPasswordFor] = useState<TeacherPortalAccount | null>(null);
     const { openModal, closeModal, modalPortal } = useModal({ closeCallBack: () => setPasswordFor(null) });
@@ -62,12 +64,13 @@ export default function TeacherSpacePage() {
     });
 
     const listQuery = useQuery({
-        queryKey: ['teacher-space-accounts', page, search, filter],
+        queryKey: ['teacher-space-accounts', page, debouncedSearch, filter],
+        placeholderData: keepPreviousData,
         queryFn: () =>
             fetchTeacherPortalAccounts({
                 page,
                 perPage: PER_PAGE,
-                search: search || undefined,
+                search: debouncedSearch || undefined,
                 access: filter === 'ALL' ? undefined : filter,
             }),
         enabled: isAdmin,

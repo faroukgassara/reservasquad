@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import EspacePageHeader from "@/components/Organisms/Espace/EspacePageHeader";
 import { useRoomParam } from "@/features/espace-games/hooks/useRoomParam";
 import { useTranslation } from "@/features/espace-games/hooks/useTranslation";
 import { getGame, type GameModeId, type GameSlug } from "@/features/espace-games/lib/games";
-import { Header } from "./Header";
+import { Routes } from "@/lib/routes";
 import { ModeTabs, panelId, tabId } from "./ModeTabs";
 
 interface GameShellProps {
@@ -23,8 +24,8 @@ export function GameShell({ slug, panels }: GameShellProps) {
 
   return (
     <div className={`mx-auto flex w-full flex-col gap-6 ${slug === "chkobba" ? "max-w-2xl" : "max-w-xl"}`}>
-      <Header icon={game.icon} title={t(game.title)} tagline={t(game.tagline)} showBackLink />
-      <main className="flex flex-col gap-6">
+      <EspacePageHeader title={t(game.title)} subtitle={t(game.tagline)} backHref={Routes.Espace.games} />
+      <div className="flex flex-col gap-6">
         <ModeTabs modes={game.modes} value={mode} onChange={setSelectedMode} />
         {/* Every mode stays mounted so switching tabs keeps a game or a 1v1 connection alive. */}
         {game.modes.map((id) => (
@@ -32,7 +33,7 @@ export function GameShell({ slug, panels }: GameShellProps) {
             {panels[id]}
           </div>
         ))}
-      </main>
+      </div>
     </div>
   );
 }

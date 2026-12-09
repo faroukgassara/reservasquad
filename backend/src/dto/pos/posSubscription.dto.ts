@@ -93,6 +93,14 @@ export class FetchSubscriptionsDto {
   @IsIn(['true'])
   current?: string;
 
+  @ApiPropertyOptional({
+    enum: ['true'],
+    description: 'Memberships that have ended (day passes excluded), the latest to end first',
+  })
+  @IsOptional()
+  @IsIn(['true'])
+  ended?: string;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()

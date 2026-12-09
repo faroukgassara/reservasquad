@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -10,11 +10,13 @@ import OrganismPosProductForm, { type PosProductFormValues } from '@/components/
 import ConfirmationModal from '@/components/Modals/ConfirmationModal/ConfirmationModal';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Skeleton from '@/components/Primitives/Skeleton/Skeleton';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { useModal } from '@/contexts/ModalContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useAuthorization } from '@/hooks/useAuthorization';
+import { useDiscardGuard } from '@/hooks/useDiscardGuard';
 import { Routes } from '@/lib/routes';
 import {
     createPosProduct,
@@ -61,6 +63,9 @@ export default function PosProductPage() {
     const { isAllowed } = useAuthorization();
     const isAdmin = isAllowed({ anyRoles: ['ADMIN'] });
     const { openModal, closeModal, modalPortal } = useModal();
+    const [dirty, setDirty] = useState(false);
+    const discard = useDiscardGuard(dirty);
+    const leave = () => discard.guard(() => router.push(Routes.Pos.products));
 
     useEffect(() => {
         if (authStatus !== 'loading' && !isAdmin) {
@@ -68,13 +73,18 @@ export default function PosProductPage() {
         }
     }, [authStatus, isAdmin, router]);
 
-    const { data: product, isLoading: productLoading } = useQuery({
+    const { data: product, isLoading: productLoading, isError: productFailed, refetch: refetchProduct } = useQuery({
         queryKey: ['pos-product', productId],
         queryFn: () => fetchPosProduct(productId!),
         enabled: isAdmin && !!productId,
     });
 
-    const { data: categories = [], isLoading: categoriesLoading } = useQuery({
+    const {
+        data: categories = [],
+        isLoading: categoriesLoading,
+        isError: categoriesFailed,
+        refetch: refetchCategories,
+    } = useQuery({
         queryKey: ['pos-categories'],
         queryFn: fetchPosCategories,
         enabled: isAdmin,
@@ -117,7 +127,7 @@ export default function PosProductPage() {
             size={EButtonSize.medium}
             iconPosition="only"
             icon={{ name: IconComponentsEnum.arrowLeft, size: ESize.md, color: 'text-primary-600' }}
-            onClick={() => router.push(Routes.Pos.products)}
+            onClick={leave}
             aria-label={tCommon('back')}
             className="mt-0.5 shrink-0 border-none bg-gray-100 hover:bg-gray-100 hover:opacity-70"
         />
@@ -144,6 +154,7 @@ export default function PosProductPage() {
 
     return (
         <>
+            {discard.dialog}
             {modalPortal(
                 product ? (
                     <ConfirmationModal
@@ -153,19 +164,30 @@ export default function PosProductPage() {
                         cancelBtnText={tCommon('cancel')}
                         onSubmit={() => deleteMutation.mutate(product.id)}
                         isLoading={deleteMutation.isPending}
-                        icon={IconComponentsEnum.info}
-                        iconBgColor="bg-danger-100"
-                        iconColor="text-danger-600"
+                        danger
+                        itemName={product.name}
                     />
                 ) : null,
             )}
             <LayoutWrapper
-                title={isNew ? t('create') : (product?.name ?? <Skeleton className="h-6 w-48" />)}
+                title={
+                    isNew
+                        ? t('create')
+                        : (product?.name ?? (productFailed ? t('title') : <Skeleton className="h-6 w-48" />))
+                }
                 subTitle={t('subtitle')}
                 leftActions={backButton}
                 rightActions={deleteButton}
                 mainSection={
-                    isLoading ? (
+                    // Never fall back to an empty "new product" form when the load failed.
+                    (!isNew && productFailed) || categoriesFailed ? (
+                        <ErrorState
+                            onRetry={() => {
+                                void refetchCategories();
+                                if (!isNew) void refetchProduct();
+                            }}
+                        />
+                    ) : isLoading ? (
                         <Div className="flex justify-center py-16">
                             <Spinner size={ESize.lg} color="text-primary-500" />
                         </Div>
@@ -177,7 +199,8 @@ export default function PosProductPage() {
                             onSubmit={async (values) => {
                                 await saveMutation.mutateAsync(toInput(values, product ? (product.imageUrl ?? '') : null));
                             }}
-                            onCancel={() => router.push(Routes.Pos.products)}
+                            onCancel={leave}
+                            onDirtyChange={setDirty}
                             isLoading={saveMutation.isPending}
                         />
                     )

@@ -7,6 +7,7 @@ import Badge from '@/components/Primitives/Badge/Badge'
 import Button from '@/components/Primitives/Button/Button'
 import DatePickerField from '@/components/Primitives/DatePicker/DatePickerField'
 import Div from '@/components/Primitives/Div/Div'
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState'
 import Icon from '@/components/Primitives/Icon/Icon'
 import Label from '@/components/Primitives/Label/Label'
 import Spinner from '@/components/Primitives/Spinner/Spinner'
@@ -45,7 +46,6 @@ export default function PosProductStats({
   type,
 }: Readonly<{ product?: PosProduct; categoryId?: string; type?: PosProductType }>) {
   const t = useTranslations('pos.products')
-  const tCommon = useTranslations('common')
   const [mode, setMode] = useState<StatsRangeMode>('all')
   const [customStart, setCustomStart] = useState('')
   const [customEnd, setCustomEnd] = useState('')
@@ -53,7 +53,7 @@ export default function PosProductStats({
 
   const range: PosStatsRange = mode === 'custom' ? appliedRange : {}
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['pos-product-stats', product?.id ?? 'all', categoryId ?? 'all', type ?? 'all', range.startDate, range.endDate],
     queryFn: () =>
       product ? fetchPosProductStats(product.id, range) : fetchPosCatalogStats(range, categoryId, type),
@@ -134,13 +134,10 @@ export default function PosProductStats({
         ) : null}
       </Div>
 
-      {error ? (
-        <Label variant={EVariantLabel.bodySmall} color="text-danger-600">
-          {error instanceof Error ? error.message : tCommon('error')}
-        </Label>
-      ) : null}
+      {isError ? <ErrorState onRetry={() => void refetch()} /> : null}
 
-      <Div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {/* Zeros would pass for real figures when the load failed. */}
+      <Div className={isError ? 'hidden' : 'grid gap-3 sm:grid-cols-2 xl:grid-cols-4'}>
         <StatCard
           icon={IconComponentsEnum.shoppingCart}
           iconBg="bg-primary-50"
@@ -219,7 +216,7 @@ export default function PosProductStats({
         </Div>
       ) : null}
 
-      <Div className="grid items-start gap-4 lg:grid-cols-3">
+      <Div className={isError ? 'hidden' : 'grid items-start gap-4 lg:grid-cols-3'}>
         <Div className="space-y-3 rounded-xl border border-gray-100 p-4 sm:p-5 lg:col-span-2">
           <Label variant={EVariantLabel.subtitle} color="text-gray-900">
             {data?.granularity === 'session' ? t('statsTrendSessions') : t('statsTrendMonths')}

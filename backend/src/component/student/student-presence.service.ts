@@ -37,7 +37,7 @@ import {
   streakTierClaimedInRun,
 } from './student-presence.rules';
 import { createRewardOrder, createRewardPass } from './student-reward-documents';
-import { isMorningHalfDayPass } from './student-pass-windows';
+import { isHalfDayPass, isMorningHalfDayPass } from './student-pass-windows';
 import { tunisDayKey, tunisHour, tunisMinute } from './tunis-time';
 
 /** Demi-journée (JOUR) ends at 15:00 Africa/Tunis. */
@@ -671,7 +671,9 @@ export class StudentPresenceService {
       where: { day },
       orderBy: { createdAt: 'desc' },
       include: {
-        client: { select: { id: true, firstName: true, lastName: true, phone: true } },
+        client: {
+          select: { id: true, firstName: true, lastName: true, phone: true, user: { select: { imageUrl: true } } },
+        },
       },
     });
 
@@ -688,14 +690,18 @@ export class StudentPresenceService {
     const entries = rows.map((row) => {
       const pass = row.subscriptionId ? subById.get(row.subscriptionId) : undefined;
       const dayPass = pass ? isJournalierPass(pass.duration, pass.unit) : false;
-      const halfDay = pass ? isMorningHalfDayPass(pass.productName, pass.duration, pass.unit) : false;
+      const halfDay = pass ? isHalfDayPass(pass.productName) : false;
+      // Only the morning one ends at 15:00; a night half day is just starting then.
+      const morning = pass ? isMorningHalfDayPass(pass.productName, pass.duration, pass.unit) : false;
       const arrivedBeforeCutoff = tunisMinutes(row.createdAt) < HALF_DAY_END_MINUTES;
-      const expectedToLeave = halfDay && arrivedBeforeCutoff;
+      const expectedToLeave = morning && arrivedBeforeCutoff;
       return {
         id: row.id,
         clientId: row.client.id,
         name: `${row.client.firstName} ${row.client.lastName}`.trim(),
         phone: row.client.phone,
+        // The photo belongs to the student's account; a client without one has none.
+        imageUrl: row.client.user?.imageUrl || null,
         arrivedAt: row.createdAt,
         passName: pass?.productName ?? null,
         passNumber: pass ? formatSubscriptionNumber(pass.number) : null,
@@ -703,7 +709,7 @@ export class StudentPresenceService {
         halfDay,
         expectedToLeave,
         // After 15:00 a morning half-day is no longer a person still attending the full day.
-        countsInCentre: !(afterHalfDay && halfDay),
+        countsInCentre: !(afterHalfDay && morning),
       };
     });
 

@@ -1,13 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from '@/i18n/navigation';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
 import OrganismTable from '@/components/Organisms/OrganismTable/OrganismTable';
 import StatCard from '@/components/Primitives/StatCard/StatCard';
 import Button from '@/components/Primitives/Button/Button';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import Tabs from '@/components/Primitives/Tabs/Tabs';
 import OrganismProfessorRanking from '@/components/Organisms/OrganismProfessorRanking/OrganismProfessorRanking';
 import ConfirmationModal from '@/components/Modals/ConfirmationModal/ConfirmationModal';
@@ -23,6 +25,7 @@ import {
     createProfessor,
     deleteProfessor,
     fetchProfessors,
+    fetchProfessorStats,
     updateProfessor,
     type ProfessorRecord,
 } from '@/lib/professor-api';
@@ -88,9 +91,17 @@ export default function ProfessorsAdminPage() {
         [t],
     );
 
-    const { data, isLoading } = useQuery({
-        queryKey: ['professors', page, searchValue],
-        queryFn: () => fetchProfessors({ page, perPage: 10, search: searchValue || undefined }),
+    const debouncedSearch = useDebouncedValue(searchValue);
+    const { data, isLoading, isError, refetch } = useQuery({
+        queryKey: ['professors', page, debouncedSearch],
+        queryFn: () => fetchProfessors({ page, perPage: 10, search: debouncedSearch || undefined }),
+        placeholderData: keepPreviousData,
+        enabled: canManage && tab === 'list',
+    });
+    // Totals come from the server: the list only holds ten rows.
+    const { data: stats } = useQuery({
+        queryKey: ['professors', 'stats'],
+        queryFn: fetchProfessorStats,
         enabled: canManage && tab === 'list',
     });
 
@@ -103,7 +114,7 @@ export default function ProfessorsAdminPage() {
         mutationFn: createProfessor,
         onSuccess: () => {
             invalidateProfessors();
-            openToast(tCommon('success'), t('create'), { type: EToastType.SUCCESS });
+            openToast(tCommon('success'), t('created'), { type: EToastType.SUCCESS });
             setModalState(null);
         },
         onError: (error: Error) => openToast(tCommon('error'), error.message, { type: EToastType.ERROR }),
@@ -114,7 +125,7 @@ export default function ProfessorsAdminPage() {
             updateProfessor(id, body),
         onSuccess: () => {
             invalidateProfessors();
-            openToast(tCommon('success'), tCommon('save'), { type: EToastType.SUCCESS });
+            openToast(tCommon('success'), t('updated'), { type: EToastType.SUCCESS });
             setModalState(null);
         },
         onError: (error: Error) => openToast(tCommon('error'), error.message, { type: EToastType.ERROR }),
@@ -124,7 +135,7 @@ export default function ProfessorsAdminPage() {
         mutationFn: deleteProfessor,
         onSuccess: () => {
             invalidateProfessors();
-            openToast(tCommon('success'), tCommon('delete'), { type: EToastType.SUCCESS });
+            openToast(tCommon('success'), t('deleted'), { type: EToastType.SUCCESS });
             setModalState(null);
             closeModal();
         },
@@ -133,15 +144,6 @@ export default function ProfessorsAdminPage() {
 
     const rows = data?.data ?? [];
     const totalRows = data?.meta?.total ?? 0;
-
-    const stats = useMemo(() => {
-        const count = totalRows;
-        const withSpecialty = rows.filter((p) => Boolean(p.specialty)).length;
-        const withSpecialPrice = rows.filter(
-            (p) => p.specialPrice != null && Number(p.specialPrice) > 0,
-        ).length;
-        return { count, withSpecialty, withSpecialPrice };
-    }, [rows, totalRows]);
 
     const handleFormSubmit = useCallback(
         async (values: ProfessorFormValues) => {
@@ -263,9 +265,8 @@ export default function ProfessorsAdminPage() {
                     cancelBtnText={tCommon('cancel')}
                     onSubmit={() => deleteMutation.mutate(modalState.professor.id)}
                     isLoading={deleteMutation.isPending}
-                    icon={IconComponentsEnum.info}
-                    iconBgColor="bg-danger-100"
-                    iconColor="text-danger-600"
+                    danger
+                    itemName={`${modalState.professor.firstName} ${modalState.professor.lastName}`}
                 />
             );
         }
@@ -312,7 +313,7 @@ export default function ProfessorsAdminPage() {
                                         iconBg="bg-primary-50"
                                         iconColor="text-primary-600"
                                         label={t('totalProfessors')}
-                                        value={String(stats.count)}
+                                        value={stats ? String(stats.count) : '—'}
                                         isLoading={isLoading}
                                     />
                                     <StatCard
@@ -320,7 +321,7 @@ export default function ProfessorsAdminPage() {
                                         iconBg="bg-accent-50"
                                         iconColor="text-accent-600"
                                         label={t('withSpecialty')}
-                                        value={String(stats.withSpecialty)}
+                                        value={stats ? String(stats.withSpecialty) : '—'}
                                         isLoading={isLoading}
                                     />
                                     <StatCard
@@ -328,10 +329,11 @@ export default function ProfessorsAdminPage() {
                                         iconBg="bg-warning-50"
                                         iconColor="text-warning-600"
                                         label={t('withCustomRate')}
-                                        value={String(stats.withSpecialPrice)}
+                                        value={stats ? String(stats.withSpecialPrice) : '—'}
                                         isLoading={isLoading}
                                     />
                                 </div>
+                                {isError ? <ErrorState onRetry={() => void refetch()} /> : null}
                                 <OrganismTable<ProfessorRecord>
                                     columns={columns}
                                     rows={rows}

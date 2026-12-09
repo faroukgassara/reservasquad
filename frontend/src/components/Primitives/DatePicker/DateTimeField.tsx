@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { EInputSize, EInputStatus, EVariantLabel } from '@/Enum/Enum';
 import Label from '../Label/Label';
 import Div from '../Div/Div';
@@ -40,12 +41,13 @@ const DateTimeField = ({
     size = EInputSize.medium,
     status,
 }: IDateTimeFieldProps) => {
+    const tCommon = useTranslations('common');
     const { date, time } = splitLocalDateTime(value);
     const hasError = Boolean(error);
 
     return (
         <Div>
-            <Label variant={EVariantLabel.bodySmall} color="text-gray-700" className="mb-1.5 block">
+            <Label htmlFor={`${id}-date`} variant={EVariantLabel.bodySmall} color="text-gray-700" className="mb-1.5 block">
                 {label}
                 {required ? (
                     <Label color="text-primary-500" className="align-middle" variant={EVariantLabel.bodySmall}>
@@ -65,6 +67,7 @@ const DateTimeField = ({
                 />
                 <TimePickerField
                     id={`${id}-time`}
+                    aria-label={`${label}, ${tCommon('hour')}`}
                     value={time}
                     disabled={disabled}
                     error={hasError}

@@ -42,7 +42,7 @@ const UnpaidStatCard = ({
                     {isLoading ? (
                         <Skeleton className="mt-1 h-6 w-28" />
                     ) : (
-                        <Label variant={EVariantLabel.h5} color="text-gray-900" className="block">
+                        <Label as="p" variant={EVariantLabel.h5} color="text-gray-900" className="block">
                             {value}
                         </Label>
                     )}

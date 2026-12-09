@@ -194,7 +194,7 @@ function TierStep({
     );
     if (tier.claimed) {
         node = (
-            <span className="flex size-9 items-center justify-center rounded-full bg-success-500">
+            <span className="flex size-9 items-center justify-center rounded-full bg-solid-success">
                 <Icon name={IconComponentsEnum.check} size={ESize.sm} color="text-white" />
             </span>
         );
@@ -312,7 +312,7 @@ function TrackCard({
                     <EspaceGlyph name={track.glyph} className="size-6" />
                 </span>
                 <Div className="min-w-0 flex-1">
-                    <Label variant={EVariantLabel.h6} color="text-gray-900" className="block">
+                    <Label as="h2" variant={EVariantLabel.h6} color="text-gray-900" className="block">
                         {t(track.titleKey)}
                     </Label>
                     <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">
@@ -320,7 +320,7 @@ function TrackCard({
                     </Label>
                 </Div>
                 <Div className="shrink-0 text-end">
-                    <Label variant={EVariantLabel.h4} color={tone.value} className="block tabular-nums">
+                    <Label as="p" variant={EVariantLabel.h4} color={tone.value} className="block tabular-nums">
                         {track.current}
                     </Label>
                     <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">

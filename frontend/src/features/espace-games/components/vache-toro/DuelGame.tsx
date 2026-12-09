@@ -3,8 +3,8 @@
 import { useDuel } from "@/features/espace-games/hooks/useDuel";
 import { useRoomParam } from "@/features/espace-games/hooks/useRoomParam";
 import { useTranslation } from "@/features/espace-games/hooks/useTranslation";
-import { Button } from "../Button";
 import { ConnectionLost } from "../ConnectionLost";
+import { QuitButton } from "../QuitButton";
 import { RoomLobby } from "../RoomLobby";
 import { Spinner } from "../Spinner";
 import { WaitingRoom } from "../WaitingRoom";
@@ -44,7 +44,7 @@ export function DuelGame() {
       {status === "closed" && <ConnectionLost onBack={room.leave} />}
 
       {!duel && connected && (
-        <p role="status" className="flex items-center justify-center gap-2 text-stone-600 dark:text-stone-400">
+        <p role="status" className="flex items-center justify-center gap-2 text-gray-600">
           <Spinner />
           {t("connecting")}
         </p>
@@ -91,9 +91,7 @@ export function DuelGame() {
       )}
 
       {connected && duel?.phase !== "finished" && (
-        <Button variant="secondary" onClick={room.leave} className="self-center">
-          {t("leaveRoom")}
-        </Button>
+        <QuitButton label={t("leaveRoom")} onQuit={room.leave} confirm={Boolean(duel)} className="self-center" />
       )}
     </div>
   );

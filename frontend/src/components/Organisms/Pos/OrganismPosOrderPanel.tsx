@@ -5,10 +5,12 @@ import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 import Div from '@/components/Primitives/Div/Div';
 import Icon from '@/components/Primitives/Icon/Icon';
+import IconButton from '@/components/Primitives/IconButton/IconButton';
 import Label from '@/components/Primitives/Label/Label';
 import PosNumpad, { type PosNumpadKey } from '@/components/Organisms/Pos/PosNumpad';
 import { cartLineTotal, usePosCart, type PosCartLine } from '@/contexts/PosCartContext';
-import { EButtonType, ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
+import { useToast } from '@/contexts/ToastContext';
+import { EButtonType, ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { formatMoney } from '@/lib/daily-income-api';
 import { round3 } from '@/lib/pos-api';
 import {
@@ -22,6 +24,12 @@ import {
 type NumpadMode = 'quantity' | 'discount' | 'price';
 
 const MODE_KEY_PREFIX = 'mode:';
+const UNDO_TOAST_ID = 'pos-order-cleared';
+
+const PICKER_BUTTON =
+    'relative flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-primary-300 bg-primary-50/80 px-2 py-1.5 text-xs font-bold text-primary-900 shadow-2xs transition-colors hover:border-primary-400 hover:bg-primary-100';
+const STEP_BUTTON =
+    'flex size-11 cursor-pointer items-center justify-center text-xl font-semibold text-gray-800 hover:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-300';
 
 const MODE_FIELD: Record<NumpadMode, keyof Pick<PosCartLine, 'quantity' | 'discountPct' | 'unitPrice'>> = {
     quantity: 'quantity',
@@ -63,6 +71,7 @@ export default function OrganismPosOrderPanel({
     payableCounts,
 }: Readonly<IOrganismPosOrderPanel>) {
     const t = useTranslations('pos.register');
+    const { openToast, closeToast } = useToast();
     const cart = usePosCart();
     const [mode, setMode] = useState<NumpadMode>('quantity');
     const listRef = useRef<HTMLDivElement>(null);
@@ -156,9 +165,57 @@ export default function OrganismPosOrderPanel({
 
     const hasInvalidLine = cart.lines.some((l) => l.quantity === 0);
     const canPay = cart.lines.length > 0 && !hasInvalidLine && cart.total >= 0;
+    let payHint: string | null = null;
+    if (cart.lines.length === 0) payHint = t('payHintEmpty');
+    else if (hasInvalidLine) payHint = t('payHintZero');
+    else if (cart.total < 0) payHint = t('payHintNegative');
+
+    const stepQuantity = (line: PosCartLine, delta: number) => {
+        const quantity = round3(line.quantity + delta);
+        cart.updateLine(line.id, { quantity });
+        if (mode === 'quantity') {
+            setBuffer(String(quantity));
+            setFresh(true);
+        }
+    };
+
+    const clearOrder = () => {
+        const { lines, selectedLineId, client, note, requestId, restore } = cart;
+        cart.clear();
+        openToast(
+            t('orderCleared'),
+            <button
+                type="button"
+                className="min-h-11 cursor-pointer font-semibold underline"
+                onClick={() => {
+                    restore({ lines, selectedLineId, client, note, requestId });
+                    closeToast(UNDO_TOAST_ID);
+                }}
+            >
+                {t('undo')}
+            </button>,
+            { type: EToastType.SUCCESS, duration: 10000 },
+            UNDO_TOAST_ID,
+        );
+    };
 
     return (
         <Div className="flex h-full min-h-0 flex-col bg-white">
+            {cart.lines.length > 0 ? (
+                <Div className="flex shrink-0 items-center justify-between gap-2 border-b border-gray-200 ps-4 pe-2">
+                    <Label variant={EVariantLabel.bodySmall} color="text-gray-700" className="font-semibold">
+                        {t('itemsCount', { count: cart.itemsCount })}
+                    </Label>
+                    <IconButton
+                        id="pos-order-clear"
+                        icon={IconComponentsEnum.trash}
+                        label={t('clearOrder')}
+                        color="text-danger-600"
+                        className="size-11"
+                        onClick={clearOrder}
+                    />
+                </Div>
+            ) : null}
             {/* Scrollable area containing cart lines and controls */}
             <Div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
                 <div ref={listRef} className="min-h-[80px] tablet:min-h-[100px] flex-1 overflow-y-auto">
@@ -175,6 +232,7 @@ export default function OrganismPosOrderPanel({
                         <ul>
                             {cart.lines.map((line) => {
                                 const selected = line.id === cart.selectedLineId;
+                                const documentLine = !!(line.saleOrderId || line.subscriptionId || line.invoiceId || line.creditId);
                                 return (
                                     <li key={line.id}>
                                         <button
@@ -210,6 +268,39 @@ export default function OrganismPosOrderPanel({
                                                 {formatMoney(cartLineTotal(line))}
                                             </Label>
                                         </button>
+                                        {selected ? (
+                                            <Div className="flex items-center justify-end gap-2 border-b border-gray-100 bg-primary-50/70 px-3 py-1.5">
+                                                {documentLine ? null : (
+                                                    <div dir="ltr" className="flex items-center overflow-hidden rounded-lg border border-gray-300 bg-white">
+                                                        <button
+                                                            type="button"
+                                                            aria-label={t('decreaseQuantity')}
+                                                            disabled={line.quantity <= 1}
+                                                            onClick={() => stepQuantity(line, -1)}
+                                                            className={STEP_BUTTON}
+                                                        >
+                                                            −
+                                                        </button>
+                                                        <span className="min-w-10 text-center text-sm font-bold tabular-nums">{line.quantity}</span>
+                                                        <button
+                                                            type="button"
+                                                            aria-label={t('increaseQuantity')}
+                                                            onClick={() => stepQuantity(line, 1)}
+                                                            className={STEP_BUTTON}
+                                                        >
+                                                            +
+                                                        </button>
+                                                    </div>
+                                                )}
+                                                <IconButton
+                                                    icon={IconComponentsEnum.close}
+                                                    label={t('removeLine', { name: line.name })}
+                                                    color="text-danger-600"
+                                                    className="size-11 border border-danger-200 bg-white"
+                                                    onClick={() => cart.removeLine(line.id)}
+                                                />
+                                            </Div>
+                                        ) : null}
                                     </li>
                                 );
                             })}
@@ -227,58 +318,27 @@ export default function OrganismPosOrderPanel({
                         </span>
                     </Div>
 
-                    {/* Document pickers: Crédit, Facture, Commande, Abonnement */}
-                    <Div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                        <button
-                            id="pos-order-credit-payment"
-                            type="button"
-                            onClick={onPickCreditPayment}
-                            className="min-w-0 flex-1 rounded-xl border-2 border-primary-300 bg-primary-50/80 px-2 py-1.5 text-xs font-bold text-primary-900 shadow-2xs transition-colors hover:border-primary-400 hover:bg-primary-100 flex items-center justify-center gap-1 sm:gap-1.5 tablet:px-2 tablet:text-xs cursor-pointer"
-                        >
+                    {/* Document pickers: credit, invoice, order, subscription */}
+                    <Div className="grid grid-cols-2 gap-2">
+                        <button id="pos-order-credit-payment" type="button" onClick={onPickCreditPayment} className={PICKER_BUTTON}>
                             <Icon name={IconComponentsEnum.userCheck} size={ESize.sm} color="text-primary-600" />
                             <span className="truncate">{t('creditPaymentButton')}</span>
                         </button>
-                        <button
-                            id="pos-order-invoice"
-                            type="button"
-                            onClick={onPickInvoice}
-                            className="relative min-w-0 flex-1 rounded-xl border-2 border-primary-300 bg-primary-50/80 px-2 py-1.5 text-xs font-bold text-primary-900 shadow-2xs transition-colors hover:border-primary-400 hover:bg-primary-100 flex items-center justify-center gap-1 sm:gap-1.5 tablet:px-2 tablet:text-xs cursor-pointer"
-                        >
+                        <button id="pos-order-invoice" type="button" onClick={onPickInvoice} className={PICKER_BUTTON}>
                             <Icon name={IconComponentsEnum.filetext} size={ESize.sm} color="text-primary-600" />
                             <span className="truncate">{t('invoiceButton')}</span>
                             <PayableBadge count={payableCounts?.invoice} />
                         </button>
-                        <button
-                            id="pos-order-sale"
-                            type="button"
-                            onClick={onPickSaleOrder}
-                            className="relative min-w-0 flex-1 rounded-xl border-2 border-primary-300 bg-primary-50/80 px-2 py-1.5 text-xs font-bold text-primary-900 shadow-2xs transition-colors hover:border-primary-400 hover:bg-primary-100 flex items-center justify-center gap-1 sm:gap-1.5 tablet:px-2 tablet:text-xs cursor-pointer"
-                        >
+                        <button id="pos-order-sale" type="button" onClick={onPickSaleOrder} className={PICKER_BUTTON}>
                             <Icon name={IconComponentsEnum.shoppingCart} size={ESize.sm} color="text-primary-600" />
                             <span className="truncate">{t('saleOrderButton')}</span>
                             <PayableBadge count={payableCounts?.saleOrder} />
                         </button>
-                        <button
-                            id="pos-order-subscription"
-                            type="button"
-                            onClick={onPickSubscription}
-                            className="relative min-w-0 flex-1 rounded-xl border-2 border-primary-300 bg-primary-50/80 px-2 py-1.5 text-xs font-bold text-primary-900 shadow-2xs transition-colors hover:border-primary-400 hover:bg-primary-100 flex items-center justify-center gap-1 sm:gap-1.5 tablet:px-2 tablet:text-xs cursor-pointer"
-                        >
+                        <button id="pos-order-subscription" type="button" onClick={onPickSubscription} className={PICKER_BUTTON}>
                             <Icon name={IconComponentsEnum.calendar} size={ESize.sm} color="text-primary-600" />
                             <span className="truncate">{t('subscriptionButton')}</span>
                             <PayableBadge count={payableCounts?.subscription} />
                         </button>
-                        {cart.lines.length > 0 ? (
-                            <button
-                                id="pos-order-clear"
-                                type="button"
-                                aria-label={t('clearOrder')}
-                                onClick={cart.clear}
-                                className="shrink-0 rounded-xl border-2 border-danger-200 bg-danger-50 p-1.5 text-danger-600 transition-colors hover:border-danger-300 hover:bg-danger-100 cursor-pointer"
-                            >
-                                <Icon name={IconComponentsEnum.trash} size={ESize.sm} color="text-danger-600" />
-                            </button>
-                        ) : null}
                     </Div>
 
                     <PosNumpad
@@ -290,13 +350,18 @@ export default function OrganismPosOrderPanel({
                 </Div>
             </Div>
 
+            {payHint ? (
+                <Label variant={EVariantLabel.caption} color="text-gray-600" className="block px-3 pt-1.5 text-center">
+                    {payHint}
+                </Label>
+            ) : null}
             {/* Bottom Pay CTA */}
             <Div className="flex shrink-0 items-center gap-3 border-t border-gray-200 bg-white p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] shadow-[0_-4px_6px_-1px_rgb(0,0,0,0.05)] tablet:border-t-0 tablet:pt-1 tablet:shadow-none">
                 <Div className="flex min-w-0 flex-col tablet:hidden">
                     <Label variant={EVariantLabel.caption} color="text-gray-500">
                         {t('total')}
                     </Label>
-                    <Label variant={EVariantLabel.h5} color="text-gray-900" className="truncate tabular-nums font-bold">
+                    <Label as="p" variant={EVariantLabel.h5} color="text-gray-900" className="truncate tabular-nums font-bold">
                         {formatMoney(cart.total)}
                     </Label>
                 </Div>

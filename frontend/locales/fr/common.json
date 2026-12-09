@@ -215,6 +215,47 @@
     }
   },
   "common": {
+    "changeClientPhoto": "Changer la photo",
+    "clientPhotoNeedsAccount": "Pas de compte étudiant : photo impossible",
+    "clientPhotoUpdated": "Photo mise à jour",
+    "photo": "Photo",
+    "notFoundTitle": "Page introuvable",
+    "notFoundBody": "La page demandée n’existe pas ou a été déplacée.",
+    "errorStateTitle": "Chargement impossible",
+    "errorStateBody": "Les données n’ont pas pu être chargées. Vérifiez la connexion puis réessayez.",
+    "discardTitle": "Abandonner les modifications ?",
+    "discardBody": "Ce que vous avez saisi ne sera pas enregistré.",
+    "discardConfirm": "Abandonner",
+    "keepEditing": "Continuer la saisie",
+    "today": "Aujourd'hui",
+    "clear": "Effacer",
+    "calendar": "Calendrier",
+    "datePlaceholder": "jj/mm/aaaa",
+    "chooseTime": "Sélection de l'heure",
+    "hour": "Heure",
+    "minute": "Minute",
+    "confirmTime": "OK",
+    "browse": "Parcourir",
+    "unsupportedFile": "Type de fichier non supporté : {names}",
+    "invalidFile": "Fichier corrompu ou falsifié : {names}",
+    "uploading": "Téléversement en cours…",
+    "imageHint": "Glissez une image ou cliquez pour parcourir (JPG, PNG, WebP, GIF, max {size} Mo)",
+    "imageTypeTitle": "Format non supporté",
+    "imageTypeMessage": "Veuillez sélectionner un fichier image valide (JPG, PNG, WebP, GIF).",
+    "fileTooLargeTitle": "Fichier trop volumineux",
+    "fileTooLargeMessage": "La taille maximale autorisée est de {size} Mo.",
+    "uploadErrorTitle": "Erreur de téléversement",
+    "uploadErrorMessage": "Erreur lors du téléversement de l'image",
+    "select": "Sélectionner…",
+    "allSelected": "Tout est sélectionné",
+    "noOptions": "Aucune option",
+    "previousMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "pickColor": "Prélever une couleur",
+    "clearSearch": "Effacer la recherche",
+    "filters": "Filtres",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
     "loading": "Chargement...",
     "error": "Erreur",
     "success": "Succès",
@@ -542,6 +583,9 @@
     }
   },
   "reports": {
+    "topRoom": "Top",
+    "peakDay": "Pic : jour {day} ({amount})",
+    "dailyChartAria": "Graphique des recettes journalières de {period}",
     "reservationsTitle": "Rapports des réservations",
     "reservationsSubtitle": "Chiffre d'affaires, tendances et performance des salles",
     "incomeTitle": "Rapports des recettes",
@@ -630,6 +674,11 @@
   },
   "admin": {
     "users": {
+      "created": "Utilisateur créé",
+      "updated": "Utilisateur mis à jour",
+      "deleted": "Utilisateur supprimé",
+      "cannotDeleteSelf": "Vous ne pouvez pas supprimer votre propre compte",
+      "cannotDeleteAdmin": "Un compte administrateur ne peut pas être supprimé",
       "title": "Utilisateurs",
       "subtitle": "Gérer les utilisateurs",
       "add": "Ajouter un utilisateur",
@@ -665,6 +714,7 @@
       "modalEditTitle": "Modifier l'utilisateur"
     },
     "studentSpace": {
+      "confirmPointsTitle": "Modifier le solde de points ?",
       "title": "Espace étudiant",
       "subtitle": "Comptes, points et activité des étudiants",
       "empty": "Aucun étudiant",
@@ -733,6 +783,10 @@
       }
     },
     "auditLog": {
+      "allActions": "Toutes les actions",
+      "allUsers": "Tous les utilisateurs",
+      "from": "Du",
+      "to": "Au",
       "title": "Journal d'audit",
       "subtitle": "Suivi des modifications réservations et revenus",
       "empty": "Aucune entrée d'audit",
@@ -774,6 +828,12 @@
       }
     },
     "rooms": {
+      "nameRequired": "Saisissez le nom de la salle",
+      "capacityInvalid": "Saisissez une capacité valide",
+      "priceInvalid": "Saisissez un tarif valide",
+      "created": "Salle créée",
+      "updated": "Salle mise à jour",
+      "deleted": "Salle supprimée",
       "title": "Salles",
       "subtitle": "Gérer les salles",
       "create": "Ajouter une salle",
@@ -788,6 +848,11 @@
       "averageRate": "Tarif horaire moyen"
     },
     "professors": {
+      "firstNameRequired": "Saisissez le prénom",
+      "lastNameRequired": "Saisissez le nom",
+      "created": "Professeur créé",
+      "updated": "Professeur mis à jour",
+      "deleted": "Professeur supprimé",
       "title": "Espace professeur",
       "subtitle": "Professeurs, tarifs et classement",
       "totalProfessors": "Total des professeurs",
@@ -855,6 +920,20 @@
       "portalPasswordError": "Le mot de passe n'a pas pu être mis à jour."
     },
     "reservations": {
+      "move": "Déplacer",
+      "movePreviousDay": "Jour précédent",
+      "moveNextDay": "Jour suivant",
+      "moveNextWeek": "Semaine suivante",
+      "created": "Réservation créée",
+      "updated": "Réservation mise à jour",
+      "deleted": "Réservation supprimée",
+      "seriesDeleted": "Série de réservations supprimée",
+      "sortNewest": "Plus récentes",
+      "sortOldest": "Plus anciennes",
+      "sortPriceHigh": "Prix décroissant",
+      "sortPriceLow": "Prix croissant",
+      "sortStatus": "Statut (A à Z)",
+      "sortStatusReverse": "Statut (Z à A)",
       "title": "Réservations",
       "subtitle": "Gérer les réservations",
       "create": "Créer une réservation",
@@ -890,6 +969,9 @@
       "unpaid": "Non payé",
       "cancel": "Annuler",
       "deleteConfirm": "Supprimer cette réservation ?",
+      "cancelAction": "Annuler la réservation",
+      "cancelConfirm": "Annuler cette réservation ?",
+      "cancelled": "Réservation annulée",
       "noProfessor": "Aucun professeur",
       "filterAllRooms": "Toutes les salles",
       "filterAllProfessors": "Tous les professeurs",
@@ -944,6 +1026,9 @@
       }
     },
     "calendar": {
+      "undo": "Annuler le déplacement",
+      "rescheduleUndone": "Déplacement annulé",
+      "rescheduleTo": "Déplacer vers {at}",
       "title": "Calendrier",
       "subtitle": "Vue calendrier des réservations",
       "filterRoom": "Filtrer par salle",
@@ -1036,6 +1121,16 @@
       "registerPaymentLocked": "Ce paiement a été encaissé à la caisse : remboursez la commande depuis la caisse."
     },
     "dailyIncome": {
+      "dateRequired": "Choisissez une date",
+      "dayCreated": "Recette du jour enregistrée",
+      "dayUpdated": "Recette du jour mise à jour",
+      "dayDeleted": "Recette du jour supprimée",
+      "lineCreated": "Ligne ajoutée",
+      "lineUpdated": "Ligne mise à jour",
+      "lineDeleted": "Ligne supprimée",
+      "previousMonthRestSaved": "Reste du mois précédent enregistré",
+      "showDetails": "Détails",
+      "hideDetails": "Masquer les détails",
       "ecofactureSpent": "Écofacture dépensée",
       "title": "Revenus journaliers",
       "subtitle": "Saisissez le revenu du jour — le reste est calculé automatiquement",
@@ -1162,6 +1257,7 @@
         "newsletters": "Newsletters"
       },
       "columns": {
+        "category": "Catégorie",
         "deletedAt": "Supprimé le",
         "name": "Nom",
         "specialty": "Spécialité",
@@ -1207,15 +1303,20 @@
       "remaining": "Temps restant",
       "renewed": "Renouvelé",
       "reminder": "Rappel",
-      "empty": "Aucun abonnement en cours"
+      "empty": "Aucun abonnement en cours",
+      "photo": "Photo",
+      "endedTitle": "5 derniers abonnements terminés",
+      "endedEmpty": "Aucun abonnement terminé",
+      "endedBadge": "Terminé"
     },
     "presence": {
+      "photo": "Photo",
       "title": "Liste de présence",
       "subtitle": "Personnes pointées aujourd’hui dans le centre",
       "inCentre": "Dans le centre",
       "halfDay": "Demi-journée",
       "expectedToLeave": "Départ prévu",
-      "afterCutoff": "Après 15:00, une demi-journée n’est plus comptée parmi les personnes dans le centre.",
+      "afterCutoff": "Après 15:00, une demi-journée de jour n’est plus comptée parmi les personnes dans le centre.",
       "empty": "Personne n’est pointée aujourd’hui",
       "emptyHalfDay": "Aucune demi-journée aujourd’hui",
       "emptyExpected": "Personne n’est attendue au départ",
@@ -1289,6 +1390,7 @@
       "invalidAmount": "Saisissez un montant valide."
     },
     "sessions": {
+      "cashCollectedAll": "Espèces encaissées (toutes les sessions)",
       "title": "Sessions",
       "subtitle": "Toutes les sessions de caisse avec leurs totaux et commandes.",
       "totalSessions": "Total des sessions",
@@ -1331,6 +1433,8 @@
       "notOnMenu": "Masquée"
     },
     "products": {
+      "filterType": "Type",
+      "purchaseConfirm": "Achat de {quantity} unité(s) à {cost} l’unité. Un achat enregistré ne peut pas être modifié.",
       "title": "Produits",
       "subtitle": "Produits vendus en caisse, avec prix et stock.",
       "create": "Nouveau produit",
@@ -1484,6 +1588,16 @@
       "statsSelectHint": "Sélectionnez un produit pour voir ses ventes et sa marge."
     },
     "register": {
+      "payHintEmpty": "Ajoutez un produit pour encaisser.",
+      "payHintZero": "Le total est à zéro : vérifiez les quantités et les prix.",
+      "payHintNegative": "Le total est négatif : vérifiez la commande.",
+      "orderCleared": "Commande vidée",
+      "undo": "Annuler",
+      "itemsCount": "{count, plural, one {# article} other {# articles}}",
+      "decreaseQuantity": "Diminuer la quantité",
+      "increaseQuantity": "Augmenter la quantité",
+      "removeLine": "Retirer {name}",
+      "scannerReady": "Scanner prêt",
       "home": "Accueil",
       "saleNoResponse": "Pas de réponse du serveur. Appuyez de nouveau sur Valider : la vente ne sera pas enregistrée deux fois.",
       "saleAlreadyRecorded": "La vente précédente a bien été enregistrée (commande N° {number}). Vérifiez le panier avant de valider à nouveau.",
@@ -1542,6 +1656,7 @@
       "membershipCheckInFailed": "Impossible de pointer cette carte."
     },
     "client": {
+      "createClient": "Créer ce client",
       "title": "Client",
       "subtitle": "Choisissez un client crédit pour cette commande.",
       "createAndSelect": "Créer et sélectionner",
@@ -1553,6 +1668,14 @@
       "cinValue": "CIN : {value}"
     },
     "payment": {
+      "itemsCount": "{count, plural, one {# ligne} other {# lignes}}",
+      "total": "Total",
+      "hintCASH": "Paiement comptant en espèces",
+      "hintCREDIT": "Tout est ajouté au crédit du client",
+      "hintDEPOSIT": "Une partie maintenant, le reste en crédit",
+      "editing": "En saisie",
+      "selectedClient": "Client sélectionné",
+      "changeClient": "Changer",
       "back": "Retour",
       "title": "Paiement",
       "validate": "Valider",
@@ -1607,6 +1730,10 @@
       "invoiceLine": "Facture {number}"
     },
     "close": {
+      "summaryTitle": "Session {number} clôturée",
+      "millimes": "{count} millimes",
+      "confirmDifferenceTitle": "Clôturer avec un écart ?",
+      "confirmDifferenceBody": "Attendu : {expected}. Compté : {counted}. La clôture est définitive.",
       "title": "Fermer la session",
       "subtitle": "Comptez les espèces du tiroir et clôturez la session.",
       "ordersTotal": "{count} commandes : {total}",
@@ -1681,6 +1808,9 @@
       "invoiceLine": "Facture {number}"
     },
     "clients": {
+      "sortDebtDesc": "Solde dû (plus élevé)",
+      "sortDebtAsc": "Solde dû (plus faible)",
+      "collectPayment": "Encaisser un paiement",
       "title": "Clients",
       "subtitle": "Comptes clients, crédits et leurs commandes en caisse.",
       "entranceQr": "QR d’entrée",
@@ -1731,6 +1861,15 @@
       }
     },
     "documents": {
+      "partialList": "{shown} sur {total} affichés. Utilisez la recherche pour les autres.",
+      "dateFrom": "Du",
+      "dateTo": "Au",
+      "sortNewest": "Plus récents",
+      "sortOldest": "Plus anciens",
+      "sortHighest": "Montant décroissant",
+      "sortLowest": "Montant croissant",
+      "unsaved": "Modifications non enregistrées",
+      "lineField": "{field}, ligne {line}",
       "product": "Produit",
       "description": "Description",
       "quantity": "Quantité",
@@ -1751,8 +1890,11 @@
       "useAsFreeLine": "Utiliser « {name} » comme ligne libre"
     },
     "sales": {
+      "confirmOrderBody": "Le devis devient une commande confirmée et les quantités sont retirées du stock.",
+      "createInvoiceBody": "Une facture brouillon est créée à partir de cette commande.",
       "title": "Facturation",
       "espaceOrigin": {
+        "ESPACE_ENTER": "Entrée enregistrée depuis l’espace étudiant",
         "ESPACE_WHEEL_REWARD": "Gain à la roue",
         "ESPACE_BUVETTE": "Commandé par l’étudiant depuis l’espace étudiant",
         "ESPACE_REWARD": "Récompense payée avec les points de l’étudiant",
@@ -1797,6 +1939,12 @@
       "note": "Conditions générales"
     },
     "invoices": {
+      "daysAgo": "{count, plural, one {il y a # jour} other {il y a # jours}}",
+      "summaryTitle": "Tous les documents filtrés ({count}), avoirs déduits, annulés exclus",
+      "summaryPaid": "Payé",
+      "postConfirm": "La facture reçoit sa date et entre dans les comptes.",
+      "resetConfirm": "La facture sort des comptes et redevient modifiable.",
+      "creditNoteConfirm": "Un avoir est créé pour annuler tout ou partie de cette facture.",
       "title": "Facturation",
       "subtitle": "Factures clients et avoirs",
       "new": "Nouvelle facture",
@@ -1838,6 +1986,7 @@
       "cancel": "Annuler",
       "cancelled": "Facture annulée",
       "cancelConfirm": "Annuler cette facture ?",
+      "cancelAction": "Annuler la facture",
       "deleteConfirm": "Supprimer définitivement cette facture ?",
       "deletePaymentConfirm": "Supprimer ce paiement ?",
       "saleOrderStat": "Bon de commande",
@@ -1975,6 +2124,13 @@
       "invoices": "Factures"
     },
     "subscriptions": {
+      "subscriptionsCount": "{count, plural, one {# abonnement} other {# abonnements}}",
+      "dataDaily": "Données journalières",
+      "dataMonthly": "Données mensuelles",
+      "volume": "Volume",
+      "totalSubscriptionsSeries": "Total abonnements",
+      "plansCount": "{count, plural, one {# formule} other {# formules}}",
+      "salesCount": "{count, plural, one {# vente} other {# ventes}}",
       "title": "Abonnements",
       "subtitle": "Abonnements des clients de l'espace coworking",
       "new": "Nouvel abonnement",
@@ -2102,6 +2258,7 @@
       "sendReminderBtn": "Envoyer le rappel"
     },
     "creditPayment": {
+      "noOpenCredit": "Ce client n’a aucun crédit à régler.",
       "title": "Régler un crédit",
       "subtitle": "Choisissez le client puis le crédit à encaisser",
       "search": "Rechercher un client…",
@@ -2116,6 +2273,20 @@
       "creditCaption": "{date} · total {total}"
     },
     "analytics": {
+      "combined": "Combiné",
+      "noProductSales": "Aucune vente enregistrée pour ce produit sur cette période.",
+      "trendFor": "Tendance des ventes pour {name}",
+      "currentPriceStock": "Prix actuel : {price} · En stock : {stock}",
+      "unitsInOrders": "{units} unités, {orders} commandes",
+      "activeMonthsAverage": "Calculée sur les mois actifs",
+      "recordValue": "Record : {value}",
+      "versusValue": "{value} (comparé à {year})",
+      "comparisonUnavailable": "Comparatif indisponible",
+      "monthlyComparison": "Comparaison mensuelle ({years})",
+      "trendOverYear": "{metric} de {first} à {last}",
+      "comparisonTableTitle": "Tableau comparatif mensuel",
+      "comparisonTableSubtitle": "Détail et croissance annuelle ({latest} / {previous})",
+      "comparisonTableSingleYear": "Détail par mois pour l’année {year}",
       "title": "Analytique des Ventes",
       "subtitle": "Basé sur les sessions de caisse clôturées, datées à leur clôture.",
       "timeframe": "Période",
@@ -2344,6 +2515,7 @@
         "tableDetail2": "Détail 2"
       },
       "picker": {
+        "remove": "Retirer ce destinataire",
         "noResults": "Aucun résultat trouvé pour cette recherche.",
         "typeToSearch": "Tapez un nom, un prénom ou une adresse e-mail.",
         "clearAll": "Tout effacer"
@@ -2368,6 +2540,7 @@
     "fileName": "carte"
   },
   "newsletterUnsubscribe": {
+    "failed": "La désinscription a échoué. Veuillez réessayer.",
     "errorTitle": "Lien invalide ou expiré",
     "errorDesc": "Ce lien de désinscription est introuvable ou a déjà été utilisé.",
     "backToHome": "Retour à l'accueil",
@@ -2716,6 +2889,7 @@
       "lastPlan": "Dernière formule : {name}"
     },
     "enter": {
+      "confirmTitle": "Confirmer votre pass",
       "greeting": "Bonjour {name}",
       "subtitle": "Choisissez votre pass, générez un QR, puis présentez-le à la caisse. Une seule demande par jour (00h–00h).",
       "loadError": "Impossible de charger l’entrée. Réessayez.",
@@ -2751,6 +2925,10 @@
       "print": "Imprimer"
     },
     "buvette": {
+      "review": "Voir la commande",
+      "addOf": "Ajouter {name}",
+      "decreaseOf": "Retirer un {name}",
+      "increaseOf": "Ajouter encore un {name}",
       "title": "Buvette",
       "subtitle": "Choisissez vos articles, puis payez à l’accueil.",
       "catalogTitle": "Articles",
@@ -2792,6 +2970,7 @@
       "unitYEAR": "an(s)"
     },
     "classement": {
+      "historyMore": "Voir plus",
       "title": "Récompenses",
       "tabs": {
         "ranking": "Classement",

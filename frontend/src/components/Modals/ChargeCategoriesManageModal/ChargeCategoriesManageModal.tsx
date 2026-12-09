@@ -7,10 +7,12 @@ import { useTranslations } from 'next-intl';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
 import Icon from '@/components/Primitives/Icon/Icon';
+import IconButton from '@/components/Primitives/IconButton/IconButton';
 import Input from '@/components/Primitives/Input/Input';
 import Label from '@/components/Primitives/Label/Label';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { useToast } from '@/contexts/ToastContext';
+import { useDialog } from '@/hooks/useDialog';
 import {
     createChargeCategory,
     deleteChargeCategory,
@@ -111,11 +113,14 @@ export default function ChargeCategoriesManageModal({
     const busy =
         createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
 
+    const dialogRef = useDialog(busy ? undefined : onClose);
+
     if (typeof document === 'undefined') return null;
 
     return createPortal(
         <Div className="fixed inset-0 z-[11000] flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]">
-            <Div
+            <div
+                ref={dialogRef}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="charge-categories-title"
@@ -130,12 +135,13 @@ export default function ChargeCategoriesManageModal({
                             {t('manageCategoriesHint')}
                         </Label>
                     </Div>
-                    <Icon
-                        name={IconComponentsEnum.close}
+                    <IconButton
+                        icon={IconComponentsEnum.close}
+                        label={tCommon('close')}
                         size={ESize.sm}
                         color="text-gray-500"
-                        handleClick={onClose}
-                        className="cursor-pointer"
+                        className="-me-2"
+                        onClick={onClose}
                     />
                 </Div>
 
@@ -288,22 +294,23 @@ export default function ChargeCategoriesManageModal({
                                         {category.name}
                                     </Label>
                                     <Div className="flex shrink-0 items-center gap-1">
-                                        <Icon
-                                            name={IconComponentsEnum.edit}
+                                        <IconButton
+                                            icon={IconComponentsEnum.edit}
+                                            label={`${tCommon('edit')} ${category.name}`}
                                             size={ESize.sm}
                                             color="text-gray-600"
-                                            handleClick={() => startEdit(category)}
-                                            className="cursor-pointer"
+                                            onClick={() => startEdit(category)}
                                         />
-                                        <Icon
-                                            name={IconComponentsEnum.trash}
+                                        <IconButton
+                                            icon={IconComponentsEnum.trash}
+                                            label={`${tCommon('delete')} ${category.name}`}
                                             size={ESize.sm}
                                             color="text-danger-600"
-                                            handleClick={() => {
+                                            className="hover:bg-danger-50"
+                                            onClick={() => {
                                                 setEditingId(null);
                                                 setConfirmingDeleteId(category.id);
                                             }}
-                                            className="cursor-pointer"
                                         />
                                     </Div>
                                 </li>
@@ -322,7 +329,7 @@ export default function ChargeCategoriesManageModal({
                         className="w-full justify-center"
                     />
                 </Div>
-            </Div>
+            </div>
         </Div>,
         document.body,
     );

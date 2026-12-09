@@ -336,7 +336,7 @@ export default function NewsletterRecipientPicker({
                                     <button
                                         type="button"
                                         onClick={() => handleRemove(recipient.id)}
-                                        aria-label="Remove recipient"
+                                        aria-label={t('picker.remove')}
                                         className="ms-1 flex h-4 w-4 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-danger-600 transition-colors cursor-pointer"
                                     >
                                         <Icon name={IconComponentsEnum.close} size={ESize.xs} color="text-gray-400" />

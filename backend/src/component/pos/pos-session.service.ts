@@ -4,7 +4,7 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { EPosPaymentMethod, Prisma } from 'src/generated/prisma/client';
 import { ProxyPrismaModel } from 'src/common/pagination/proxy';
 import { PaginationData } from 'src/common/pagination/types';
-import { ClosePosSessionDto, OpenPosSessionDto, UpdatePosSettingsDto } from 'src/dto/pos/posSession.dto';
+import { ClosePosSessionDto, OpenPosSessionDto, UpdatePosSettingsDto, FetchPosSessionsDto } from 'src/dto/pos/posSession.dto';
 import { AuditService } from '../audit/audit.service';
 import { DailyIncomeService } from '../dailyIncome/daily-income.service';
 import { POS_AUDIT, round3, sumBy, tunisDateOnly } from './pos.utils';
@@ -58,11 +58,19 @@ export class PosSessionService {
     return session;
   }
 
-  async list(pagination: PaginationData) {
+  async list(pagination: PaginationData, query: FetchPosSessionsDto = {}) {
     const proxied = ProxyPrismaModel(this.prismaService.posSession as any);
     const result = await proxied.findManyPaginated(
       {
-        orderBy: [{ openedAt: 'desc' }],
+        ...((query.from || query.to) && {
+          where: {
+            openedAt: {
+              ...(query.from && { gte: new Date(query.from) }),
+              ...(query.to && { lt: new Date(query.to) }),
+            },
+          },
+        }),
+        orderBy: [{ openedAt: query.sortOrder ?? 'desc' }],
         include: { ...sessionInclude, _count: { select: { orders: true } } },
       },
       pagination,

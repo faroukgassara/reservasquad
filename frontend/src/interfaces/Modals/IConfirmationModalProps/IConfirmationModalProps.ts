@@ -13,4 +13,8 @@ export default interface IConfirmationModalProps {
     icon?: IconComponentsEnum;
     iconBgColor?: string;
     iconColor?: string;
+    /** For actions that destroy something: red confirm button and trash icon. */
+    danger?: boolean;
+    /** The record being acted on, shown in bold. */
+    itemName?: string;
 }

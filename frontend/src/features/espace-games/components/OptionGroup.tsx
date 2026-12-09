@@ -15,12 +15,12 @@ export function OptionGroup<T extends string | number>({ legend, options, value,
 
   return (
     <fieldset>
-      <legend className="mb-2 text-sm font-medium text-stone-600 dark:text-stone-400">{legend}</legend>
+      <legend className="mb-2 text-sm font-medium text-gray-600">{legend}</legend>
       <div className="grid auto-cols-fr grid-flow-col gap-2">
         {options.map((option) => (
           <label
             key={option.value}
-            className="cursor-pointer rounded-xl border border-stone-300 px-3 py-2.5 text-center text-sm font-semibold transition hover:bg-stone-100 has-checked:border-amber-500 has-checked:bg-amber-500 has-checked:text-stone-950 has-focus-visible:ring-4 has-focus-visible:ring-amber-500/50 dark:border-stone-700 dark:hover:bg-stone-800 dark:has-checked:bg-amber-500"
+            className="cursor-pointer rounded-xl border border-gray-300 px-3 py-2.5 text-center text-sm font-semibold transition hover:bg-gray-100 has-checked:border-primary-500 has-checked:bg-primary-500 has-checked:text-[#fff] has-focus-visible:ring-4 has-focus-visible:ring-primary-500"
           >
             <input
               type="radio"

@@ -1,4 +1,5 @@
 import { memo, type ReactNode } from 'react';
+import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 import { EBadgeSize, EBadgeType, ESize, IconComponentsEnum } from '@/Enum/Enum';
 import { IBadge } from '@/interfaces/IPrimitives/IBadge/IBadge';
@@ -16,6 +17,7 @@ const Badge = memo(function Badge({
     isDismissible = false,
     onDismiss,
 }: IBadge) {
+    const tCommon = useTranslations('common');
     const isIconOnly = !text && Boolean(icon);
 
     const buttonClassName = twMerge(
@@ -53,13 +55,18 @@ const Badge = memo(function Badge({
                 )}
                 {text}
                 {isDismissible && (
-                    <Icon
-                        name={IconComponentsEnum.close}
-                        size={ESize.xs}
-                        color={DISMISSIBLE_ICON_COLOR[type]}
-                        className='cursor-pointer'
-                        handleClick={onDismiss}
-                    />
+                    <button
+                        type="button"
+                        aria-label={`${tCommon('delete')} ${text ?? ''}`.trim()}
+                        // Padding widens the target without changing the badge's size.
+                        className="-m-2 inline-flex cursor-pointer rounded-full p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                        onClick={(event) => {
+                            event.stopPropagation();
+                            onDismiss?.();
+                        }}
+                    >
+                        <Icon name={IconComponentsEnum.close} size={ESize.xs} color={DISMISSIBLE_ICON_COLOR[type]} />
+                    </button>
                 )}
             </span>
         );

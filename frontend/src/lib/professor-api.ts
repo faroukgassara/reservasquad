@@ -67,6 +67,19 @@ export async function fetchProfessors(params: {
     return unwrapData<PaginatedProfessors>(res.data as { data?: PaginatedProfessors });
 }
 
+export interface ProfessorStats {
+    count: number;
+    withSpecialty: number;
+    withSpecialPrice: number;
+}
+
+export async function fetchProfessorStats(): Promise<ProfessorStats> {
+    const headers = await CommonFunction.createHeaders({ withToken: true });
+    const res = await api.get('/api/professors/stats', headers);
+    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to fetch professor totals');
+    return unwrapData<ProfessorStats>(res.data as { data?: ProfessorStats });
+}
+
 export async function fetchProfessorById(id: string): Promise<ProfessorDetailRecord> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.get(`/api/professors/${id}`, headers);

@@ -147,11 +147,11 @@ function drawSummaryCards(
     const monthPaid = stats?.month.paidRevenue ?? 0;
     const count = stats?.month.confirmed ?? stats?.month.total ?? 0;
     const avgPerReservation = count > 0 ? monthRevenue / count : 0;
-    const rate = monthRevenue > 0 ? Math.round((monthPaid / monthRevenue) * 100) : 0;
+    const rate = monthRevenue > 0 ? `${Math.round((monthPaid / monthRevenue) * 100)}%` : '—';
 
     const items: { label: string; value: string; highlight?: boolean }[] = [
         { label: isGlobal ? labels.totalRevenue : labels.revenueMonth, value: formatMoneyPdf(monthRevenue), highlight: true },
-        { label: `${isGlobal ? labels.totalPaid : labels.paidMonth} (${rate}%)`, value: formatMoneyPdf(monthPaid) },
+        { label: `${isGlobal ? labels.totalPaid : labels.paidMonth} (${rate})`, value: formatMoneyPdf(monthPaid) },
         { label: labels.unpaidMonth, value: formatMoneyPdf(stats?.month.unpaidRevenue ?? 0) },
         { label: labels.avgPerReservation, value: formatMoneyPdf(avgPerReservation) },
         { label: labels.totalRevenue, value: formatMoneyPdf(stats?.totalRevenue ?? 0) },

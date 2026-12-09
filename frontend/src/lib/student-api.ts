@@ -464,11 +464,13 @@ export async function fetchEspaceJoinInfo(token: string): Promise<EspaceJoinInfo
     const headers = await CommonFunction.createHeaders({ withToken: false });
     const res = await api.get(`/api/student/join/${token}`, headers);
     if (res.status !== HttpStatus.SuccessOK) {
-        throw new Error(
+        const error = new Error(
             (res.data as { error?: string; message?: string })?.error ||
                 (res.data as { message?: string })?.message ||
                 'Invite not found',
         );
+        // The status tells a dead invite apart from a server that could not answer.
+        throw Object.assign(error, { status: res.status });
     }
     return (res.data as { data: EspaceJoinInfo }).data;
 }

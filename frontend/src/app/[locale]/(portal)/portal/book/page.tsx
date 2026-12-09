@@ -1,5 +1,6 @@
 'use client';
 
+import PageLoader from '@/components/Primitives/PageLoader/PageLoader';
 import { useMemo, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
@@ -8,7 +9,6 @@ import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
 import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
 import Label from '@/components/Primitives/Label/Label';
-import Spinner from '@/components/Primitives/Spinner/Spinner';
 import Tabs from '@/components/Primitives/Tabs/Tabs';
 import PortalBookingModal, { type PortalBookingValues } from '@/components/Modals/PortalBookingModal/PortalBookingModal';
 import {
@@ -22,6 +22,7 @@ import {
 } from '@/components/Calendar';
 import { useModal } from '@/contexts/ModalContext';
 import { useToast } from '@/contexts/ToastContext';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import {
     EButtonSize,
     EButtonType,
@@ -76,7 +77,10 @@ export default function PortalBookPage() {
     const locale = useLocale();
     const queryClient = useQueryClient();
     const { openToast } = useToast();
-    const [view, setView] = useState<CalendarView>('week');
+    // Until a view is picked, phones get the day's agenda: a week there is mostly scrolling.
+    const [chosenView, setView] = useState<CalendarView | null>(null);
+    const isPhone = useMediaQuery('(max-width: 639px)');
+    const view: CalendarView = chosenView ?? (isPhone ? 'day' : 'week');
     const [anchor, setAnchor] = useState(() => startOfDay(new Date()));
     const [roomFilter, setRoomFilter] = useState('');
     const [isDatePickerOpen, setDatePickerOpen] = useState(false);
@@ -104,7 +108,7 @@ export default function PortalBookPage() {
         };
     }, [anchor, view]);
 
-    const { data, isLoading, isFetching, isError, refetch } = useQuery({
+    const { data, isLoading, isPlaceholderData, isError, refetch } = useQuery({
         queryKey: ['portal-schedule', range.from.toISOString(), range.to.toISOString()],
         queryFn: () => fetchPortalSchedule(range.from.toISOString(), range.to.toISOString()),
         placeholderData: keepPreviousData,
@@ -210,6 +214,7 @@ export default function PortalBookPage() {
 
     return (
         <>
+            {isLoading || isPlaceholderData ? <PageLoader /> : null}
             {modalPortal(
                 bookingDay && defaults ? (
                     <PortalBookingModal
@@ -226,7 +231,7 @@ export default function PortalBookPage() {
 
             <Div className="space-y-4">
                 <Div className="flex flex-col gap-1">
-                    <Label variant={EVariantLabel.h3} color="text-gray-900">
+                    <Label as="h1" variant={EVariantLabel.h3} color="text-gray-900">
                         {t('title')}
                     </Label>
                     <Label variant={EVariantLabel.body} color="text-gray-500">
@@ -296,7 +301,6 @@ export default function PortalBookPage() {
                                     onClose={() => setDatePickerOpen(false)}
                                 />
                             ) : null}
-                            {isFetching ? <Spinner size={ESize.sm} color="text-gray-400" /> : null}
                         </Div>
                         <Tabs
                             variant="pills"

@@ -95,6 +95,7 @@ export default function PosClientPasswordModal({
 
                 <Input
                     id="pos-client-password"
+                    autoComplete="new-password"
                     label={t('newPassword')}
                     isPassword
                     type={EInputType.password}
@@ -107,6 +108,7 @@ export default function PosClientPasswordModal({
                 />
                 <Input
                     id="pos-client-password-confirm"
+                    autoComplete="new-password"
                     label={tAuth('confirmPassword')}
                     isPassword
                     type={EInputType.password}

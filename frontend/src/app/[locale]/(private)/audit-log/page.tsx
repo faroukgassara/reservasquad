@@ -1,42 +1,52 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo } from 'react';
+import { useRouter } from '@/i18n/navigation';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
 import OrganismTable from '@/components/Organisms/OrganismTable/OrganismTable';
 import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
 import Div from '@/components/Primitives/Div/Div';
+import Input from '@/components/Primitives/Input/Input';
+import FilterChips, { type IFilterChip } from '@/components/Organisms/FilterChips/FilterChips';
+import { EInputType } from '@/Enum/Enum';
+import { useUrlFilters } from '@/hooks/useUrlFilters';
+import { fetchUsers } from '@/lib/user-api';
 import { fetchAuditLogs, type AuditLogRecord } from '@/lib/audit-log-api';
 import { useAuthorization } from '@/hooks/useAuthorization';
 import { Routes } from '@/lib/routes';
 import { ITableColumn } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
+import { formatDateNumeric, formatDateTimeNumeric } from '@/lib/date-utils';
 
 function formatDate(value: string): string {
-    return new Date(value).toLocaleString('fr-FR', {
-        dateStyle: 'short',
-        timeStyle: 'short',
-    });
+    return formatDateTimeNumeric(value);
 }
+
+const ACTIONS = [
+    'CREATE',
+    'UPDATE',
+    'DELETE',
+    'CANCEL',
+    'BULK_PAID',
+    'BULK_DELETE',
+    'SERIES_CREATE',
+    'RESTORE',
+    'HARD_DELETE',
+] as const;
+
+// A day picked in the filter covers that whole day on this device.
+const dayBound = (day: string, time: string) => {
+    const date = new Date(`${day}T${time}`);
+    return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+};
 
 function actionLabel(
     t: ReturnType<typeof useTranslations<'admin.auditLog'>>,
     action: string,
 ): string {
-    const known = [
-        'CREATE',
-        'UPDATE',
-        'DELETE',
-        'CANCEL',
-        'BULK_PAID',
-        'BULK_DELETE',
-        'SERIES_CREATE',
-        'RESTORE',
-        'HARD_DELETE',
-    ] as const;
-    if ((known as readonly string[]).includes(action)) {
-        return t(`actions.${action as (typeof known)[number]}`);
+    if ((ACTIONS as readonly string[]).includes(action)) {
+        return t(`actions.${action as (typeof ACTIONS)[number]}`);
     }
     return action;
 }
@@ -79,10 +89,20 @@ export default function AuditLogPage() {
     const { isAllowed } = useAuthorization();
     const isAdmin = isAllowed({ anyRoles: ['ADMIN'] });
 
-    const [page, setPage] = useState(1);
-    const [entityType, setEntityType] = useState('');
-    const [sortBy, setSortBy] = useState('createdAt');
-    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+    const { filters, update, reset } = useUrlFilters({
+        page: '1',
+        entity: '',
+        action: '',
+        user: '',
+        from: '',
+        to: '',
+        sortBy: 'createdAt',
+        sortOrder: 'desc',
+    });
+    const page = Math.max(1, Number(filters.page) || 1);
+    const sortOrder = filters.sortOrder === 'asc' ? 'asc' : 'desc';
+    const { sortBy, entity: entityType, action, user: userId, from, to } = filters;
+    const setFilter = (patch: Partial<typeof filters>) => update({ page: '1', ...patch });
 
     useEffect(() => {
         if (!isAdmin) {
@@ -91,12 +111,17 @@ export default function AuditLogPage() {
     }, [isAdmin, router]);
 
     const { data, isLoading } = useQuery({
-        queryKey: ['audit-log', page, entityType, sortBy, sortOrder],
+        queryKey: ['audit-log', page, entityType, action, userId, from, to, sortBy, sortOrder],
+        placeholderData: keepPreviousData,
         queryFn: () =>
             fetchAuditLogs({
                 page,
                 perPage: 20,
                 entityType: entityType || undefined,
+                action: action || undefined,
+                userId: userId || undefined,
+                from: from ? dayBound(from, '00:00:00') : undefined,
+                to: to ? dayBound(to, '23:59:59.999') : undefined,
                 sortBy,
                 sortOrder,
             }),
@@ -128,6 +153,47 @@ export default function AuditLogPage() {
         ],
         [t],
     );
+
+    const actionOptions = useMemo(
+        () => [
+            { value: '', label: t('allActions') },
+            ...ACTIONS.map((value) => ({ value, label: t(`actions.${value}`) })),
+        ],
+        [t],
+    );
+
+    const { data: users } = useQuery({
+        queryKey: ['audit-log-users'],
+        queryFn: () => fetchUsers({ perPage: 100 }),
+        enabled: isAdmin,
+    });
+    const userOptions = useMemo(
+        () => [
+            { value: '', label: t('allUsers') },
+            ...(users?.data ?? [])
+                .filter((u) => u.role === 'ADMIN' || u.role === 'USER')
+                .map((u) => ({ value: u.id, label: `${u.firstName} ${u.lastName}`.trim() || u.email })),
+        ],
+        [users, t],
+    );
+
+    const labelOf = (options: { value: string; label: string }[], value: string) =>
+        options.find((option) => option.value === value)?.label ?? value;
+    const chips: IFilterChip[] = [
+        entityType && {
+            key: 'entity',
+            label: labelOf(entityTypeOptions, entityType),
+            onRemove: () => setFilter({ entity: '' }),
+        },
+        action && { key: 'action', label: labelOf(actionOptions, action), onRemove: () => setFilter({ action: '' }) },
+        userId && { key: 'user', label: labelOf(userOptions, userId), onRemove: () => setFilter({ user: '' }) },
+        from && {
+            key: 'from',
+            label: `${t('from')} : ${formatDateNumeric(from)}`,
+            onRemove: () => setFilter({ from: '' }),
+        },
+        to && { key: 'to', label: `${t('to')} : ${formatDateNumeric(to)}`, onRemove: () => setFilter({ to: '' }) },
+    ].filter(Boolean) as IFilterChip[];
 
     const columns = useMemo(
         (): ITableColumn<AuditLogRecord>[] => [
@@ -209,19 +275,42 @@ export default function AuditLogPage() {
             subTitle={t('subtitle')}
             mainSection={
                 <Div className="min-h-full space-y-4">
-                    <Div className="w-full sm:w-56">
+                    <Div className="grid gap-3 sm:grid-cols-2 laptop:grid-cols-5">
                         <Dropdown
                             label={t('filterEntity')}
                             options={entityTypeOptions}
                             value={entityType}
-                            onChange={(value) => {
-                                if (typeof value === 'string') {
-                                    setEntityType(value);
-                                    setPage(1);
-                                }
-                            }}
+                            onChange={(value) => setFilter({ entity: String(value) })}
+                        />
+                        <Dropdown
+                            label={t('columns.action')}
+                            options={actionOptions}
+                            value={action}
+                            onChange={(value) => setFilter({ action: String(value) })}
+                        />
+                        <Dropdown
+                            label={t('columns.user')}
+                            options={userOptions}
+                            value={userId}
+                            onChange={(value) => setFilter({ user: String(value) })}
+                            searchable
+                        />
+                        <Input
+                            id="audit-log-from"
+                            type={EInputType.date}
+                            label={t('from')}
+                            value={from}
+                            onChange={(e) => setFilter({ from: e.target.value })}
+                        />
+                        <Input
+                            id="audit-log-to"
+                            type={EInputType.date}
+                            label={t('to')}
+                            value={to}
+                            onChange={(e) => setFilter({ to: e.target.value })}
                         />
                     </Div>
+                    <FilterChips chips={chips} onReset={reset} />
 
                     <OrganismTable<AuditLogRecord>
                         columns={columns}
@@ -232,13 +321,9 @@ export default function AuditLogPage() {
                         emptyMessage={t('empty')}
                         page={page}
                         totalRows={totalRows}
-                        onPageChange={setPage}
+                        onPageChange={(next) => update({ page: String(next) })}
                         sortConfig={{ key: sortBy, direction: sortOrder }}
-                        onSort={(key, direction) => {
-                            setSortBy(key);
-                            setSortOrder(direction);
-                            setPage(1);
-                        }}
+                        onSort={(key, direction) => setFilter({ sortBy: key, sortOrder: direction })}
                     />
                 </Div>
             }

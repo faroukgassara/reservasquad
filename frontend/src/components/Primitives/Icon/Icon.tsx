@@ -9,8 +9,8 @@ const Icon = ({
     size = 'w-6 h-6',
     color,
     className,
-    handleClick,
     style,
+    label,
 }: IIcon) => {
     const IconComponent = iconComponents[name]
     if (!IconComponent) return null
@@ -23,10 +23,11 @@ const Icon = ({
     return (
         <IconComponent
             className={twMerge('inline-block shrink-0', sizeClass, color, className)}
-            onClick={handleClick}
             style={style}
-            role="img"
-            aria-label={name}
+            role={label ? 'img' : undefined}
+            aria-label={label}
+            aria-hidden={label ? undefined : true}
+            focusable="false"
         />
     )
 }

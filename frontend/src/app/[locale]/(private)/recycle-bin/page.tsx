@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from '@/i18n/navigation';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
 import OrganismTable from '@/components/Organisms/OrganismTable/OrganismTable';
@@ -67,7 +67,10 @@ import {
     ITableAction,
     ITableColumn,
 } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
-import { EToastType, IconComponentsEnum } from '@/Enum/Enum';
+import { EBadgeSize, EBadgeType, EToastType, IconComponentsEnum } from '@/Enum/Enum';
+import Badge from '@/components/Primitives/Badge/Badge';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { INVOICE_STATUS_BADGE, SALE_STATUS_BADGE, SUBSCRIPTION_STATUS_BADGE } from '@/lib/pos-documents';
 import { formatDateNumeric, formatDateTimeNumeric } from '@/lib/date-utils';
 
 type BinTab =
@@ -101,7 +104,16 @@ type ConfirmStateType =
     | 'restore-newsletter'
     | 'hard-newsletter';
 
-type ConfirmState = { type: ConfirmStateType; id: string } | null;
+type ConfirmState = { type: ConfirmStateType; id: string; name: string } | null;
+
+// The deleted records have no common name field, so take the first one that identifies the row.
+function recordName(row: object): string {
+    const record = row as Record<string, unknown>;
+    const person = [record.firstName, record.lastName].filter(Boolean).join(' ');
+    const found = person || record.name || record.title || record.subject || record.displayNumber || record.productName;
+    if (found) return String(found);
+    return record.number ? `#${record.number}` : '';
+}
 
 type DeletedReservation = ReservationRecord & { deletedAt?: string | null };
 type DeletedProfessor = ProfessorRecord & { deletedAt?: string | null };
@@ -120,6 +132,11 @@ export default function RecycleBinPage() {
     const t = useTranslations('admin.recycleBin');
     const tCommon = useTranslations('common');
     const tPay = useTranslations('admin.reservations');
+    const tProducts = useTranslations('pos.products');
+    const tInvoices = useTranslations('pos.invoices');
+    const tSales = useTranslations('pos.sales');
+    const tSubscriptions = useTranslations('pos.subscriptions');
+    const tNewsletters = useTranslations('pos.newsletters');
     const router = useRouter();
     const queryClient = useQueryClient();
     const { openToast } = useToast();
@@ -128,6 +145,12 @@ export default function RecycleBinPage() {
 
     const [tab, setTab] = useState<BinTab>('reservations');
     const [page, setPage] = useState(1);
+    const [searchInput, setSearchInput] = useState('');
+    const search = useDebouncedValue(searchInput.trim()) || undefined;
+    const onSearch = (value: string) => {
+        setSearchInput(value);
+        setPage(1);
+    };
     const [confirmState, setConfirmState] = useState<ConfirmState>(null);
     const { openModal, closeModal, modalPortal } = useModal({
         closeCallBack: () => setConfirmState(null),
@@ -139,9 +162,11 @@ export default function RecycleBinPage() {
 
     // Queries
     const reservationsQuery = useQuery({
-        queryKey: ['recycle-bin-reservations', page],
+        queryKey: ['recycle-bin-reservations', page, search],
+        placeholderData: keepPreviousData,
         queryFn: () =>
             fetchDeletedReservations({
+                search,
                 page,
                 perPage: 20,
                 sortBy: 'deletedAt',
@@ -151,9 +176,11 @@ export default function RecycleBinPage() {
     });
 
     const professorsQuery = useQuery({
-        queryKey: ['recycle-bin-professors', page],
+        queryKey: ['recycle-bin-professors', page, search],
+        placeholderData: keepPreviousData,
         queryFn: () =>
             fetchDeletedProfessors({
+                search,
                 page,
                 perPage: 20,
                 sortBy: 'deletedAt',
@@ -163,9 +190,11 @@ export default function RecycleBinPage() {
     });
 
     const roomsQuery = useQuery({
-        queryKey: ['recycle-bin-rooms', page],
+        queryKey: ['recycle-bin-rooms', page, search],
+        placeholderData: keepPreviousData,
         queryFn: () =>
             fetchDeletedRooms({
+                search,
                 page,
                 perPage: 20,
                 sortBy: 'deletedAt',
@@ -175,9 +204,11 @@ export default function RecycleBinPage() {
     });
 
     const clientsQuery = useQuery({
-        queryKey: ['recycle-bin-clients', page],
+        queryKey: ['recycle-bin-clients', page, search],
+        placeholderData: keepPreviousData,
         queryFn: () =>
             fetchDeletedCreditClients({
+                search,
                 page,
                 perPage: 20,
                 sortBy: 'deletedAt',
@@ -187,9 +218,11 @@ export default function RecycleBinPage() {
     });
 
     const productsQuery = useQuery({
-        queryKey: ['recycle-bin-products', page],
+        queryKey: ['recycle-bin-products', page, search],
+        placeholderData: keepPreviousData,
         queryFn: () =>
             fetchDeletedPosProducts({
+                search,
                 page,
                 perPage: 20,
                 sortBy: 'deletedAt',
@@ -229,9 +262,11 @@ export default function RecycleBinPage() {
     });
 
     const newslettersQuery = useQuery({
-        queryKey: ['recycle-bin-newsletters', page],
+        queryKey: ['recycle-bin-newsletters', page, search],
+        placeholderData: keepPreviousData,
         queryFn: () =>
             fetchDeletedNewsletters({
+                search,
                 page,
                 perPage: 20,
             }),
@@ -584,7 +619,7 @@ export default function RecycleBinPage() {
             {
                 headerElement: {
                     value: 'category',
-                    label: t('columns.type'),
+                    label: t('columns.category'),
                     render: (_: unknown, row: PosProduct) => (
                         <OrganismTable.Cell mainText={row.category?.name ?? '—'} />
                     ),
@@ -602,14 +637,16 @@ export default function RecycleBinPage() {
             {
                 headerElement: {
                     value: 'type',
-                    label: t('columns.status'),
+                    label: t('columns.type'),
                     render: (_: unknown, row: PosProduct) => (
-                        <OrganismTable.Cell mainText={row.type} />
+                        <OrganismTable.Cell
+                            mainText={row.type === 'STOCKABLE' ? tProducts('typeStockable') : tProducts('typeConsumable')}
+                        />
                     ),
                 },
             },
         ],
-        [t],
+        [t, tProducts],
     );
 
     const invoiceColumns = useMemo(
@@ -638,7 +675,7 @@ export default function RecycleBinPage() {
                     value: 'type',
                     label: t('columns.type'),
                     render: (_: unknown, row: Invoice) => (
-                        <OrganismTable.Cell mainText={row.type === 'CREDIT_NOTE' ? 'Avoir' : 'Facture'} />
+                        <OrganismTable.Cell mainText={tInvoices(`type${row.type}`)} />
                     ),
                 },
             },
@@ -667,12 +704,17 @@ export default function RecycleBinPage() {
                     value: 'status',
                     label: t('columns.status'),
                     render: (_: unknown, row: Invoice) => (
-                        <OrganismTable.Cell mainText={row.status} />
+                        <Badge
+                            id={`bin-invoice-${row.id}`}
+                            text={tInvoices(`status${row.status}`)}
+                            type={INVOICE_STATUS_BADGE[row.status]}
+                            size={EBadgeSize.small}
+                        />
                     ),
                 },
             },
         ],
-        [t],
+        [t, tInvoices],
     );
 
     const quoteColumns = useMemo(
@@ -721,12 +763,17 @@ export default function RecycleBinPage() {
                     value: 'status',
                     label: t('columns.status'),
                     render: (_: unknown, row: SaleOrder) => (
-                        <OrganismTable.Cell mainText={row.status} />
+                        <Badge
+                            id={`bin-quote-${row.id}`}
+                            text={tSales(`status${row.status}`)}
+                            type={SALE_STATUS_BADGE[row.status]}
+                            size={EBadgeSize.small}
+                        />
                     ),
                 },
             },
         ],
-        [t],
+        [t, tSales],
     );
 
     const subscriptionColumns = useMemo(
@@ -795,12 +842,17 @@ export default function RecycleBinPage() {
                     value: 'status',
                     label: t('columns.status'),
                     render: (_: unknown, row: Subscription) => (
-                        <OrganismTable.Cell mainText={row.status} />
+                        <Badge
+                            id={`bin-subscription-${row.id}`}
+                            text={tSubscriptions(`status${row.status}`)}
+                            type={SUBSCRIPTION_STATUS_BADGE[row.status]}
+                            size={EBadgeSize.small}
+                        />
                     ),
                 },
             },
         ],
-        [t],
+        [t, tSubscriptions],
     );
 
     const newsletterColumns = useMemo(
@@ -829,7 +881,7 @@ export default function RecycleBinPage() {
                     value: 'category',
                     label: t('columns.type'),
                     render: (_: unknown, row: NewsletterRecord) => (
-                        <OrganismTable.Cell mainText={row.category} />
+                        <OrganismTable.Cell mainText={tNewsletters(`category_${row.category}`)} />
                     ),
                 },
             },
@@ -838,7 +890,7 @@ export default function RecycleBinPage() {
                     value: 'audience',
                     label: t('columns.audience'),
                     render: (_: unknown, row: NewsletterRecord) => (
-                        <OrganismTable.Cell mainText={row.audience} />
+                        <OrganismTable.Cell mainText={tNewsletters(`audience_${row.audience}`)} />
                     ),
                 },
             },
@@ -847,12 +899,17 @@ export default function RecycleBinPage() {
                     value: 'status',
                     label: t('columns.status'),
                     render: (_: unknown, row: NewsletterRecord) => (
-                        <OrganismTable.Cell mainText={row.status} />
+                        <Badge
+                            id={`bin-newsletter-${row.id}`}
+                            text={tNewsletters(`status_${row.status}`)}
+                            type={row.status === 'SENT' ? EBadgeType.success : row.status === 'FAILED' ? EBadgeType.error : EBadgeType.primary}
+                            size={EBadgeSize.small}
+                        />
                     ),
                 },
             },
         ],
-        [t],
+        [t, tNewsletters],
     );
 
     // Generic Action Generator
@@ -864,7 +921,7 @@ export default function RecycleBinPage() {
             label: t('restore'),
             iconName: IconComponentsEnum.check,
             onClick: (row) => {
-                setConfirmState({ type: restoreType, id: row.id });
+                setConfirmState({ type: restoreType, id: row.id, name: recordName(row) });
                 openModal();
             },
         },
@@ -872,7 +929,7 @@ export default function RecycleBinPage() {
             label: t('hardDelete'),
             iconName: IconComponentsEnum.trash,
             onClick: (row) => {
-                setConfirmState({ type: hardType, id: row.id });
+                setConfirmState({ type: hardType, id: row.id, name: recordName(row) });
                 openModal();
             },
         },
@@ -959,6 +1016,8 @@ export default function RecycleBinPage() {
                         submitBtnText={isRestore ? t('restore') : t('hardDelete')}
                         cancelBtnText={tCommon('cancel')}
                         isLoading={isConfirmLoading}
+                        danger={!isRestore}
+                        itemName={confirmState?.name}
                         icon={isRestore ? IconComponentsEnum.check : IconComponentsEnum.trash}
                         iconBgColor={isRestore ? 'bg-success-100' : 'bg-danger-100'}
                         iconColor={isRestore ? 'text-success-700' : 'text-danger-600'}
@@ -1034,6 +1093,7 @@ export default function RecycleBinPage() {
                             value={tab}
                             onChange={(value) => {
                                 setTab(value as BinTab);
+                                setSearchInput('');
                                 setPage(1);
                             }}
                             variant="pills"
@@ -1048,6 +1108,8 @@ export default function RecycleBinPage() {
                                 onPageChange={setPage}
                                 actions={reservationActions}
                                 isLoading={reservationsQuery.isLoading}
+                                searchValue={searchInput}
+                                onSearchChange={onSearch}
                                 emptyMessage={t('emptyReservations')}
                             />
                         )}
@@ -1061,6 +1123,8 @@ export default function RecycleBinPage() {
                                 onPageChange={setPage}
                                 actions={professorActions}
                                 isLoading={professorsQuery.isLoading}
+                                searchValue={searchInput}
+                                onSearchChange={onSearch}
                                 emptyMessage={t('emptyProfessors')}
                             />
                         )}
@@ -1074,6 +1138,8 @@ export default function RecycleBinPage() {
                                 onPageChange={setPage}
                                 actions={roomActions}
                                 isLoading={roomsQuery.isLoading}
+                                searchValue={searchInput}
+                                onSearchChange={onSearch}
                                 emptyMessage={t('emptyRooms')}
                             />
                         )}
@@ -1087,6 +1153,8 @@ export default function RecycleBinPage() {
                                 onPageChange={setPage}
                                 actions={clientActions}
                                 isLoading={clientsQuery.isLoading}
+                                searchValue={searchInput}
+                                onSearchChange={onSearch}
                                 emptyMessage={t('emptyClients')}
                             />
                         )}
@@ -1100,6 +1168,8 @@ export default function RecycleBinPage() {
                                 onPageChange={setPage}
                                 actions={productActions}
                                 isLoading={productsQuery.isLoading}
+                                searchValue={searchInput}
+                                onSearchChange={onSearch}
                                 emptyMessage={t('emptyProducts')}
                             />
                         )}
@@ -1113,6 +1183,7 @@ export default function RecycleBinPage() {
                                 onPageChange={setPage}
                                 actions={invoiceActions}
                                 isLoading={invoicesQuery.isLoading}
+                                searchable={false}
                                 emptyMessage={t('emptyInvoices')}
                             />
                         )}
@@ -1126,6 +1197,7 @@ export default function RecycleBinPage() {
                                 onPageChange={setPage}
                                 actions={quoteActions}
                                 isLoading={quotesQuery.isLoading}
+                                searchable={false}
                                 emptyMessage={t('emptyQuotes')}
                             />
                         )}
@@ -1139,6 +1211,7 @@ export default function RecycleBinPage() {
                                 onPageChange={setPage}
                                 actions={subscriptionActions}
                                 isLoading={subscriptionsQuery.isLoading}
+                                searchable={false}
                                 emptyMessage={t('emptySubscriptions')}
                             />
                         )}
@@ -1152,6 +1225,8 @@ export default function RecycleBinPage() {
                                 onPageChange={setPage}
                                 actions={newsletterActions}
                                 isLoading={newslettersQuery.isLoading}
+                                searchValue={searchInput}
+                                onSearchChange={onSearch}
                                 emptyMessage={t('emptyNewsletters')}
                             />
                         )}

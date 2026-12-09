@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Label from '@/components/Primitives/Label/Label';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import UnpaidStatCard from '@/components/Primitives/UnpaidStatCard/UnpaidStatCard';
@@ -28,14 +29,7 @@ export default function PortalOverviewPage() {
     }
 
     if (isError || !data) {
-        return (
-            <Div className="flex flex-col items-center gap-3 rounded-2xl border border-gray-100 bg-white p-8 text-center">
-                <Label variant={EVariantLabel.bodySmall} color="text-gray-600">
-                    {t('loadError')}
-                </Label>
-                <Button id="portal-retry" type={EButtonType.secondary} size={EButtonSize.small} text={t('retry')} onClick={() => refetch()} />
-            </Div>
-        );
+        return <ErrorState message={t('loadError')} onRetry={() => void refetch()} />;
     }
 
     const { profile, balance, upcoming } = data;
@@ -44,7 +38,7 @@ export default function PortalOverviewPage() {
         <Div className="space-y-6">
             <Div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <Div className="flex min-w-0 flex-col gap-1">
-                    <Label variant={EVariantLabel.h3} color="text-gray-900">
+                    <Label as="h1" variant={EVariantLabel.h3} color="text-gray-900">
                         {t('overview.greeting', { name: profile.firstName })}
                     </Label>
                     <Label variant={EVariantLabel.body} color="text-gray-500">
@@ -72,7 +66,7 @@ export default function PortalOverviewPage() {
 
             <Div className="space-y-3">
                 <Div className="flex items-center justify-between gap-3">
-                    <Label variant={EVariantLabel.h5} color="text-gray-900">
+                    <Label as="h2" variant={EVariantLabel.h5} color="text-gray-900">
                         {t('overview.upcoming')}
                     </Label>
                     <Link href={Routes.Portal.history} className="flex min-h-11 items-center sm:min-h-0">

@@ -39,14 +39,14 @@ export default function ReportPeriodToolbar({
         <Div className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
             {/* Left: Monthly vs Global segmented pill + Year & Month selectors */}
             <Div className="flex flex-wrap items-center gap-3 sm:gap-4">
-                <Div className="inline-flex h-9 items-center rounded-xl bg-slate-200/70 p-0.5 dark:bg-gray-800">
+                <Div className="inline-flex h-9 items-center rounded-xl bg-slate-200/70 p-0.5">
                     <button
                         type="button"
                         id={`${scopeIdPrefix}-scope-global-btn`}
                         className={`inline-flex h-8 items-center justify-center rounded-lg px-3.5 text-xs font-semibold transition-all sm:text-sm ${
                             isGlobal
-                                ? 'bg-white text-primary-950 shadow-xs dark:bg-gray-700 dark:text-white'
-                                : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
+                                ? 'bg-white text-primary-950 shadow-xs'
+                                : 'text-gray-600 hover:text-gray-900'
                         }`}
                         onClick={() => onScopeChange('all')}
                     >
@@ -57,8 +57,8 @@ export default function ReportPeriodToolbar({
                         id={`${scopeIdPrefix}-scope-monthly-btn`}
                         className={`inline-flex h-8 items-center justify-center rounded-lg px-3.5 text-xs font-semibold transition-all sm:text-sm ${
                             !isGlobal
-                                ? 'bg-white text-primary-950 shadow-xs dark:bg-gray-700 dark:text-white'
-                                : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
+                                ? 'bg-white text-primary-950 shadow-xs'
+                                : 'text-gray-600 hover:text-gray-900'
                         }`}
                         onClick={() => onScopeChange('month')}
                     >

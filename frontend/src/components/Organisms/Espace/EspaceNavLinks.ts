@@ -12,7 +12,13 @@ export const ESPACE_NAV_LINKS = [
     { href: Routes.Espace.profil, labelKey: 'nav.profile' as const, icon: IconComponentsEnum.user },
 ] as const;
 
-/** The nav links this student sees: "Crédit" only appears when they have credit on file. */
+/**
+ * The phone's bottom bar: always the same five, so no tab moves under the thumb.
+ * "Crédit" is reached from a card on the home page there.
+ */
+export const ESPACE_TAB_LINKS = ESPACE_NAV_LINKS.filter((link) => !('needsCredit' in link));
+
+/** The side menu's links: "Crédit" only appears when the student has credit on file. */
 export function useEspaceNavLinks() {
     const { data } = useQuery({
         queryKey: STUDENT_CREDIT_QUERY_KEY,

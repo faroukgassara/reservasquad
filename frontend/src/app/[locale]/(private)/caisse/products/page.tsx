@@ -13,9 +13,10 @@ import PosProductStats from '@/components/Organisms/Pos/PosProductStats'
 import PosThumbnail from '@/components/Organisms/Pos/PosThumbnail'
 import Badge from '@/components/Primitives/Badge/Badge'
 import Button from '@/components/Primitives/Button/Button'
+import PosPagination from '@/components/Organisms/Pos/PosPagination'
 import Div from '@/components/Primitives/Div/Div'
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState'
 import Dropdown from '@/components/Primitives/Dropdown/Dropdown'
-import Icon from '@/components/Primitives/Icon/Icon'
 import Input from '@/components/Primitives/Input/Input'
 import Label from '@/components/Primitives/Label/Label'
 import Spinner from '@/components/Primitives/Spinner/Spinner'
@@ -56,7 +57,6 @@ type ProductTypeFilter = 'all' | PosProductType
 
 const ALL = 'all'
 const PER_PAGE = 30
-const BUVETTE_CATEGORY_NAME = 'Buvette'
 
 function ProductCard({ product }: Readonly<{ product: PosProduct }>) {
   const t = useTranslations('pos.products')
@@ -160,6 +160,7 @@ export default function PosProductsPage() {
   const [typeFilter, setTypeFilter] = useState<ProductTypeFilter>(ALL)
   const [availability, setAvailability] = useState<AvailabilityFilter>(initialFilter)
   const [view, setView] = useState<ProductsView>('catalogue')
+  const [statsCategory, setStatsCategory] = useState<string>(ALL)
   const [selectedProductId, setSelectedProductId] = useState<string>(ALL)
 
   useEffect(() => {
@@ -176,13 +177,13 @@ export default function PosProductsPage() {
     return () => clearTimeout(timer)
   }, [search])
 
-  const { data: categories = [] } = useQuery({
+  const { data: categories = [], isError: categoriesFailed, refetch: refetchCategories } = useQuery({
     queryKey: ['pos-categories'],
     queryFn: fetchPosCategories,
     enabled: isAdmin,
   })
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: [
       'pos-products',
       page,
@@ -219,27 +220,34 @@ export default function PosProductsPage() {
 
   const products = data?.data ?? []
 
-  const { data: inventoryProducts = [], isLoading: inventoryLoading } = useQuery({
+  const {
+    data: inventoryProducts = [],
+    isLoading: inventoryLoading,
+    isError: inventoryFailed,
+    refetch: refetchInventory,
+  } = useQuery({
     queryKey: ['pos-products-inventory'],
     queryFn: () => fetchPosProductsInventory(),
     enabled: isAdmin && view === 'stats',
   })
 
-  const buvetteCategoryId = categories.find(
-    (category) => category.name.trim().toLowerCase() === BUVETTE_CATEGORY_NAME.toLowerCase(),
-  )?.id
-  const statsProducts = (
-    buvetteCategoryId
-      ? inventoryProducts.filter((product) => product.categoryId === buvetteCategoryId)
-      : inventoryProducts
-  ).filter((product) => product.type === 'STOCKABLE')
+  const statsCategoryId = statsCategory === ALL ? undefined : statsCategory
+  const statsProducts = inventoryProducts.filter(
+    (product) => product.type === 'STOCKABLE' && (!statsCategoryId || product.categoryId === statsCategoryId),
+  )
   const isAggregate = selectedProductId === ALL
   const selectedProduct = statsProducts.find((product) => product.id === selectedProductId)
 
   const total = data?.meta?.total ?? 0
-  const lastPage = data?.meta?.lastPage ?? 1
-  const from = total === 0 ? 0 : (page - 1) * PER_PAGE + 1
-  const to = Math.min(page * PER_PAGE, total)
+  const filtered = !!search || categoryFilter !== ALL || typeFilter !== ALL || availability !== ALL
+
+  const resetFilters = () => {
+    setSearch('')
+    setCategoryFilter(ALL)
+    setTypeFilter(ALL)
+    setAvailability('all')
+    setPage(1)
+  }
 
   const categoryOptions = [
     { value: ALL, label: t('allCategories') },
@@ -339,11 +347,14 @@ export default function PosProductsPage() {
 
           {view === 'catalogue' ? (
             <>
-          <Div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          {categoriesFailed ? <ErrorState onRetry={() => void refetchCategories()} /> : null}
+
+          <Div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end">
             <Input
               id="pos-products-search"
               leftIcon={IconComponentsEnum.search}
               rightIcon={search ? IconComponentsEnum.close : undefined}
+              rightIconLabel={tCommon('clearSearch')}
               onRightIconClick={() => setSearch('')}
               placeholder={t('searchPlaceholder')}
               value={search}
@@ -354,7 +365,7 @@ export default function PosProductsPage() {
               containerClassName="w-full lg:max-w-sm"
             />
             <Dropdown
-              leftIcon="filter"
+              label={t('category')}
               options={categoryOptions}
               value={categoryFilter}
               onChange={(value) => {
@@ -364,10 +375,23 @@ export default function PosProductsPage() {
                 }
               }}
               className={categoryFilter !== ALL ? 'border-primary-300 bg-primary-50/20' : ''}
-              containerClassName="w-full lg:w-56"
+              containerClassName="w-full lg:w-52"
             />
             <Dropdown
-              leftIcon="filter"
+              label={t('filterType')}
+              options={typeOptions}
+              value={typeFilter}
+              onChange={(value) => {
+                if (value === 'all' || value === 'STOCKABLE' || value === 'CONSUMABLE') {
+                  setTypeFilter(value)
+                  setPage(1)
+                }
+              }}
+              className={typeFilter !== ALL ? 'border-primary-300 bg-primary-50/20' : ''}
+              containerClassName="w-full lg:w-52"
+            />
+            <Dropdown
+              label={t('stock')}
               options={availabilityOptions}
               value={availability}
               onChange={(value) => {
@@ -386,62 +410,21 @@ export default function PosProductsPage() {
                 }
               }}
               className={availability !== 'all' ? 'border-primary-300 bg-primary-50/20' : ''}
-              containerClassName="w-full lg:w-56"
+              containerClassName="w-full lg:w-52"
             />
-            <Dropdown
-              leftIcon="filter"
-              options={typeOptions}
-              value={typeFilter}
-              onChange={(value) => {
-                if (value === 'all' || value === 'STOCKABLE' || value === 'CONSUMABLE') {
-                  setTypeFilter(value)
-                  setPage(1)
-                }
-              }}
-              className={typeFilter !== ALL ? 'border-primary-300 bg-primary-50/20' : ''}
-              containerClassName="w-full lg:w-56"
-            />
-            <Div className="flex items-center justify-end gap-3 lg:ms-auto">
-              <Label
-                variant={EVariantLabel.caption}
-                color="text-gray-600"
-                className="tabular-nums text-xs font-medium"
-              >
-                {tCommon('showingRange', { from, to, total })}
-              </Label>
-              <div className="flex items-center gap-1 rounded-xl border border-gray-200 bg-white p-0.5 shadow-2xs">
-                <button
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() => setPage(page - 1)}
-                  aria-label="Previous page"
-                  className="flex size-8 items-center justify-center rounded-lg text-gray-700 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-300 disabled:hover:bg-transparent"
-                >
-                  <Icon
-                    name={IconComponentsEnum.chevronLeft}
-                    size={ESize.sm}
-                    color={page > 1 ? 'text-gray-700' : 'text-gray-300'}
-                  />
-                </button>
-                <span className="px-2 text-xs font-semibold text-gray-700 tabular-nums">
-                  {page} / {Math.max(lastPage, 1)}
-                </span>
-                <button
-                  type="button"
-                  disabled={page >= lastPage}
-                  onClick={() => setPage(page + 1)}
-                  aria-label="Next page"
-                  className="flex size-8 items-center justify-center rounded-lg text-gray-700 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-300 disabled:hover:bg-transparent"
-                >
-                  <Icon
-                    name={IconComponentsEnum.chevronRight}
-                    size={ESize.sm}
-                    color={page < lastPage ? 'text-gray-700' : 'text-gray-300'}
-                  />
-                </button>
-              </div>
-            </Div>
+            {filtered ? (
+              <Button
+                id="pos-products-reset-filters"
+                type={EButtonType.tertiary}
+                size={EButtonSize.medium}
+                text={tCommon('reset')}
+                onClick={resetFilters}
+                className="min-h-11"
+              />
+            ) : null}
           </Div>
+
+          {isError ? <ErrorState onRetry={() => void refetch()} /> : null}
 
           {isLoading ? (
             <Div className="flex justify-center py-16">
@@ -449,7 +432,7 @@ export default function PosProductsPage() {
             </Div>
           ) : null}
 
-          {!isLoading && products.length === 0 ? (
+          {!isLoading && !isError && products.length === 0 ? (
             <Div className="rounded-xl border border-dashed border-gray-200 py-16 text-center">
               <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
                 {t('empty')}
@@ -462,12 +445,26 @@ export default function PosProductsPage() {
               <ProductCard key={product.id} product={product} />
             ))}
           </Div>
+
+          <PosPagination page={page} perPage={PER_PAGE} total={total} onChange={setPage} />
             </>
           ) : (
             <Div className="space-y-4">
-              <Div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <Div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
                 <Dropdown
-                  leftIcon="filter"
+                  label={t('category')}
+                  options={categoryOptions}
+                  value={statsCategory}
+                  onChange={(value) => {
+                    if (typeof value !== 'string') return
+                    setStatsCategory(value)
+                    setSelectedProductId(ALL)
+                  }}
+                  containerClassName="w-full sm:w-60"
+                />
+                <Dropdown
+                  label={t('name')}
+                  searchable
                   options={[
                     { value: ALL, label: t('allProducts') },
                     ...statsProducts.map((product) => ({
@@ -481,16 +478,18 @@ export default function PosProductsPage() {
                   }}
                   containerClassName="w-full sm:w-80"
                 />
-                <Label variant={EVariantLabel.caption} color="text-gray-500">
+                <Label variant={EVariantLabel.caption} color="text-gray-500" className="sm:pb-3">
                   {t('statsSelectHint')}
                 </Label>
               </Div>
-              {inventoryLoading ? (
+              {inventoryFailed ? (
+                <ErrorState onRetry={() => void refetchInventory()} />
+              ) : inventoryLoading ? (
                 <Div className="flex justify-center py-16">
                   <Spinner size={ESize.lg} color="text-primary-500" />
                 </Div>
               ) : isAggregate ? (
-                <PosProductStats categoryId={buvetteCategoryId} type="STOCKABLE" />
+                <PosProductStats categoryId={statsCategoryId} type="STOCKABLE" />
               ) : selectedProduct ? (
                 <PosProductStats product={selectedProduct} />
               ) : (

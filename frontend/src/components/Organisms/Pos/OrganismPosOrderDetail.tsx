@@ -6,12 +6,14 @@ import { useTranslations } from 'next-intl';
 import Badge from '@/components/Primitives/Badge/Badge';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Input from '@/components/Primitives/Input/Input';
 import Label from '@/components/Primitives/Label/Label';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import Tabs from '@/components/Primitives/Tabs/Tabs';
 import OrganismPosReceipt from '@/components/Organisms/Pos/OrganismPosReceipt';
 import { useToast } from '@/contexts/ToastContext';
+import { usePosNote } from '@/hooks/usePosNote';
 import {
     EBadgeSize,
     EBadgeType,
@@ -49,6 +51,7 @@ export default function OrganismPosOrderDetail({ orderId, canRefund, onOpenOrder
     const t = useTranslations('pos.orders');
     const tMethod = useTranslations('pos.methods');
     const tCommon = useTranslations('common');
+    const posNote = usePosNote();
     const queryClient = useQueryClient();
     const { openToast } = useToast();
     const receiptRef = useRef<HTMLDivElement>(null);
@@ -56,7 +59,7 @@ export default function OrganismPosOrderDetail({ orderId, canRefund, onOpenOrder
     const [quantities, setQuantities] = useState<Record<string, string>>({});
     const [method, setMethod] = useState<RefundMethod>('CASH');
 
-    const { data: order, isLoading } = useQuery({
+    const { data: order, isLoading, isError, refetch } = useQuery({
         queryKey: ['pos-order', orderId],
         queryFn: () => fetchPosOrder(orderId),
     });
@@ -77,6 +80,10 @@ export default function OrganismPosOrderDetail({ orderId, canRefund, onOpenOrder
         },
         onError: (error: Error) => openToast(tCommon('error'), error.message, { type: EToastType.ERROR }),
     });
+
+    if (isError && !order) {
+        return <ErrorState onRetry={() => void refetch()} />;
+    }
 
     if (isLoading || !order) {
         return (
@@ -110,7 +117,7 @@ export default function OrganismPosOrderDetail({ orderId, canRefund, onOpenOrder
         <Div className="space-y-4">
             <Div className="flex items-start justify-between gap-3">
                 <Div className="flex flex-col">
-                    <Label variant={EVariantLabel.h6} color="text-gray-900">
+                    <Label as="h2" variant={EVariantLabel.h6} color="text-gray-900">
                         {t('orderNumber', { number: formatOrderNumber(order.number) })}
                     </Label>
                     <Label variant={EVariantLabel.caption} color="text-gray-500">
@@ -234,7 +241,7 @@ export default function OrganismPosOrderDetail({ orderId, canRefund, onOpenOrder
 
             {order.note ? (
                 <Label variant={EVariantLabel.caption} color="text-gray-600" className="block italic">
-                    {order.note}
+                    {posNote(order.note)}
                 </Label>
             ) : null}
 

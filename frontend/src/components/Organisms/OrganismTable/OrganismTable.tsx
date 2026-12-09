@@ -208,9 +208,23 @@ const TableRow = <TRow,>({
 }: ITableRowProps<TRow>) => (
     <tr
         onClick={() => onClickRow?.(row, rowIndex)}
+        // A clickable row opens with the keyboard too; controls inside it keep their own keys.
+        tabIndex={onClickRow ? 0 : undefined}
+        onKeyDown={
+            onClickRow
+                ? (event) => {
+                      if (event.target !== event.currentTarget) return;
+                      if (event.key !== 'Enter' && event.key !== ' ') return;
+                      event.preventDefault();
+                      onClickRow(row, rowIndex);
+                  }
+                : undefined
+        }
         className={twMerge(
             'border-b border-gray-100 transition-colors last:border-b-0',
-            onClickRow ? 'cursor-pointer hover:bg-primary-10' : 'hover:bg-gray-25',
+            onClickRow
+                ? 'cursor-pointer hover:bg-primary-10 focus-visible:bg-primary-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500'
+                : 'hover:bg-gray-25',
             className,
         )}
     >
@@ -311,7 +325,28 @@ const TableActionMenu = <TRow,>({ actions = [], row, rowIndex }: ITableActionMen
         window.addEventListener('resize', onScrollOrResize);
         window.addEventListener('scroll', onScrollOrResize, true);
 
+        const items = () => Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape' || event.key === 'Tab') {
+                if (event.key === 'Escape') event.preventDefault();
+                setOpen(false);
+                triggerRef.current?.focus();
+                return;
+            }
+            if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+            event.preventDefault();
+            const list = items();
+            const current = list.indexOf(document.activeElement as HTMLButtonElement);
+            const step = event.key === 'ArrowDown' ? 1 : -1;
+            list[current < 0 ? 0 : (current + step + list.length) % list.length]?.focus();
+        };
+        document.addEventListener('keydown', onKeyDown);
+        // After the menu has been positioned.
+        const focusFrame = requestAnimationFrame(() => items()[0]?.focus({ preventScroll: true }));
+
         return () => {
+            cancelAnimationFrame(focusFrame);
+            document.removeEventListener('keydown', onKeyDown);
             cancelAnimationFrame(frameId);
             document.removeEventListener('mousedown', onPointerDown);
             window.removeEventListener('resize', onScrollOrResize);
@@ -366,6 +401,7 @@ const TableActionMenu = <TRow,>({ actions = [], row, rowIndex }: ITableActionMen
                     <div
                         ref={menuRef}
                         role="menu"
+                        data-floating
                         style={menuStyle}
                         className="min-w-44 max-w-[calc(100vw-1rem)] rounded-xl border border-gray-200 bg-white py-1 shadow-lg"
                     >
@@ -434,17 +470,22 @@ const TableSearchBar = ({
                     id="table-search"
                     value={searchValue}
                     onChange={(e) => onSearchChange(e.target.value)}
+                    aria-label={placeholder ?? tCommon('search')}
                     placeholder={placeholder ?? tCommon('search')}
                     leftIcon={IconComponentsEnum.search}
-                    rightIcon={onClickFilter ? IconComponentsEnum.filter : undefined}
-                    onRightIconClick={onClickFilter}
+                    rightIcon={
+                        onClickFilter ? IconComponentsEnum.filter : searchValue ? IconComponentsEnum.close : undefined
+                    }
+                    rightIconLabel={tCommon(onClickFilter ? 'filters' : 'clearSearch')}
+                    onRightIconClick={onClickFilter ?? (() => onSearchChange(''))}
                     containerClassName="min-w-0 flex-1"
                     onKeyDown={(e) => {
                         if (e.key !== 'Enter') return;
                         e.preventDefault();
                         const trimmed = searchValue.trim();
-                        if (!trimmed) return;
-                        onAddTag?.(trimmed);
+                        // Without search tags the text is the search itself: Enter leaves it alone.
+                        if (!trimmed || !onAddTag) return;
+                        onAddTag(trimmed);
                         if (clearSearchOnAddTag !== false) onSearchChange('');
                     }}
                 />

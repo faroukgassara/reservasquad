@@ -7,6 +7,7 @@ import { teamOf, type PlayerCount } from "@/features/espace-games/lib/chkobba";
 import { Button } from "../Button";
 import { Card } from "../Card";
 import { OptionGroup } from "../OptionGroup";
+import { QuitButton } from "../QuitButton";
 import { ChkobbaBoard } from "./ChkobbaBoard";
 import { RoundSummary } from "./RoundSummary";
 
@@ -19,8 +20,8 @@ export function ChkobbaLocal() {
   if (!game.state) {
     return (
       <Card className="flex flex-col gap-6 motion-safe:animate-pop-in">
-        <div className="space-y-2 text-sm text-stone-700 dark:text-stone-300">
-          <h2 className="text-lg font-bold text-stone-900 dark:text-stone-50">{t("rulesTitle")}</h2>
+        <div className="space-y-2 text-sm text-gray-700">
+          <h2 className="text-lg font-bold text-gray-900">{t("rulesTitle")}</h2>
           <p>{t("chkRule1")}</p>
           <p>{t("chkRule2")}</p>
           <p>{t("chkRule3")}</p>
@@ -35,7 +36,7 @@ export function ChkobbaLocal() {
             { value: "4", label: t("chkMode2v2") },
           ]}
         />
-        <p className="text-stone-600 dark:text-stone-400">{t("chkLocalIntro")}</p>
+        <p className="text-gray-600">{t("chkLocalIntro")}</p>
         <Button
           onClick={() => {
             setActiveSeat(0);
@@ -55,13 +56,11 @@ export function ChkobbaLocal() {
   if (state.phase === "playing" && state.turn !== activeSeat) {
     return (
       <Card className="flex flex-col items-center gap-4 text-center motion-safe:animate-pop-in">
-        <p className="text-lg font-semibold text-stone-900 dark:text-stone-50">
+        <p className="text-lg font-semibold text-gray-900">
           {t("chkPassDevice", { seat: state.turn + 1 })}
         </p>
         <Button onClick={() => setActiveSeat(state.turn)}>{t("chkRevealHand")}</Button>
-        <Button variant="secondary" onClick={game.quit}>
-          {t("changeSettings")}
-        </Button>
+        <QuitButton label={t("changeSettings")} onQuit={game.quit} />
       </Card>
     );
   }
@@ -90,9 +89,7 @@ export function ChkobbaLocal() {
             interactive
             onPlay={game.playMove}
           />
-          <Button variant="secondary" onClick={game.quit} className="self-center">
-            {t("changeSettings")}
-          </Button>
+          <QuitButton label={t("changeSettings")} onQuit={game.quit} className="self-center" />
         </>
       ) : null}
     </div>

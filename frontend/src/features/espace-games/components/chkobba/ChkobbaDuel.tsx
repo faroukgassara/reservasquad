@@ -3,8 +3,8 @@
 import { useChkobbaDuel } from "@/features/espace-games/hooks/useChkobbaDuel";
 import { useRoomParam } from "@/features/espace-games/hooks/useRoomParam";
 import { useTranslation } from "@/features/espace-games/hooks/useTranslation";
-import { Button } from "../Button";
 import { ConnectionLost } from "../ConnectionLost";
+import { QuitButton } from "../QuitButton";
 import { RoomLobby } from "../RoomLobby";
 import { Spinner } from "../Spinner";
 import { WaitingRoom } from "../WaitingRoom";
@@ -42,7 +42,7 @@ export function ChkobbaDuel() {
       {status === "closed" && <ConnectionLost onBack={room.leave} />}
 
       {!view && connected && (
-        <p role="status" className="flex items-center justify-center gap-2 text-stone-600 dark:text-stone-400">
+        <p role="status" className="flex items-center justify-center gap-2 text-gray-600">
           <Spinner />
           {t("connecting")}
         </p>
@@ -57,6 +57,7 @@ export function ChkobbaDuel() {
           myTeam={view.mySeat}
           onContinue={view.phase === "matchEnd" ? room.rematch : room.nextRound}
           onQuit={room.leave}
+          confirmQuit={view.phase === "roundEnd" && connected}
           continueLabel={view.phase === "matchEnd" ? t("rematch") : t("chkNextRound")}
         />
       ) : null}
@@ -65,9 +66,7 @@ export function ChkobbaDuel() {
         <>
           <ChkobbaBoard source={{ kind: "view", view }} interactive={myTurn} onPlay={room.play} />
           {connected ? (
-            <Button variant="secondary" onClick={room.leave} className="self-center">
-              {t("leaveRoom")}
-            </Button>
+            <QuitButton label={t("leaveRoom")} onQuit={room.leave} className="self-center" />
           ) : null}
         </>
       ) : null}

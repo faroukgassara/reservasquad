@@ -126,11 +126,11 @@ export default function ReservationDailyMonthChart({
         if (!dataPoint) return null;
 
         return (
-            <Div className="min-w-60 rounded-xl border border-gray-200/90 bg-white p-3.5 shadow-xl dark:border-gray-700 dark:bg-gray-800">
+            <Div className="min-w-60 rounded-xl border border-gray-200/90 bg-white p-3.5 shadow-xl">
                 <Label
                     variant={EVariantLabel.caption}
                     color="text-gray-900"
-                    className="mb-2 block border-b border-gray-100 pb-1.5 font-bold dark:border-gray-700 dark:text-gray-100"
+                    className="mb-2 block border-b border-gray-100 pb-1.5 font-bold"
                 >
                     {dataPoint.fullDateLabel}
                 </Label>
@@ -141,11 +141,11 @@ export default function ReservationDailyMonthChart({
                                 className="size-2.5 shrink-0 rounded-full"
                                 style={{ backgroundColor: chartColors.revenueBar }}
                             />
-                            <span className="font-medium text-gray-700 dark:text-gray-300">
+                            <span className="font-medium text-gray-700">
                                 {tDashboard('chartRevenue')}
                             </span>
                         </Div>
-                        <span className="font-bold tabular-nums text-gray-900 dark:text-white">
+                        <span className="font-bold tabular-nums text-gray-900">
                             {formatMoney(dataPoint.revenue)}
                         </span>
                     </Div>
@@ -156,7 +156,7 @@ export default function ReservationDailyMonthChart({
                                 className="size-2.5 shrink-0 rounded-full"
                                 style={{ backgroundColor: chartColors.paidLine }}
                             />
-                            <span className="font-medium text-gray-700 dark:text-gray-300">
+                            <span className="font-medium text-gray-700">
                                 {tDashboard('chartPaidRevenue')}
                             </span>
                         </Div>
@@ -169,7 +169,7 @@ export default function ReservationDailyMonthChart({
                         <Div className="flex items-center justify-between gap-4">
                             <Div className="flex items-center gap-1.5">
                                 <span className="size-2.5 shrink-0 rounded-full bg-warning-500" />
-                                <span className="font-medium text-gray-700 dark:text-gray-300">
+                                <span className="font-medium text-gray-700">
                                     {tDashboard('kpiUnpaidMonth')}
                                 </span>
                             </Div>
@@ -179,11 +179,11 @@ export default function ReservationDailyMonthChart({
                         </Div>
                     )}
 
-                    <Div className="flex items-center justify-between gap-4 border-t border-gray-100 pt-1.5 dark:border-gray-700">
-                        <span className="font-medium text-gray-500 dark:text-gray-400">
+                    <Div className="flex items-center justify-between gap-4 border-t border-gray-100 pt-1.5">
+                        <span className="font-medium text-gray-500">
                             {tDashboard('chartReservations')}
                         </span>
-                        <span className="font-semibold tabular-nums text-gray-800 dark:text-gray-200">
+                        <span className="font-semibold tabular-nums text-gray-800">
                             {dataPoint.count}
                         </span>
                     </Div>
@@ -194,22 +194,23 @@ export default function ReservationDailyMonthChart({
 
     if (isLoading) {
         return (
-            <Div className="flex h-80 w-full items-center justify-center rounded-2xl border border-gray-100 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-900">
+            <Div className="flex h-80 w-full items-center justify-center rounded-2xl border border-gray-100 bg-white shadow-xs">
                 <Spinner color="text-primary-500" size={ESize.lg} />
             </Div>
         );
     }
 
     return (
-        <Div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900 sm:p-6">
+        <Div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-xs sm:p-6">
             {/* Header: Title, Subtitle, Highlights & Legend */}
             <Div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <Div>
                     <Div className="flex flex-wrap items-center gap-2">
                         <Label
+                            as="h2"
                             variant={EVariantLabel.h4}
                             color="text-gray-900"
-                            className="font-bold tracking-tight dark:text-gray-100"
+                            className="font-bold tracking-tight"
                         >
                             {tReports('dailyChartTitle', { period: periodLabel })}
                         </Label>
@@ -224,7 +225,7 @@ export default function ReservationDailyMonthChart({
                         {peakDay.revenue > 0 && (
                             <Badge
                                 id="daily-chart-peak-day"
-                                text={`Pic : Jour ${peakDay.day} (${formatMoney(peakDay.revenue)})`}
+                                text={tReports('peakDay', { day: peakDay.day, amount: formatMoney(peakDay.revenue) })}
                                 type={EBadgeType.success}
                                 size={EBadgeSize.small}
                             />
@@ -242,7 +243,7 @@ export default function ReservationDailyMonthChart({
                             className="size-3 rounded-xs"
                             style={{ backgroundColor: chartColors.revenueBar }}
                         />
-                        <span className="text-gray-700 dark:text-gray-300">
+                        <span className="text-gray-700">
                             {tDashboard('chartRevenue')}
                         </span>
                     </Div>
@@ -251,7 +252,7 @@ export default function ReservationDailyMonthChart({
                             className="h-1 w-3.5 rounded-full"
                             style={{ backgroundColor: chartColors.paidLine }}
                         />
-                        <span className="text-gray-700 dark:text-gray-300">
+                        <span className="text-gray-700">
                             {tDashboard('chartPaidRevenue')}
                         </span>
                     </Div>
@@ -259,7 +260,7 @@ export default function ReservationDailyMonthChart({
             </Div>
 
             {/* Chart Area */}
-            <Div role="img" aria-label={`Graphique des recettes journalières de ${periodLabel}`}>
+            <Div role="img" aria-label={tReports('dailyChartAria', { period: periodLabel })}>
                 <ResponsiveContainer width="100%" height={340}>
                     <ComposedChart
                         data={chartData}

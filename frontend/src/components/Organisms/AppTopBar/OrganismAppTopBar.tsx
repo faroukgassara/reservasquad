@@ -79,7 +79,7 @@ function DrawerNavGroup({ link, active, onNavigate, matchesHref }: Readonly<IDra
                                 aria-current={childActive ? 'page' : undefined}
                                 onClick={onNavigate}
                                 className={twMerge(
-                                    'flex min-h-10 items-center rounded-lg px-3 py-1.5 transition-colors hover:bg-gray-100',
+                                    'flex min-h-11 items-center rounded-lg px-3 py-1.5 transition-colors hover:bg-gray-100',
                                     childActive && 'bg-primary-50 hover:bg-primary-50',
                                 )}
                             >
@@ -293,7 +293,7 @@ export default function OrganismAppTopBar({
                             aria-label={tSidebar('openMenu')}
                             aria-expanded={drawerOpen}
                             onClick={() => setDrawerOpen((prev) => !prev)}
-                            className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-gray-100 laptop:hidden"
+                            className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-gray-100 laptop:hidden"
                         >
                             <Icon name={IconComponentsEnum.menu} size={ESize.sm} color="text-gray-700" />
                         </button>
@@ -335,7 +335,7 @@ export default function OrganismAppTopBar({
                                 type="button"
                                 aria-label={tSidebar('closeMenu')}
                                 onClick={closeDrawer}
-                                className="flex size-8 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-gray-100"
+                                className="flex size-11 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-gray-100"
                             >
                                 <Icon name={IconComponentsEnum.close} size={ESize.sm} color="text-gray-700" />
                             </button>

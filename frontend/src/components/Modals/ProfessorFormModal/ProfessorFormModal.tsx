@@ -11,6 +11,8 @@ import {
 } from '@/components/Primitives/DrawerLayout/DrawerLayout';
 import Input from '@/components/Primitives/Input/Input';
 import Button from '@/components/Primitives/Button/Button';
+import FormCancelButton from '@/components/Modals/FormCancelButton/FormCancelButton';
+import { useFormDirty } from '@/hooks/useFormDirty';
 import { useCurrentModal } from '@/contexts/ModalContext';
 import { EButtonSize, EButtonType, EInputType } from '@/Enum/Enum';
 import type { ProfessorRecord } from '@/lib/professor-api';
@@ -44,16 +46,18 @@ export default function ProfessorFormModal({
     // The email is the professor's portal login once the account is active.
     const emailLocked = isEdit && professor?.portalAccess === 'ACTIVE';
 
+    const defaultValues = {
+        firstName: professor?.firstName ?? '',
+        lastName: professor?.lastName ?? '',
+        email: professor?.email ?? '',
+        phone: professor?.phone ?? '',
+        specialty: professor?.specialty ?? '',
+        specialPrice:
+            professor?.specialPrice != null ? String(professor.specialPrice) : '',
+    };
+
     const form = useForm({
-        defaultValues: {
-            firstName: professor?.firstName ?? '',
-            lastName: professor?.lastName ?? '',
-            email: professor?.email ?? '',
-            phone: professor?.phone ?? '',
-            specialty: professor?.specialty ?? '',
-            specialPrice:
-                professor?.specialPrice != null ? String(professor.specialPrice) : '',
-        },
+        defaultValues,
         onSubmit: async ({ value }) => {
             await onSubmit(value as ProfessorFormValues);
             closeModal();
@@ -73,6 +77,8 @@ export default function ProfessorFormModal({
         );
     }, [professor, form]);
 
+    const isDirty = useFormDirty(form, defaultValues);
+
     return (
         <Modal
             title={isEdit ? t('edit') : t('create')}
@@ -80,6 +86,7 @@ export default function ProfessorFormModal({
             canClose
             canCloseOnClickOutisde
             isDrawer
+            isDirty={isDirty}
         >
             <DrawerForm
                 onSubmit={(e) => {
@@ -92,7 +99,7 @@ export default function ProfessorFormModal({
                     <form.Field
                         name="firstName"
                         validators={{
-                            onSubmit: ({ value }) => (value?.trim() ? undefined : t('firstName')),
+                            onSubmit: ({ value }) => (value?.trim() ? undefined : t('firstNameRequired')),
                         }}
                     >
                         {({ state, handleChange }) => (
@@ -110,7 +117,7 @@ export default function ProfessorFormModal({
                     <form.Field
                         name="lastName"
                         validators={{
-                            onSubmit: ({ value }) => (value?.trim() ? undefined : t('lastName')),
+                            onSubmit: ({ value }) => (value?.trim() ? undefined : t('lastNameRequired')),
                         }}
                     >
                         {({ state, handleChange }) => (
@@ -176,19 +183,13 @@ export default function ProfessorFormModal({
                                 onChange={(e) => handleChange(e.target.value)}
                                 hintText={state.meta.errors?.[0] ?? t('specialPriceHint')}
                                 error={!!state.meta.errors?.length}
+                                suffix={<span className="pe-2 text-sm text-gray-500">DT</span>}
                             />
                         )}
                     </form.Field>
                 </DrawerScrollContent>
                 <DrawerActions>
-                    <Button
-                        id="professor-cancel"
-                        type={EButtonType.secondary}
-                        size={EButtonSize.medium}
-                        text={tCommon('cancel')}
-                        onClick={closeModal}
-                        className="flex-1"
-                    />
+                    <FormCancelButton id="professor-cancel" isDirty={isDirty} />
                     <Button
                         id="professor-submit"
                         type={EButtonType.primary}

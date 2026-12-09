@@ -5,9 +5,13 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useTranslations } from 'next-intl';
 import PosSubscriptionReminderModal from '@/components/Modals/PosSubscriptionReminderModal/PosSubscriptionReminderModal';
 import OrganismTable from '@/components/Organisms/OrganismTable/OrganismTable';
+import PosPhotoCell from '@/components/Organisms/Pos/PosPhotoCell';
 import Badge from '@/components/Primitives/Badge/Badge';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
+import Label from '@/components/Primitives/Label/Label';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useModal } from '@/contexts/ModalContext';
 import { useToast } from '@/contexts/ToastContext';
 import {
@@ -17,6 +21,7 @@ import {
     EButtonType,
     ESize,
     EToastType,
+    EVariantLabel,
     IconComponentsEnum,
 } from '@/Enum/Enum';
 import { ITableColumn } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
@@ -31,6 +36,7 @@ import {
 } from '@/lib/pos-api';
 
 const PER_PAGE = 20;
+const ENDED_COUNT = 5;
 
 /** Long names and plan titles wrap instead of widening the table into a sideways scroll. */
 const WRAP_CELL = '[&_*]:whitespace-normal!';
@@ -46,6 +52,7 @@ export default function OrganismPosMembershipList() {
     const tDashboard = useTranslations('pos.dashboard');
     const tCommon = useTranslations('common');
     const [search, setSearch] = useState('');
+    const debouncedSearch = useDebouncedValue(search);
     const [page, setPage] = useState(1);
     const queryClient = useQueryClient();
     const { openToast } = useToast();
@@ -65,17 +72,38 @@ export default function OrganismPosMembershipList() {
             openToast(tCommon('error'), error.message || tDashboard('remindError'), { type: EToastType.ERROR }),
     });
 
-    const { data, isLoading } = useQuery({
-        queryKey: ['pos-memberships-current', page, search],
+    const { data, isLoading, isError, refetch } = useQuery({
+        queryKey: ['pos-memberships-current', page, debouncedSearch],
         queryFn: () =>
-            fetchSubscriptions({ current: true, page, perPage: PER_PAGE, search: search || undefined }),
+            fetchSubscriptions({ current: true, page, perPage: PER_PAGE, search: debouncedSearch || undefined }),
         placeholderData: keepPreviousData,
         // The till stays open all day: don't show yesterday's list when the panel is opened again.
         refetchOnMount: 'always',
     });
 
+    const ended = useQuery({
+        queryKey: ['pos-memberships-ended'],
+        queryFn: () => fetchSubscriptions({ ended: true, page: 1, perPage: ENDED_COUNT }),
+        refetchOnMount: 'always',
+    });
+
     const columns = useMemo(
         (): ITableColumn<Subscription>[] => [
+            {
+                headerElement: {
+                    value: 'photo',
+                    label: t('photo'),
+                    mobile: 'secondary',
+                    // Initials stand in for a client who has no photo.
+                    render: (_: unknown, row: Subscription) => (
+                        <PosPhotoCell
+                            firstName={row.client.firstName}
+                            lastName={row.client.lastName}
+                            imageUrl={row.client.user?.imageUrl}
+                        />
+                    ),
+                },
+            },
             {
                 headerElement: {
                     value: 'client',
@@ -187,6 +215,31 @@ export default function OrganismPosMembershipList() {
         [t, tCommon, tDashboard],
     );
 
+    // Same name and plan columns as above, then when it ended and whether it was renewed.
+    const endedColumns: ITableColumn<Subscription>[] = [
+        ...columns.slice(0, 4),
+        {
+            headerElement: {
+                value: 'endedState',
+                label: tCommon('status'),
+                mobile: 'primary',
+                render: (_: unknown, row: Subscription) => {
+                    const renewed = row.renewal?.status === 'ACTIVE';
+                    return (
+                        <Div className="flex whitespace-nowrap py-1 md:px-4 md:py-3">
+                            <Badge
+                                id={`membership-ended-${row.id}`}
+                                text={renewed ? t('renewed') : t('endedBadge')}
+                                type={renewed ? EBadgeType.success : EBadgeType.error}
+                                size={EBadgeSize.small}
+                            />
+                        </Div>
+                    );
+                },
+            },
+        },
+    ];
+
     // The wrapper keeps the card at its full height: placed directly in the drawer it is squeezed to
     // the screen and its last rows are cut off instead of scrolling.
     return (
@@ -202,6 +255,22 @@ export default function OrganismPosMembershipList() {
                         isLoading={remind.isPending}
                     />,
                 )}
+            <Label as="h3" variant={EVariantLabel.h5} color="text-gray-900" className="mb-3 block">
+                {t('endedTitle')}
+            </Label>
+            {ended.isError ? <ErrorState onRetry={() => void ended.refetch()} className="mb-3" /> : null}
+            <OrganismTable<Subscription>
+                columns={endedColumns}
+                searchable={false}
+                rows={ended.data?.data ?? []}
+                pageSize={ENDED_COUNT}
+                isLoading={ended.isLoading}
+                emptyMessage={t('endedEmpty')}
+            />
+            <Label as="h3" variant={EVariantLabel.h5} color="text-gray-900" className="mt-6 mb-3 block">
+                {t('title')}
+            </Label>
+            {isError ? <ErrorState onRetry={() => void refetch()} className="mb-3" /> : null}
             <OrganismTable<Subscription>
                 columns={columns}
                 rows={data?.data ?? []}

@@ -298,6 +298,7 @@ export interface PresenceEntry {
     clientId: string;
     name: string;
     phone: string | null;
+    imageUrl: string | null;
     arrivedAt: string;
     passName: string | null;
     passNumber: string | null;
@@ -545,7 +546,13 @@ export interface PosSessionsResponse extends Paginated<PosSession> {
     };
 }
 
-export const fetchPosSessions = (params: { page?: number; perPage?: number }) =>
+export const fetchPosSessions = (params: {
+    page?: number;
+    perPage?: number;
+    from?: string;
+    to?: string;
+    sortOrder?: 'asc' | 'desc';
+}) =>
     posGet<PosSessionsResponse>(withQuery('sessions/list', params), 'Failed to fetch sessions');
 
 export const openPosSession = (body: { openingCash?: number }) =>
@@ -770,6 +777,10 @@ export const fetchSaleOrders = (params: {
     status?: SaleOrderStatus;
     clientId?: string;
     payable?: boolean;
+    from?: string;
+    to?: string;
+    sortBy?: 'date' | 'total';
+    sortOrder?: 'asc' | 'desc';
 }) =>
     posGet<Paginated<SaleOrder>>(
         withQuery('sale-orders/list', { ...params, payable: params.payable ? 'true' : undefined }),
@@ -882,6 +893,14 @@ export function formatInvoiceNumber(type: InvoiceType, year: number | null, sequ
     return `${type === 'CREDIT_NOTE' ? 'AV' : 'FAC'}/${year}/${String(sequence).padStart(5, '0')}`;
 }
 
+/** Totals of every document matching the filters; credit notes are subtracted. */
+export interface InvoicesSummary {
+    count: number;
+    untaxed: number;
+    total: number;
+    amountPaid: number;
+}
+
 export const fetchInvoices = (params: {
     page?: number;
     perPage?: number;
@@ -892,7 +911,7 @@ export const fetchInvoices = (params: {
     clientId?: string;
     payable?: boolean;
 }) =>
-    posGet<Paginated<Invoice>>(
+    posGet<Paginated<Invoice> & { summary?: InvoicesSummary }>(
         withQuery('invoices/list', { ...params, payable: params.payable ? 'true' : undefined }),
         'Failed to fetch invoices',
     );
@@ -969,9 +988,10 @@ export interface Subscription {
     note: string | null;
     activatedAt: string | null;
     remindedAt?: string | null;
-    client: DocumentClient;
+    /** `user` is only sent in the till's `current` and `ended` lists. */
+    client: DocumentClient & { user?: { imageUrl: string | null } | null };
     deletedAt?: string | null;
-    /** Only in the `current` list: the follow-up membership, once renewed. */
+    /** Only in the `current` and `ended` lists: the follow-up membership, once renewed. */
     renewal?: { id?: string; number?: number; status?: SubscriptionStatus } | null;
 }
 
@@ -1060,12 +1080,15 @@ export const fetchSubscriptions = (params: {
     payable?: boolean;
     /** Memberships in progress today, the first to end first. */
     current?: boolean;
+    /** Memberships that have ended, the latest to end first. */
+    ended?: boolean;
 }) =>
     posGet<Paginated<Subscription>>(
         withQuery('subscriptions/list', {
             ...params,
             payable: params.payable ? 'true' : undefined,
             current: params.current ? 'true' : undefined,
+            ended: params.ended ? 'true' : undefined,
         }),
         'Failed to fetch subscriptions',
     );

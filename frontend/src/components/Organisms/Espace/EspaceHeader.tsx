@@ -30,7 +30,7 @@ export default function EspaceHeader() {
     return (
         <header className="sticky top-0 z-10 flex h-18 items-center justify-between gap-3 border-b border-gray-200/80 bg-gray-25/95 px-4 backdrop-blur-md pt-[env(safe-area-inset-top)] tablet:px-8 laptop:hidden">
             {titleKey ? (
-                <Label variant={EVariantLabel.h6} color="text-gray-900" className="truncate">
+                <Label as="span" variant={EVariantLabel.h6} color="text-gray-900" className="truncate">
                     {t(titleKey)}
                 </Label>
             ) : (

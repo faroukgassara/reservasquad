@@ -32,7 +32,7 @@ const ThemeToggle = ({ className }: IThemeToggle = {}) => {
             onClick={() => setTheme(isDark ? 'light' : 'dark')}
             aria-label={t('toggleTheme')}
             className={twMerge(
-                'relative inline-flex h-9 items-center rounded-full border border-gray-200 bg-gray-100 p-0.5 transition-colors duration-200 dark:border-gray-300 dark:bg-gray-25 select-none cursor-pointer shadow-2xs hover:border-gray-300 dark:hover:border-gray-200',
+                'relative inline-flex h-9 items-center rounded-full border border-gray-200 bg-gray-100 p-0.5 transition-colors duration-200 select-none cursor-pointer shadow-2xs hover:border-gray-300',
                 className,
             )}
         >

@@ -22,6 +22,9 @@ import PosRenewSubscriptionModal from '@/components/Modals/PosRenewSubscriptionM
 import PosSubscriptionCardModal from '@/components/Modals/PosSubscriptionCardModal/PosSubscriptionCardModal';
 import PosFormFooter from '@/components/Organisms/Pos/PosFormFooter';
 import { useModal } from '@/contexts/ModalContext';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
+import { useDiscardGuard } from '@/hooks/useDiscardGuard';
+import { usePosNote } from '@/hooks/usePosNote';
 import { useToast } from '@/contexts/ToastContext';
 import { useAuthorization } from '@/hooks/useAuthorization';
 import { usePosPdfLabels } from '@/hooks/usePosPdfLabels';
@@ -140,8 +143,10 @@ export default function PosSubscriptionPage() {
     );
     const [dirty, setDirty] = useState(false);
     const [showErrors, setShowErrors] = useState(false);
+    const discard = useDiscardGuard(dirty);
+    const posNote = usePosNote();
 
-    const { data: subscription, isLoading } = useQuery({
+    const { data: subscription, isLoading, isError, refetch } = useQuery({
         queryKey: ['subscription', subscriptionId],
         queryFn: () => fetchSubscription(subscriptionId),
         enabled: !isNew,
@@ -160,9 +165,16 @@ export default function PosSubscriptionPage() {
         setForm((current) => (current && !current.client ? { ...current, client: presetClient } : current));
     }
 
-    const { data: products } = useQuery({
+    const { data: products, isError: productsFailed, refetch: refetchProducts } = useQuery({
         queryKey: ['pos-products', 'subscriptions'],
-        queryFn: () => fetchPosProducts({ page: 1, perPage: 100, subscription: true }),
+        // The dropdown has to offer every plan, not only the first page.
+        queryFn: async () => {
+            const fetchPage = (page: number) => fetchPosProducts({ page, perPage: 100, subscription: true });
+            const first = await fetchPage(1);
+            const pages = Math.ceil(first.meta.total / 100);
+            const rest = await Promise.all(Array.from({ length: Math.max(pages - 1, 0) }, (_, i) => fetchPage(i + 2)));
+            return { ...first, data: [first, ...rest].flatMap((result) => result.data) };
+        },
     });
     const productList = useMemo(() => products?.data ?? [], [products]);
 
@@ -374,12 +386,12 @@ export default function PosSubscriptionPage() {
                     title={t('cancel')}
                     description={t('cancelConfirm')}
                     submitBtnText={t('cancel')}
-                    cancelBtnText={tCommon('cancel')}
+                    cancelBtnText={tCommon('return')}
                     onSubmit={() => cancelMutation.mutate()}
                     isLoading={cancelMutation.isPending}
-                    icon={IconComponentsEnum.info}
-                    iconBgColor="bg-danger-100"
-                    iconColor="text-danger-600"
+                    danger
+                    icon={IconComponentsEnum.alert}
+                    itemName={subscription ? `${formatSubscriptionNumber(subscription.number)} · ${personName(subscription.client)}` : undefined}
                 />
             );
         }
@@ -392,9 +404,8 @@ export default function PosSubscriptionPage() {
                     cancelBtnText={tCommon('cancel')}
                     onSubmit={() => deleteMutation.mutate()}
                     isLoading={deleteMutation.isPending}
-                    icon={IconComponentsEnum.info}
-                    iconBgColor="bg-danger-100"
-                    iconColor="text-danger-600"
+                    danger
+                    itemName={subscription ? `${formatSubscriptionNumber(subscription.number)} · ${personName(subscription.client)}` : undefined}
                 />
             );
         }
@@ -408,7 +419,7 @@ export default function PosSubscriptionPage() {
             size={EButtonSize.medium}
             iconPosition="only"
             icon={{ name: IconComponentsEnum.arrowLeft, size: ESize.md, color: 'text-primary-600' }}
-            onClick={() => router.push(Routes.Pos.subscriptions)}
+            onClick={() => discard.guard(() => router.push(Routes.Pos.subscriptions))}
             aria-label={tCommon('back')}
             className="mt-0.5 shrink-0 border-none bg-gray-100 hover:bg-gray-100 hover:opacity-70"
         />
@@ -445,7 +456,7 @@ export default function PosSubscriptionPage() {
                     onClick={() => open('card')}
                 />
             ) : null}
-            {status === 'ACTIVE' && !subscription?.renewal ? (
+            {subscription && status === 'ACTIVE' && !subscription.renewal ? (
                 <Button
                     id="subscription-renew"
                     type={EButtonType.secondary}
@@ -502,20 +513,23 @@ export default function PosSubscriptionPage() {
           ? tProducts('durationValue', { count: subscription.duration, unit: tProducts(`unit${subscription.unit}`) })
           : '—';
     let productHint: string | undefined;
-    if (productList.length === 0) productHint = t('noSubscriptionProducts');
+    if (productList.length === 0 && !productsFailed) productHint = t('noSubscriptionProducts');
     else if (selectedProduct) productHint = t('durationHint', { value: durationLabel });
 
     const loading = !form || (!isNew && (isLoading || !subscription));
 
     return (
         <>
+            {discard.dialog}
             {modalPortal(renderModal())}
             <LayoutWrapper
                 title={t('title')}
                 subTitle={title}
                 leftActions={backButton}
                 mainSection={
-                    loading || !form || !preview ? (
+                    isError && !subscription ? (
+                        <ErrorState onRetry={() => void refetch()} />
+                    ) : loading || !form || !preview ? (
                         <Div className="flex min-h-48 items-center justify-center py-16">
                             <Spinner color="text-primary-500" size={ESize.lg} />
                         </Div>
@@ -561,7 +575,7 @@ export default function PosSubscriptionPage() {
 
                             <Div className="space-y-5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-5">
                                 <Div className="flex flex-wrap items-center gap-3">
-                                    <Label variant={EVariantLabel.h3} color="text-gray-900" className="break-all">
+                                    <Label as="h2" variant={EVariantLabel.h3} color="text-gray-900" className="break-all">
                                         {title}
                                     </Label>
                                     {subscription && (displayStatus === 'EXPIRING' || displayStatus === 'EXPIRED') ? (
@@ -598,6 +612,9 @@ export default function PosSubscriptionPage() {
                                                 className="w-full justify-start"
                                             />
                                         </Div>
+                                        {productsFailed ? (
+                                            <ErrorState onRetry={() => void refetchProducts()} />
+                                        ) : null}
                                         <Dropdown
                                             label={t('product')}
                                             placeholder={t('pickProduct')}
@@ -748,7 +765,7 @@ export default function PosSubscriptionPage() {
                                     </Div>
                                 </Div>
 
-                                {editable ? (
+                                {editable && posNote(form.note) === form.note ? (
                                     <Input
                                         id="subscription-note"
                                         label={t('note')}
@@ -759,7 +776,7 @@ export default function PosSubscriptionPage() {
                                     />
                                 ) : subscription?.note ? (
                                     <Label variant={EVariantLabel.bodySmall} color="text-gray-600" className="block whitespace-pre-line">
-                                        {subscription.note}
+                                        {posNote(subscription.note)}
                                     </Label>
                                 ) : null}
                             </Div>
@@ -767,7 +784,8 @@ export default function PosSubscriptionPage() {
                             {editable ? (
                                 <PosFormFooter
                                     id="subscription"
-                                    onCancel={() => router.push(Routes.Pos.subscriptions)}
+                                    onCancel={() => discard.guard(() => router.push(Routes.Pos.subscriptions))}
+                                    dirty={dirty}
                                     onSave={handleSave}
                                     isSaving={saveMutation.isPending}
                                     disabled={busy || !(isNew || dirty)}

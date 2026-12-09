@@ -1,124 +1,96 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { AnyFieldApi, AnyFormState } from '@tanstack/react-form';
 import Input from '@/components/Primitives/Input/Input';
 import Button from '@/components/Primitives/Button/Button';
-import BrandLogo from '@/components/Primitives/BrandLogo/BrandLogo';
-import ThemeToggle from '@/components/Primitives/ThemeToggle/ThemeToggle';
-import LanguageSwitcher from '@/components/Primitives/LanguageSwitcher/LanguageSwitcher';
+import AuthCardLayout from '@/components/Templates/AuthCardLayout/AuthCardLayout';
 import { ITemplateForgotPassword } from '@/interfaces';
-import { EButtonSize, EButtonType, ESize, IconComponentsEnum } from '@/Enum/Enum';
-import { Routes } from '@/lib/routes';
+import { EButtonSize, EButtonType, ESize, IconComponentsEnum, EInputType } from '@/Enum/Enum';
+import { Link } from '@/i18n/navigation';
+import { carryLoginEmail, useAuthOrigin } from '@/lib/auth-origin';
+import { focusFirstInvalid } from '@/lib/focus-invalid';
 
 const TemplateForgotPassword: React.FC<ITemplateForgotPassword> = ({
     form,
     showMaxAttemptsHint = false,
 }) => {
     const t = useTranslations();
+    const { isStudent, loginPath } = useAuthOrigin();
 
     return (
-        <div className="relative flex min-h-dvh flex-col items-center justify-center bg-gray-25 p-4 transition-colors duration-200 sm:p-6">
-            {/* Top Controls: LanguageSwitcher & ThemeToggle above Card, aligned to right edge */}
-            <div className="mb-3.5 flex w-full max-w-[420px] items-center justify-end gap-2">
-                <LanguageSwitcher menuPlacement="top" className="w-auto" />
-                <ThemeToggle />
+        <AuthCardLayout isStudent={isStudent}>
+            <div className="mb-6 flex flex-col items-center text-center">
+                <h1 className="text-base font-semibold text-gray-900 sm:text-lg">
+                    {t('auth.forgotPasswordTitle')}
+                </h1>
+                {showMaxAttemptsHint && (
+                    <p role="alert" className="mt-1.5 text-xs text-danger-600">
+                        {t('auth.loginAttemptsExceeded')}
+                    </p>
+                )}
             </div>
 
-            {/* Main Auth Card */}
-            <div className="w-full max-w-[420px] rounded-2xl border border-gray-100 bg-white p-6 shadow-[0_10px_30px_rgba(0,0,0,0.05)] transition-colors duration-200 sm:p-8">
-                {/* Logo & Title */}
-                <div className="mb-6 flex flex-col items-center text-center">
-                    <div className="mb-2.5 flex justify-center">
-                        <BrandLogo
-                            alt="Biblio Squad"
-                            width={180}
-                            height={42}
-                            className="h-10 w-auto object-contain"
-                            priority
+            <form
+                className="w-full"
+                noValidate
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const element = e.currentTarget;
+                    void form.handleSubmit().then(() => focusFirstInvalid(element));
+                }}
+            >
+                <form.Field name="email">
+                    {({ state, handleChange }: AnyFieldApi) => (
+                        <Input
+                            containerClassName="mb-3"
+                            label={t('auth.email')}
+                            placeholder={t('auth.enterYourEmail')}
+                            value={state.value}
+                            id="forgot-password-email"
+                            autoComplete="email"
+                            type={EInputType.email}
+                            onChange={(e) => handleChange(e.target.value)}
+                            hintText={state.meta.errors[0]?.message}
+                            error={state.meta.errors[0]}
+                            required
                         />
-                    </div>
-                    <h1 className="text-base font-semibold text-gray-900 sm:text-lg">
-                        {t('auth.forgotPasswordTitle')}
-                    </h1>
-                    {showMaxAttemptsHint && (
-                        <p className="mt-1.5 text-xs text-danger-600">
-                            {t('auth.loginAttemptsExceeded')}
-                        </p>
                     )}
+                </form.Field>
+
+                <div className="mb-4 flex justify-end">
+                    <Link
+                        href={loginPath}
+                        onClick={() => carryLoginEmail(form.state.values.email)}
+                        className="inline-flex min-h-11 items-center text-xs font-medium text-gray-500 transition-colors hover:text-primary-600"
+                    >
+                        {t('auth.backToLogin')}
+                    </Link>
                 </div>
 
-                {/* Form */}
-                <form
-                    className="w-full"
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        form.handleSubmit();
-                    }}
-                    onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                            e.preventDefault();
-                            form.handleSubmit();
-                        }
-                    }}
-                >
-                    <form.Field name="email">
-                        {({ state, handleChange }: AnyFieldApi) => (
-                            <Input
-                                containerClassName="mb-3"
-                                label={t('auth.email')}
-                                placeholder={t('auth.enterYourEmail')}
-                                value={state.value}
-                                id="forgot-password-email"
-                                onChange={(e) => handleChange(e.target.value)}
-                                hintText={state.meta.errors[0]?.message}
-                                error={state.meta.errors[0]}
-                                required
-                            />
-                        )}
-                    </form.Field>
-
-                    <div className="mb-6 flex justify-end">
-                        <Link
-                            href={Routes.Login}
-                            className="text-xs font-medium text-gray-500 transition-colors hover:text-primary-600"
-                        >
-                            {t('auth.backToLogin')}
-                        </Link>
-                    </div>
-
-                    <form.Subscribe
-                        selector={(state: AnyFormState) => [
-                            state.canSubmit,
-                            state.isSubmitting,
-                        ]}
-                    >
-                        {([canSubmit, isSubmitting]: boolean[]) => (
-                            <Button
-                                id="forgot-password-submit-btn"
-                                htmlType="submit"
-                                type={EButtonType.primary}
-                                size={EButtonSize.medium}
-                                icon={{
-                                    name: IconComponentsEnum.arrowRight,
-                                    size: ESize.xs,
-                                    color: 'text-white',
-                                }}
-                                iconPosition="right"
-                                className="h-11 w-full justify-center rounded-xl font-medium rtl:[&_svg]:-scale-x-100"
-                                disabled={!canSubmit}
-                                isLoading={isSubmitting}
-                                text={t('auth.send')}
-                                onClick={() => form.handleSubmit()}
-                            />
-                        )}
-                    </form.Subscribe>
-                </form>
-            </div>
-        </div>
+                <form.Subscribe selector={(state: AnyFormState) => state.isSubmitting}>
+                    {(isSubmitting: boolean) => (
+                        <Button
+                            id="forgot-password-submit-btn"
+                            htmlType="submit"
+                            type={EButtonType.primary}
+                            size={EButtonSize.medium}
+                            icon={{
+                                name: IconComponentsEnum.arrowRight,
+                                size: ESize.xs,
+                                color: 'text-white',
+                            }}
+                            iconPosition="right"
+                            className="h-11 w-full justify-center rounded-xl font-medium rtl:[&_svg]:-scale-x-100"
+                            isLoading={isSubmitting}
+                            text={t('auth.send')}
+                        />
+                    )}
+                </form.Subscribe>
+            </form>
+        </AuthCardLayout>
     );
 };
 

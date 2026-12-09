@@ -12,7 +12,8 @@ export async function activateAccount(token: string, password?: string): Promise
             (res.data as { error?: string; message?: string })?.error ||
             (res.data as { message?: string })?.message ||
             'Activation failed';
-        throw new Error(message);
+        // The status tells a refused link apart from a server that could not answer.
+        throw Object.assign(new Error(message), { status: res.status });
     }
     const payload = res.data as { data?: { email: string } };
     return payload.data ?? (res.data as { email: string });

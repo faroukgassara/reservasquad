@@ -102,14 +102,14 @@ export default function IncomeReport({
     const totalInvestments = summary?.totalInvestments ?? 0;
     const totalExpenses = Math.round((totalCharges + totalInvestments) * 1000) / 1000;
     const netBalance = summary?.netBalance ?? 0;
-    const netMarginPercent =
-        totalIncome > 0 ? Math.round((netBalance / totalIncome) * 100) : 0;
-    const expensePercent =
-        totalIncome > 0 ? Math.round((totalExpenses / totalIncome) * 100) : 0;
-    const savingsPercent =
-        totalIncome > 0 ? Math.round(((summary?.totalSavings ?? 0) / totalIncome) * 100) : 20;
-    const benefitsPercent =
-        totalIncome > 0 ? Math.round(((summary?.totalBenefits ?? 0) / totalIncome) * 100) : 20;
+    // With no income there is no ratio to show: "—" and an empty bar, never a made-up figure.
+    const hasIncome = totalIncome > 0;
+    const shareOfIncome = (value: number) => (hasIncome ? Math.round((value / totalIncome) * 100) : 0);
+    const percentText = (value: number) => (hasIncome ? `${value}%` : '—');
+    const netMarginPercent = shareOfIncome(netBalance);
+    const expensePercent = shareOfIncome(totalExpenses);
+    const savingsPercent = shareOfIncome(summary?.totalSavings ?? 0);
+    const benefitsPercent = shareOfIncome(summary?.totalBenefits ?? 0);
 
     const cards: IReportStatCard[] = [
         {
@@ -125,7 +125,7 @@ export default function IncomeReport({
             icon: IconComponentsEnum.home,
             iconBg: 'bg-primary-50',
             iconColor: 'text-primary-600',
-            label: `${tIncome('netBalance')} (${netMarginPercent}%)`,
+            label: `${tIncome('netBalance')} (${percentText(netMarginPercent)})`,
             value: formatMoney(netBalance),
         },
         {
@@ -133,7 +133,7 @@ export default function IncomeReport({
             icon: IconComponentsEnum.alert,
             iconBg: 'bg-warning-50',
             iconColor: 'text-warning-700',
-            label: `${tReports('totalExpenses')} (${expensePercent}%)`,
+            label: `${tReports('totalExpenses')} (${percentText(expensePercent)})`,
             value: formatMoney(totalExpenses),
         },
         {
@@ -266,12 +266,16 @@ export default function IncomeReport({
                             ? tReports('summaryGlobal')
                             : tReports('summaryFor', { period: currentPeriodLabel })}
                     </Label>
-                    <Badge
-                        id="income-net-margin-badge"
-                        type={netMarginPercent >= 0 ? EBadgeType.success : EBadgeType.error}
-                        text={`${netMarginPercent}% ${tReports('netMargin')}`}
-                        size={EBadgeSize.medium}
-                    />
+                    {hasIncome ? (
+                        <Badge
+                            id="income-net-margin-badge"
+                            type={netMarginPercent >= 0 ? EBadgeType.success : EBadgeType.error}
+                            text={`${netMarginPercent}% ${tReports('netMargin')}`}
+                            size={EBadgeSize.medium}
+                        />
+                    ) : (
+                        <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-600">— {tReports('netMargin')}</span>
+                    )}
                 </Div>
             </Div>
 
@@ -290,7 +294,7 @@ export default function IncomeReport({
                             <Label variant={EVariantLabel.caption} color="text-gray-600" className="font-medium">
                                 {tReports('totalExpenses')}
                             </Label>
-                            <span className="text-xs font-bold text-warning-700">{expensePercent}%</span>
+                            <span className="text-xs font-bold text-warning-700">{percentText(expensePercent)}</span>
                         </Div>
                         <ProgressBar value={expensePercent} showPercent={false} className="h-1.5" />
                         <span className="text-xs text-gray-500">{formatMoney(totalExpenses)}</span>
@@ -301,7 +305,7 @@ export default function IncomeReport({
                             <Label variant={EVariantLabel.caption} color="text-gray-600" className="font-medium">
                                 {tIncome('totalSavings')} ({savingsPct}%)
                             </Label>
-                            <span className="text-xs font-bold text-success-700">{savingsPercent}%</span>
+                            <span className="text-xs font-bold text-success-700">{percentText(savingsPercent)}</span>
                         </Div>
                         <ProgressBar value={savingsPercent} showPercent={false} className="h-1.5" />
                         <span className="text-xs text-gray-500">{formatMoney(summary?.totalSavings ?? 0)}</span>
@@ -312,7 +316,7 @@ export default function IncomeReport({
                             <Label variant={EVariantLabel.caption} color="text-gray-600" className="font-medium">
                                 {tIncome('totalBenefits')} ({benefitsPct}%)
                             </Label>
-                            <span className="text-xs font-bold text-accent-700">{benefitsPercent}%</span>
+                            <span className="text-xs font-bold text-accent-700">{percentText(benefitsPercent)}</span>
                         </Div>
                         <ProgressBar value={benefitsPercent} showPercent={false} className="h-1.5" />
                         <span className="text-xs text-gray-500">{formatMoney(summary?.totalBenefits ?? 0)}</span>
@@ -324,7 +328,7 @@ export default function IncomeReport({
                                 {tReports('netMargin')}
                             </Label>
                             <span className={`text-xs font-bold ${netMarginPercent >= 0 ? 'text-primary-700' : 'text-danger-700'}`}>
-                                {netMarginPercent}%
+                                {percentText(netMarginPercent)}
                             </span>
                         </Div>
                         <ProgressBar

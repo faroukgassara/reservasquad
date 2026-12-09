@@ -26,7 +26,7 @@ export function GuessHistory({ guesses, title, emptyText }: GuessHistoryProps) {
         {latest ? `${title} — ${t("guessResult", { guess: latest.guess, bulls: latest.bulls, cows: latest.cows })}` : ""}
       </p>
       {guesses.length === 0 ? (
-        <p className="text-stone-500">{emptyText}</p>
+        <p className="text-gray-500">{emptyText}</p>
       ) : (
         <ol reversed className="flex flex-col gap-2">
           {guesses
@@ -35,9 +35,9 @@ export function GuessHistory({ guesses, title, emptyText }: GuessHistoryProps) {
             .map(({ guess, bulls, cows, number }) => (
               <li
                 key={guess}
-                className="flex items-center gap-3 rounded-xl bg-stone-50 px-3 py-2 motion-safe:animate-pop-in dark:bg-stone-950/60"
+                className="flex items-center gap-3 rounded-xl bg-gray-50 px-3 py-2 motion-safe:animate-pop-in"
               >
-                <span className="w-7 text-xs tabular-nums text-stone-500">#{number}</span>
+                <span className="w-7 text-xs tabular-nums text-gray-500">#{number}</span>
                 <span dir="ltr" className="flex-1 font-mono text-xl font-bold tracking-[0.3em]">
                   {guess}
                 </span>

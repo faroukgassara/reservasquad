@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from '@/i18n/navigation';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
 import FeedbackStatusPill from '@/components/Organisms/Feedback/FeedbackStatusPill';
@@ -177,6 +177,7 @@ export default function FeedbackAdminPage() {
 
     const { data, isLoading } = useQuery({
         queryKey: ['admin-feedback', statusTab, category, page],
+        placeholderData: keepPreviousData,
         queryFn: () =>
             fetchAdminFeedback({
                 status: statusTab === 'ALL' ? undefined : statusTab,

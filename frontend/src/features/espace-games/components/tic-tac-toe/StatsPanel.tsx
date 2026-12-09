@@ -25,16 +25,16 @@ export function StatsPanel({ stats, variant, level }: StatsPanelProps) {
 
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-3">
-      <h2 id={titleId} className="text-sm font-semibold uppercase tracking-wide text-stone-500">
+      <h2 id={titleId} className="text-sm font-semibold uppercase tracking-wide text-gray-500">
         {t("tttStatsTitle", { variant: t(variantLabels[variant]), level: t(levelLabels[level]) })}
       </h2>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {items.map(({ label, value }) => (
           <div
             key={label}
-            className="rounded-2xl border border-stone-200 bg-white px-4 py-3 dark:border-stone-800 dark:bg-stone-900"
+            className="rounded-2xl border border-gray-200 bg-white px-4 py-3"
           >
-            <dt className="text-xs text-stone-500">{label}</dt>
+            <dt className="text-xs text-gray-500">{label}</dt>
             <dd className="font-mono text-2xl font-bold tabular-nums">{value}</dd>
           </div>
         ))}

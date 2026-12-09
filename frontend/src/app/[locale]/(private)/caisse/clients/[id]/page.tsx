@@ -18,6 +18,7 @@ import PosStatButton from '@/components/Organisms/Pos/PosStatButton';
 import Badge from '@/components/Primitives/Badge/Badge';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
 import Skeleton from '@/components/Primitives/Skeleton/Skeleton';
@@ -36,6 +37,7 @@ import {
     deleteCreditClient,
     deleteCreditPayment,
     fetchCreditClient,
+    setClientPhoto,
     updateCreditClient,
     type CreditPaymentRecord,
     type CreditRecord,
@@ -110,17 +112,27 @@ export default function PosClientPage() {
         closeCallBack: () => setModalState(null),
     });
 
-    const { data: client, isLoading } = useQuery({
+    const { data: client, isLoading, isError, refetch } = useQuery({
         queryKey: ['credit-client', clientId],
         queryFn: () => fetchCreditClient(clientId),
     });
 
-    const { data: orders, isLoading: ordersLoading } = useQuery({
+    const {
+        data: orders,
+        isLoading: ordersLoading,
+        isError: ordersFailed,
+        refetch: refetchOrders,
+    } = useQuery({
         queryKey: ['pos-orders', 'client', clientId, ordersPage],
         queryFn: () => fetchPosOrders({ creditClientId: clientId, page: ordersPage, perPage: ORDERS_PER_PAGE }),
     });
 
-    const { data: subscriptions, isLoading: subscriptionsLoading } = useQuery({
+    const {
+        data: subscriptions,
+        isLoading: subscriptionsLoading,
+        isError: subscriptionsFailed,
+        refetch: refetchSubscriptions,
+    } = useQuery({
         queryKey: ['subscriptions', 'client', clientId, subscriptionsPage],
         queryFn: () =>
             fetchSubscriptions({ clientId, page: subscriptionsPage, perPage: SUBSCRIPTIONS_PER_PAGE }),
@@ -166,6 +178,18 @@ export default function PosClientPage() {
     const updateClientMutation = useMutation({
         mutationFn: (body: Parameters<typeof updateCreditClient>[1]) => updateCreditClient(clientId, body),
         onSuccess: () => onMutationSuccess(tCommon('save')),
+        onError: onMutationError,
+    });
+
+    const photoMutation = useMutation({
+        mutationFn: (file: File) => setClientPhoto(clientId, file),
+        onSuccess: () => {
+            // The other tables show this photo too.
+            for (const key of ['subscriptions', 'pos-memberships-current', 'pos-memberships-ended', 'pos-presence-today']) {
+                void queryClient.invalidateQueries({ queryKey: [key] });
+            }
+            onMutationSuccess(tCommon('clientPhotoUpdated'));
+        },
         onError: onMutationError,
     });
 
@@ -410,7 +434,7 @@ export default function PosClientPage() {
         [tOrders],
     );
 
-    const deleteConfirmation = (description: string, onSubmit: () => void, loading: boolean) => (
+    const deleteConfirmation = (itemName: string, description: string, onSubmit: () => void, loading: boolean) => (
         <ConfirmationModal
             title={tCommon('delete')}
             description={description}
@@ -418,9 +442,8 @@ export default function PosClientPage() {
             cancelBtnText={tCommon('cancel')}
             onSubmit={onSubmit}
             isLoading={loading}
-            icon={IconComponentsEnum.info}
-            iconBgColor="bg-danger-100"
-            iconColor="text-danger-600"
+            danger
+            itemName={itemName}
         />
     );
 
@@ -446,6 +469,7 @@ export default function PosClientPage() {
                 );
             case 'client-delete':
                 return deleteConfirmation(
+                    clientName,
                     t('deleteClientConfirm'),
                     () => deleteClientMutation.mutate(),
                     deleteClientMutation.isPending,
@@ -460,12 +484,14 @@ export default function PosClientPage() {
                 );
             case 'credit-delete':
                 return deleteConfirmation(
+                    `${creditLabel(modalState.credit)} · ${formatMoney(modalState.credit.amount)}`,
                     t('deleteCreditConfirm'),
                     () => deleteCreditMutation.mutate(modalState.credit.id),
                     deleteCreditMutation.isPending,
                 );
             case 'payment-delete':
                 return deleteConfirmation(
+                    formatMoney(modalState.payment.amount),
                     t('deletePaymentConfirm'),
                     () => deletePaymentMutation.mutate(modalState.payment.id),
                     deletePaymentMutation.isPending,
@@ -555,7 +581,9 @@ export default function PosClientPage() {
                 leftActions={backButton}
                 rightActions={headerActions}
                 mainSection={
-                    isLoading || !client ? (
+                    isError ? (
+                        <ErrorState onRetry={() => void refetch()} />
+                    ) : isLoading || !client ? (
                         <Div className="flex min-h-48 items-center justify-center py-16">
                             <Spinner color="text-primary-500" size={ESize.lg} />
                         </Div>
@@ -564,13 +592,13 @@ export default function PosClientPage() {
                             <Div className="flex flex-col justify-end border-b border-gray-100 sm:flex-row">
                                 <PosStatButton
                                     icon={IconComponentsEnum.calendar}
-                                    value={String(subscriptions?.meta?.total ?? 0)}
+                                    value={subscriptionsFailed ? '—' : String(subscriptions?.meta?.total ?? 0)}
                                     label={tClients('subscriptionsTab')}
                                     onClick={() => setTab('subscriptions')}
                                 />
                                 <PosStatButton
                                     icon={IconComponentsEnum.shoppingCart}
-                                    value={String(orders?.meta?.total ?? 0)}
+                                    value={ordersFailed ? '—' : String(orders?.meta?.total ?? 0)}
                                     label={tClients('ordersTab')}
                                     onClick={() => setTab('orders')}
                                 />
@@ -589,9 +617,19 @@ export default function PosClientPage() {
                             </Div>
 
                             <Div className="flex flex-wrap items-center gap-3 px-4 sm:flex-nowrap sm:gap-5 sm:px-6">
-                                <ClientAvatar name={clientName} imageUrl={client.imageUrl} />
+                                <ClientAvatar
+                                    name={clientName}
+                                    imageUrl={client.imageUrl}
+                                    onPick={
+                                        isAdmin && client.canSetPhoto
+                                            ? (file) => photoMutation.mutate(file)
+                                            : undefined
+                                    }
+                                    isUploading={photoMutation.isPending}
+                                    hint={isAdmin && !client.canSetPhoto ? tCommon('clientPhotoNeedsAccount') : undefined}
+                                />
                                 <Div className="flex min-w-0 flex-1 flex-col gap-1">
-                                    <Label variant={EVariantLabel.h4} color="text-gray-900" className="truncate">
+                                    <Label as="h2" variant={EVariantLabel.h4} color="text-gray-900" className="truncate">
                                         {clientName}
                                     </Label>
                                     <Label variant={EVariantLabel.bodySmall} color="text-gray-500" className="break-all">
@@ -621,9 +659,22 @@ export default function PosClientPage() {
                                             size={EBadgeSize.medium}
                                         />
                                     </Div>
+                                    {client.remaining > 0 ? (
+                                        <Button
+                                            id="pos-client-collect"
+                                            type={EButtonType.primary}
+                                            size={EButtonSize.medium}
+                                            iconPosition="left"
+                                            icon={{ name: IconComponentsEnum.wallet, size: ESize.sm, color: 'text-white' }}
+                                            text={tClients('collectPayment')}
+                                            className="min-h-11"
+                                            onClick={() => router.push(`${Routes.Pos.register}?collect=${clientId}`)}
+                                        />
+                                    ) : null}
                                     <Div className="flex items-center gap-2 rounded-lg border border-gray-100 bg-gray-50/80 px-2.5 py-1">
                                         <Toggle
                                             id="pos-client-newsletter-opt-out"
+                                            label={tClients('receivesNewsletters')}
                                             checked={!client.newsletterOptOut}
                                             disabled={updateClientMutation.isPending}
                                             onChange={(checked) => {
@@ -698,7 +749,11 @@ export default function PosClientPage() {
                                     />
                                 ) : null}
 
-                                {tab === 'orders' ? (
+                                {tab === 'orders' && ordersFailed ? (
+                                    <ErrorState onRetry={() => void refetchOrders()} />
+                                ) : null}
+
+                                {tab === 'orders' && !ordersFailed ? (
                                     <OrganismTable<PosOrder>
                                         columns={orderColumns}
                                         rows={orders?.data ?? []}
@@ -713,7 +768,11 @@ export default function PosClientPage() {
                                     />
                                 ) : null}
 
-                                {tab === 'subscriptions' ? (
+                                {tab === 'subscriptions' && subscriptionsFailed ? (
+                                    <ErrorState onRetry={() => void refetchSubscriptions()} />
+                                ) : null}
+
+                                {tab === 'subscriptions' && !subscriptionsFailed ? (
                                     <OrganismTable<Subscription>
                                         columns={subscriptionColumns}
                                         rows={subscriptions?.data ?? []}
@@ -736,15 +795,50 @@ export default function PosClientPage() {
     );
 }
 
-function ClientAvatar({ name, imageUrl }: Readonly<{ name: string; imageUrl?: string | null }>) {
+function ClientAvatar({
+    name,
+    imageUrl,
+    onPick,
+    isUploading,
+    hint,
+}: Readonly<{
+    name: string;
+    imageUrl?: string | null;
+    /** Given when this user may change the photo. */
+    onPick?: (file: File) => void;
+    isUploading?: boolean;
+    /** Why the photo cannot be changed. */
+    hint?: string;
+}>) {
+    const tCommon = useTranslations('common');
     const src = getMediaUrl(imageUrl);
     return (
-        <Div className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gray-100 sm:size-20">
-            {src ? (
-                <Image src={src} alt={name} fill sizes="80px" className="object-cover" unoptimized />
-            ) : (
-                <Icon name={IconComponentsEnum.user} size={ESize.xl} color="text-gray-400" />
-            )}
+        <Div className="flex shrink-0 flex-col items-center gap-1">
+            <Div className="relative flex size-14 items-center justify-center overflow-hidden rounded-xl bg-gray-100 sm:size-20">
+                {src ? (
+                    <Image src={src} alt={name} fill sizes="80px" className="object-cover" unoptimized />
+                ) : (
+                    <Icon name={IconComponentsEnum.user} size={ESize.xl} color="text-gray-400" />
+                )}
+            </Div>
+            {onPick ? (
+                <label className="cursor-pointer rounded-md px-1 text-xs font-semibold text-primary-500 underline underline-offset-2 focus-within:ring-2 focus-within:ring-primary-500">
+                    {isUploading ? tCommon('loading') : tCommon('changeClientPhoto')}
+                    <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="sr-only"
+                        disabled={isUploading}
+                        onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            // Cleared so that picking the same file again still uploads it.
+                            event.target.value = '';
+                            if (file) onPick(file);
+                        }}
+                    />
+                </label>
+            ) : null}
+            {hint ? <span className="max-w-28 text-center text-xs text-gray-500">{hint}</span> : null}
         </Div>
     );
 }

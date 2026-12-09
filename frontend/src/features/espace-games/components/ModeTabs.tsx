@@ -11,8 +11,6 @@ export const modeLabels: Record<GameModeId, MessageKey> = {
   duel: "modeDuel",
 };
 
-const icons: Record<GameModeId, string> = { solo: "🎯", local: "👥", duel: "⚔️" };
-
 export const tabId = (mode: GameModeId) => `mode-tab-${mode}`;
 export const panelId = (mode: GameModeId) => `mode-panel-${mode}`;
 
@@ -39,7 +37,7 @@ export function ModeTabs({ modes, value, onChange }: ModeTabsProps) {
     <div
       role="tablist"
       aria-label={t("modeLabel")}
-      className="grid auto-cols-fr grid-flow-col gap-1 rounded-2xl bg-stone-200/70 p-1 dark:bg-stone-900"
+      className="grid auto-cols-fr grid-flow-col gap-1 rounded-2xl bg-gray-100 p-1"
     >
       {modes.map((mode) => {
         const selected = mode === value;
@@ -57,15 +55,12 @@ export function ModeTabs({ modes, value, onChange }: ModeTabsProps) {
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(mode)}
             onKeyDown={handleKeyDown}
-            className={`min-h-11 rounded-xl px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-500/50 ${
+            className={`min-h-11 rounded-xl px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-500 ${
               selected
-                ? "bg-white text-stone-900 shadow-sm dark:bg-stone-700 dark:text-white"
-                : "text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100"
+                ? "bg-white text-primary-700 shadow-sm"
+                : "text-gray-600 hover:text-gray-900"
             }`}
           >
-            <span aria-hidden="true" className="me-1.5">
-              {icons[mode]}
-            </span>
             {t(modeLabels[mode])}
           </button>
         );

@@ -13,10 +13,26 @@
         p { margin: 0 0 24px; color: #4A4F5C; line-height: 1.5; }
         button { min-height: 44px; padding: 0 24px; border: 0; border-radius: 12px; background: #253165; color: #fff; font: inherit; font-weight: 600; }
         button:focus-visible { outline: 3px solid #E4191D; outline-offset: 2px; }
+        [hidden] { display: none !important; }
+        #pass h1 { margin: 0 0 12px; }
+        #pass p { margin: 4px 0; }
+        #pass-name { color: #21252E; font-size: 1.125rem; font-weight: 700; }
+        /* The door scanner needs a white field around the code, whatever the device theme. */
+        #pass-qr { display: block; width: min(80vw, 56vh, 360px); height: auto; margin: 16px auto; padding: 12px; border-radius: 16px; background: #fff; }
+        #pass button { margin-top: 16px; }
     </style>
 </head>
 <body>
-    <main>
+    <main id="pass" hidden>
+        <h1 id="pass-title"></h1>
+        <p id="pass-name"></p>
+        <p id="pass-plan"></p>
+        <img id="pass-qr" alt="" />
+        <p id="pass-until"></p>
+        <p id="pass-note"></p>
+        <button id="pass-retry" type="button"></button>
+    </main>
+    <main id="offline">
         <img src="/icons/icon-192.png" alt="" />
         <h1 id="title"></h1>
         <p id="body"></p>
@@ -28,7 +44,25 @@
             en: ['You are offline', 'Reconnect to the internet to continue.', 'Try again'],
             ar: ['أنت غير متصل بالإنترنت', 'أعد الاتصال بالإنترنت للمتابعة.', 'إعادة المحاولة'],
         };
-        var lang = (navigator.language || 'fr').slice(0, 2);
+        // The access card the student last saw on this device (lib/espace-device.ts), while still valid.
+        var passCopy = {
+            fr: ['Carte d’accès', 'Valable jusqu’au ', 'Hors ligne : dernière carte enregistrée sur cet appareil.'],
+            en: ['Access card', 'Valid until ', 'Offline: last card saved on this device.'],
+            ar: ['بطاقة الدخول', 'صالحة إلى غاية ', 'دون اتصال: آخر بطاقة محفوظة على هذا الجهاز.'],
+        };
+        function storedPass() {
+            try {
+                var pass = JSON.parse(localStorage.getItem('espace-offline-pass'));
+                if (!pass || typeof pass.qr !== 'string' || pass.qr.indexOf('data:image/') !== 0) return null;
+                var now = new Date();
+                var today = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
+                return String(pass.endDate).slice(0, 10) >= today ? pass : null;
+            } catch (error) {
+                return null;
+            }
+        }
+        var pass = storedPass();
+        var lang = ((pass && pass.lang) || navigator.language || 'fr').slice(0, 2);
         var text = copy[lang] || copy.fr;
         document.documentElement.lang = copy[lang] ? lang : 'fr';
         document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -37,6 +71,21 @@
         var retry = document.getElementById('retry');
         retry.textContent = text[2];
         retry.addEventListener('click', function () { location.reload(); });
+        if (pass) {
+            var words = passCopy[lang] || passCopy.fr;
+            var set = function (id, value) { document.getElementById(id).textContent = value || ''; };
+            set('pass-title', words[0]);
+            set('pass-name', pass.name);
+            set('pass-plan', pass.plan);
+            set('pass-until', words[1] + String(pass.endDate).slice(0, 10).split('-').reverse().join('/'));
+            set('pass-note', words[2]);
+            set('pass-retry', text[2]);
+            document.getElementById('pass-qr').src = pass.qr;
+            document.getElementById('pass-qr').alt = words[0];
+            document.getElementById('pass-retry').addEventListener('click', function () { location.reload(); });
+            document.getElementById('offline').hidden = true;
+            document.getElementById('pass').hidden = false;
+        }
     </script>
 </body>
 </html>

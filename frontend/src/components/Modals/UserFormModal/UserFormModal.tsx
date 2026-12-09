@@ -12,6 +12,8 @@ import {
 import Input from '@/components/Primitives/Input/Input';
 import Button from '@/components/Primitives/Button/Button';
 import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
+import FormCancelButton from '@/components/Modals/FormCancelButton/FormCancelButton';
+import { useFormDirty } from '@/hooks/useFormDirty';
 import { useCurrentModal } from '@/contexts/ModalContext';
 import { EButtonSize, EButtonType, EInputType } from '@/Enum/Enum';
 import type { UserRecord, UserRole, UserStatus } from '@/lib/user-api';
@@ -75,16 +77,18 @@ const UserFormModal = ({
         return options;
     }, [isAdminAccount, tStatus]);
 
+    const defaultValues = {
+        firstName: user?.firstName ?? '',
+        lastName: user?.lastName ?? '',
+        email: user?.email ?? '',
+        phone: user?.phone ?? '',
+        password: '',
+        role: (user?.role ?? 'USER') as UserRole,
+        status: (user?.status ?? 'ACTIVE') as UserStatus,
+    };
+
     const form = useForm({
-        defaultValues: {
-            firstName: user?.firstName ?? '',
-            lastName: user?.lastName ?? '',
-            email: user?.email ?? '',
-            phone: user?.phone ?? '',
-            password: '',
-            role: (user?.role ?? 'USER') as UserRole,
-            status: (user?.status ?? 'ACTIVE') as UserStatus,
-        },
+        defaultValues,
         onSubmit: async ({ value }) => {
             await onSubmit(value as UserFormValues);
             closeModal();
@@ -102,6 +106,8 @@ const UserFormModal = ({
         form.setFieldValue('status', user.status);
     }, [user, form]);
 
+    const isDirty = useFormDirty(form, defaultValues);
+
     return (
         <Modal
             title={isEdit ? t('modalEditTitle') : t('modalCreateTitle')}
@@ -109,6 +115,7 @@ const UserFormModal = ({
             canClose
             canCloseOnClickOutisde
             isDrawer
+            isDirty={isDirty}
         >
             <DrawerForm
                 onSubmit={(e) => {
@@ -148,7 +155,7 @@ const UserFormModal = ({
                     >
                         {({ state, handleChange }) => (
                             <Input
-                                label={tCommon('name')}
+                                label={t('placeholders.lastName')}
                                 placeholder={t('placeholders.lastName')}
                                 value={state.value}
                                 id="user-last-name"
@@ -174,6 +181,7 @@ const UserFormModal = ({
                                 placeholder={t('placeholders.email')}
                                 value={state.value}
                                 id="user-email"
+                                autoComplete="off"
                                 onChange={(e) => handleChange(e.target.value)}
                                 required
                                 disabled={isEdit}
@@ -223,6 +231,7 @@ const UserFormModal = ({
                                 placeholder={isEdit ? t('placeholders.passwordEdit') : '••••••••'}
                                 value={state.value}
                                 id="user-password"
+                                autoComplete="new-password"
                                 onChange={(e) => handleChange(e.target.value)}
                                 required={!isEdit}
                                 hintText={state.meta.errors?.[0]}
@@ -263,14 +272,7 @@ const UserFormModal = ({
                 </DrawerScrollContent>
 
                 <DrawerActions>
-                    <Button
-                        id="user-form-cancel"
-                        type={EButtonType.secondary}
-                        size={EButtonSize.medium}
-                        text={tCommon('cancel')}
-                        onClick={closeModal}
-                        className="flex-1"
-                    />
+                    <FormCancelButton id="user-form-cancel" isDirty={isDirty} />
                     <form.Subscribe selector={(s) => [s.canSubmit, s.isSubmitting]}>
                         {([canSubmit, isSubmitting]) => (
                             <Button

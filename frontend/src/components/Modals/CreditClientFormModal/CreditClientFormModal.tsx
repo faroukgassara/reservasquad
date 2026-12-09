@@ -1,7 +1,9 @@
 'use client';
 
+import { useStore } from '@tanstack/react-form';
 import { useTranslations } from 'next-intl';
 import Modal from '@/components/Primitives/Modal/Modal';
+import FormCancelButton from '@/components/Modals/FormCancelButton/FormCancelButton';
 import {
     DrawerActions,
     DrawerForm,
@@ -36,8 +38,11 @@ export default function CreditClientFormModal({
         closeModal();
     });
 
+    const isDirty = useStore(form.store, (state) => state.isDirty);
+
     return (
         <Modal
+            isDirty={isDirty}
             title={client ? t('editClient') : t('createClient')}
             subTitle={t('clientFormHint')}
             canClose
@@ -55,14 +60,7 @@ export default function CreditClientFormModal({
                     <OrganismClientFormFields form={form} idPrefix="credit-client" />
                 </DrawerScrollContent>
                 <DrawerActions>
-                    <Button
-                        id="credit-client-cancel"
-                        type={EButtonType.secondary}
-                        size={EButtonSize.medium}
-                        text={tCommon('cancel')}
-                        onClick={closeModal}
-                        className="flex-1"
-                    />
+                    <FormCancelButton id="credit-client-cancel" isDirty={isDirty} />
                     <Button
                         id="credit-client-submit"
                         type={EButtonType.primary}

@@ -12,10 +12,13 @@ import { useModal } from '@/contexts/ModalContext';
 import Badge from '@/components/Primitives/Badge/Badge';
 import StatCard from '@/components/Primitives/StatCard/StatCard';
 import Button from '@/components/Primitives/Button/Button';
+import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
+import PosFilterBar, { EMPTY_RANGE, timeRangeParams, type PosDateRange } from '@/components/Organisms/Pos/PosFilterBar';
 import { useAuthorization } from '@/hooks/useAuthorization';
 import { formatMoney } from '@/lib/daily-income-api';
 import { Routes } from '@/lib/routes';
 import { fetchPosSessions, formatPosDateTime, getSessionCashPayments, personName, type PosSession } from '@/lib/pos-api';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import { EBadgeSize, EBadgeType, EButtonSize, EButtonType, ESize, IconComponentsEnum } from '@/Enum/Enum';
 import { ITableColumn } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
 
@@ -26,6 +29,10 @@ export default function PosSessionsPage() {
     const { isAllowed } = useAuthorization();
     const isAdmin = isAllowed({ anyRoles: ['ADMIN'] });
     const [page, setPage] = useState(1);
+    const [range, setRange] = useState<PosDateRange>(EMPTY_RANGE);
+    const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
+    const tCommon = useTranslations('common');
+    const isFiltered = !!(range.from || range.to) || sortOrder !== 'desc';
     const { openModal, modalPortal } = useModal();
 
     useEffect(() => {
@@ -34,9 +41,9 @@ export default function PosSessionsPage() {
         }
     }, [status, isAdmin, router]);
 
-    const { data, isLoading } = useQuery({
-        queryKey: ['pos-sessions', page],
-        queryFn: () => fetchPosSessions({ page, perPage: 10 }),
+    const { data, isLoading, isError, refetch } = useQuery({
+        queryKey: ['pos-sessions', page, range, sortOrder],
+        queryFn: () => fetchPosSessions({ page, perPage: 10, ...timeRangeParams(range), sortOrder }),
         enabled: isAdmin,
     });
 
@@ -173,23 +180,58 @@ export default function PosSessionsPage() {
                                 icon={IconComponentsEnum.star}
                                 iconBg="bg-accent-50"
                                 iconColor="text-accent-600"
-                                label={t('sessions.cashCollected')}
+                                label={range.from || range.to ? t('sessions.cashCollectedAll') : t('sessions.cashCollected')}
                                 value={formatMoney(stats.totalCash)}
                                 isLoading={isLoading}
                             />
                         </div>
-                        <OrganismTable<PosSession>
-                            columns={columns}
-                            rows={sessions}
-                            pageSize={10}
-                            searchable={false}
-                            isLoading={isLoading}
-                            emptyMessage={t('sessions.empty')}
-                            page={page}
-                            totalRows={data?.meta?.total ?? 0}
-                            onPageChange={setPage}
-                            onClickRow={(row) => router.push(Routes.Pos.session(row.id))}
-                        />
+                        <PosFilterBar
+                            id="sessions-filter"
+                            range={range}
+                            onRangeChange={(next) => {
+                                setRange(next);
+                                setPage(1);
+                            }}
+                            onReset={
+                                isFiltered
+                                    ? () => {
+                                          setRange(EMPTY_RANGE);
+                                          setSortOrder('desc');
+                                          setPage(1);
+                                      }
+                                    : undefined
+                            }
+                        >
+                            <Dropdown
+                                label={tCommon('sort')}
+                                options={[
+                                    { value: 'desc', label: t('documents.sortNewest') },
+                                    { value: 'asc', label: t('documents.sortOldest') },
+                                ]}
+                                value={sortOrder}
+                                onChange={(value) => {
+                                    setSortOrder(value as 'desc' | 'asc');
+                                    setPage(1);
+                                }}
+                                containerClassName="w-full sm:w-52"
+                            />
+                        </PosFilterBar>
+                        {isError ? (
+                            <ErrorState onRetry={() => void refetch()} />
+                        ) : (
+                            <OrganismTable<PosSession>
+                                columns={columns}
+                                rows={sessions}
+                                pageSize={10}
+                                searchable={false}
+                                isLoading={isLoading}
+                                emptyMessage={t('sessions.empty')}
+                                page={page}
+                                totalRows={data?.meta?.total ?? 0}
+                                onPageChange={setPage}
+                                onClickRow={(row) => router.push(Routes.Pos.session(row.id))}
+                            />
+                        )}
                     </div>
                 }
             />

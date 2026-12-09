@@ -6,7 +6,7 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ERole, EStatus, Prisma } from 'src/generated/prisma/client';
 import { normalizeEmail } from 'src/common/utils/email.util';
-import { ProxyPrismaModel } from 'src/common/pagination/proxy';
+import { paginatedResponse, ProxyPrismaModel } from 'src/common/pagination/proxy';
 import { buildAndFilters, composeWhere } from 'src/common/pagination/prisma-query.builder';
 import { PaginationData } from 'src/common/pagination/types';
 import {
@@ -224,6 +224,50 @@ export class CreditService {
     return removed;
   }
 
+  /** A debt is computed from credits and payments, so this ordering is done here, then paged. */
+  private async pageClientsByDebt(
+    where: Prisma.CreditClientWhereInput,
+    direction: 'asc' | 'desc',
+    { page, perPage }: PaginationData,
+  ) {
+    const matching = await this.prismaService.creditClient.findMany({
+      where,
+      select: { id: true },
+      orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
+    });
+    const ids = matching.map((client) => client.id);
+    const credits = await this.prismaService.credit.findMany({
+      where: { deletedAt: null, clientId: { in: ids } },
+      include: { payments: activePayments },
+    });
+    const remaining = new Map<string, number>();
+    for (const credit of credits) {
+      remaining.set(
+        credit.clientId,
+        (remaining.get(credit.clientId) ?? 0) + this.creditTotals(credit).remaining,
+      );
+    }
+    const sign = direction === 'asc' ? 1 : -1;
+    // Array sort is stable: clients owing the same stay in alphabetical order.
+    ids.sort((x, y) => sign * ((remaining.get(x) ?? 0) - (remaining.get(y) ?? 0)));
+
+    const pageIds = ids.slice((page - 1) * perPage, page * perPage);
+    const rows = await this.prismaService.creditClient.findMany({
+      where: { id: { in: pageIds } },
+    });
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    const lastPage = Math.ceil(ids.length / perPage);
+    const Response = paginatedResponse<unknown>();
+    return new Response(
+      pageIds.flatMap((id) => byId.get(id) ?? []),
+      ids.length,
+      page < lastPage,
+      lastPage,
+      page,
+      perPage,
+    );
+  }
+
   async listClients(
     pagination: PaginationData,
     orderBy: Record<string, unknown>[],
@@ -286,13 +330,19 @@ export class CreditService {
       });
     }
 
-    const page = await proxied.findManyPaginated(
-      {
-        where: whereCondition,
-        orderBy: resolvedOrderBy,
-      },
-      pagination,
-    );
+    const debtOrder = orderBy.find((o) => o && 'remaining' in o)?.remaining as
+      | 'asc'
+      | 'desc'
+      | undefined;
+    const page = debtOrder
+      ? await this.pageClientsByDebt(whereCondition, debtOrder, pagination)
+      : await proxied.findManyPaginated(
+          {
+            where: whereCondition,
+            orderBy: resolvedOrderBy,
+          },
+          pagination,
+        );
 
     const clients = page.data as { id: string }[];
     const credits = await this.prismaService.credit.findMany({
@@ -307,11 +357,19 @@ export class CreditService {
       totalsByClient.set(credit.clientId, list);
     }
 
+    // The photo belongs to the client's student account; a client without one has none.
+    const accounts = await this.prismaService.user.findMany({
+      where: { creditClientId: { in: clients.map((c) => c.id) } },
+      select: { creditClientId: true, imageUrl: true },
+    });
+    const photoByClient = new Map(accounts.map((a) => [a.creditClientId, a.imageUrl?.trim() || null]));
+
     return {
       ...page,
       data: clients.map((client) => {
         const list = totalsByClient.get(client.id) ?? [];
-        return { ...client, creditCount: list.length, ...this.sumTotals(list) };
+        const imageUrl = photoByClient.get(client.id) ?? null;
+        return { ...client, imageUrl, creditCount: list.length, ...this.sumTotals(list) };
       }),
     };
   }
@@ -320,7 +378,7 @@ export class CreditService {
     const client = await this.getClientById(id);
     const account = await this.prismaService.user.findFirst({
       where: { creditClientId: id, deletedAt: null },
-      select: { imageUrl: true },
+      select: { imageUrl: true, role: true },
     });
     const credits = await this.prismaService.credit.findMany({
       where: { clientId: id, deletedAt: null },
@@ -334,6 +392,8 @@ export class CreditService {
     return {
       ...client,
       imageUrl: account?.imageUrl?.trim() || null,
+      // The photo lives on the student account, so only a client who has one can be given a photo.
+      canSetPhoto: account?.role === ERole.STUDENT,
       ...this.sumTotals(creditsWithTotals),
       credits: creditsWithTotals,
     };
@@ -405,6 +465,30 @@ export class CreditService {
       actorId,
     );
     return { created: true, email };
+  }
+
+  /**
+   * An admin replaces the profile photo of a client's student account.
+   * `store` writes the file and returns its path; it only runs once the account is accepted.
+   */
+  async setClientPhoto(clientId: string, store: () => Promise<string>, actorId?: string) {
+    const client = await this.prismaService.creditClient.findFirst({
+      where: { id: clientId, deletedAt: null },
+      include: { user: { select: { id: true, role: true, deletedAt: true } } },
+    });
+    if (!client) throw new NotFoundException('Client not found');
+    if (!client.user || client.user.deletedAt) {
+      throw new BadRequestException('This client has no student account to put a photo on');
+    }
+    // Same rule as the password: this must never become a way to change a staff account.
+    if (client.user.role !== ERole.STUDENT) {
+      throw new BadRequestException('This client is linked to a staff account; change it from the users page');
+    }
+    const imageUrl = await store();
+    await this.prismaService.user.update({ where: { id: client.user.id }, data: { imageUrl } });
+    const name = `${client.firstName} ${client.lastName}`.trim();
+    await this.log(client.id, 'UPDATE', `Photo de profil modifiée par l'administration : ${name}`, actorId);
+    return { imageUrl };
   }
 
   async getEspaceInviteQr(clientId: string) {

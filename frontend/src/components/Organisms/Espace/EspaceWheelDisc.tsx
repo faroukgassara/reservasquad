@@ -54,7 +54,7 @@ export default function EspaceWheelDisc({
     // Up to 8 slices the name sits across the slice, so it reads straight at the top.
     const across = slices.length <= 8;
     const chord = 2 * 70 * Math.sin((Math.min(angle, 120) * Math.PI) / 360);
-    const maxLetters = across ? Math.min(14, Math.max(5, Math.floor(chord / 5.6))) : 11;
+    const maxLetters = across ? Math.min(14, Math.max(5, Math.floor(chord / 6.1))) : 10;
     // Losing slices stay quiet so the prizes stand out.
     const winningKeys = slices.filter((slice) => slice.kind !== 'nothing').map((slice) => slice.key);
 
@@ -84,7 +84,7 @@ export default function EspaceWheelDisc({
                                     <g transform={`rotate(${middle} ${CENTER} ${CENTER})`} fill={paint.ink}>
                                         {across ? (
                                             <>
-                                                <text x={CENTER} y="36" textAnchor="middle" fontSize="10" fontWeight="800">
+                                                <text x={CENTER} y="36" textAnchor="middle" fontSize="11" fontWeight="800">
                                                     {shorten(slice.label, maxLetters)}
                                                 </text>
                                                 <path
@@ -104,7 +104,7 @@ export default function EspaceWheelDisc({
                                                 transform={`rotate(-90 ${CENTER} 24)`}
                                                 textAnchor="end"
                                                 dominantBaseline="middle"
-                                                fontSize="8.5"
+                                                fontSize="10"
                                                 fontWeight="800"
                                             >
                                                 {shorten(slice.label, maxLetters)}

@@ -7,7 +7,7 @@ import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
 import Input from '@/components/Primitives/Input/Input';
 import Label from '@/components/Primitives/Label/Label';
-import { useCurrentModal } from '@/contexts/ModalContext';
+import FormCancelButton from '@/components/Modals/FormCancelButton/FormCancelButton';
 import { EButtonSize, EButtonType, EVariantLabel } from '@/Enum/Enum';
 import { checkNewPassword } from '@/lib/password-rules';
 
@@ -27,10 +27,11 @@ export default function ProfessorPasswordModal({
     const t = useTranslations('admin.professors');
     const tAuth = useTranslations('auth');
     const tCommon = useTranslations('common');
-    const { closeModal } = useCurrentModal();
     const [password, setPassword] = useState('');
     const [confirm, setConfirm] = useState('');
     const [error, setError] = useState<string | null>(null);
+
+    const isDirty = Boolean(password || confirm);
 
     const handleSubmit = () => {
         const rule = checkNewPassword(password, confirm);
@@ -40,7 +41,7 @@ export default function ProfessorPasswordModal({
     };
 
     return (
-        <Modal title={t('portalPasswordTitle')} subTitle={professorName} canClose canCloseOnClickOutisde>
+        <Modal title={t('portalPasswordTitle')} subTitle={professorName} canClose canCloseOnClickOutisde isDirty={isDirty}>
             <Div className="space-y-4">
                 {email ? (
                     <Div className="rounded-xl bg-gray-50 px-4 py-3">
@@ -54,6 +55,7 @@ export default function ProfessorPasswordModal({
                 ) : null}
                 <Input
                     id="professor-portal-password"
+                    autoComplete="new-password"
                     label={tAuth('newPassword')}
                     placeholder={tAuth('enterYourNewPassword')}
                     isPassword
@@ -64,6 +66,7 @@ export default function ProfessorPasswordModal({
                 />
                 <Input
                     id="professor-portal-password-confirm"
+                    autoComplete="new-password"
                     label={tAuth('confirmPassword')}
                     placeholder={tAuth('confirmYourPassword')}
                     isPassword
@@ -77,14 +80,7 @@ export default function ProfessorPasswordModal({
                     {t('portalPasswordHint')}
                 </Label>
                 <Div className="flex gap-3">
-                    <Button
-                        id="professor-portal-password-cancel"
-                        type={EButtonType.secondary}
-                        size={EButtonSize.medium}
-                        text={tCommon('cancel')}
-                        onClick={closeModal}
-                        className="flex-1"
-                    />
+                    <FormCancelButton id="professor-portal-password-cancel" isDirty={isDirty} />
                     <Button
                         id="professor-portal-password-submit"
                         type={EButtonType.primary}

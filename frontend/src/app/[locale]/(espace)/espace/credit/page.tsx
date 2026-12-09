@@ -2,7 +2,9 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import EspacePageHeader from '@/components/Organisms/Espace/EspacePageHeader';
 import Div from '@/components/Primitives/Div/Div';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
 import Skeleton from '@/components/Primitives/Skeleton/Skeleton';
@@ -38,31 +40,22 @@ function LineStatus({ line }: Readonly<{ line: CreditLine }>) {
 
 export default function EspaceCreditPage() {
     const t = useTranslations('espace.credit');
-    const { data, isLoading, isError } = useQuery({ queryKey: STUDENT_CREDIT_QUERY_KEY, queryFn: fetchStudentCredit });
+    const { data, isLoading, refetch } = useQuery({ queryKey: STUDENT_CREDIT_QUERY_KEY, queryFn: fetchStudentCredit });
 
     const formatDate = (value: string) => formatDateNumeric(value);
     const owes = (data?.remaining ?? 0) > 0;
 
     return (
         <Div className="mx-auto w-full max-w-3xl">
-            <Label variant={EVariantLabel.h3} color="text-gray-900" className="block">
-                {t('title')}
-            </Label>
-            <Label variant={EVariantLabel.bodySmall} color="text-gray-500" className="mt-1 block">
-                {t('subtitle')}
-            </Label>
+            <EspacePageHeader title={t('title')} subtitle={t('subtitle')} />
 
             {isLoading ? (
                 <Div className="mt-5 space-y-3">
                     <Skeleton className="h-32 w-full rounded-2xl" />
                     <Skeleton className="h-20 w-full rounded-2xl" />
                 </Div>
-            ) : isError || !data ? (
-                <Div className="mt-5 rounded-2xl border border-gray-200 bg-white p-6 text-center">
-                    <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
-                        {t('loadFailed')}
-                    </Label>
-                </Div>
+            ) : !data ? (
+                <ErrorState message={t('loadFailed')} onRetry={() => void refetch()} className="mt-5" />
             ) : data.credits.length === 0 ? (
                 <Div className="mt-5 rounded-2xl border border-gray-200 bg-white p-6 text-center">
                     <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
@@ -106,7 +99,7 @@ export default function EspaceCreditPage() {
                         </Div>
                     </Div>
 
-                    <Label variant={EVariantLabel.h6} color="text-gray-900" className="mt-8 block">
+                    <Label as="h2" variant={EVariantLabel.h6} color="text-gray-900" className="mt-8 block">
                         {t('linesTitle', { count: data.credits.length })}
                     </Label>
 

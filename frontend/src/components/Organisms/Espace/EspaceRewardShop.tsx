@@ -267,7 +267,7 @@ export default function EspaceRewardShop({ fallbackBalance }: Readonly<{ fallbac
     return (
         <>
             <Div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-                <Label variant={EVariantLabel.h6} color="text-gray-900">
+                <Label as="h2" variant={EVariantLabel.h6} color="text-gray-900">
                     {t('classement.shopTitle')}
                 </Label>
                 <Label variant={EVariantLabel.caption} color="text-gray-500" className="tabular-nums">
@@ -307,7 +307,7 @@ export default function EspaceRewardShop({ fallbackBalance }: Readonly<{ fallbac
 
                         {section.notice ? (
                             <Div className="flex items-start gap-3 rounded-2xl bg-primary-10 px-4 py-3.5 ring-1 ring-primary-50">
-                                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-success-500">
+                                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-solid-success">
                                     <Icon name={IconComponentsEnum.check} size={ESize.sm} color="text-white" />
                                 </span>
                                 <Div className="min-w-0">

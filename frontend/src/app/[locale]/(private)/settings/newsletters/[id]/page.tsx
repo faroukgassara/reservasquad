@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { useSession } from 'next-auth/react';
 import { useAuthorization } from '@/hooks/useAuthorization';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -24,6 +25,8 @@ import BrandLogo from '@/components/Primitives/BrandLogo/BrandLogo';
 import NewsletterBodyEditor from '@/components/Newsletter/NewsletterBodyEditor';
 import NewsletterRecipientPicker, { SelectedRecipient } from '@/components/Newsletter/NewsletterRecipientPicker';
 import { useModal } from '@/contexts/ModalContext';
+import { useFormDirty } from '@/hooks/useFormDirty';
+import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { useToast } from '@/contexts/ToastContext';
 import {
     createNewsletter,
@@ -52,6 +55,7 @@ import {
     IconComponentsEnum,
 } from '@/Enum/Enum';
 import { ITableColumn } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
+import { formatDateTimeNumeric } from '@/lib/date-utils';
 
 const AUDIENCES = [
     { value: 'ALL_CLIENTS', labelKey: 'audience_ALL_CLIENTS' },
@@ -67,14 +71,7 @@ const CATEGORIES = [
 ] as const;
 
 function formatDateTime(value?: string | null): string {
-    if (!value) return '—';
-    return new Date(value).toLocaleDateString('fr-FR', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
+    return formatDateTimeNumeric(value) || '—';
 }
 
 export default function PosNewsletterDetailPage() {
@@ -126,6 +123,34 @@ export default function PosNewsletterDetailPage() {
         enabled: selectedAudience !== 'SPECIFIC_RECIPIENTS',
     });
 
+    const hasRequiredRecipients = (audience: NewsletterAudience): boolean => {
+        if (audience === 'SPECIFIC_RECIPIENTS' && selectedRecipients.length === 0) {
+            setSpecificRecipientsError(t('validation.specificRecipientsRequired'));
+            openToast(tCommon('error'), t('validation.specificRecipientsRequired'), {
+                type: EToastType.ERROR,
+            });
+            return false;
+        }
+        setSpecificRecipientsError(null);
+        return true;
+    };
+
+    const buildPayload = (value: Omit<CreateNewsletterInput, 'specificClientIds' | 'specificProfessorIds' | 'specificEmails'>): CreateNewsletterInput => ({
+        ...value,
+        specificClientIds:
+            value.audience === 'SPECIFIC_RECIPIENTS'
+                ? selectedRecipients.filter((r) => r.type === 'CLIENT').map((r) => r.id)
+                : [],
+        specificProfessorIds:
+            value.audience === 'SPECIFIC_RECIPIENTS'
+                ? selectedRecipients.filter((r) => r.type === 'PROFESSOR').map((r) => r.id)
+                : [],
+        specificEmails:
+            value.audience === 'SPECIFIC_RECIPIENTS'
+                ? selectedRecipients.filter((r) => r.type === 'EMAIL').map((r) => r.email)
+                : [],
+    });
+
     // TanStack Form definition
     const form = useForm({
         defaultValues: {
@@ -138,38 +163,23 @@ export default function PosNewsletterDetailPage() {
             audience: 'ALL_CLIENTS' as NewsletterAudience,
         },
         onSubmit: async ({ value }) => {
-            if (value.audience === 'SPECIFIC_RECIPIENTS' && selectedRecipients.length === 0) {
-                setSpecificRecipientsError(t('validation.specificRecipientsRequired'));
-                openToast(tCommon('error'), t('validation.specificRecipientsRequired'), {
-                    type: EToastType.ERROR,
-                });
-                return;
-            }
-            setSpecificRecipientsError(null);
-
-            const payload: CreateNewsletterInput = {
-                ...value,
-                specificClientIds:
-                    value.audience === 'SPECIFIC_RECIPIENTS'
-                        ? selectedRecipients.filter((r) => r.type === 'CLIENT').map((r) => r.id)
-                        : [],
-                specificProfessorIds:
-                    value.audience === 'SPECIFIC_RECIPIENTS'
-                        ? selectedRecipients.filter((r) => r.type === 'PROFESSOR').map((r) => r.id)
-                        : [],
-                specificEmails:
-                    value.audience === 'SPECIFIC_RECIPIENTS'
-                        ? selectedRecipients.filter((r) => r.type === 'EMAIL').map((r) => r.email)
-                        : [],
-            };
+            if (!hasRequiredRecipients(value.audience)) return;
 
             if (isNew) {
-                createMutation.mutate(payload);
+                createMutation.mutate(buildPayload(value));
             } else {
-                updateMutation.mutate(payload);
+                updateMutation.mutate(buildPayload(value));
             }
         },
     });
+
+    // Send and Test mail the saved draft, so what is on screen is validated and saved first.
+    const readDraft = async (): Promise<CreateNewsletterInput | null> => {
+        await form.validateAllFields('submit');
+        const value = form.state.values;
+        if (!hasRequiredRecipients(value.audience) || !form.state.isFieldsValid) return null;
+        return buildPayload(value);
+    };
 
     // Populate form when existing newsletter is loaded
     useEffect(() => {
@@ -227,6 +237,27 @@ export default function PosNewsletterDetailPage() {
         }
     }
 
+    // Unsaved edits: compare with the saved draft (or the empty form for a new one).
+    const formDirty = useFormDirty(form, {
+        subject: newsletter?.subject ?? '',
+        preheader: newsletter?.preheader ?? '',
+        body: newsletter?.body ?? '',
+        ctaLabel: newsletter?.ctaLabel ?? '',
+        ctaUrl: newsletter?.ctaUrl ?? '',
+        category: (newsletter?.category ?? 'UPDATE') as NewsletterCategory,
+        audience: (newsletter?.audience ?? 'ALL_CLIENTS') as NewsletterAudience,
+    });
+    const recipientKey = (emails: string[]) => emails.map((email) => email.toLowerCase()).sort().join(',');
+    const recipientsDirty =
+        selectedAudience === 'SPECIFIC_RECIPIENTS' &&
+        recipientKey(selectedRecipients.map((r) => r.email)) !==
+            recipientKey([
+                ...(newsletter?.specificClients ?? []).map((c) => c.email),
+                ...(newsletter?.specificProfessors ?? []).map((p) => p.email),
+                ...(newsletter?.specificEmails ?? []),
+            ]);
+    const { guard, dialog: leaveDialog } = useLeaveGuard(!isReadOnly && (formDirty || recipientsDirty));
+
     const createMutation = useMutation({
         mutationFn: (data: CreateNewsletterInput) => createNewsletter(data),
         onSuccess: (created) => {
@@ -251,11 +282,19 @@ export default function PosNewsletterDetailPage() {
         },
     });
 
+    const refreshNewsletter = () => {
+        void queryClient.invalidateQueries({ queryKey: ['newsletter', id] });
+        void queryClient.invalidateQueries({ queryKey: ['newsletters'] });
+    };
+
     const sendMutation = useMutation({
-        mutationFn: () => sendNewsletter(id),
+        mutationFn: async (draft: CreateNewsletterInput) => {
+            await updateNewsletter(id, draft);
+            return sendNewsletter(id);
+        },
+        // Also after a failed send: the draft may already have been saved.
+        onSettled: refreshNewsletter,
         onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: ['newsletter', id] });
-            void queryClient.invalidateQueries({ queryKey: ['newsletters'] });
             openToast(tCommon('success'), t('sendSuccess'), { type: EToastType.SUCCESS });
             setIsSendConfirmOpen(false);
             closeModal();
@@ -266,7 +305,11 @@ export default function PosNewsletterDetailPage() {
     });
 
     const testMutation = useMutation({
-        mutationFn: (email: string) => sendTestNewsletter(id, email),
+        mutationFn: async ({ draft, email }: { draft: CreateNewsletterInput; email: string }) => {
+            await updateNewsletter(id, draft);
+            return sendTestNewsletter(id, email);
+        },
+        onSettled: refreshNewsletter,
         onSuccess: ({ email }) => {
             openToast(tCommon('success'), t('testSuccess', { email }), { type: EToastType.SUCCESS });
             setIsTestModalOpen(false);
@@ -349,9 +392,9 @@ export default function PosNewsletterDetailPage() {
             size={EButtonSize.medium}
             iconPosition="only"
             icon={{ name: IconComponentsEnum.arrowLeft, size: ESize.md, color: 'text-primary-600' }}
-            onClick={() => router.push(Routes.Settings.newsletters)}
+            onClick={() => guard(() => router.push(Routes.Settings.newsletters))}
             aria-label={tCommon('back')}
-            className="mt-0.5 shrink-0 border-none bg-gray-100 hover:bg-gray-100 hover:opacity-70"
+            className="mt-0.5 shrink-0 border-none bg-gray-100 hover:bg-gray-100 hover:opacity-70 rtl:-scale-x-100"
         />
     );
 
@@ -389,6 +432,7 @@ export default function PosNewsletterDetailPage() {
 
     return (
         <>
+            {leaveDialog}
             {/* Modal Send Confirmation */}
             {isSendConfirmOpen
                 ? modalPortal(
@@ -396,16 +440,16 @@ export default function PosNewsletterDetailPage() {
                           title={t('sendConfirmTitle')}
                           description={t('sendConfirmDesc', {
                               count:
-                                  form.getFieldValue('audience') === 'SPECIFIC_RECIPIENTS' ||
-                                  newsletter?.audience === 'SPECIFIC_RECIPIENTS'
-                                      ? selectedRecipients.length > 0
-                                          ? selectedRecipients.length
-                                          : (newsletter?.recipientsCount ?? 0)
-                                      : (audienceCountData?.count ?? newsletter?.recipientsCount ?? 0),
+                                  form.getFieldValue('audience') === 'SPECIFIC_RECIPIENTS'
+                                      ? selectedRecipients.length
+                                      : (audienceCountData?.count ?? 0),
                           })}
                           submitBtnText={t('sendConfirmAction')}
                           cancelBtnText={tCommon('cancel')}
-                          onSubmit={() => sendMutation.mutate()}
+                          onSubmit={async () => {
+                              const draft = await readDraft();
+                              if (draft) sendMutation.mutate(draft);
+                          }}
                           isLoading={sendMutation.isPending}
                           icon={IconComponentsEnum.checkCircle}
                           iconBgColor="bg-primary-100"
@@ -421,6 +465,7 @@ export default function PosNewsletterDetailPage() {
                     subTitle={t('testModalDesc')}
                     canClose
                     canCloseOnClickOutisde
+                    onClose={() => setIsTestModalOpen(false)}
                     className="w-[min(92vw,480px)]"
                 >
                     <Div className="space-y-4">
@@ -449,7 +494,11 @@ export default function PosNewsletterDetailPage() {
                                 text={t('sendTest')}
                                 disabled={!testEmail.trim() || !testEmail.includes('@') || testMutation.isPending}
                                 isLoading={testMutation.isPending}
-                                onClick={() => testMutation.mutate(testEmail.trim())}
+                                onClick={async () => {
+                                    const draft = await readDraft();
+                                    if (draft) testMutation.mutate({ draft, email: testEmail.trim() });
+                                    else setIsTestModalOpen(false);
+                                }}
                                 className="flex-1 font-bold"
                             />
                         </Div>
@@ -475,7 +524,9 @@ export default function PosNewsletterDetailPage() {
                                         type={EButtonType.secondary}
                                         size={EButtonSize.medium}
                                         text={t('sendTest')}
-                                        onClick={() => setIsTestModalOpen(true)}
+                                        onClick={async () => {
+                                            if (await readDraft()) setIsTestModalOpen(true);
+                                        }}
                                     />
                                     <Button
                                         id="newsletter-send-btn"
@@ -484,17 +535,8 @@ export default function PosNewsletterDetailPage() {
                                         iconPosition="left"
                                         icon={{ name: IconComponentsEnum.checkCircle, size: ESize.sm, color: 'text-white' }}
                                         text={t('sendAction')}
-                                        onClick={() => {
-                                            if (
-                                                form.getFieldValue('audience') === 'SPECIFIC_RECIPIENTS' &&
-                                                selectedRecipients.length === 0
-                                            ) {
-                                                setSpecificRecipientsError(t('validation.specificRecipientsRequired'));
-                                                openToast(tCommon('error'), t('validation.specificRecipientsRequired'), {
-                                                    type: EToastType.ERROR,
-                                                });
-                                                return;
-                                            }
+                                        onClick={async () => {
+                                            if (!(await readDraft())) return;
                                             setIsSendConfirmOpen(true);
                                             openModal();
                                         }}
@@ -526,7 +568,7 @@ export default function PosNewsletterDetailPage() {
                                             <Badge id="newsletter-detail-cat" text={t(`category_${newsletter.category}`)} type={EBadgeType.primary} size={EBadgeSize.small} />
                                             <Badge id="newsletter-detail-aud" text={t(`audience_${newsletter.audience}`)} type={EBadgeType.revprimary} size={EBadgeSize.small} />
                                         </Div>
-                                        <Label variant={EVariantLabel.h4} color="text-gray-900" className="mt-2 font-bold">
+                                        <Label as="h2" variant={EVariantLabel.h4} color="text-gray-900" className="mt-2 font-bold">
                                             {newsletter.subject}
                                         </Label>
                                         {newsletter.preheader ? (
@@ -606,9 +648,9 @@ export default function PosNewsletterDetailPage() {
                                                 {t(`category_${newsletter.category}`)}
                                             </span>
                                         </Div>
-                                        <h1 className="mb-5 text-center text-xl font-bold leading-snug text-primary-950 sm:text-2xl">
+                                        <p className="mb-5 text-center text-xl font-bold leading-snug text-primary-950 sm:text-2xl">
                                             {newsletter.subject}
-                                        </h1>
+                                        </p>
                                         <Div className="text-sm leading-relaxed text-gray-700">
                                             {/<(?:p|div|h[1-6]|ul|ol|li|img|a|strong|b|em|i|u|s|table|thead|tbody|tr|th|td|blockquote|br|hr|span)[^>]*>/i.test(newsletter.body) ? (
                                                 <div
@@ -635,7 +677,7 @@ export default function PosNewsletterDetailPage() {
                                                     rel="noopener noreferrer"
                                                     className="inline-block rounded-xl bg-primary-600 px-7 py-3 text-sm font-bold text-white shadow-sm"
                                                 >
-                                                    {newsletter.ctaLabel} &rarr;
+                                                    {newsletter.ctaLabel} <span className="inline-block rtl:-scale-x-100">&rarr;</span>
                                                 </a>
                                             </Div>
                                         ) : null}
@@ -653,7 +695,15 @@ export default function PosNewsletterDetailPage() {
                                 </Label>
                                 <OrganismTable<NewsletterRecipientRecord>
                                     columns={recipientColumns}
-                                    rows={newsletter.recipients ?? []}
+                                    rows={(newsletter.recipients ?? []).map((row) => {
+                                        const person = row.client || row.professor;
+                                        return {
+                                            ...row,
+                                            recipient: [person?.firstName, person?.lastName, row.email]
+                                                .filter(Boolean)
+                                                .join(' '),
+                                        };
+                                    })}
                                     pageSize={10}
                                     emptyMessage={t('noRecipients')}
                                 />
@@ -908,9 +958,9 @@ export default function PosNewsletterDetailPage() {
                                                     </Div>
 
                                                     {/* Subject */}
-                                                    <h1 className="mb-5 text-center text-xl font-bold leading-snug text-primary-950 sm:text-2xl">
+                                                    <p className="mb-5 text-center text-xl font-bold leading-snug text-primary-950 sm:text-2xl">
                                                         {values.subject || t('previewSubjectPlaceholder')}
-                                                    </h1>
+                                                    </p>
 
                                                     {/* Body */}
                                                     <Div className="text-sm leading-relaxed text-gray-700">

@@ -7,6 +7,8 @@ import { twMerge } from 'tailwind-merge';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
 import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
+import EspacePageHeader from '@/components/Organisms/Espace/EspacePageHeader';
 import Input from '@/components/Primitives/Input/Input';
 import Label from '@/components/Primitives/Label/Label';
 import Skeleton from '@/components/Primitives/Skeleton/Skeleton';
@@ -43,7 +45,7 @@ export default function EspaceSignalerPage() {
     const [anonymous, setAnonymous] = useState(false);
     const [showErrors, setShowErrors] = useState(false);
 
-    const { data, isLoading } = useQuery({ queryKey: ['student-feedback'], queryFn: fetchMyFeedback });
+    const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['student-feedback'], queryFn: fetchMyFeedback });
 
     const messageRequired = category === 'OTHER';
     const categoryMissing = category === null;
@@ -92,12 +94,7 @@ export default function EspaceSignalerPage() {
 
     return (
         <Div className="mx-auto w-full max-w-3xl">
-            <Label variant={EVariantLabel.h3} color="text-gray-900" className="block">
-                {t('title')}
-            </Label>
-            <Label variant={EVariantLabel.bodySmall} color="text-gray-500" className="mt-1 block">
-                {t('subtitle')}
-            </Label>
+            <EspacePageHeader title={t('title')} subtitle={t('subtitle')} />
 
             <Div className="mt-5 rounded-2xl border border-gray-200 bg-white p-5 tablet:p-6">
                 <fieldset>
@@ -106,7 +103,7 @@ export default function EspaceSignalerPage() {
                             {t('categoryLabel')}
                         </Label>
                     </legend>
-                    <Div role="radiogroup" className="mt-3 grid grid-cols-2 gap-2 tablet:grid-cols-3">
+                    <Div role="radiogroup" aria-label={t('categoryLabel')} className="mt-3 grid grid-cols-2 gap-2 tablet:grid-cols-3">
                         {FEEDBACK_CATEGORIES.map((value) => {
                             const selected = category === value;
                             return (
@@ -162,7 +159,7 @@ export default function EspaceSignalerPage() {
                     </Div>
 
                     <Div className="flex items-start gap-3 rounded-xl bg-gray-50 p-3">
-                        <Toggle id="espace-feedback-anonymous" checked={anonymous} onChange={setAnonymous} />
+                        <Toggle id="espace-feedback-anonymous" label={t('anonymousLabel')} checked={anonymous} onChange={setAnonymous} />
                         <label htmlFor="espace-feedback-anonymous" className="min-w-0 cursor-pointer">
                             <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="block font-medium">
                                 {t('anonymousLabel')}
@@ -184,7 +181,7 @@ export default function EspaceSignalerPage() {
                 />
             </Div>
 
-            <Label variant={EVariantLabel.h6} color="text-gray-900" className="mt-8 block">
+            <Label as="h2" variant={EVariantLabel.h6} color="text-gray-900" className="mt-8 block">
                 {t('mineTitle')}
             </Label>
 
@@ -194,6 +191,8 @@ export default function EspaceSignalerPage() {
                         <Skeleton className="h-20 w-full rounded-2xl" />
                         <Skeleton className="h-20 w-full rounded-2xl" />
                     </>
+                ) : isError && !data ? (
+                    <ErrorState onRetry={() => void refetch()} />
                 ) : !data?.items.length ? (
                     <Label variant={EVariantLabel.bodySmall} color="text-gray-500" className="block">
                         {t('mineEmpty')}

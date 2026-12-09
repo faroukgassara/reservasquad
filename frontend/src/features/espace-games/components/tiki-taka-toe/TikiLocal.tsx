@@ -5,6 +5,7 @@ import { useTranslation } from "@/features/espace-games/hooks/useTranslation";
 import type { PlayerIndex } from "@/features/espace-games/lib/tiki-taka-toe";
 import { Button } from "../Button";
 import { Card } from "../Card";
+import { QuitButton } from "../QuitButton";
 import { ResultCard } from "../tic-tac-toe/ResultCard";
 import { TikiPlay } from "./TikiPlay";
 import { DataCredit, TikiDataGate, TikiRules, TikiSettings } from "./TikiSetup";
@@ -23,7 +24,7 @@ function LocalGame({ index }: { index: PlayerIndex }) {
       {!game ? (
         <Card className="flex flex-col gap-6 motion-safe:animate-pop-in">
           <TikiRules />
-          <p className="text-stone-600 dark:text-stone-400">{t("tikiLocalIntro")}</p>
+          <p className="text-gray-600">{t("tikiLocalIntro")}</p>
           <TikiSettings
             index={index}
             league={local.league}
@@ -54,9 +55,7 @@ function LocalGame({ index }: { index: PlayerIndex }) {
             onAction={local.act}
           />
           {!outcome && (
-            <Button variant="secondary" onClick={local.quit} className="self-center">
-              {t("changeSettings")}
-            </Button>
+            <QuitButton label={t("changeSettings")} onQuit={local.quit} className="self-center" />
           )}
         </>
       )}

@@ -1,15 +1,15 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import Button from '@/components/Primitives/Button/Button';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Div from '@/components/Primitives/Div/Div';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
 import EspaceGlyph from '@/components/Organisms/Espace/EspaceGlyphs';
-import EspaceInstallBanner from '@/components/Organisms/Espace/EspaceInstallBanner';
+import EspaceInstallBanner, { useInstallBannerVisible } from '@/components/Organisms/Espace/EspaceInstallBanner';
 import EspacePushPrompt from '@/components/Organisms/Espace/EspacePushPrompt';
 import EspaceNextChallenge from '@/components/Organisms/Espace/EspaceNextChallenge';
 import EspacePassTicket from '@/components/Organisms/Espace/EspacePassTicket';
@@ -17,10 +17,19 @@ import EspaceWheelHomeCard from '@/components/Organisms/Espace/EspaceWheelHomeCa
 import { CountUp } from '@/components/Organisms/Espace/EspaceProgress';
 import { useFormatPoints } from '@/components/Organisms/Espace/espacePoints';
 import { claimableCount, rivalFor, shortName } from '@/components/Organisms/Espace/espacePresence';
-import { EButtonType, ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
+import { ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { Link } from '@/i18n/navigation';
+import { clearOfflinePass } from '@/lib/espace-device';
+import { formatMoney } from '@/lib/money';
 import { Routes } from '@/lib/routes';
-import { fetchStudentLeaderboard, fetchStudentMe, fetchStudentPresence } from '@/lib/student-api';
+import {
+    fetchStudentCredit,
+    fetchStudentLeaderboard,
+    fetchStudentMe,
+    fetchStudentPresence,
+    fetchStudentReferral,
+    STUDENT_CREDIT_QUERY_KEY,
+} from '@/lib/student-api';
 import { formatDateNumeric } from '@/lib/date-utils';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -80,7 +89,7 @@ function StatTile({
                 <Label variant={EVariantLabel.caption} color="text-gray-500" className="mt-3 block">
                     {label}
                 </Label>
-                <Label variant={EVariantLabel.h4} color="text-gray-900" className="block tabular-nums">
+                <Label as="p" variant={EVariantLabel.h4} color="text-gray-900" className="block tabular-nums">
                     {value}
                 </Label>
                 <Label variant={EVariantLabel.caption} color={detailTone} className="mt-0.5 block">
@@ -94,7 +103,7 @@ function StatTile({
 export default function EspaceHomePage() {
     const t = useTranslations('espace');
     const formatPoints = useFormatPoints();
-    const { data, isLoading, error, refetch, isFetching } = useQuery({
+    const { data, isLoading, refetch } = useQuery({
         queryKey: ['student-me'],
         queryFn: fetchStudentMe,
     });
@@ -105,22 +114,30 @@ export default function EspaceHomePage() {
         queryKey: ['student-leaderboard', 'purchases'],
         queryFn: () => fetchStudentLeaderboard('purchases'),
     });
+    // Extras too: the referral figures come from the server, and credit shows only when there is some.
+    const referralQuery = useQuery({ queryKey: ['student-referral'], queryFn: fetchStudentReferral });
+    const creditQuery = useQuery({
+        queryKey: STUDENT_CREDIT_QUERY_KEY,
+        queryFn: fetchStudentCredit,
+        staleTime: 5 * 60 * 1000,
+    });
+    const installVisible = useInstallBannerVisible();
+    const [installDismissed, setInstallDismissed] = useState(false);
+
+    // No usable pass any more: the offline copy must not outlive it.
+    const passEnded = data ? !data.subscription?.isActive : false;
+    useEffect(() => {
+        if (passEnded) clearOfflinePass();
+    }, [passEnded]);
 
     if (isLoading) return <HomeSkeleton />;
 
-    if (error || !data) {
+    // A failed background refresh keeps the card on screen: it is what the door needs.
+    if (!data) {
         return (
-            <Div className="flex flex-1 flex-col items-center justify-center gap-4 py-16 text-center">
-                <Label variant={EVariantLabel.body} color="text-gray-700">
-                    {t('loadError')}
-                </Label>
-                <Button
-                    id="espace-home-retry"
-                    type={EButtonType.primary}
-                    text={t('retry')}
-                    isLoading={isFetching}
-                    onClick={() => void refetch()}
-                />
+            <Div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+                <h1 className="sr-only">{t('nav.home')}</h1>
+                <ErrorState message={t('loadError')} onRetry={() => void refetch()} />
             </Div>
         );
     }
@@ -130,6 +147,9 @@ export default function EspaceHomePage() {
     const streak = presence?.currentStreak ?? 0;
     const ready = claimableCount(presence ?? undefined);
     const hasActivePass = Boolean(subscription?.isActive);
+    const referral = referralQuery.data;
+    const credit = creditQuery.data && creditQuery.data.credits.length > 0 ? creditQuery.data : null;
+    const showInstall = installVisible && !installDismissed;
     const endLabel = subscription?.endDate ? formatDateNumeric(subscription.endDate) : '';
 
     const boardEntries = boardQuery.data?.entries ?? [];
@@ -167,7 +187,7 @@ export default function EspaceHomePage() {
                 className="flex flex-wrap items-end justify-between gap-3"
             >
                 <Div className="min-w-0">
-                    <Label variant={EVariantLabel.h3} color="text-gray-900" className="block">
+                    <Label as="h1" variant={EVariantLabel.h3} color="text-gray-900" className="block">
                         {t('home.greeting', { name: profile.firstName })}
                     </Label>
                     <Label variant={EVariantLabel.bodySmall} color="text-gray-500" className="mt-1 block">
@@ -177,7 +197,7 @@ export default function EspaceHomePage() {
                 {streak > 0 ? (
                     <Link
                         href={rewardsHref('challenges')}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-accent-25 py-1.5 pe-3.5 ps-2.5 text-sm font-semibold text-accent-600 tabular-nums transition-colors hover:bg-accent-50"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-accent-25 py-1.5 pe-3.5 ps-2.5 text-sm font-semibold text-accent-600 tabular-nums transition-colors hover:bg-accent-50"
                     >
                         <EspaceGlyph name="flame" className="size-5" />
                         {t('home.streakChip', { count: streak })}
@@ -185,55 +205,8 @@ export default function EspaceHomePage() {
                 ) : null}
             </motion.div>
 
-            <Div className="mt-5 empty:hidden">
-                <EspaceInstallBanner />
-            </Div>
-            <EspacePushPrompt />
-
-            {ready > 0 ? (
-                <motion.div
-                    initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ duration: 0.35, delay: 0.02, ease: EASE }}
-                    className="mt-5"
-                >
-                    <Link
-                        href={rewardsHref('challenges')}
-                        className="espace-sheen relative flex items-center gap-3 overflow-hidden rounded-2xl bg-accent-500 px-4 py-3.5 transition-colors hover:bg-accent-600 tablet:px-5"
-                    >
-                        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-black/15">
-                            <Icon name={IconComponentsEnum.gift} size={ESize.md} color="text-white" />
-                        </span>
-                        <Div className="min-w-0 flex-1">
-                            <Label variant={EVariantLabel.h6} color="text-white" className="block">
-                                {t('home.claimBannerTitle', { count: ready })}
-                            </Label>
-                            <Label variant={EVariantLabel.caption} color="text-white" className="block opacity-85">
-                                {t('home.claimBannerBody')}
-                            </Label>
-                        </Div>
-                        <span className="hidden shrink-0 items-center gap-1 rounded-full bg-black/20 py-1.5 pe-2.5 ps-3.5 text-sm font-semibold text-white tablet:inline-flex">
-                            {t('home.claimBannerAction')}
-                            <Icon
-                                name={IconComponentsEnum.chevronRight}
-                                size={ESize.xs}
-                                color="text-white"
-                                className="rtl:rotate-180"
-                            />
-                        </span>
-                        <Icon
-                            name={IconComponentsEnum.chevronRight}
-                            size={ESize.sm}
-                            color="text-white"
-                            className="shrink-0 tablet:hidden rtl:rotate-180"
-                        />
-                    </Link>
-                </motion.div>
-            ) : null}
-
-            <EspaceWheelHomeCard />
-
-            {/* Phone: one column. Tablet/laptop: ticket on top, challenge beside the tiles. Wide: ticket beside both. */}
+            {/* Phone: one column, the access card first. Tablet/laptop: ticket on top, challenge beside the
+                tiles. Wide: banners above, ticket beside both. */}
             <Div className="mt-5 grid gap-4 tablet:grid-cols-12 lg:gap-5">
                 <Div
                     className={
@@ -254,7 +227,7 @@ export default function EspaceHomePage() {
                             <span className="flex size-12 items-center justify-center rounded-xl bg-primary-25">
                                 <Icon name={IconComponentsEnum.lock} size={ESize.md} color="text-primary-500" />
                             </span>
-                            <Label variant={EVariantLabel.h5} color="text-gray-900" className="mt-4 block">
+                            <Label as="h2" variant={EVariantLabel.h5} color="text-gray-900" className="mt-4 block">
                                 {subscription?.isExpired ? t('home.expiredTitle') : t('home.noPassTitle')}
                             </Label>
                             <Label
@@ -285,6 +258,50 @@ export default function EspaceHomePage() {
                             </Link>
                         </motion.section>
                     )}
+                </Div>
+
+                <Div className="flex flex-col gap-4 empty:hidden tablet:col-span-12 lg:-order-1">
+                    {ready > 0 ? (
+                        <motion.div
+                            initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            transition={{ duration: 0.35, delay: 0.02, ease: EASE }}
+                        >
+                            <Link
+                                href={rewardsHref('challenges')}
+                                className="espace-sheen relative flex items-center gap-3 overflow-hidden rounded-2xl bg-accent-500 px-4 py-3.5 transition-colors hover:bg-accent-600 tablet:px-5"
+                            >
+                                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-black/15">
+                                    <Icon name={IconComponentsEnum.gift} size={ESize.md} color="text-white" />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="block text-base font-semibold text-white">
+                                        {t('home.claimBannerTitle', { count: ready })}
+                                    </span>
+                                    <span className="block text-xs text-white opacity-85">{t('home.claimBannerBody')}</span>
+                                </span>
+                                <span className="hidden shrink-0 items-center gap-1 rounded-full bg-black/20 py-1.5 pe-2.5 ps-3.5 text-sm font-semibold text-white tablet:inline-flex">
+                                    {t('home.claimBannerAction')}
+                                    <Icon
+                                        name={IconComponentsEnum.chevronRight}
+                                        size={ESize.xs}
+                                        color="text-white"
+                                        className="rtl:rotate-180"
+                                    />
+                                </span>
+                                <Icon
+                                    name={IconComponentsEnum.chevronRight}
+                                    size={ESize.sm}
+                                    color="text-white"
+                                    className="shrink-0 tablet:hidden rtl:rotate-180"
+                                />
+                            </Link>
+                        </motion.div>
+                    ) : null}
+                    <EspaceWheelHomeCard />
+                    {/* One invitation at a time: notifications wait for the install banner. */}
+                    <EspaceInstallBanner visible={showInstall} onDismiss={() => setInstallDismissed(true)} />
+                    {!installVisible ? <EspacePushPrompt /> : null}
                 </Div>
 
                 {presence ? (
@@ -332,6 +349,32 @@ export default function EspaceHomePage() {
                     />
                 </Div>
 
+                {credit ? (
+                    <Link
+                        href={Routes.Espace.credit}
+                        id="espace-home-credit"
+                        className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 tablet:col-span-12"
+                    >
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-25">
+                            <Icon name={IconComponentsEnum.wallet} size={ESize.sm} color="text-primary-600" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                            <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="block font-semibold">
+                                {t('credit.title')}
+                            </Label>
+                            <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">
+                                {t('credit.remaining')}
+                            </Label>
+                        </span>
+                        <span
+                            className={`text-sm font-bold tabular-nums ${credit.remaining > 0 ? 'text-danger-600' : 'text-success-700'}`}
+                        >
+                            {formatMoney(credit.remaining)}
+                        </span>
+                        <Icon name={IconComponentsEnum.chevronRight} size={ESize.sm} color="text-gray-400" className="rtl:rotate-180" />
+                    </Link>
+                ) : null}
+
                 <Link
                     href={Routes.Espace.parrainage}
                     id="espace-home-referral"
@@ -344,9 +387,11 @@ export default function EspaceHomePage() {
                         <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="block font-semibold">
                             {t('referral.homeTitle')}
                         </Label>
-                        <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">
-                            {t('referral.homeBody', { points: 5, limit: 3 })}
-                        </Label>
+                        {referral ? (
+                            <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">
+                                {t('referral.homeBody', { points: referral.rewardPoints, limit: referral.inviteLimit })}
+                            </Label>
+                        ) : null}
                     </span>
                     <Icon name={IconComponentsEnum.chevronRight} size={ESize.sm} color="text-gray-400" className="rtl:rotate-180" />
                 </Link>

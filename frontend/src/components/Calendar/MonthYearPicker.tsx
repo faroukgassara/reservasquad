@@ -72,6 +72,7 @@ export default function MonthYearPicker({
                             color: 'text-gray-600',
                         }}
                         aria-label={prevLabel}
+                        className="rtl:-scale-x-100"
                         onClick={() => setYear((y) => y - 1)}
                     />
                     <Label
@@ -92,6 +93,7 @@ export default function MonthYearPicker({
                             color: 'text-gray-600',
                         }}
                         aria-label={nextLabel}
+                        className="rtl:-scale-x-100"
                         onClick={() => setYear((y) => y + 1)}
                     />
                 </Div>

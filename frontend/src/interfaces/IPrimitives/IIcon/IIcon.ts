@@ -7,8 +7,9 @@ interface IIcon {
     size: ESize | string
     color: ELabelColor
     className?: string
-    handleClick?: () => void
     style?: CSSProperties
+    /** Only for an icon that carries meaning on its own. Clickable icons use IconButton. */
+    label?: string
 }
 
 export type { IIcon } 

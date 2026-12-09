@@ -164,6 +164,19 @@ export class ProfessorService {
     };
   }
 
+  /** Totals over every active professor, for the cards above the list. */
+  async getStats(): Promise<{ count: number; withSpecialty: number; withSpecialPrice: number }> {
+    const where = { deletedAt: null };
+    const [count, withSpecialty, withSpecialPrice] = await Promise.all([
+      this.prismaService.professor.count({ where }),
+      this.prismaService.professor.count({
+        where: { ...where, AND: [{ specialty: { not: null } }, { specialty: { not: '' } }] },
+      }),
+      this.prismaService.professor.count({ where: { ...where, specialPrice: { gt: 0 } } }),
+    ]);
+    return { count, withSpecialty, withSpecialPrice };
+  }
+
   async listProfessors(
     _query: FetchProfessorsDto,
     pagination: PaginationData,

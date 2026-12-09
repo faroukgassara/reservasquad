@@ -38,6 +38,8 @@ export interface WeekViewProps<T extends CalendarEventBase = CalendarEventBase> 
     noProfessorLabel?: string;
     busyLabel?: string;
     onEditEvent?: (event: T) => void;
+    /** Time range of the dragged booking, previewed on the day under the pointer. */
+    ghostLabel?: string | null;
 }
 
 export default function WeekView<T extends CalendarEventBase = CalendarEventBase>({
@@ -67,9 +69,11 @@ export default function WeekView<T extends CalendarEventBase = CalendarEventBase
     noProfessorLabel,
     busyLabel,
     onEditEvent,
+    ghostLabel,
 }: Readonly<WeekViewProps<T>>) {
     return (
-        <Div className="grid grid-cols-1 divide-y divide-gray-100 md:grid-cols-7 md:divide-x md:divide-y-0 rtl:md:divide-x-reverse">
+        // A list on phones, three days across on tablets, the whole week on wide screens.
+        <Div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-7">
             {days.map((day) => {
                 const dayEvents = eventsByDay.get(day.toDateString()) ?? [];
                 const isToday = isSameDay(day, today);
@@ -93,7 +97,7 @@ export default function WeekView<T extends CalendarEventBase = CalendarEventBase
                         onDragOver={onDayDragOver ? (e) => onDayDragOver(day, e) : undefined}
                         onDragLeave={onDayDragLeave ? (e) => onDayDragLeave(day, e) : undefined}
                         onDrop={onDayDrop ? (e) => onDayDrop(day, e) : undefined}
-                        className={`group flex flex-col outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-400 ${
+                        className={`group flex min-w-0 flex-col border-b border-e border-gray-100 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-400 ${
                             onCellClick && dayManageable ? 'cursor-pointer' : ''
                         } ${isDragOver ? 'bg-primary-25/80 ring-2 ring-inset ring-primary-400' : isPast ? 'bg-gray-25' : ''}`}
                         onClick={onCellClick ? () => onCellClick(day) : undefined}
@@ -106,6 +110,7 @@ export default function WeekView<T extends CalendarEventBase = CalendarEventBase
                                     }`}
                                 >
                                     <Label
+                                        as="span"
                                         variant={EVariantLabel.h5}
                                         color={isToday ? 'text-white' : isPast ? 'text-gray-400' : 'text-gray-900'}
                                         className="tabular-nums"
@@ -134,6 +139,14 @@ export default function WeekView<T extends CalendarEventBase = CalendarEventBase
                             ) : null}
                         </Div>
                         <Div className="min-h-48 flex-1 p-3">
+                            {isDragOver && ghostLabel ? (
+                                <div
+                                    aria-hidden="true"
+                                    className="mb-2 rounded-lg border-2 border-dashed border-primary-400 bg-primary-25 px-2 py-1.5 text-center text-xs font-semibold text-primary-700 tabular-nums"
+                                >
+                                    {ghostLabel}
+                                </div>
+                            ) : null}
                             {isLoading ? (
                                 <SkeletonSlot variant="card" count={2} />
                             ) : dayEvents.length === 0 ? (

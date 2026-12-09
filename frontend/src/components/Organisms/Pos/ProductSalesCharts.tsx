@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTheme } from 'next-themes';
+import { useTranslations } from 'next-intl';
 import {
     Bar,
     CartesianGrid,
@@ -18,6 +19,7 @@ import Label from '@/components/Primitives/Label/Label';
 import { EVariantLabel } from '@/Enum/Enum';
 import { formatMoney } from '@/lib/daily-income-api';
 import colors from '@/theme/colors';
+import { useTrendLabel } from '@/hooks/useTrendLabel';
 import type { MonthlySalesTrendItem } from '@/lib/analytics-api';
 
 const LIGHT_CHART_COLORS = {
@@ -54,15 +56,17 @@ function AnalyticsChartTooltip({
     label,
     ordersLabel,
 }: Readonly<TooltipContentProps & { ordersLabel?: string }>) {
+    const tProducts = useTranslations('pos.products');
     if (!active || !payload?.length) return null;
     const item = payload[0]?.payload as MonthlySalesTrendItem | undefined;
+    const units = (count: number) => tProducts('units', { count });
     return (
-        <Div className="rounded-xl border border-gray-200/80 bg-white p-3 shadow-lg dark:border-gray-700 dark:bg-gray-800">
+        <Div className="rounded-xl border border-gray-200/80 bg-white p-3 shadow-lg">
             {label ? (
                 <Label
                     variant={EVariantLabel.caption}
                     color="text-gray-900"
-                    className="mb-1.5 block font-bold dark:text-gray-100"
+                    className="mb-1.5 block font-bold"
                 >
                     {label}
                 </Label>
@@ -78,7 +82,7 @@ function AnalyticsChartTooltip({
                     const isRevenue = ['totalRevenue', 'margin'].includes(String(entry.dataKey));
                     const displayValue = isRevenue
                         ? formatMoney(Number(entry.value))
-                        : `${entry.value} unités`;
+                        : units(Number(entry.value));
 
                     return (
                         <Div key={String(entry.dataKey)} className="flex items-center gap-2">
@@ -86,8 +90,8 @@ function AnalyticsChartTooltip({
                                 className="size-2 shrink-0 rounded-full"
                                 style={{ backgroundColor: entry.color }}
                             />
-                            <Label variant={EVariantLabel.caption} color="text-gray-600" className="dark:text-gray-300">
-                                {entry.name}: <span className="font-semibold text-gray-900 dark:text-gray-100">{displayValue}</span>
+                            <Label variant={EVariantLabel.caption} color="text-gray-600" className="">
+                                {entry.name}: <span className="font-semibold text-gray-900">{displayValue}</span>
                             </Label>
                         </Div>
                     );
@@ -95,8 +99,8 @@ function AnalyticsChartTooltip({
                 {ordersLabel && item ? (
                     <Div className="flex items-center gap-2">
                         <Div className="size-2 shrink-0 rounded-full bg-gray-400" />
-                        <Label variant={EVariantLabel.caption} color="text-gray-600" className="dark:text-gray-300">
-                            {ordersLabel}: <span className="font-semibold text-gray-900 dark:text-gray-100">{item.ordersCount}</span>
+                        <Label variant={EVariantLabel.caption} color="text-gray-600" className="">
+                            {ordersLabel}: <span className="font-semibold text-gray-900">{item.ordersCount}</span>
                         </Label>
                     </Div>
                 ) : null}
@@ -128,6 +132,12 @@ export function ProductSalesTrendChart({
     metricView: controlledView,
     onMetricViewChange,
 }: Readonly<ProductSalesTrendChartProps>) {
+    const t = useTranslations('pos.analytics');
+    const trendLabel = useTrendLabel();
+    const points = useMemo(
+        () => data.map((point) => ({ ...point, label: trendLabel(point.month, point.label) })),
+        [data, trendLabel],
+    );
     const chartColors = useChartColors();
     const [internalView, setInternalView] = useState<ChartMetricView>('both');
     const view = controlledView ?? internalView;
@@ -135,7 +145,7 @@ export function ProductSalesTrendChart({
 
     if (!data.length) {
         return (
-            <Div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50/50 p-6 text-center dark:border-gray-700 dark:bg-gray-800/40">
+            <Div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50/50 p-6 text-center">
                 <Label variant={EVariantLabel.body} color="text-gray-400">
                     {noDataLabel}
                 </Label>
@@ -149,29 +159,29 @@ export function ProductSalesTrendChart({
     return (
         <Div className="space-y-4">
             <Div className="flex flex-wrap items-center justify-between gap-3">
-                <Label variant={EVariantLabel.h5} color="text-gray-900" className="font-semibold dark:text-gray-100">
+                <Label as="h2" variant={EVariantLabel.h5} color="text-gray-900" className="font-semibold">
                     {title}
                 </Label>
-                <Div className="inline-flex rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
+                <Div className="inline-flex rounded-xl bg-gray-100 p-1">
                     <button
                         type="button"
                         id="chart-view-both"
-                        className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${
+                        className={`min-h-11 rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${
                             view === 'both'
-                                ? 'bg-white text-primary-900 shadow-xs dark:bg-gray-700 dark:text-white'
-                                : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
+                                ? 'bg-white text-primary-900 shadow-xs'
+                                : 'text-gray-600 hover:text-gray-900'
                         }`}
                         onClick={() => setView('both')}
                     >
-                        Combiné
+                        {t('combined')}
                     </button>
                     <button
                         type="button"
                         id="chart-view-revenue"
-                        className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${
+                        className={`min-h-11 rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${
                             view === 'revenue'
-                                ? 'bg-white text-primary-900 shadow-xs dark:bg-gray-700 dark:text-white'
-                                : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
+                                ? 'bg-white text-primary-900 shadow-xs'
+                                : 'text-gray-600 hover:text-gray-900'
                         }`}
                         onClick={() => setView('revenue')}
                     >
@@ -180,10 +190,10 @@ export function ProductSalesTrendChart({
                     <button
                         type="button"
                         id="chart-view-units"
-                        className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${
+                        className={`min-h-11 rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${
                             view === 'units'
-                                ? 'bg-white text-primary-900 shadow-xs dark:bg-gray-700 dark:text-white'
-                                : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
+                                ? 'bg-white text-primary-900 shadow-xs'
+                                : 'text-gray-600 hover:text-gray-900'
                         }`}
                         onClick={() => setView('units')}
                     >
@@ -192,9 +202,9 @@ export function ProductSalesTrendChart({
                 </Div>
             </Div>
 
-            <Div role="img" aria-label={title}>
+            <Div role="img" aria-label={title} dir="ltr">
                 <ResponsiveContainer width="100%" height={290}>
-                    <ComposedChart data={data} margin={{ top: 10, right: 16, left: -8, bottom: 4 }}>
+                    <ComposedChart data={points} margin={{ top: 10, right: 16, left: -8, bottom: 4 }}>
                         <CartesianGrid vertical={false} stroke={chartColors.grid} />
                         <XAxis
                             dataKey="label"
@@ -271,21 +281,27 @@ export function SingleProductSalesChart({
     marginLabel?: string;
 }>) {
     const chartColors = useChartColors();
+    const t = useTranslations('pos.analytics');
+    const trendLabel = useTrendLabel();
+    const points = useMemo(
+        () => data.map((point) => ({ ...point, label: trendLabel(point.month, point.label) })),
+        [data, trendLabel],
+    );
 
     if (!data.length) {
         return (
             <Div className="py-6 text-center">
                 <Label variant={EVariantLabel.caption} color="text-gray-400">
-                    Aucune vente enregistrée pour ce produit sur cette période.
+                    {t('noProductSales')}
                 </Label>
             </Div>
         );
     }
 
     return (
-        <Div role="img" aria-label={`Tendance des ventes pour ${productName}`}>
+        <Div role="img" aria-label={t('trendFor', { name: productName })} dir="ltr">
             <ResponsiveContainer width="100%" height={220}>
-                <ComposedChart data={data} margin={{ top: 8, right: 12, left: -14, bottom: 0 }}>
+                <ComposedChart data={points} margin={{ top: 8, right: 12, left: -14, bottom: 0 }}>
                     <CartesianGrid vertical={false} stroke={chartColors.grid} />
                     <XAxis
                         dataKey="label"

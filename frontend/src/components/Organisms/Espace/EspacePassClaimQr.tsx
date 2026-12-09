@@ -51,7 +51,7 @@ export default function EspacePassClaimQr({
 
     return (
         <Div className="mt-6 rounded-2xl border border-gray-200 bg-white px-5 py-6">
-            <Label variant={EVariantLabel.h5} color="text-gray-900" className="block">
+            <Label as="h2" variant={EVariantLabel.h5} color="text-gray-900" className="block">
                 {t('qrTitle')}
             </Label>
             <Label variant={EVariantLabel.bodySmall} color="text-gray-500" className="mt-1 block">
@@ -68,7 +68,7 @@ export default function EspacePassClaimQr({
                     <img
                         src={dataUrl}
                         alt={t('qrAlt')}
-                        className="size-56 rounded-xl border border-gray-100 bg-white p-2 sm:size-64"
+                        className="size-56 rounded-xl border border-gray-100 bg-[#fff] p-2 sm:size-64"
                     />
                 ) : (
                     <Div className="flex size-56 items-center justify-center sm:size-64">
@@ -81,7 +81,7 @@ export default function EspacePassClaimQr({
                 <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="block">
                     {productName}
                 </Label>
-                <Label variant={EVariantLabel.h5} color="text-primary-500" className="mt-1 block tabular-nums">
+                <Label as="p" variant={EVariantLabel.h5} color="text-primary-500" className="mt-1 block tabular-nums">
                     {formatMoney(total)}
                 </Label>
                 {expiresAt ? (

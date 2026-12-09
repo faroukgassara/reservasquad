@@ -12,8 +12,10 @@ import OrganismTable from '@/components/Organisms/OrganismTable/OrganismTable';
 import Badge from '@/components/Primitives/Badge/Badge';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
 import Label from '@/components/Primitives/Label/Label';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useAuthorization } from '@/hooks/useAuthorization';
 import { formatMoney } from '@/lib/daily-income-api';
 import {
@@ -50,6 +52,7 @@ export default function PosInvoicesPage() {
     const [paymentState, setPaymentState] = useState<'all' | InvoicePaymentState>('all');
     const [filtersOpen, setFiltersOpen] = useState(false);
     const hasActiveFilters = type !== 'all' || status !== 'all' || paymentState !== 'all';
+    const debouncedSearch = useDebouncedValue(search.trim());
 
     useEffect(() => {
         if (authStatus !== 'loading' && !isAdmin) {
@@ -57,13 +60,13 @@ export default function PosInvoicesPage() {
         }
     }, [authStatus, isAdmin, router]);
 
-    const { data, isLoading } = useQuery({
-        queryKey: ['invoices', page, search, type, status, paymentState],
+    const { data, isLoading, isError, refetch } = useQuery({
+        queryKey: ['invoices', page, debouncedSearch, type, status, paymentState],
         queryFn: () =>
             fetchInvoices({
                 page,
                 perPage: PER_PAGE,
-                search: search || undefined,
+                search: debouncedSearch || undefined,
                 type: type === 'all' ? undefined : type,
                 status: status === 'all' ? undefined : status,
                 paymentState: paymentState === 'all' ? undefined : paymentState,
@@ -120,7 +123,7 @@ export default function PosInvoicesPage() {
                         const diffDays = Math.round((now.getTime() - due.getTime()) / (1000 * 60 * 60 * 24));
                         const dueText =
                             diffDays > 0 && diffDays <= 60
-                                ? `il y a ${diffDays} jour${diffDays > 1 ? 's' : ''}`
+                                ? t('daysAgo', { count: diffDays })
                                 : formatPosDate(row.dueDate);
                         return (
                             <Label
@@ -187,8 +190,7 @@ export default function PosInvoicesPage() {
     }, [t]);
 
     const rows = useMemo(() => data?.data ?? [], [data?.data]);
-    const totalUntaxed = useMemo(() => rows.reduce((sum, r) => sum + toAmount(r.untaxed), 0), [rows]);
-    const totalAmount = useMemo(() => rows.reduce((sum, r) => sum + toAmount(r.total), 0), [rows]);
+    const summary = data?.summary;
     const resetPage = () => setPage(1);
 
     if (authStatus === 'loading' || !isAdmin) {
@@ -279,32 +281,53 @@ export default function PosInvoicesPage() {
                         />
                         </Div>
                     </Div>
-                    <OrganismTable<Invoice>
-                        columns={columns}
-                        rows={rows}
-                        pageSize={PER_PAGE}
-                        searchable
-                        searchValue={search}
-                        onSearchChange={(value) => {
-                            setSearch(value);
-                            resetPage();
-                        }}
-                        placeholder={t('searchPlaceholder')}
-                        isLoading={isLoading}
-                        emptyMessage={t('empty')}
-                        page={page}
-                        totalRows={data?.meta?.total ?? 0}
-                        onPageChange={setPage}
-                        onClickRow={(row) => router.push(Routes.Pos.invoice(row.id))}
-                        footerRow={
-                            rows.length > 0
-                                ? {
-                                      untaxed: formatMoney(totalUntaxed),
-                                      total: formatMoney(totalAmount),
-                                  }
-                                : undefined
-                        }
-                    />
+                    {summary ? (
+                        <section
+                            aria-label={t('summaryTitle', { count: summary.count })}
+                            className="rounded-2xl border border-gray-200 bg-white px-4 py-3"
+                        >
+                            <Label as="h2" variant={EVariantLabel.caption} color="text-gray-600" className="block">
+                                {t('summaryTitle', { count: summary.count })}
+                            </Label>
+                            <dl className="mt-1 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                                {[
+                                    [t('untaxed'), summary.untaxed],
+                                    [t('total'), summary.total],
+                                    [t('summaryPaid'), summary.amountPaid],
+                                    [t('amountDueShort'), summary.total - summary.amountPaid],
+                                ].map(([label, value]) => (
+                                    <div key={label} className="min-w-0">
+                                        <dt className="text-xs text-gray-600">{label}</dt>
+                                        <dd className="text-base font-semibold text-gray-900 tabular-nums">
+                                            {formatMoney(Number(value))}
+                                        </dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        </section>
+                    ) : null}
+                    {isError ? (
+                        <ErrorState onRetry={() => void refetch()} />
+                    ) : (
+                        <OrganismTable<Invoice>
+                            columns={columns}
+                            rows={rows}
+                            pageSize={PER_PAGE}
+                            searchable
+                            searchValue={search}
+                            onSearchChange={(value) => {
+                                setSearch(value);
+                                resetPage();
+                            }}
+                            placeholder={t('searchPlaceholder')}
+                            isLoading={isLoading}
+                            emptyMessage={t('empty')}
+                            page={page}
+                            totalRows={data?.meta?.total ?? 0}
+                            onPageChange={setPage}
+                            onClickRow={(row) => router.push(Routes.Pos.invoice(row.id))}
+                        />
+                    )}
                 </Div>
             }
         />

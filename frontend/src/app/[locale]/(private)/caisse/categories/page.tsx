@@ -25,6 +25,7 @@ import {
     updatePosCategory,
     type PosCategory,
 } from '@/lib/pos-api';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import { EBadgeSize, EBadgeType, EButtonSize, EButtonType, ESize, EToastType, IconComponentsEnum } from '@/Enum/Enum';
 import { ITableAction, ITableColumn } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
 
@@ -54,7 +55,7 @@ export default function PosCategoriesPage() {
         }
     }, [authStatus, isAdmin, router]);
 
-    const { data: categories = [], isLoading } = useQuery({
+    const { data: categories = [], isLoading, isError, refetch } = useQuery({
         queryKey: ['pos-categories'],
         queryFn: fetchPosCategories,
         enabled: isAdmin,
@@ -196,9 +197,8 @@ export default function PosCategoriesPage() {
                     cancelBtnText={tCommon('cancel')}
                     onSubmit={() => deleteMutation.mutate(modalState.category.id)}
                     isLoading={deleteMutation.isPending}
-                    icon={IconComponentsEnum.info}
-                    iconBgColor="bg-danger-100"
-                    iconColor="text-danger-600"
+                    danger
+                    itemName={modalState.category.name}
                 />
             );
         }
@@ -225,32 +225,36 @@ export default function PosCategoriesPage() {
                 title={t('title')}
                 subTitle={t('subtitle')}
                 mainSection={
-                    <OrganismTable<PosCategory>
-                        columns={columns}
-                        rows={rows}
-                        pageSize={20}
-                        searchable
-                        searchValue={searchValue}
-                        onSearchChange={setSearchValue}
-                        placeholder={tCommon('search')}
-                        actions={actions}
-                        isLoading={isLoading}
-                        emptyMessage={t('empty')}
-                        primaryAction={
-                            <Button
-                                id="pos-category-add-btn"
-                                type={EButtonType.primary}
-                                size={EButtonSize.medium}
-                                iconPosition="left"
-                                icon={{ name: IconComponentsEnum.plus, size: ESize.sm, color: 'text-white' }}
-                                text={t('create')}
-                                onClick={() => {
-                                    setModalState({ type: 'form', category: null });
-                                    openModal();
-                                }}
-                            />
-                        }
-                    />
+                    isError ? (
+                        <ErrorState onRetry={() => void refetch()} />
+                    ) : (
+                        <OrganismTable<PosCategory>
+                            columns={columns}
+                            rows={rows}
+                            pageSize={20}
+                            searchable
+                            searchValue={searchValue}
+                            onSearchChange={setSearchValue}
+                            placeholder={tCommon('search')}
+                            actions={actions}
+                            isLoading={isLoading}
+                            emptyMessage={t('empty')}
+                            primaryAction={
+                                <Button
+                                    id="pos-category-add-btn"
+                                    type={EButtonType.primary}
+                                    size={EButtonSize.medium}
+                                    iconPosition="left"
+                                    icon={{ name: IconComponentsEnum.plus, size: ESize.sm, color: 'text-white' }}
+                                    text={t('create')}
+                                    onClick={() => {
+                                        setModalState({ type: 'form', category: null });
+                                        openModal();
+                                    }}
+                                />
+                            }
+                        />
+                    )
                 }
             />
         </>

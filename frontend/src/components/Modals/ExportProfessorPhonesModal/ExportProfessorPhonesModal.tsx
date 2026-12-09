@@ -129,6 +129,7 @@ export default function ExportProfessorPhonesModal({
                             id="export-prof-search"
                             leftIcon={IconComponentsEnum.search}
                             rightIcon={search ? IconComponentsEnum.close : undefined}
+                            rightIconLabel={tCommon('clearSearch')}
                             onRightIconClick={() => setSearch('')}
                             placeholder={t('searchPlaceholder')}
                             value={search}
@@ -145,6 +146,7 @@ export default function ExportProfessorPhonesModal({
                         </Label>
                         <Toggle
                             id="export-prof-dedup"
+                            label={t('deduplicate')}
                             checked={deduplicate}
                             onChange={setDeduplicate}
                             size={EToggleSize.sm}

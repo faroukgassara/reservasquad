@@ -41,7 +41,7 @@ export default function EspaceNextChallenge({ summary }: Readonly<{ summary: Stu
                 </Label>
                 <Link
                     href={CHALLENGES_HREF}
-                    className="inline-flex items-center gap-0.5 rounded-md text-xs font-semibold text-primary-600 hover:text-primary-700"
+                    className="-my-3 inline-flex min-h-11 items-center gap-0.5 rounded-md text-xs font-semibold text-primary-600 hover:text-primary-700"
                 >
                     {t('home.seeChallenges')}
                     <Icon
@@ -60,7 +60,7 @@ export default function EspaceNextChallenge({ summary }: Readonly<{ summary: Stu
                         max={next.tier.threshold}
                         barClassName={TRACK_TONE[next.track.track].ring}
                     >
-                        <Label variant={EVariantLabel.h5} color="text-gray-900" className="tabular-nums leading-none">
+                        <Label as="span" variant={EVariantLabel.h5} color="text-gray-900" className="tabular-nums leading-none">
                             {Math.min(next.tier.progress, next.tier.threshold)}
                         </Label>
                         <Label variant={EVariantLabel.caption} color="text-gray-500" className="tabular-nums">
@@ -68,7 +68,7 @@ export default function EspaceNextChallenge({ summary }: Readonly<{ summary: Stu
                         </Label>
                     </ProgressRing>
                     <Div className="min-w-0">
-                        <Label variant={EVariantLabel.h6} color="text-gray-900" className="block">
+                        <Label as="h2" variant={EVariantLabel.h6} color="text-gray-900" className="block">
                             {next.tier.label}
                         </Label>
                         <span className="mt-1.5 inline-flex rounded-full bg-accent-25 px-2.5 py-1 text-xs font-semibold text-accent-600 tabular-nums">
@@ -92,7 +92,7 @@ export default function EspaceNextChallenge({ summary }: Readonly<{ summary: Stu
                         <Icon name={IconComponentsEnum.checkCircle} size={ESize.lg} color="text-success-600" />
                     </span>
                     <Div className="min-w-0">
-                        <Label variant={EVariantLabel.h6} color="text-gray-900" className="block">
+                        <Label as="h2" variant={EVariantLabel.h6} color="text-gray-900" className="block">
                             {ready > 0 ? t('home.allReachedTitle') : t('home.allDoneTitle')}
                         </Label>
                         <Label variant={EVariantLabel.caption} color="text-gray-500" className="mt-0.5 block">

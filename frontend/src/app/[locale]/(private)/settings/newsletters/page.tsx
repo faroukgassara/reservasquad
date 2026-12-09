@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { useSession } from 'next-auth/react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
 import SettingsFrame from '@/components/Organisms/Settings/SettingsFrame';
@@ -14,6 +14,7 @@ import Badge from '@/components/Primitives/Badge/Badge';
 import Div from '@/components/Primitives/Div/Div';
 import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
 import { useModal } from '@/contexts/ModalContext';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useToast } from '@/contexts/ToastContext';
 import { useAuthorization } from '@/hooks/useAuthorization';
 import {
@@ -35,18 +36,12 @@ import {
     IconComponentsEnum,
 } from '@/Enum/Enum';
 import { ITableAction, ITableColumn } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
+import { formatDateTimeNumeric } from '@/lib/date-utils';
 
 const PER_PAGE = 10;
 
 function formatShortDate(value?: string | null): string {
-    if (!value) return '—';
-    return new Date(value).toLocaleDateString('fr-FR', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
+    return formatDateTimeNumeric(value) || '—';
 }
 
 export default function PosNewslettersPage() {
@@ -70,15 +65,17 @@ export default function PosNewslettersPage() {
     const [page, setPage] = useState(1);
     const [search, setSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState<string>('all');
+    const debouncedSearch = useDebouncedValue(search.trim());
     const [deletingId, setDeletingId] = useState<string | null>(null);
 
     const { data, isLoading } = useQuery({
-        queryKey: ['newsletters', page, search, statusFilter],
+        queryKey: ['newsletters', page, debouncedSearch, statusFilter],
+        placeholderData: keepPreviousData,
         queryFn: () =>
             fetchNewsletters({
                 page,
                 perPage: PER_PAGE,
-                search: search || undefined,
+                search: debouncedSearch || undefined,
                 status: statusFilter !== 'all' ? statusFilter : undefined,
             }),
         enabled: isAdmin,
@@ -260,9 +257,8 @@ export default function PosNewslettersPage() {
                         if (deletingId) deleteMutation.mutate(deletingId);
                     }}
                     isLoading={deleteMutation.isPending}
-                    icon={IconComponentsEnum.trash}
-                    iconBgColor="bg-danger-100"
-                    iconColor="text-danger-600"
+                    danger
+                    itemName={data?.data.find((item) => item.id === deletingId)?.subject}
                 />,
             )}
 

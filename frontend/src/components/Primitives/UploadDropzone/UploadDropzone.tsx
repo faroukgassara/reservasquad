@@ -2,8 +2,8 @@
 import React, { useRef, useState, useCallback } from 'react';
 import { twMerge } from 'tailwind-merge';
 import { toast } from "react-toastify";
+import { useTranslations } from 'next-intl';
 import { validateFileSignature, ACCEPTED_TYPES } from '@/common/upload/acceptedTypes';
-import Div from '@/components/Primitives/Div/Div';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
 import { ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
@@ -17,6 +17,7 @@ export default function UploadDropzone({
   className,
   description
 }: Readonly<IUploadDropzone>) {
+  const tCommon = useTranslations('common');
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const matchesMime = (fileType: string, rule: string) => {
@@ -64,14 +65,14 @@ export default function UploadDropzone({
 
     if (unsupportedFiles.length > 0) {
       toast.error(
-        `Type de fichier non supporté: ${unsupportedFiles.map((f) => f.name).join(', ')}`,
+        tCommon('unsupportedFile', { names: unsupportedFiles.map((f) => f.name).join(', ') }),
         { position: 'top-right' }
       );
     }
 
     if (spoofedFiles.length > 0) {
       toast.error(
-        `Fichier corrompu ou falsifié: ${spoofedFiles.map((f) => f.name).join(', ')}`,
+        tCommon('invalidFile', { names: spoofedFiles.map((f) => f.name).join(', ') }),
         { position: 'top-right' }
       );
     }
@@ -79,7 +80,7 @@ export default function UploadDropzone({
     if (acceptedFiles.length === 0) return;
     onFilesSelected(acceptedFiles);
   },
-  [onFilesSelected]
+  [onFilesSelected, tCommon]
 );
 
   const onDrop = (e: React.DragEvent) => {
@@ -90,38 +91,43 @@ export default function UploadDropzone({
 
 
   return (
-    <Div
-      onClick={() => inputRef.current?.click()}
-      onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
-      onDragLeave={() => setIsDragging(false)}
-      onDrop={onDrop}
-      className={twMerge(
-        'flex flex-col items-center justify-center gap-1 py-8 px-6 rounded-xl border border-dashed border-gray-300 bg-white cursor-pointer transition-colors duration-200',
-        isDragging && 'border-primary-400 bg-primary-50/40',
-        className
-      )}
-    >
+    <>
       <input
         ref={inputRef}
         type="file"
         accept={accept}
         multiple={multiple}
         className="hidden"
-        onChange={(e) => handleFiles(e.target.files)}
+        onChange={(e) => {
+          handleFiles(e.target.files);
+          // So that picking the same file again is noticed.
+          e.target.value = '';
+        }}
       />
-
-      <Div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center">
-        <Icon name={IconComponentsEnum.uplaod} size={ESize.md} color="text-gray-600" />
-      </Div>
-
-      <Label variant={EVariantLabel.bodySmall} color="text-primary-500" className="cursor-pointer hover:underline text-center">
-        Parcourir
-      </Label>
-      {description && (
-        <Label variant={EVariantLabel.hint} color="text-gray-600">
-          {description}
+      <button
+        type="button"
+        onClick={() => inputRef.current?.click()}
+        onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={onDrop}
+        className={twMerge(
+          'flex w-full flex-col items-center justify-center gap-1 py-8 px-6 rounded-xl border border-dashed border-gray-300 bg-white cursor-pointer transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-primary-500',
+          isDragging && 'border-primary-400 bg-primary-50/40',
+          className
+        )}
+      >
+        <span className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center">
+          <Icon name={IconComponentsEnum.uplaod} size={ESize.md} color="text-gray-600" />
+        </span>
+        <Label variant={EVariantLabel.bodySmall} color="text-primary-500" className="cursor-pointer hover:underline text-center">
+          {tCommon('browse')}
         </Label>
-      )}
-    </Div>
+        {description && (
+          <Label variant={EVariantLabel.hint} color="text-gray-600">
+            {description}
+          </Label>
+        )}
+      </button>
+    </>
   );
 }

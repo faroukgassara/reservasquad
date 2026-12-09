@@ -1,10 +1,11 @@
 'use client';
 
+import EspacePageHeader from '@/components/Organisms/Espace/EspacePageHeader';
 import { Link } from '@/i18n/navigation';
 import { useTranslation } from '@/features/espace-games/hooks/useTranslation';
 import { GAMES } from '@/features/espace-games/lib/games';
 import { Routes } from '@/lib/routes';
-import { Header } from './Header';
+import { GameIcon } from './GameIcon';
 import { modeLabels } from './ModeTabs';
 
 export function GameHub() {
@@ -12,33 +13,33 @@ export function GameHub() {
 
     return (
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
-            <Header icon="🎲" title={t('hubTitle')} tagline={t('hubTagline')} />
+            <EspacePageHeader title={t('hubTitle')} subtitle={t('hubTagline')} />
             <ul className="grid gap-4 sm:grid-cols-2">
                 {GAMES.map((game) => (
                     <li key={game.slug}>
                         <Link
                             href={Routes.Espace.game(game.slug)}
-                            className="group flex h-full flex-col gap-4 rounded-3xl border border-stone-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-amber-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-500/50 motion-reduce:hover:translate-y-0 dark:border-stone-800 dark:bg-stone-900 dark:hover:border-amber-600"
+                            className="group flex h-full flex-col gap-4 rounded-3xl border border-gray-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-primary-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-500 motion-reduce:hover:translate-y-0"
                         >
-                            <span aria-hidden="true" className="text-5xl">
-                                {game.icon}
+                            <span className="flex size-14 items-center justify-center rounded-2xl bg-primary-25 text-primary-700">
+                                <GameIcon name={game.icon} className="size-8" />
                             </span>
                             <span className="flex flex-col gap-1">
                                 <span className="text-xl font-bold">{t(game.title)}</span>
-                                <span className="text-stone-600 dark:text-stone-400">{t(game.description)}</span>
+                                <span className="text-gray-600">{t(game.description)}</span>
                             </span>
                             <span className="mt-auto flex flex-wrap items-center justify-between gap-2">
                                 <span className="flex gap-1.5">
                                     {game.modes.map((mode) => (
                                         <span
                                             key={mode}
-                                            className="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-600 dark:bg-stone-800 dark:text-stone-300"
+                                            className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600"
                                         >
                                             {t(modeLabels[mode])}
                                         </span>
                                     ))}
                                 </span>
-                                <span className="font-semibold text-amber-600 dark:text-amber-400">
+                                <span className="font-semibold text-accent-600">
                                     {t('play')}{' '}
                                     <span
                                         aria-hidden="true"

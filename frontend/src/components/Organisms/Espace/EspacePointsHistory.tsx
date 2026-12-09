@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
@@ -22,9 +22,11 @@ function isKnownReason(reason: string): reason is KnownReason {
 export default function EspacePointsHistory() {
     const t = useTranslations('espace');
     const formatPoints = useFormatPoints();
-    const historyQuery = useQuery({
+    const historyQuery = useInfiniteQuery({
         queryKey: ['student-points-history'],
-        queryFn: () => fetchStudentPointsHistory(1, 30),
+        queryFn: ({ pageParam }) => fetchStudentPointsHistory(pageParam, 30),
+        initialPageParam: 1,
+        getNextPageParam: (last) => (last.meta.page < last.meta.pageCount ? last.meta.page + 1 : undefined),
     });
 
     if (historyQuery.isLoading) {
@@ -35,7 +37,8 @@ export default function EspacePointsHistory() {
         );
     }
 
-    if (historyQuery.error) {
+    // A failed "load more" keeps the rows already shown.
+    if (historyQuery.error && !historyQuery.data) {
         return (
             <Div className="flex flex-col items-center gap-3 py-10">
                 <Label variant={EVariantLabel.bodySmall} color="text-gray-600">
@@ -51,7 +54,12 @@ export default function EspacePointsHistory() {
         );
     }
 
-    const rows = historyQuery.data?.data ?? [];
+    // A new entry shifts the pages: never list one twice.
+    const rows = [
+        ...new Map(
+            (historyQuery.data?.pages ?? []).flatMap((page) => page.data).map((row) => [row.id, row]),
+        ).values(),
+    ];
     if (rows.length === 0) {
         return (
             <Div className="flex flex-col items-center px-4 py-14 text-center">
@@ -83,6 +91,7 @@ export default function EspacePointsHistory() {
     };
 
     return (
+        <>
         <ul className="space-y-1">
             {rows.map((row) => {
                 const gain = row.delta >= 0;
@@ -128,5 +137,17 @@ export default function EspacePointsHistory() {
                 );
             })}
         </ul>
+        {historyQuery.hasNextPage ? (
+            <Div className="mt-4 flex justify-center">
+                <Button
+                    id="espace-history-more"
+                    type={EButtonType.secondary}
+                    text={t('classement.historyMore')}
+                    isLoading={historyQuery.isFetchingNextPage}
+                    onClick={() => void historyQuery.fetchNextPage()}
+                />
+            </Div>
+        ) : null}
+        </>
     );
 }

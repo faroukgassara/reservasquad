@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
 import { useCallback, useMemo, useState } from 'react';
 import { twMerge } from 'tailwind-merge';
 import UploadDropzone from '@/components/Primitives/UploadDropzone/UploadDropzone';
@@ -49,6 +50,7 @@ export default function ImageUpload({
     previewClassName = 'h-40',
 }: Readonly<IImageUpload>) {
     const { openToast } = useToast();
+    const tCommon = useTranslations('common');
     const displayUrl = useMemo(() => getMediaUrl(value || ''), [value]);
     const [failedUrl, setFailedUrl] = useState<string | null>(null);
     const [isUploading, setIsUploading] = useState(false);
@@ -61,7 +63,7 @@ export default function ImageUpload({
             // 1. Client-side type check
             const isImage = file.type.startsWith('image/') || ALLOWED_IMAGE_TYPES.includes(file.type.toLowerCase());
             if (!isImage) {
-                openToast('Format non supporté', 'Veuillez sélectionner un fichier image valide (JPG, PNG, WebP, GIF).', {
+                openToast(tCommon('imageTypeTitle'), tCommon('imageTypeMessage'), {
                     type: EToastType.ERROR,
                 });
                 return;
@@ -70,7 +72,7 @@ export default function ImageUpload({
             // 2. Client-side size check (maxSizeInMb)
             const maxBytes = maxSizeInMb * 1024 * 1024;
             if (file.size > maxBytes) {
-                openToast('Fichier trop volumineux', `La taille maximale autorisée est de ${maxSizeInMb} Mo.`, {
+                openToast(tCommon('fileTooLargeTitle'), tCommon('fileTooLargeMessage', { size: maxSizeInMb }), {
                     type: EToastType.ERROR,
                 });
                 return;
@@ -85,13 +87,13 @@ export default function ImageUpload({
                 onChange(uploadedUrl);
                 setFailedUrl(null);
             } catch (err: unknown) {
-                const message = err instanceof Error ? err.message : "Erreur lors du téléversement de l'image";
-                openToast('Erreur de téléversement', message, { type: EToastType.ERROR });
+                const message = err instanceof Error ? err.message : tCommon('uploadErrorMessage');
+                openToast(tCommon('uploadErrorTitle'), message, { type: EToastType.ERROR });
             } finally {
                 setIsUploading(false);
             }
         },
-        [maxSizeInMb, onChange, onUpload, openToast, uploadEndpoint]
+        [maxSizeInMb, onChange, onUpload, openToast, tCommon, uploadEndpoint]
     );
 
     return (
@@ -112,7 +114,7 @@ export default function ImageUpload({
                         <Div className="flex size-full flex-col items-center justify-center gap-2 bg-gray-50/80">
                             <Spinner size={ESize.md} color="text-primary-600" />
                             <Label variant={EVariantLabel.caption} color="text-gray-500">
-                                Téléversement...
+                                {tCommon('uploading')}
                             </Label>
                         </Div>
                     ) : !displayUrl || failedUrl === displayUrl ? (
@@ -122,7 +124,7 @@ export default function ImageUpload({
                     ) : (
                         <Image
                             src={displayUrl}
-                            alt="Aperçu"
+                            alt={tCommon('imagePreview')}
                             fill
                             sizes="(max-width: 768px) 100vw, 500px"
                             unoptimized={displayUrl.startsWith('data:') || displayUrl.startsWith('blob:')}
@@ -133,6 +135,7 @@ export default function ImageUpload({
                     <Div className="absolute top-2 end-2 z-10 flex gap-2">
                         <Button
                             id={`${id}-change-btn`}
+                            aria-label={tCommon('edit')}
                             type={EButtonType.secondary}
                             icon={{ name: IconComponentsEnum.edit, size: ESize.md, color: 'text-gray-600' }}
                             iconPosition="only"
@@ -144,6 +147,7 @@ export default function ImageUpload({
                         {onClear && (
                             <Button
                                 id={`${id}-clear-btn`}
+                                aria-label={tCommon('delete')}
                                 type={EButtonType.secondary}
                                 icon={{ name: IconComponentsEnum.trash, size: ESize.md, color: 'text-gray-600' }}
                                 iconPosition="only"
@@ -172,7 +176,7 @@ export default function ImageUpload({
                         <Div className={twMerge('flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-gray-300 bg-gray-50', previewClassName)}>
                             <Spinner size={ESize.md} color="text-primary-600" />
                             <Label variant={EVariantLabel.caption} color="text-gray-500">
-                                Téléversement en cours...
+                                {tCommon('uploading')}
                             </Label>
                         </Div>
                     ) : (
@@ -180,7 +184,7 @@ export default function ImageUpload({
                             onFilesSelected={handleFilesSelected}
                             accept={IMAGE_ACCEPT}
                             multiple={false}
-                            description="Glissez une image ou cliquez pour parcourir (JPG, PNG, WebP, GIF, max 5 Mo)"
+                            description={tCommon('imageHint', { size: maxSizeInMb })}
                         />
                     )}
                 </Div>

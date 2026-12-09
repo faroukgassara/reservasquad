@@ -71,11 +71,11 @@ export function Board({ game, interactive, onPlay }: BoardProps) {
         aria-disabled={!legal}
         onClick={() => legal && onPlay(move)}
         onFocus={() => setFocused({ row, col })}
-        className={`group flex aspect-square items-center justify-center transition focus-visible:z-10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-500/60 ${
-          ultimate ? "rounded-md" : "rounded-2xl border border-stone-200 dark:border-stone-700"
-        } ${inWinningLine ? "bg-amber-200 dark:bg-amber-800/70" : "bg-white dark:bg-stone-900"} ${
-          legal ? "cursor-pointer hover:bg-amber-50 dark:hover:bg-stone-800" : "cursor-default"
-        } ${isLast ? "ring-2 ring-stone-400 dark:ring-stone-500" : ""}`}
+        className={`group flex aspect-square items-center justify-center transition focus-visible:z-10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-500 ${
+          ultimate ? "rounded-md" : "rounded-2xl border border-gray-200"
+        } ${inWinningLine ? "bg-accent-50" : "bg-white"} ${
+          legal ? "cursor-pointer hover:bg-primary-25" : "cursor-default"
+        } ${isLast ? "ring-2 ring-gray-400" : ""}`}
       >
         {mark ? (
           <MarkIcon mark={mark} className="size-3/4 motion-safe:animate-pop-in" />
@@ -117,10 +117,10 @@ export function Board({ game, interactive, onPlay }: BoardProps) {
               ? t("boardWonBy", { board: board + 1, mark: status })
               : t("smallBoard", { board: board + 1 });
         const background = winningLine?.includes(board)
-          ? "bg-amber-300 dark:bg-amber-700"
+          ? "bg-accent-100"
           : playableBoards.has(board)
-            ? "bg-amber-200 ring-2 ring-amber-400 dark:bg-amber-900/70 dark:ring-amber-600"
-            : "bg-stone-200 dark:bg-stone-800";
+            ? "bg-primary-100 ring-2 ring-primary-500"
+            : "bg-gray-200";
         const dimmed = !outcome && status === null && !playableBoards.has(board);
         const boardRow = Math.floor(board / 3) * 3;
         const boardCol = (board % 3) * 3;
@@ -136,7 +136,7 @@ export function Board({ game, interactive, onPlay }: BoardProps) {
             {status && status !== "draw" && (
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-white/75 motion-safe:animate-pop-in dark:bg-stone-900/75"
+                className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-white/75 motion-safe:animate-pop-in"
               >
                 <MarkIcon mark={status} className="size-4/5" />
               </div>

@@ -77,8 +77,15 @@ const UserMenu = ({ name }: IUserMenu) => {
                 setOpen(false);
             }
         };
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setOpen(false);
+        };
         document.addEventListener('mousedown', handlePointerDown);
-        return () => document.removeEventListener('mousedown', handlePointerDown);
+        document.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.removeEventListener('mousedown', handlePointerDown);
+            document.removeEventListener('keydown', handleKeyDown);
+        };
     }, [open]);
 
     return (
@@ -91,7 +98,7 @@ const UserMenu = ({ name }: IUserMenu) => {
                 aria-label={name}
                 onClick={() => setOpen((value) => !value)}
                 className={twMerge(
-                    'flex cursor-pointer items-center gap-1 rounded-full p-0.5 transition-colors hover:bg-gray-100',
+                    'flex min-h-11 cursor-pointer items-center gap-1 rounded-full p-0.5 transition-colors hover:bg-gray-100',
                     open && 'bg-gray-100',
                 )}
             >

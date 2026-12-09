@@ -53,10 +53,10 @@ const Tooltip = ({ content, children, placement = 'right', disabled = false, cla
                     <div
                         ref={setFloating}
                         style={{ ...floatingStyles, zIndex: zIndex.tooltip }}
-                        className="pointer-events-none rounded-lg bg-gray-900 px-2.5 py-1.5 shadow-lg"
+                        className="pointer-events-none rounded-lg bg-black px-2.5 py-1.5 shadow-lg dark:ring-1 dark:ring-gray-300"
                         {...getFloatingProps()}
                     >
-                        <Label variant={EVariantLabel.caption} color="text-gray-25" className="whitespace-nowrap font-medium">
+                        <Label variant={EVariantLabel.caption} color="text-white" className="whitespace-nowrap font-medium">
                             {content}
                         </Label>
                     </div>

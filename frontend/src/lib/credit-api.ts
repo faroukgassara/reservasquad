@@ -53,6 +53,8 @@ export interface CreditRecord extends CreditTotals {
 
 export interface CreditClientDetail extends CreditClientRecord, CreditTotals {
     credits: CreditRecord[];
+    /** The client has a student account, which is where the photo is kept. */
+    canSetPhoto?: boolean;
 }
 
 export interface CreditSummary extends CreditTotals {
@@ -157,6 +159,14 @@ export async function setClientPassword(id: string, password: string): Promise<{
     const res = await api.post(`/api/credits/clients/${id}/password`, { password }, headers);
     if (!isSuccess(res.status)) throw errorFrom(res.data, 'Failed to set the password');
     return unwrapData<{ created: boolean; email: string }>(res.data as { data?: { created: boolean; email: string } });
+}
+
+export async function setClientPhoto(id: string, file: File): Promise<void> {
+    const headers = await CommonFunction.createHeaders({ withToken: true, contentType: null });
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await api.post(`/api/credits/clients/${id}/photo`, formData, headers);
+    if (!isSuccess(res.status)) throw errorFrom(res.data, 'Failed to change the photo');
 }
 
 export interface CreditClientInput {

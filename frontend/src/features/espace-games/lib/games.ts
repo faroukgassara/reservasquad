@@ -1,10 +1,11 @@
+import type { GameIconName } from "../components/GameIcon";
 import type { MessageKey } from "./i18n";
 
 export type GameModeId = "solo" | "local" | "duel";
 
 export interface GameInfo {
   slug: string;
-  icon: string;
+  icon: GameIconName;
   title: MessageKey;
   tagline: MessageKey;
   description: MessageKey;
@@ -15,7 +16,7 @@ export interface GameInfo {
 export const GAMES = [
   {
     slug: "vache-toro",
-    icon: "🐂",
+    icon: "numbers",
     title: "appTitle",
     tagline: "tagline",
     description: "vacheToroDescription",
@@ -23,7 +24,7 @@ export const GAMES = [
   },
   {
     slug: "tic-tac-toe",
-    icon: "❌",
+    icon: "grid",
     title: "tttTitle",
     tagline: "tttTagline",
     description: "tttDescription",
@@ -31,7 +32,7 @@ export const GAMES = [
   },
   {
     slug: "tiki-taka-toe",
-    icon: "⚽",
+    icon: "ball",
     title: "tikiTitle",
     tagline: "tikiTagline",
     description: "tikiDescription",
@@ -39,7 +40,7 @@ export const GAMES = [
   },
   {
     slug: "chkobba",
-    icon: "🃏",
+    icon: "cards",
     title: "chkTitle",
     tagline: "chkTagline",
     description: "chkDescription",

@@ -4,14 +4,13 @@ import { motion } from 'framer-motion';
 import { useTranslations } from 'next-intl';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
-import { isEspaceNavActive, useEspaceNavLinks } from '@/components/Organisms/Espace/EspaceNavLinks';
+import { ESPACE_TAB_LINKS, isEspaceNavActive } from '@/components/Organisms/Espace/EspaceNavLinks';
 import { ESize, EVariantLabel } from '@/Enum/Enum';
 import { Link, usePathname } from '@/i18n/navigation';
 
 export default function EspaceBottomNav() {
     const t = useTranslations('espace');
     const pathname = usePathname();
-    const navLinks = useEspaceNavLinks();
 
     return (
         <nav
@@ -19,7 +18,7 @@ export default function EspaceBottomNav() {
             className="border-t border-gray-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
         >
             <ul className="mx-auto flex max-w-lg">
-                {navLinks.map((link) => {
+                {ESPACE_TAB_LINKS.map((link) => {
                     const active = isEspaceNavActive(pathname, link.href);
                     const tone = active ? 'text-primary-500' : 'text-gray-500';
 

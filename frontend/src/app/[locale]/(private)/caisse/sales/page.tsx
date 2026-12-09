@@ -11,7 +11,10 @@ import OrganismTable from '@/components/Organisms/OrganismTable/OrganismTable';
 import Badge from '@/components/Primitives/Badge/Badge';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
+import PosFilterBar, { EMPTY_RANGE, dateRangeParams, type PosDateRange } from '@/components/Organisms/Pos/PosFilterBar';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useAuthorization } from '@/hooks/useAuthorization';
 import { formatMoney } from '@/lib/daily-income-api';
 import {
@@ -32,9 +35,12 @@ const PER_PAGE = 20;
 const SALE_STATUSES: SaleOrderStatus[] = ['DRAFT', 'SENT', 'CONFIRMED', 'CANCELLED'];
 
 type StatusFilter = 'all' | SaleOrderStatus;
+type SortValue = 'date-desc' | 'date-asc' | 'total-desc' | 'total-asc';
 
 export default function PosSalesPage() {
     const t = useTranslations('pos.sales');
+    const tDocuments = useTranslations('pos.documents');
+    const tCommon = useTranslations('common');
     const router = useRouter();
     const { status: authStatus } = useSession();
     const { isAllowed } = useAuthorization();
@@ -42,6 +48,10 @@ export default function PosSalesPage() {
     const [page, setPage] = useState(1);
     const [search, setSearch] = useState('');
     const [status, setStatus] = useState<StatusFilter>('all');
+    const [range, setRange] = useState<PosDateRange>(EMPTY_RANGE);
+    const [sort, setSort] = useState<SortValue>('date-desc');
+    const debouncedSearch = useDebouncedValue(search.trim());
+    const isFiltered = !!(range.from || range.to) || status !== 'all' || sort !== 'date-desc';
 
     useEffect(() => {
         if (authStatus !== 'loading' && !isAdmin) {
@@ -49,14 +59,17 @@ export default function PosSalesPage() {
         }
     }, [authStatus, isAdmin, router]);
 
-    const { data, isLoading } = useQuery({
-        queryKey: ['sale-orders', page, search, status],
+    const { data, isLoading, isError, refetch } = useQuery({
+        queryKey: ['sale-orders', page, debouncedSearch, status, range, sort],
         queryFn: () =>
             fetchSaleOrders({
                 page,
                 perPage: PER_PAGE,
-                search: search || undefined,
+                search: debouncedSearch || undefined,
                 status: status === 'all' ? undefined : status,
+                ...dateRangeParams(range),
+                sortBy: sort.startsWith('total') ? 'total' : 'date',
+                sortOrder: sort.endsWith('asc') ? 'asc' : 'desc',
             }),
         enabled: isAdmin,
     });
@@ -164,37 +177,73 @@ export default function PosSalesPage() {
             }
             mainSection={
                 <Div className="space-y-3">
-                    <Div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                        <OrganismPosBillingTabs active="quotations" />
+                    <OrganismPosBillingTabs active="quotations" />
+                    <PosFilterBar
+                        id="sales-filter"
+                        range={range}
+                        onRangeChange={(next) => {
+                            setRange(next);
+                            setPage(1);
+                        }}
+                        onReset={
+                            isFiltered
+                                ? () => {
+                                      setRange(EMPTY_RANGE);
+                                      setStatus('all');
+                                      setSort('date-desc');
+                                      setPage(1);
+                                  }
+                                : undefined
+                        }
+                    >
                         <Dropdown
-                            leftIcon="filter"
+                            label={t('status')}
                             options={statusOptions}
                             value={status}
                             onChange={(value) => {
                                 setStatus(value as StatusFilter);
                                 setPage(1);
                             }}
-                            containerClassName="w-full sm:w-56"
+                            containerClassName="w-full sm:w-52"
                         />
-                    </Div>
-                    <OrganismTable<SaleOrder>
-                        columns={columns}
-                        rows={data?.data ?? []}
-                        pageSize={PER_PAGE}
-                        searchable
-                        searchValue={search}
-                        onSearchChange={(value) => {
-                            setSearch(value);
-                            setPage(1);
-                        }}
-                        placeholder={t('searchPlaceholder')}
-                        isLoading={isLoading}
-                        emptyMessage={t('empty')}
-                        page={page}
-                        totalRows={data?.meta?.total ?? 0}
-                        onPageChange={setPage}
-                        onClickRow={(row) => router.push(Routes.Pos.sale(row.id))}
-                    />
+                        <Dropdown
+                            label={tCommon('sort')}
+                            options={[
+                                { value: 'date-desc', label: tDocuments('sortNewest') },
+                                { value: 'date-asc', label: tDocuments('sortOldest') },
+                                { value: 'total-desc', label: tDocuments('sortHighest') },
+                                { value: 'total-asc', label: tDocuments('sortLowest') },
+                            ]}
+                            value={sort}
+                            onChange={(value) => {
+                                setSort(value as SortValue);
+                                setPage(1);
+                            }}
+                            containerClassName="w-full sm:w-52"
+                        />
+                    </PosFilterBar>
+                    {isError ? (
+                        <ErrorState onRetry={() => void refetch()} />
+                    ) : (
+                        <OrganismTable<SaleOrder>
+                            columns={columns}
+                            rows={data?.data ?? []}
+                            pageSize={PER_PAGE}
+                            searchable
+                            searchValue={search}
+                            onSearchChange={(value) => {
+                                setSearch(value);
+                                setPage(1);
+                            }}
+                            placeholder={t('searchPlaceholder')}
+                            isLoading={isLoading}
+                            emptyMessage={t('empty')}
+                            page={page}
+                            totalRows={data?.meta?.total ?? 0}
+                            onPageChange={setPage}
+                            onClickRow={(row) => router.push(Routes.Pos.sale(row.id))}
+                        />
+                    )}
                 </Div>
             }
         />

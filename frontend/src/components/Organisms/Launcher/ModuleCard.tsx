@@ -109,7 +109,7 @@ const ModuleCard = ({
                         title={title}
                         className="truncate outline-none after:absolute after:inset-0 after:content-['']"
                     >
-                        <Label variant={EVariantLabel.h5} color="text-gray-900" className="cursor-pointer font-bold!">
+                        <Label as="h2" variant={EVariantLabel.h5} color="text-gray-900" className="cursor-pointer font-bold!">
                             {title}
                         </Label>
                     </Link>
@@ -159,6 +159,7 @@ const ModuleCard = ({
                         </dt>
                         <dd>
                             <Label
+                                as="span"
                                 variant={EVariantLabel.h4}
                                 color="text-gray-900"
                                 className="cursor-pointer font-bold! tabular-nums break-words"

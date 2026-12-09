@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 import { EInputSize, EInputStatus, ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { INPUT_SIZES, INPUT_STATUS_FIELD, INPUT_STATUS_HINT_COLOR, INPUT_STATUS_ICON_COLOR } from '@/common/Data/Data';
@@ -9,7 +10,7 @@ import { formatDateDisplay, hasDateValue, resolveInputStatus } from './datePicke
 import Label from '../Label/Label';
 import Icon from '../Icon/Icon';
 import DatePickerCalendar from './DatePickerCalendar';
-import { useFloatingPopover } from './useFloatingPopover';
+import { useFloatingDialog } from './useFloatingPopover';
 
 export interface IDatePickerFieldProps {
     id: string;
@@ -73,13 +74,14 @@ const DatePickerField = ({
     size = EInputSize.medium,
     className,
     containerClassName,
-    placeholder = 'jj/mm/aaaa',
+    placeholder,
     hintText,
     onChange,
 }: IDatePickerFieldProps) => {
+    const tCommon = useTranslations('common');
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
-    const { mounted, triggerRef, popoverRef, popoverStyle } = useFloatingPopover(isOpen);
+    const { mounted, triggerRef, popoverRef, popoverStyle, attachPopover } = useFloatingDialog(isOpen, () => setIsOpen(false));
     const resolvedStatus = resolveInputStatus(error, status);
     const sizeConfig = INPUT_SIZES[size];
     const iconColor = INPUT_STATUS_ICON_COLOR[resolvedStatus];
@@ -111,10 +113,11 @@ const DatePickerField = ({
         isOpen && !disabled && mounted
             ? createPortal(
                   <div
-                      ref={popoverRef}
+                      ref={attachPopover}
                       id={calendarId}
                       role="dialog"
-                      aria-label="Calendrier"
+                      data-floating
+                      aria-label={tCommon('calendar')}
                       style={popoverStyle}
                       className="w-max max-w-[calc(100vw-1rem)]"
                   >
@@ -154,7 +157,8 @@ const DatePickerField = ({
                     disabled={disabled}
                     aria-expanded={isOpen}
                     aria-haspopup="dialog"
-                    aria-controls={calendarId}
+                    aria-controls={isOpen ? calendarId : undefined}
+                    aria-describedby={`${id}-value`}
                     onClick={() => !disabled && setIsOpen((open) => !open)}
                     className={getDateFieldWrapperClassName({
                         status: resolvedStatus,
@@ -178,6 +182,7 @@ const DatePickerField = ({
                         </Label>
                     ) : null}
                     <Label
+                        id={`${id}-value`}
                         variant={EVariantLabel.bodySmall}
                         color={filled ? 'text-gray-900' : 'text-gray-400'}
                         className={twMerge(
@@ -187,7 +192,7 @@ const DatePickerField = ({
                             sizeConfig.text,
                         )}
                     >
-                        {displayValue || placeholder}
+                        {displayValue || (placeholder ?? tCommon('datePlaceholder'))}
                     </Label>
                     <Icon
                         name={IconComponentsEnum.calendar}

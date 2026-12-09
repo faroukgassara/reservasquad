@@ -13,7 +13,7 @@ export default function RouteError({ error, retry }: Readonly<{ error: unknown; 
 
     return (
         <div role="alert" className="flex min-h-[60dvh] flex-col items-center justify-center gap-3 px-4 text-center">
-            <h2 className="text-lg font-semibold text-gray-900">{t('pageErrorTitle')}</h2>
+            <h1 className="text-lg font-semibold text-gray-900">{t('pageErrorTitle')}</h1>
             <p className="max-w-sm text-sm text-gray-500">{t('pageErrorBody')}</p>
             <button
                 type="button"

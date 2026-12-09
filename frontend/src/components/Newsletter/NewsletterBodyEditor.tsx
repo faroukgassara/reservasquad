@@ -7,6 +7,7 @@ import { useToast } from '@/contexts/ToastContext';
 import { ESize, EToastType } from '@/Enum/Enum';
 import { uploadNewsletterMedia } from '@/lib/newsletter-api';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
+import { useDialog } from '@/hooks/useDialog';
 
 interface NewsletterBodyEditorProps {
     value: string;
@@ -52,6 +53,8 @@ export default function NewsletterBodyEditor({
     const [linkUrl, setLinkUrl] = useState('');
     const [linkText, setLinkText] = useState('');
     const [showImageUrlModal, setShowImageUrlModal] = useState(false);
+    const linkDialogRef = useDialog(() => setShowLinkModal(false));
+    const imageDialogRef = useDialog(() => setShowImageUrlModal(false));
     const [imageUrl, setImageUrl] = useState('');
     const [imageAlt, setImageAlt] = useState('');
 
@@ -570,8 +573,8 @@ export default function NewsletterBodyEditor({
             {/* Link insertion mini modal */}
             {showLinkModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-                    <div className="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-5 shadow-xl">
-                        <h3 className="mb-3 text-base font-bold text-gray-900">{t('linkModalTitle')}</h3>
+                    <div ref={linkDialogRef} role="dialog" aria-modal="true" aria-labelledby="newsletter-link-title" className="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-5 shadow-xl">
+                        <h3 id="newsletter-link-title" className="mb-3 text-base font-bold text-gray-900">{t('linkModalTitle')}</h3>
                         <div className="space-y-3">
                             <div>
                                 <label className="block text-xs font-semibold text-gray-700 mb-1">
@@ -623,8 +626,8 @@ export default function NewsletterBodyEditor({
             {/* Image URL insertion mini modal */}
             {showImageUrlModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-                    <div className="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-5 shadow-xl">
-                        <h3 className="mb-3 text-base font-bold text-gray-900">{t('imageUrlModalTitle')}</h3>
+                    <div ref={imageDialogRef} role="dialog" aria-modal="true" aria-labelledby="newsletter-image-title" className="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-5 shadow-xl">
+                        <h3 id="newsletter-image-title" className="mb-3 text-base font-bold text-gray-900">{t('imageUrlModalTitle')}</h3>
                         <div className="space-y-3">
                             <div>
                                 <label className="block text-xs font-semibold text-gray-700 mb-1">

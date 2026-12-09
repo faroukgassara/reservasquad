@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useForm } from '@tanstack/react-form';
+import { useCallback, useEffect, useState } from 'react';
+import { useForm, useStore } from '@tanstack/react-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
@@ -87,7 +87,7 @@ function PanelHeader({
                 <Icon name={icon} size={ESize.sm} color="text-white" />
             </Div>
             <Div className="flex min-w-0 flex-col gap-0.5">
-                <Label variant={EVariantLabel.h6} color="text-gray-900" className="font-bold!">
+                <Label as="h2" variant={EVariantLabel.h6} color="text-gray-900" className="font-bold!">
                     {title}
                 </Label>
                 <Label variant={EVariantLabel.caption} color="text-gray-500">
@@ -98,7 +98,12 @@ function PanelHeader({
     );
 }
 
-function DailyIncomeSettingsForm({ settings }: Readonly<{ settings: DailyIncomeSettings }>) {
+type DirtyReport = (dirty: boolean) => void;
+
+function DailyIncomeSettingsForm({
+    settings,
+    onDirtyChange,
+}: Readonly<{ settings: DailyIncomeSettings; onDirtyChange: DirtyReport }>) {
     const t = useTranslations('settings');
     const tCommon = useTranslations('common');
     const queryClient = useQueryClient();
@@ -153,6 +158,10 @@ function DailyIncomeSettingsForm({ settings }: Readonly<{ settings: DailyIncomeS
         });
     }, [settings, form]);
 
+    const values = useStore(form.store, (state) => state.values);
+    const dirty = BUCKETS.some((bucket) => values[bucket.key] !== initialValues[bucket.key]);
+    useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
+
     const percentValidator = ({ value }: { value: string }) => {
         const n = Number(value);
         return !Number.isFinite(n) || n < 0 || n > 100 ? '0 - 100%' : undefined;
@@ -177,7 +186,7 @@ function DailyIncomeSettingsForm({ settings }: Readonly<{ settings: DailyIncomeS
                             <Div className="bg-primary-500 px-5 pb-5 pt-4 sm:px-6">
                                 <Div className="flex flex-wrap items-start justify-between gap-4">
                                     <Div className="flex min-w-0 flex-col gap-0.5">
-                                        <Label variant={EVariantLabel.h6} color="text-white" className="font-bold!">
+                                        <Label as="h2" variant={EVariantLabel.h6} color="text-white" className="font-bold!">
                                             {t('dailyIncomeTitle')}
                                         </Label>
                                         <Label variant={EVariantLabel.caption} color="text-primary-50">
@@ -186,6 +195,7 @@ function DailyIncomeSettingsForm({ settings }: Readonly<{ settings: DailyIncomeS
                                     </Div>
                                     <Div className="flex items-baseline gap-2">
                                         <Label
+                                            as="p"
                                             variant={EVariantLabel.h2}
                                             color="text-white"
                                             className="font-bold! leading-none tabular-nums"
@@ -275,21 +285,20 @@ function DailyIncomeSettingsForm({ settings }: Readonly<{ settings: DailyIncomeS
                 </Div>
             </section>
 
-            <form.Subscribe selector={(state) => state.values}>
-                {(values) => (
-                    <UnsavedBar
-                        visible={BUCKETS.some((bucket) => values[bucket.key] !== initialValues[bucket.key])}
-                        isSaving={mutation.isPending}
-                        onDiscard={() => form.reset(initialValues)}
-                        onSave={() => form.handleSubmit()}
-                    />
-                )}
-            </form.Subscribe>
+            <UnsavedBar
+                visible={dirty}
+                isSaving={mutation.isPending}
+                onDiscard={() => form.reset(initialValues)}
+                onSave={() => form.handleSubmit()}
+            />
         </Div>
     );
 }
 
-function CaisseSettingsForm({ settings }: Readonly<{ settings: PosSettings }>) {
+function CaisseSettingsForm({
+    settings,
+    onDirtyChange,
+}: Readonly<{ settings: PosSettings; onDirtyChange: DirtyReport }>) {
     const t = useTranslations('settings');
     const tCommon = useTranslations('common');
     const queryClient = useQueryClient();
@@ -328,6 +337,13 @@ function CaisseSettingsForm({ settings }: Readonly<{ settings: PosSettings }>) {
             syncDailyIncome: settings.syncDailyIncome,
         });
     }, [settings, form]);
+
+    const values = useStore(form.store, (state) => state.values);
+    const dirty =
+        values.defaultOpeningCash !== initialValues.defaultOpeningCash ||
+        values.allowCashierOverride !== initialValues.allowCashierOverride ||
+        values.syncDailyIncome !== initialValues.syncDailyIncome;
+    useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
     return (
         <Div>
@@ -387,7 +403,7 @@ function CaisseSettingsForm({ settings }: Readonly<{ settings: PosSettings }>) {
                                         {t('allowOverrideHint')}
                                     </Label>
                                 </Div>
-                                <Toggle id="settings-allow-override" checked={state.value} onChange={handleChange} />
+                                <Toggle id="settings-allow-override" label={t('allowOverride')} checked={state.value} onChange={handleChange} />
                             </Div>
                         )}
                     </form.Field>
@@ -403,27 +419,19 @@ function CaisseSettingsForm({ settings }: Readonly<{ settings: PosSettings }>) {
                                         {t('syncDailyIncomeHint')}
                                     </Label>
                                 </Div>
-                                <Toggle id="settings-sync-daily-income" checked={state.value} onChange={handleChange} />
+                                <Toggle id="settings-sync-daily-income" label={t('syncDailyIncome')} checked={state.value} onChange={handleChange} />
                             </Div>
                         )}
                     </form.Field>
                 </Div>
             </section>
 
-            <form.Subscribe selector={(state) => state.values}>
-                {(values) => (
-                    <UnsavedBar
-                        visible={
-                            values.defaultOpeningCash !== initialValues.defaultOpeningCash ||
-                            values.allowCashierOverride !== initialValues.allowCashierOverride ||
-                            values.syncDailyIncome !== initialValues.syncDailyIncome
-                        }
-                        isSaving={mutation.isPending}
-                        onDiscard={() => form.reset(initialValues)}
-                        onSave={() => form.handleSubmit()}
-                    />
-                )}
-            </form.Subscribe>
+            <UnsavedBar
+                visible={dirty}
+                isSaving={mutation.isPending}
+                onDiscard={() => form.reset(initialValues)}
+                onSave={() => form.handleSubmit()}
+            />
         </Div>
     );
 }
@@ -479,14 +487,8 @@ function PresenceTierEditor({
                         <Div key={`${track}-${tier.key}-${index}`} className="flex flex-col gap-3 px-5 py-4 sm:px-6">
                             <Div className="grid gap-3 sm:grid-cols-2">
                                 <Input
-                                    id={`${track}-key-${index}`}
-                                    size={EInputSize.small}
-                                    label={t('tierKey')}
-                                    value={tier.key}
-                                    onChange={(e) => patch(index, { key: e.target.value })}
-                                />
-                                <Input
                                     id={`${track}-label-${index}`}
+                                    containerClassName="sm:col-span-2"
                                     size={EInputSize.small}
                                     label={t('tierLabel')}
                                     value={tier.label}
@@ -542,7 +544,8 @@ function PresenceTierEditor({
 function PresenceSettingsForm({
     settings,
     products,
-}: Readonly<{ settings: PresenceRewardSettings; products: PosProduct[] }>) {
+    onDirtyChange,
+}: Readonly<{ settings: PresenceRewardSettings; products: PosProduct[]; onDirtyChange: DirtyReport }>) {
     const tp = useTranslations('settings.presence');
     const tCommon = useTranslations('common');
     const { openToast } = useToast();
@@ -570,6 +573,7 @@ function PresenceSettingsForm({
         JSON.stringify(draft.stampTiers) !== JSON.stringify(settings.stampTiers) ||
         JSON.stringify(draft.monthlyTiers) !== JSON.stringify(settings.monthlyTiers) ||
         JSON.stringify(draft.streakTiers) !== JSON.stringify(settings.streakTiers);
+    useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
     return (
         <Div className="flex flex-col gap-4">
@@ -590,6 +594,7 @@ function PresenceSettingsForm({
                     </Div>
                     <Toggle
                         id="settings-presence-enabled"
+                        label={tp('enabled')}
                         checked={draft.enabled}
                         onChange={(enabled) => setDraft((prev) => ({ ...prev, enabled }))}
                     />
@@ -635,6 +640,11 @@ export default function SettingsPage() {
     const { isAllowed } = useAuthorization();
     const isAdmin = isAllowed({ anyRoles: ['ADMIN'] });
     const activeTab = useSettingsSection();
+    const [dirty, setDirty] = useState({ allocation: false, caisse: false, presence: false, wheel: false });
+    const markAllocation = useCallback((value: boolean) => setDirty((d) => ({ ...d, allocation: value })), []);
+    const markCaisse = useCallback((value: boolean) => setDirty((d) => ({ ...d, caisse: value })), []);
+    const markPresence = useCallback((value: boolean) => setDirty((d) => ({ ...d, presence: value })), []);
+    const markWheel = useCallback((value: boolean) => setDirty((d) => ({ ...d, wheel: value })), []);
 
     useEffect(() => {
         if (!isAdmin) router.replace(Routes.Launcher);
@@ -708,17 +718,23 @@ export default function SettingsPage() {
             );
         }
         return (
-            <SettingsFrame>
+            <SettingsFrame dirty={dirty}>
                     <Div className={activeTab === 'allocation' ? '' : 'hidden'}>
-                        <DailyIncomeSettingsForm settings={incomeSettings} />
+                        <DailyIncomeSettingsForm settings={incomeSettings} onDirtyChange={markAllocation} />
                     </Div>
                     <Div className={activeTab === 'caisse' ? '' : 'hidden'}>
-                        <CaisseSettingsForm settings={posData} />
+                        <CaisseSettingsForm settings={posData} onDirtyChange={markCaisse} />
                     </Div>
                     <Div className={activeTab === 'presence' ? '' : 'hidden'}>
-                        <PresenceSettingsForm settings={presenceSettings} products={posProducts} />
+                        <PresenceSettingsForm
+                            settings={presenceSettings}
+                            products={posProducts}
+                            onDirtyChange={markPresence}
+                        />
                     </Div>
-                    {activeTab === 'wheel' ? <OrganismWheelSettings products={posProducts} /> : null}
+                    <Div className={activeTab === 'wheel' ? '' : 'hidden'}>
+                        <OrganismWheelSettings products={posProducts} onDirtyChange={markWheel} />
+                    </Div>
             </SettingsFrame>
         );
     };

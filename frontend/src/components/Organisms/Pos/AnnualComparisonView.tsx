@@ -213,11 +213,11 @@ export default function AnnualComparisonView({
         const fullTitle = monthRow ? String(monthRow.monthFull) : String(label);
 
         return (
-            <Div className="min-w-56 rounded-xl border border-gray-200/80 bg-white p-3.5 shadow-xl dark:border-gray-700 dark:bg-gray-800">
+            <Div className="min-w-56 rounded-xl border border-gray-200/80 bg-white p-3.5 shadow-xl">
                 <Label
                     variant={EVariantLabel.caption}
                     color="text-gray-900"
-                    className="mb-2 block border-b border-gray-100 pb-1.5 font-bold dark:border-gray-700 dark:text-gray-100"
+                    className="mb-2 block border-b border-gray-100 pb-1.5 font-bold"
                 >
                     {fullTitle}
                 </Label>
@@ -233,11 +233,11 @@ export default function AnnualComparisonView({
                                         className="size-2.5 shrink-0 rounded-full"
                                         style={{ backgroundColor: entry.color }}
                                     />
-                                    <span className="font-semibold text-gray-700 dark:text-gray-300">
+                                    <span className="font-semibold text-gray-700">
                                         {yr}
                                     </span>
                                 </Div>
-                                <span className="font-bold tabular-nums text-gray-900 dark:text-white">
+                                <span className="font-bold tabular-nums text-gray-900">
                                     {formatValue(val, metric)}
                                 </span>
                             </Div>
@@ -258,7 +258,7 @@ export default function AnnualComparisonView({
 
     if (years.length === 0) {
         return (
-            <Div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50/50 p-6 text-center dark:border-gray-700 dark:bg-gray-800/40">
+            <Div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50/50 p-6 text-center">
                 <Label variant={EVariantLabel.body} color="text-gray-400">
                     {t('noDataAvailable')}
                 </Label>
@@ -269,14 +269,15 @@ export default function AnnualComparisonView({
     return (
         <Div className="space-y-6">
             {/* 1. Header with Title, Category Badge & Controls */}
-            <Div className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-2xs dark:border-gray-800 dark:bg-gray-900 sm:p-5">
+            <Div className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-2xs sm:p-5">
                 <Div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                     <Div>
                         <Div className="flex flex-wrap items-center gap-2">
                             <Label
+                                as="h2"
                                 variant={EVariantLabel.h4}
                                 color="text-gray-900"
-                                className="font-bold tracking-tight dark:text-gray-100"
+                                className="font-bold tracking-tight"
                             >
                                 {t('annualComparisonTitle')}
                             </Label>
@@ -298,14 +299,14 @@ export default function AnnualComparisonView({
                     <Div className="flex flex-wrap items-center gap-2.5">
                         {/* Metric segmented pill */}
                         {showMetricSelector && (
-                            <Div className="inline-flex rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
+                            <Div className="inline-flex rounded-xl bg-gray-100 p-1">
                                 <button
                                     type="button"
                                     id="metric-revenue-btn"
-                                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                                    className={`min-h-11 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
                                         metric === 'revenue'
-                                            ? 'bg-white text-primary-900 shadow-xs dark:bg-gray-700 dark:text-white'
-                                            : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
+                                            ? 'bg-white text-primary-900 shadow-xs'
+                                            : 'text-gray-600 hover:text-gray-900'
                                     }`}
                                     onClick={() => setMetric('revenue')}
                                 >
@@ -314,10 +315,10 @@ export default function AnnualComparisonView({
                                 <button
                                     type="button"
                                     id="metric-units-btn"
-                                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                                    className={`min-h-11 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
                                         metric === 'units'
-                                            ? 'bg-white text-primary-900 shadow-xs dark:bg-gray-700 dark:text-white'
-                                            : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
+                                            ? 'bg-white text-primary-900 shadow-xs'
+                                            : 'text-gray-600 hover:text-gray-900'
                                     }`}
                                     onClick={() => setMetric('units')}
                                 >
@@ -326,10 +327,10 @@ export default function AnnualComparisonView({
                                 <button
                                     type="button"
                                     id="metric-orders-btn"
-                                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                                    className={`min-h-11 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
                                         metric === 'orders'
-                                            ? 'bg-white text-primary-900 shadow-xs dark:bg-gray-700 dark:text-white'
-                                            : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
+                                            ? 'bg-white text-primary-900 shadow-xs'
+                                            : 'text-gray-600 hover:text-gray-900'
                                     }`}
                                     onClick={() => setMetric('orders')}
                                 >
@@ -339,14 +340,14 @@ export default function AnnualComparisonView({
                         )}
 
                         {/* Chart style toggle (Lines vs Bars) */}
-                        <Div className="inline-flex rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
+                        <Div className="inline-flex rounded-xl bg-gray-100 p-1">
                             <button
                                 type="button"
                                 id="chart-type-lines"
-                                className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all ${
+                                className={`min-h-11 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all ${
                                     chartType === 'lines'
-                                        ? 'bg-white text-primary-900 shadow-xs dark:bg-gray-700 dark:text-white'
-                                        : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
+                                        ? 'bg-white text-primary-900 shadow-xs'
+                                        : 'text-gray-600 hover:text-gray-900'
                                 }`}
                                 onClick={() => setChartType('lines')}
                             >
@@ -355,10 +356,10 @@ export default function AnnualComparisonView({
                             <button
                                 type="button"
                                 id="chart-type-bars"
-                                className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all ${
+                                className={`min-h-11 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all ${
                                     chartType === 'bars'
-                                        ? 'bg-white text-primary-900 shadow-xs dark:bg-gray-700 dark:text-white'
-                                        : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
+                                        ? 'bg-white text-primary-900 shadow-xs'
+                                        : 'text-gray-600 hover:text-gray-900'
                                 }`}
                                 onClick={() => setChartType('bars')}
                             >
@@ -367,14 +368,14 @@ export default function AnnualComparisonView({
                         </Div>
 
                         {/* View Mode toggle (Table vs Cards) */}
-                        <Div className="inline-flex rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
+                        <Div className="inline-flex rounded-xl bg-gray-100 p-1">
                             <button
                                 type="button"
                                 id="view-mode-table"
-                                className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all ${
+                                className={`min-h-11 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all ${
                                     viewMode === 'table'
-                                        ? 'bg-white text-primary-900 shadow-xs dark:bg-gray-700 dark:text-white'
-                                        : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
+                                        ? 'bg-white text-primary-900 shadow-xs'
+                                        : 'text-gray-600 hover:text-gray-900'
                                 }`}
                                 onClick={() => setViewMode('table')}
                             >
@@ -383,10 +384,10 @@ export default function AnnualComparisonView({
                             <button
                                 type="button"
                                 id="view-mode-cards"
-                                className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all ${
+                                className={`min-h-11 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all ${
                                     viewMode === 'cards'
-                                        ? 'bg-white text-primary-900 shadow-xs dark:bg-gray-700 dark:text-white'
-                                        : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
+                                        ? 'bg-white text-primary-900 shadow-xs'
+                                        : 'text-gray-600 hover:text-gray-900'
                                 }`}
                                 onClick={() => setViewMode('cards')}
                             >
@@ -400,7 +401,7 @@ export default function AnnualComparisonView({
             {/* 2. Top Summary KPI Cards */}
             <Div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
                 {/* Total Latest Year */}
-                <Div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-2xs dark:border-gray-800 dark:bg-gray-900">
+                <Div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-2xs">
                     <Div className="flex items-center justify-between">
                         <Label variant={EVariantLabel.caption} color="text-gray-500">
                             {t('annualTotal')} ({latestYear})
@@ -420,82 +421,90 @@ export default function AnnualComparisonView({
                         )}
                     </Div>
                     <Label
+                        as="p"
                         variant={EVariantLabel.h3}
                         color="text-gray-900"
-                        className="mt-2 block font-extrabold tracking-tight dark:text-white"
+                        className="mt-2 block font-extrabold tracking-tight"
                     >
                         {formatValue(summaryStats.latestTotal, metric)}
                     </Label>
                     {prevYear && (
                         <Label variant={EVariantLabel.caption} color="text-gray-400" className="mt-1 block">
-                            vs {formatValue(summaryStats.prevTotal, metric)} ({prevYear})
+                            {t('versusValue', { value: formatValue(summaryStats.prevTotal, metric), year: String(prevYear) })}
                         </Label>
                     )}
                 </Div>
 
                 {/* Monthly Average */}
-                <Div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-2xs dark:border-gray-800 dark:bg-gray-900">
+                <Div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-2xs">
                     <Label variant={EVariantLabel.caption} color="text-gray-500">
                         {t('monthlyAverage')} ({latestYear})
                     </Label>
                     <Label
+                        as="p"
                         variant={EVariantLabel.h3}
                         color="text-gray-900"
-                        className="mt-2 block font-extrabold tracking-tight dark:text-white"
+                        className="mt-2 block font-extrabold tracking-tight"
                     >
                         {formatValue(summaryStats.latestAvg, metric)}
                     </Label>
                     <Label variant={EVariantLabel.caption} color="text-gray-400" className="mt-1 block">
-                        Calculée sur les mois actifs
+                        {t('activeMonthsAverage')}
                     </Label>
                 </Div>
 
                 {/* Best Month */}
-                <Div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-2xs dark:border-gray-800 dark:bg-gray-900">
+                <Div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-2xs">
                     <Label variant={EVariantLabel.caption} color="text-gray-500">
                         {t('bestMonth')} ({latestYear})
                     </Label>
                     <Label
+                        as="p"
                         variant={EVariantLabel.h3}
                         color="text-gray-900"
-                        className="mt-2 block truncate font-extrabold tracking-tight dark:text-white"
+                        className="mt-2 block truncate font-extrabold tracking-tight"
                     >
                         {summaryStats.bestMonth.name}
                     </Label>
                     <Label variant={EVariantLabel.caption} color="text-gray-400" className="mt-1 block">
-                        Record : {formatValue(summaryStats.bestMonth.val, metric)}
+                        {t('recordValue', { value: formatValue(summaryStats.bestMonth.val, metric) })}
                     </Label>
                 </Div>
 
                 {/* Highest YoY Growth */}
-                <Div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-2xs dark:border-gray-800 dark:bg-gray-900">
+                <Div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-2xs">
                     <Label variant={EVariantLabel.caption} color="text-gray-500">
-                        {t('highestGrowth')} YoY
+                        {t('highestGrowth')}
                     </Label>
                     <Label
+                        as="p"
                         variant={EVariantLabel.h3}
                         color="text-gray-900"
-                        className="mt-2 block truncate font-extrabold tracking-tight dark:text-white"
+                        className="mt-2 block truncate font-extrabold tracking-tight"
                     >
                         {summaryStats.highestGrowth ? summaryStats.highestGrowth.name : '—'}
                     </Label>
                     <Label variant={EVariantLabel.caption} color="text-success-600" className="mt-1 block font-semibold">
                         {summaryStats.highestGrowth
-                            ? `+${round1(summaryStats.highestGrowth.pct)}% vs ${prevYear}`
-                            : 'Comparatif indisponible'}
+                            ? t('versusValue', { value: `+${round1(summaryStats.highestGrowth.pct)}%`, year: String(prevYear) })
+                            : t('comparisonUnavailable')}
                     </Label>
                 </Div>
             </Div>
 
             {/* 3. Top Trend Chart: 12 Calendar Months with distinct Colored Series per Year */}
-            <Div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-2xs dark:border-gray-800 dark:bg-gray-900 sm:p-6">
+            <Div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-2xs sm:p-6">
                 <Div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                     <Div className="flex flex-col gap-0.5">
-                        <Label variant={EVariantLabel.h5} color="text-gray-900" className="block font-semibold dark:text-gray-100">
-                            Comparaison mensuelle ({years.join(' vs ')})
+                        <Label as="h3" variant={EVariantLabel.h5} color="text-gray-900" className="block font-semibold">
+                            {t('monthlyComparison', { years: years.join(' / ') })}
                         </Label>
                         <Label variant={EVariantLabel.caption} color="text-gray-400" className="block">
-                            Évolution du {metric === 'revenue' ? "chiffre d'affaires" : metric === 'units' ? 'volume' : 'nombre de commandes'} de Janvier à Décembre
+                            {t('trendOverYear', {
+                                metric: t(metric === 'revenue' ? 'metricRevenue' : metric === 'units' ? 'metricUnits' : 'metricOrders'),
+                                first: monthNamesFull[0],
+                                last: monthNamesFull[11],
+                            })}
                         </Label>
                     </Div>
 
@@ -509,14 +518,14 @@ export default function AnnualComparisonView({
                                         className="size-3 rounded-full"
                                         style={{ backgroundColor: style.color }}
                                     />
-                                    <span className="text-gray-700 dark:text-gray-300">{yr}</span>
+                                    <span className="text-gray-700">{yr}</span>
                                 </Div>
                             );
                         })}
                     </Div>
                 </Div>
 
-                <Div role="img" aria-label="Graphique comparatif des ventes mensuelles">
+                <Div role="img" aria-label={t('annualComparisonTitle')} dir="ltr">
                     <ResponsiveContainer width="100%" height={320}>
                         {chartType === 'lines' ? (
                             <LineChart data={chartData} margin={{ top: 12, right: 16, left: -6, bottom: 4 }}>
@@ -611,21 +620,21 @@ export default function AnnualComparisonView({
 
             {/* 4. Data View: Table or Monthly Cards Grid */}
             {viewMode === 'table' ? (
-                <Div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xs dark:border-gray-800 dark:bg-gray-900">
-                    <Div className="flex flex-col gap-0.5 border-b border-gray-100 p-5 dark:border-gray-800">
-                        <Label variant={EVariantLabel.h5} color="text-gray-900" className="block font-semibold dark:text-gray-100">
-                            Tableau comparatif mensuel
+                <Div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xs">
+                    <Div className="flex flex-col gap-0.5 border-b border-gray-100 p-5">
+                        <Label as="h3" variant={EVariantLabel.h5} color="text-gray-900" className="block font-semibold">
+                            {t('comparisonTableTitle')}
                         </Label>
                         <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">
                             {prevYear
-                                ? `Comparaison détaillée et croissance annuelle (${latestYear} vs ${prevYear})`
-                                : `Détail par mois pour l'année ${latestYear}`}
+                                ? t('comparisonTableSubtitle', { latest: String(latestYear), previous: String(prevYear) })
+                                : t('comparisonTableSingleYear', { year: String(latestYear) })}
                         </Label>
                     </Div>
 
                     <Div className="overflow-x-auto">
                         <table className="w-full text-start text-xs sm:text-sm">
-                            <thead className="border-b border-gray-100 bg-gray-50/70 text-gray-600 dark:border-gray-800 dark:bg-gray-800/40 dark:text-gray-400">
+                            <thead className="border-b border-gray-100 bg-gray-50/70 text-gray-600">
                                 <tr>
                                     <th className="px-5 py-3 text-start font-semibold">{t('month')}</th>
                                     {years.map((yr, idx) => {
@@ -639,7 +648,7 @@ export default function AnnualComparisonView({
                                                         className="size-2 rounded-full"
                                                         style={{ backgroundColor: style.color }}
                                                     />
-                                                    <span className={isLatest ? 'font-bold text-gray-900 dark:text-white' : ''}>
+                                                    <span className={isLatest ? 'font-bold text-gray-900' : ''}>
                                                         {yr}
                                                     </span>
                                                 </span>
@@ -653,7 +662,7 @@ export default function AnnualComparisonView({
                                     )}
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-gray-100 text-gray-700 dark:divide-gray-800 dark:text-gray-300">
+                            <tbody className="divide-y divide-gray-100 text-gray-700">
                                 {monthNamesFull.map((mName, mIdx) => {
                                     const latestVal = getMetricValue(latestYear, mIdx, metric);
                                     const prevVal = prevYear ? getMetricValue(prevYear, mIdx, metric) : null;
@@ -677,9 +686,9 @@ export default function AnnualComparisonView({
                                     return (
                                         <tr
                                             key={mName}
-                                            className="transition-colors hover:bg-gray-50/60 dark:hover:bg-gray-800/40"
+                                            className="transition-colors hover:bg-gray-50/60"
                                         >
-                                            <td className="px-5 py-3.5 font-medium text-gray-900 dark:text-gray-100">
+                                            <td className="px-5 py-3.5 font-medium text-gray-900">
                                                 <Div className="flex items-center gap-2">
                                                     <span>{mName}</span>
                                                     {isBestMonth && (
@@ -699,8 +708,8 @@ export default function AnnualComparisonView({
                                                         key={yr}
                                                         className={`px-5 py-3.5 text-end tabular-nums ${
                                                             isLatest
-                                                                ? 'font-bold text-gray-900 dark:text-white'
-                                                                : 'text-gray-600 dark:text-gray-400'
+                                                                ? 'font-bold text-gray-900'
+                                                                : 'text-gray-600'
                                                         }`}
                                                     >
                                                         {formatValue(val, metric)}
@@ -717,7 +726,7 @@ export default function AnnualComparisonView({
                                                                     ? 'bg-success-50 text-success-700'
                                                                     : growthPct < 0
                                                                       ? 'bg-danger-50 text-danger-600'
-                                                                      : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400'
+                                                                      : 'bg-gray-100 text-gray-600'
                                                             }`}
                                                         >
                                                             {growthPct > 0 ? '↑ +' : growthPct < 0 ? '↓ ' : ''}
@@ -732,9 +741,9 @@ export default function AnnualComparisonView({
                                     );
                                 })}
                             </tbody>
-                            <tfoot className="border-t-2 border-gray-200 bg-gray-50/80 font-bold dark:border-gray-700 dark:bg-gray-800/60">
+                            <tfoot className="border-t-2 border-gray-200 bg-gray-50/80 font-bold">
                                 <tr>
-                                    <td className="px-5 py-4 text-gray-900 dark:text-white">
+                                    <td className="px-5 py-4 text-gray-900">
                                         {t('annualTotal')}
                                     </td>
                                     {years.map((yr, idx) => {
@@ -749,8 +758,8 @@ export default function AnnualComparisonView({
                                                 key={yr}
                                                 className={`px-5 py-4 text-end tabular-nums ${
                                                     isLatest
-                                                        ? 'text-base font-extrabold text-primary-950 dark:text-primary-300'
-                                                        : 'text-gray-700 dark:text-gray-300'
+                                                        ? 'text-base font-extrabold text-primary-950'
+                                                        : 'text-gray-700'
                                                 }`}
                                             >
                                                 {formatValue(yrTotal, metric)}
@@ -801,10 +810,10 @@ export default function AnnualComparisonView({
                         return (
                             <Div
                                 key={mName}
-                                className="flex flex-col justify-between rounded-2xl border border-gray-100 bg-white p-4 shadow-2xs transition-all hover:border-gray-200 hover:shadow-xs dark:border-gray-800 dark:bg-gray-900"
+                                className="flex flex-col justify-between rounded-2xl border border-gray-100 bg-white p-4 shadow-2xs transition-all hover:border-gray-200 hover:shadow-xs"
                             >
-                                <Div className="flex items-start justify-between gap-2 border-b border-gray-100 pb-3 dark:border-gray-800">
-                                    <Label variant={EVariantLabel.body} color="text-gray-900" className="font-bold dark:text-white">
+                                <Div className="flex items-start justify-between gap-2 border-b border-gray-100 pb-3">
+                                    <Label variant={EVariantLabel.body} color="text-gray-900" className="font-bold">
                                         {mName}
                                     </Label>
                                     {growthPct !== null ? (
@@ -814,7 +823,7 @@ export default function AnnualComparisonView({
                                                     ? 'bg-success-50 text-success-700'
                                                     : growthPct < 0
                                                       ? 'bg-danger-50 text-danger-600'
-                                                      : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400'
+                                                      : 'bg-gray-100 text-gray-600'
                                             }`}
                                         >
                                             {growthPct > 0 ? '↑ +' : growthPct < 0 ? '↓ ' : ''}
@@ -836,8 +845,8 @@ export default function AnnualComparisonView({
                                                 key={yr}
                                                 className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs ${
                                                     isLatest
-                                                        ? 'bg-primary-50/50 font-bold dark:bg-primary-950/30'
-                                                        : 'bg-gray-50 text-gray-600 dark:bg-gray-800/40 dark:text-gray-300'
+                                                        ? 'bg-primary-50/50 font-bold'
+                                                        : 'bg-gray-50 text-gray-600'
                                                 }`}
                                             >
                                                 <Div className="flex items-center gap-1.5">
@@ -845,7 +854,7 @@ export default function AnnualComparisonView({
                                                         className="size-2 rounded-full"
                                                         style={{ backgroundColor: style.color }}
                                                     />
-                                                    <span className={isLatest ? 'text-primary-950 dark:text-white' : ''}>
+                                                    <span className={isLatest ? 'text-primary-950' : ''}>
                                                         {yr}
                                                     </span>
                                                 </Div>

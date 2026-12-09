@@ -24,6 +24,18 @@ export type IInput = {
     placeholder?: string;
     value?: string | readonly string[] | number;
     accept?: string;
+    name?: string;
+    autoComplete?: string;
+    inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
+    min?: number | string;
+    max?: number | string;
+    step?: number | string;
+    maxLength?: number;
+    autoFocus?: boolean;
+    pattern?: string;
+    /** Accessible name of the right icon when it is clickable. */
+    rightIconLabel?: string;
+    'aria-label'?: string;
     onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
     onClick?: (e: React.MouseEvent<HTMLInputElement>) => void;
 }

@@ -1,123 +1,135 @@
 'use client';
 
-import { useState } from 'react';
+import { FormEvent, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Link } from '@/i18n/navigation';
-import Div from '@/components/Primitives/Div/Div';
-import Label from '@/components/Primitives/Label/Label';
 import Button from '@/components/Primitives/Button/Button';
 import Input from '@/components/Primitives/Input/Input';
-import LanguageSwitcher from '@/components/Primitives/LanguageSwitcher/LanguageSwitcher';
-import ThemeToggle from '@/components/Primitives/ThemeToggle/ThemeToggle';
+import AuthCardLayout from '@/components/Templates/AuthCardLayout/AuthCardLayout';
+import { EButtonSize, EButtonType } from '@/Enum/Enum';
+import { Link } from '@/i18n/navigation';
 import { activateAccount } from '@/lib/auth-api';
+import { carryLoginEmail, useAuthOrigin } from '@/lib/auth-origin';
+import { focusFirstInvalid } from '@/lib/focus-invalid';
 import { checkNewPassword } from '@/lib/password-rules';
-import { Routes } from '@/lib/routes';
-import { EButtonSize, EButtonType, EVariantLabel } from '@/Enum/Enum';
 
 type ActivationState = 'form' | 'success' | 'error';
 
 export default function ActivateAccountPage() {
     const t = useTranslations('auth');
+    const tCommon = useTranslations('common');
     const params = useParams();
     const token = typeof params.token === 'string' ? params.token : '';
+    const { isStudent, loginPath } = useAuthOrigin();
     const [state, setState] = useState<ActivationState>(token ? 'form' : 'error');
-    const [message, setMessage] = useState(token ? '' : t('invalidActivationToken'));
     const [password, setPassword] = useState('');
     const [confirm, setConfirm] = useState('');
     const [fieldError, setFieldError] = useState<string | null>(null);
+    const [submitError, setSubmitError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const validate = (): string | null => {
+    const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        if (isSubmitting) return;
+        const element = event.currentTarget;
         const rule = checkNewPassword(password, confirm);
-        return rule ? t(`validation.${rule}`) : null;
-    };
-
-    const handleSubmit = async () => {
-        const error = validate();
-        setFieldError(error);
-        if (error) return;
+        setFieldError(rule ? t(`validation.${rule}`) : null);
+        setSubmitError(null);
+        if (rule) {
+            focusFirstInvalid(element);
+            return;
+        }
 
         setIsSubmitting(true);
         try {
-            await activateAccount(token, password);
+            const result = await activateAccount(token, password);
+            carryLoginEmail(result.email ?? '');
             setState('success');
-            setMessage(t('setPasswordSuccess'));
         } catch (err) {
-            setState('error');
-            setMessage(err instanceof Error ? err.message : t('activateFailed'));
+            const status = (err as { status?: number }).status;
+            const message = err instanceof Error ? err.message : '';
+            // Only a refused link is a dead end; anything else can be tried again from the form.
+            if (status === 401 || status === 404 || (status === 400 && /activation link/i.test(message))) {
+                setState('error');
+            } else if (status === undefined) {
+                setSubmitError(tCommon('errorStateBody'));
+            } else {
+                setSubmitError(status < 500 && message ? message : t('activateFailed'));
+            }
         } finally {
             setIsSubmitting(false);
         }
     };
 
+    let title = t('setPasswordTitle');
+    if (state === 'success') title = t('activateTitle');
+    if (state === 'error') title = t('activateErrorTitle');
+
+    let body = t('setPasswordSubtitle');
+    if (state === 'success') body = t('setPasswordSuccess');
+    if (state === 'error') body = t('invalidActivationToken');
+
     return (
-        <Div className="flex min-h-dvh flex-col items-center justify-center bg-gray-25 p-4 transition-colors duration-200 sm:p-6">
-            <Div className="mb-3.5 flex w-full max-w-md items-center justify-end gap-2">
-                <LanguageSwitcher menuPlacement="top" className="w-auto" />
-                <ThemeToggle />
-            </Div>
-            <Div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
-                {state === 'form' ? (
-                    <Div className="flex flex-col gap-4">
-                        <Div className="flex flex-col gap-1 text-center">
-                            <Label variant={EVariantLabel.h5} color="text-gray-900">
-                                {t('setPasswordTitle')}
-                            </Label>
-                            <Label variant={EVariantLabel.bodySmall} color="text-gray-600">
-                                {t('setPasswordSubtitle')}
-                            </Label>
-                        </Div>
-                        <Input
-                            id="activate-password"
-                            label={t('newPassword')}
-                            placeholder={t('enterYourNewPassword')}
-                            isPassword
-                            required
-                            value={password}
-                            error={Boolean(fieldError)}
-                            onChange={(e) => setPassword(e.target.value)}
-                        />
-                        <Input
-                            id="activate-password-confirm"
-                            label={t('confirmPassword')}
-                            placeholder={t('confirmYourPassword')}
-                            isPassword
-                            required
-                            value={confirm}
-                            error={Boolean(fieldError)}
-                            hintText={fieldError ?? undefined}
-                            onChange={(e) => setConfirm(e.target.value)}
-                        />
-                        <Button
-                            id="activate-submit"
-                            type={EButtonType.primary}
-                            size={EButtonSize.medium}
-                            text={t('setPasswordCta')}
-                            isLoading={isSubmitting}
-                            onClick={handleSubmit}
-                            className="w-full justify-center"
-                        />
-                    </Div>
-                ) : (
-                    <Div className="flex flex-col items-center gap-4 text-center">
-                        <Label variant={EVariantLabel.h5} color="text-gray-900">
-                            {state === 'success' ? t('activateTitle') : t('activateErrorTitle')}
-                        </Label>
-                        <Label variant={EVariantLabel.bodySmall} color="text-gray-600">
-                            {message}
-                        </Label>
-                        <Link href={Routes.Login}>
-                            <Button
-                                id="activate-go-login"
-                                type={EButtonType.primary}
-                                size={EButtonSize.medium}
-                                text={t('backToLogin')}
-                            />
-                        </Link>
-                    </Div>
-                )}
-            </Div>
-        </Div>
+        <AuthCardLayout isStudent={isStudent}>
+            <div className="flex flex-col gap-1 text-center">
+                <h1 className="text-base font-semibold text-gray-900 sm:text-lg">{title}</h1>
+                <p className="text-sm text-gray-600">{body}</p>
+            </div>
+
+            {state === 'form' ? (
+                <form className="mt-4 flex flex-col gap-4" noValidate onSubmit={(e) => void handleSubmit(e)}>
+                    <Input
+                        id="activate-password"
+                        autoComplete="new-password"
+                        label={t('newPassword')}
+                        placeholder={t('enterYourNewPassword')}
+                        isPassword
+                        required
+                        value={password}
+                        error={Boolean(fieldError)}
+                        onChange={(e) => setPassword(e.target.value)}
+                    />
+                    <Input
+                        id="activate-password-confirm"
+                        autoComplete="new-password"
+                        label={t('confirmPassword')}
+                        placeholder={t('confirmYourPassword')}
+                        isPassword
+                        required
+                        value={confirm}
+                        error={Boolean(fieldError)}
+                        hintText={fieldError ?? undefined}
+                        onChange={(e) => setConfirm(e.target.value)}
+                    />
+                    {submitError ? (
+                        <div
+                            role="alert"
+                            className="rounded-xl border border-danger-100 bg-danger-25 px-4 py-3 text-sm font-medium text-danger-700"
+                        >
+                            {submitError}
+                        </div>
+                    ) : null}
+                    <Button
+                        id="activate-submit"
+                        htmlType="submit"
+                        type={EButtonType.primary}
+                        size={EButtonSize.medium}
+                        text={t('setPasswordCta')}
+                        isLoading={isSubmitting}
+                        className="h-11 w-full justify-center rounded-xl"
+                    />
+                </form>
+            ) : (
+                <div className="mt-6 flex justify-center">
+                    <Link
+                        id="activate-go-login"
+                        href={loginPath}
+                        className="ds-btn inline-flex min-h-11 items-center justify-center rounded-xl bg-primary-500 px-5 text-sm font-semibold text-white transition-colors hover:bg-primary-600"
+                    >
+                        {t('backToLogin')}
+                    </Link>
+                </div>
+            )}
+        </AuthCardLayout>
     );
 }

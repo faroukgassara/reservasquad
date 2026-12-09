@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef } from 'react';
+import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 
 const ITEM_HEIGHT = 36;
@@ -14,9 +15,10 @@ interface IWheelColumn {
     value: string;
     onChange: (value: string) => void;
     'aria-label': string;
+    autoFocus?: boolean;
 }
 
-function WheelColumn({ id, items, value, onChange, 'aria-label': ariaLabel }: IWheelColumn) {
+function WheelColumn({ id, items, value, onChange, 'aria-label': ariaLabel, autoFocus }: IWheelColumn) {
     const scrollerRef = useRef<HTMLDivElement>(null);
     const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const isProgrammaticRef = useRef(false);
@@ -78,6 +80,13 @@ function WheelColumn({ id, items, value, onChange, 'aria-label': ariaLabel }: IW
         [],
     );
 
+    const handleKeyDown = (event: React.KeyboardEvent) => {
+        const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 5, PageUp: -5 }[event.key];
+        if (!step) return;
+        event.preventDefault();
+        onChange(items[(items.indexOf(value) + step + items.length) % items.length]);
+    };
+
     return (
         <div className="relative w-12 shrink-0 overflow-hidden sm:w-14" style={{ height: WHEEL_HEIGHT }}>
             <div
@@ -86,9 +95,12 @@ function WheelColumn({ id, items, value, onChange, 'aria-label': ariaLabel }: IW
                 role="listbox"
                 aria-label={ariaLabel}
                 tabIndex={0}
+                aria-activedescendant={`${id}-${value}`}
+                data-autofocus={autoFocus || undefined}
+                onKeyDown={handleKeyDown}
                 onScroll={handleScroll}
                 className={twMerge(
-                    'relative z-10 h-full overflow-y-auto overscroll-contain',
+                    'relative z-10 h-full overflow-y-auto overscroll-contain rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500',
                     'snap-y snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
                 )}
                 style={{
@@ -103,6 +115,8 @@ function WheelColumn({ id, items, value, onChange, 'aria-label': ariaLabel }: IW
                         <button
                             key={item}
                             type="button"
+                            id={`${id}-${item}`}
+                            tabIndex={-1}
                             role="option"
                             aria-selected={selected}
                             onClick={() => {
@@ -151,6 +165,7 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, '
 const MINUTES = Array.from({ length: 60 }, (_, minute) => String(minute).padStart(2, '0'));
 
 const TimePickerWheel = ({ hour, minute, onChange, onConfirm }: ITimePickerWheel) => {
+    const tCommon = useTranslations('common');
     const safeHour = HOURS.includes(hour) ? hour : '00';
     const safeMinute = MINUTES.includes(minute) ? minute : '00';
 
@@ -159,7 +174,8 @@ const TimePickerWheel = ({ hour, minute, onChange, onConfirm }: ITimePickerWheel
             <div className="flex items-center justify-center gap-1.5">
                 <WheelColumn
                     id="time-wheel-hour"
-                    aria-label="Heure"
+                    aria-label={tCommon('hour')}
+                    autoFocus
                     items={HOURS}
                     value={safeHour}
                     onChange={(nextHour) => onChange(nextHour, safeMinute)}
@@ -167,7 +183,7 @@ const TimePickerWheel = ({ hour, minute, onChange, onConfirm }: ITimePickerWheel
                 <span className="text-base font-semibold text-gray-900">:</span>
                 <WheelColumn
                     id="time-wheel-minute"
-                    aria-label="Minute"
+                    aria-label={tCommon('minute')}
                     items={MINUTES}
                     value={safeMinute}
                     onChange={(nextMinute) => onChange(safeHour, nextMinute)}
@@ -180,7 +196,7 @@ const TimePickerWheel = ({ hour, minute, onChange, onConfirm }: ITimePickerWheel
                         onClick={onConfirm}
                         className="w-full rounded-lg py-1.5 text-sm font-medium text-primary-600 transition-colors hover:bg-primary-50 hover:text-primary-700"
                     >
-                        OK
+                        {tCommon('confirmTime')}
                     </button>
                 </div>
             ) : null}

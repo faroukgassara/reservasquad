@@ -11,6 +11,7 @@ const Toggle = ({
   size = EToggleSize.md,
   variant = 'rounded',
   id,
+  label,
   className = '',
 }: IToggle) => {
   const [isChecked, setIsChecked] = useState(checked);
@@ -31,17 +32,17 @@ const Toggle = ({
     sm: {
       switch: 'w-9 h-5',
       slider: 'h-4 w-4',
-      translate: 'translate-x-4',
+      translate: 'translate-x-4 rtl:-translate-x-4',
     },
     md: {
       switch: 'w-11 h-6',
       slider: 'h-5 w-5',
-      translate: 'translate-x-5',
+      translate: 'translate-x-5 rtl:-translate-x-5',
     },
     lg: {
       switch: 'w-14 h-7',
       slider: 'h-6 w-6',
-      translate: 'translate-x-7',
+      translate: 'translate-x-7 rtl:-translate-x-7',
     },
   };
 
@@ -59,17 +60,21 @@ const Toggle = ({
 
       <input
         type="checkbox"
+        role="switch"
+        aria-checked={isChecked}
+        aria-label={label}
         id={id}
         checked={isChecked}
         onChange={handleChange}
         disabled={disabled}
-        className="sr-only"
+        className="peer sr-only"
       />
 
 
       <span
         className={`
           absolute inset-0
+          peer-focus-visible:ring-2 peer-focus-visible:ring-primary-500 peer-focus-visible:ring-offset-2
           transition-colors duration-200 ease-in-out
           ${isChecked ? 'bg-primary-600' : 'bg-gray-300'}
           ${variant === 'rounded' ? 'rounded-full' : 'rounded-md'}
@@ -79,7 +84,7 @@ const Toggle = ({
 
         <span
           className={`
-            absolute left-0.5 top-0.5
+            absolute start-0.5 top-0.5
             bg-white
             transition-transform duration-200 ease-in-out
             shadow-sm

@@ -17,7 +17,7 @@ export default function PortalReservationCard({ reservation }: Readonly<{ reserv
     return (
         <Div className="flex items-center gap-3 rounded-xl border border-gray-100 bg-white p-3 shadow-sm sm:gap-4 sm:p-4">
             <Div className="flex size-14 shrink-0 flex-col items-center justify-center rounded-xl bg-primary-50">
-                <Label variant={EVariantLabel.h6} color="text-primary-700" className="leading-none">
+                <Label as="span" variant={EVariantLabel.h6} color="text-primary-700" className="leading-none">
                     {new Intl.DateTimeFormat(locale, { day: 'numeric' }).format(start)}
                 </Label>
                 <Label variant={EVariantLabel.caption} color="text-primary-600" className="uppercase">

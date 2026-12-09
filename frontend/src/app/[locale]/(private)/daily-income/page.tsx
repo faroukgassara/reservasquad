@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
@@ -20,7 +20,7 @@ import IncomeLineFormModal, {
 } from '@/components/Modals/IncomeLineFormModal/IncomeLineFormModal';
 import PreviousMonthRestFormModal from '@/components/Modals/PreviousMonthRestFormModal/PreviousMonthRestFormModal';
 import Tabs from '@/components/Primitives/Tabs/Tabs';
-import Icon from '@/components/Primitives/Icon/Icon';
+import IconButton from '@/components/Primitives/IconButton/IconButton';
 import StatCard, { type IStatCard } from '@/components/Primitives/StatCard/StatCard';
 import { useModal } from '@/contexts/ModalContext';
 import { useToast } from '@/contexts/ToastContext';
@@ -61,6 +61,7 @@ import {
 import { formatMonthLabel } from '@/components/Organisms/Reports/ReportPanels';
 import ReportPeriodToolbar from '@/components/Organisms/Reports/ReportPeriodToolbar';
 import { ITableAction, ITableColumn } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
+import { formatDateNumeric } from '@/lib/date-utils';
 
 type ModalState =
     | { type: 'day-form'; entry: DailyIncomeRecord | null }
@@ -72,12 +73,10 @@ type ModalState =
 
 type LineFilter = 'all' | IncomeLineType;
 
+const PAGE_SIZE = 20;
+
 function formatDate(value: string): string {
-    return new Date(value).toLocaleDateString('fr-FR', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-    });
+    return formatDateNumeric(value);
 }
 
 export default function DailyIncomePage() {
@@ -91,9 +90,22 @@ export default function DailyIncomePage() {
     const now = new Date();
     const [year, setYear] = useState(now.getFullYear());
     const [month, setMonth] = useState(now.getMonth() + 1);
-    // Opens on Global (all time); switching to Monthly lands on the current month.
-    const [scope, setScope] = useState<DailyIncomeScope>('all');
+    // Opens on the current month, so the lists stay short; Global (all time) is one click away.
+    const [scope, setScope] = useState<DailyIncomeScope>('month');
     const isGlobal = scope === 'all';
+    const [showDetails, setShowDetails] = useState(false);
+    const [daySearch, setDaySearch] = useState('');
+    const [lineSearch, setLineSearch] = useState('');
+    const [dayPage, setDayPage] = useState(1);
+    const [linePage, setLinePage] = useState(1);
+    // A new period or filter starts again from the first page.
+    const listKey = `${scope}-${year}-${month}`;
+    const [pagedListKey, setPagedListKey] = useState(listKey);
+    if (pagedListKey !== listKey) {
+        setPagedListKey(listKey);
+        setDayPage(1);
+        setLinePage(1);
+    }
     const [activeTab, setActiveTab] = useState<'days' | 'lines' | 'stats'>('days');
     const [lineFilter, setLineFilter] = useState<LineFilter>('all');
     const [categoryFilter, setCategoryFilter] = useState('');
@@ -149,7 +161,7 @@ export default function DailyIncomePage() {
         mutationFn: createDailyIncome,
         onSuccess: () => {
             invalidateAll();
-            openToast(tCommon('success'), t('createDay'), { type: EToastType.SUCCESS });
+            openToast(tCommon('success'), t('dayCreated'), { type: EToastType.SUCCESS });
             setModalState(null);
         },
         onError: (error: Error) =>
@@ -161,7 +173,7 @@ export default function DailyIncomePage() {
             updateDailyIncome(id, body),
         onSuccess: () => {
             invalidateAll();
-            openToast(tCommon('success'), tCommon('save'), { type: EToastType.SUCCESS });
+            openToast(tCommon('success'), t('dayUpdated'), { type: EToastType.SUCCESS });
             setModalState(null);
         },
         onError: (error: Error) =>
@@ -172,7 +184,7 @@ export default function DailyIncomePage() {
         mutationFn: deleteDailyIncome,
         onSuccess: () => {
             invalidateAll();
-            openToast(tCommon('success'), tCommon('delete'), { type: EToastType.SUCCESS });
+            openToast(tCommon('success'), t('dayDeleted'), { type: EToastType.SUCCESS });
             setModalState(null);
             closeModal();
         },
@@ -184,7 +196,7 @@ export default function DailyIncomePage() {
         mutationFn: createIncomeLine,
         onSuccess: () => {
             invalidateAll();
-            openToast(tCommon('success'), t('createLine'), { type: EToastType.SUCCESS });
+            openToast(tCommon('success'), t('lineCreated'), { type: EToastType.SUCCESS });
             setModalState(null);
         },
         onError: (error: Error) =>
@@ -196,7 +208,7 @@ export default function DailyIncomePage() {
             updateIncomeLine(id, body),
         onSuccess: () => {
             invalidateAll();
-            openToast(tCommon('success'), tCommon('save'), { type: EToastType.SUCCESS });
+            openToast(tCommon('success'), t('lineUpdated'), { type: EToastType.SUCCESS });
             setModalState(null);
         },
         onError: (error: Error) =>
@@ -207,7 +219,7 @@ export default function DailyIncomePage() {
         mutationFn: deleteIncomeLine,
         onSuccess: () => {
             invalidateAll();
-            openToast(tCommon('success'), tCommon('delete'), { type: EToastType.SUCCESS });
+            openToast(tCommon('success'), t('lineDeleted'), { type: EToastType.SUCCESS });
             setModalState(null);
             closeModal();
         },
@@ -219,7 +231,7 @@ export default function DailyIncomePage() {
         mutationFn: setPreviousMonthRest,
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['daily-income-summary'] });
-            openToast(tCommon('success'), tCommon('save'), { type: EToastType.SUCCESS });
+            openToast(tCommon('success'), t('previousMonthRestSaved'), { type: EToastType.SUCCESS });
             setModalState(null);
         },
         onError: (error: Error) =>
@@ -263,6 +275,34 @@ export default function DailyIncomePage() {
         }
         return map;
     }, [allLines]);
+
+    const matches = (query: string, parts: (string | number | null | undefined)[]) =>
+        parts.join(' ').toLowerCase().includes(query.trim().toLowerCase());
+    const foundDays = daySearch.trim()
+        ? days.filter((day) =>
+              matches(daySearch, [
+                  formatDate(day.date),
+                  formatMoney(day.totalIncome),
+                  day.posSession ? t('posSession', { number: day.posSession.number }) : null,
+              ]),
+          )
+        : days;
+    const foundLines = lineSearch.trim()
+        ? lines.filter((line) =>
+              matches(lineSearch, [
+                  formatDate(line.date),
+                  formatMoney(line.amount),
+                  line.description,
+                  line.category?.name,
+              ]),
+          )
+        : lines;
+    const pageOf = <T,>(rows: T[], page: number) => {
+        const safe = Math.min(page, Math.max(1, Math.ceil(rows.length / PAGE_SIZE)));
+        return { page: safe, rows: rows.slice((safe - 1) * PAGE_SIZE, safe * PAGE_SIZE) };
+    };
+    const shownDays = pageOf(foundDays, dayPage);
+    const shownLines = pageOf(foundLines, linePage);
 
     const currentYear = now.getFullYear();
     const yearOptions = useMemo(
@@ -619,9 +659,8 @@ export default function DailyIncomePage() {
                     cancelBtnText={tCommon('cancel')}
                     onSubmit={() => dayDeleteMutation.mutate(modalState.entry.id)}
                     isLoading={dayDeleteMutation.isPending}
-                    icon={IconComponentsEnum.info}
-                    iconBgColor="bg-danger-100"
-                    iconColor="text-danger-600"
+                    danger
+                    itemName={`${formatDate(modalState.entry.date)} · ${formatMoney(modalState.entry.totalIncome)}`}
                 />
             );
         }
@@ -634,9 +673,8 @@ export default function DailyIncomePage() {
                     cancelBtnText={tCommon('cancel')}
                     onSubmit={() => lineDeleteMutation.mutate(modalState.line.id)}
                     isLoading={lineDeleteMutation.isPending}
-                    icon={IconComponentsEnum.info}
-                    iconBgColor="bg-danger-100"
-                    iconColor="text-danger-600"
+                    danger
+                    itemName={[modalState.line.description || modalState.line.category?.name, formatMoney(modalState.line.amount)].filter(Boolean).join(' · ')}
                 />
             );
         }
@@ -697,12 +735,13 @@ export default function DailyIncomePage() {
                       label: t('previousMonthRest'),
                       value: money(summary?.previousMonthRest),
                       action: (
-                          <Icon
-                              name={IconComponentsEnum.edit}
+                          <IconButton
+                              icon={IconComponentsEnum.edit}
+                              label={tCommon('edit')}
                               size={ESize.sm}
                               color="text-gray-500"
-                              className="cursor-pointer"
-                              handleClick={() => {
+                              className="-m-2"
+                              onClick={() => {
                                   setModalState({ type: 'previous-month-rest' });
                                   openModal();
                               }}
@@ -795,6 +834,9 @@ export default function DailyIncomePage() {
             value: money(summary?.totalEcofactureExpenses),
         },
     ];
+    const allCards = [...incomeCards, ...lineCards];
+    const keyCards = ['income', 'charges', 'net'].flatMap((key) => allCards.filter((card) => card.key === key));
+    const isDetail = (card: SummaryCard) => !keyCards.includes(card);
     const renderSummaryCards = (cards: SummaryCard[]) => (
         // At most three per row, so every amount shows in full.
         <Div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -888,11 +930,24 @@ export default function DailyIncomePage() {
 
                             {activeTab !== 'stats' ? (
                                 <Div className="space-y-8">
-                                    {/* Both tabs show the income cards, a hairline, then the spending cards. */}
+                                    {/* Details: the other income figures, a hairline, then the other spending figures. */}
                                     <Div className="space-y-4">
-                                        {renderSummaryCards(incomeCards)}
-                                        <Div aria-hidden className="border-t border-gray-200" />
-                                        {renderSummaryCards(lineCards)}
+                                        {renderSummaryCards(keyCards)}
+                                        <button
+                                            type="button"
+                                            aria-expanded={showDetails}
+                                            onClick={() => setShowDetails((open) => !open)}
+                                            className="flex min-h-11 cursor-pointer items-center gap-1 text-sm font-semibold text-primary-700 hover:underline"
+                                        >
+                                            {showDetails ? t('hideDetails') : t('showDetails')}
+                                        </button>
+                                        {showDetails ? (
+                                            <>
+                                                {renderSummaryCards(incomeCards.filter(isDetail))}
+                                                <Div aria-hidden className="border-t border-gray-200" />
+                                                {renderSummaryCards(lineCards.filter(isDetail))}
+                                            </>
+                                        ) : null}
                                     </Div>
                                     {activeTab === 'days' ? (
                                         <Div className="space-y-3">
@@ -923,15 +978,19 @@ export default function DailyIncomePage() {
                                             </Div>
                                             <OrganismTable<DailyIncomeRecord>
                                                 columns={dayColumns}
-                                                rows={days}
-                                                pageSize={Math.max(days.length, 1)}
-                                                searchable={false}
+                                                rows={shownDays.rows}
+                                                pageSize={PAGE_SIZE}
+                                                searchValue={daySearch}
+                                                onSearchChange={(value) => {
+                                                    setDaySearch(value);
+                                                    setDayPage(1);
+                                                }}
                                                 actions={dayActions}
                                                 isLoading={daysLoading}
                                                 emptyMessage={tCommon('empty')}
-                                                page={1}
-                                                totalRows={days.length}
-                                                onPageChange={() => undefined}
+                                                page={shownDays.page}
+                                                totalRows={foundDays.length}
+                                                onPageChange={setDayPage}
                                             />
                                         </Div>
                                     ) : null}
@@ -955,6 +1014,7 @@ export default function DailyIncomePage() {
                                                             onChange={(value) => {
                                                                 if (value === 'all' || isIncomeLineType(value)) {
                                                                     setLineFilter(value);
+                                                                    setLinePage(1);
                                                                     if (value !== 'all' && value !== 'CHARGE') {
                                                                         setCategoryFilter('');
                                                                     }
@@ -968,7 +1028,10 @@ export default function DailyIncomePage() {
                                                                 label={t('category')}
                                                                 options={categoryFilterOptions}
                                                                 value={categoryFilter}
-                                                                onChange={(value) => setCategoryFilter(String(value))}
+                                                                onChange={(value) => {
+                                                                    setCategoryFilter(String(value));
+                                                                    setLinePage(1);
+                                                                }}
                                                                 searchable
                                                             />
                                                         </Div>
@@ -993,15 +1056,19 @@ export default function DailyIncomePage() {
                                             </Div>
                                             <OrganismTable<IncomeLineRecord>
                                                 columns={lineColumns}
-                                                rows={lines}
-                                                pageSize={Math.max(lines.length, 1)}
-                                                searchable={false}
+                                                rows={shownLines.rows}
+                                                pageSize={PAGE_SIZE}
+                                                searchValue={lineSearch}
+                                                onSearchChange={(value) => {
+                                                    setLineSearch(value);
+                                                    setLinePage(1);
+                                                }}
                                                 actions={lineActions}
                                                 isLoading={linesLoading}
                                                 emptyMessage={tCommon('empty')}
-                                                page={1}
-                                                totalRows={lines.length}
-                                                onPageChange={() => undefined}
+                                                page={shownLines.page}
+                                                totalRows={foundLines.length}
+                                                onPageChange={setLinePage}
                                             />
                                         </Div>
                                     ) : null}

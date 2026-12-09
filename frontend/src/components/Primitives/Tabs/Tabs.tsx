@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useCallback, useId, type KeyboardEvent } from 'react';
+import { memo, useId, type KeyboardEvent } from 'react';
 import { motion } from 'framer-motion';
 import { twMerge } from 'tailwind-merge';
 import ITabOption from '@/interfaces/IPrimitives/ITabOption/ITabOption';
@@ -21,7 +21,6 @@ type TabButtonProps = {
     variant: NonNullable<ITabs['variant']>;
     indicatorLayoutId: string;
     onSelect: (value: string) => void;
-    onNavigate: (direction: -1 | 1) => void;
 };
 
 const TabButton = memo(function TabButton({
@@ -31,7 +30,6 @@ const TabButton = memo(function TabButton({
     variant,
     indicatorLayoutId,
     onSelect,
-    onNavigate,
 }: TabButtonProps) {
     const handleClick = () => {
         if (!isDisabled) {
@@ -39,14 +37,24 @@ const TabButton = memo(function TabButton({
         }
     };
 
+    // Arrows move the focus along with the selection, following the reading direction.
     const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-        if (event.key === 'ArrowRight') {
-            event.preventDefault();
-            onNavigate(1);
-        } else if (event.key === 'ArrowLeft') {
-            event.preventDefault();
-            onNavigate(-1);
-        }
+        const tabs = Array.from(
+            event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)') ?? [],
+        );
+        const current = tabs.indexOf(event.currentTarget);
+        const forward = getComputedStyle(event.currentTarget).direction === 'rtl' ? -1 : 1;
+        const index = {
+            ArrowRight: current + forward,
+            ArrowLeft: current - forward,
+            Home: 0,
+            End: tabs.length - 1,
+        }[event.key];
+        if (index === undefined || tabs.length === 0) return;
+        event.preventDefault();
+        const next = tabs[(index + tabs.length) % tabs.length];
+        next.focus();
+        next.click();
     };
 
     return (
@@ -109,26 +117,6 @@ const Tabs = memo(function Tabs({
 }: ITabs) {
     const indicatorLayoutId = `${useId()}-tab-indicator`;
 
-    const handleNavigate = useCallback(
-        (direction: -1 | 1) => {
-            const currentIndex = options.findIndex((option) => option.value === value);
-            if (currentIndex === -1) return;
-
-            const total = options.length;
-
-            for (let step = 1; step <= total; step += 1) {
-                const nextIndex = (currentIndex + direction * step + total) % total;
-                const nextOption = options[nextIndex];
-
-                if (!nextOption?.disabled && !disabled) {
-                    onChange(nextOption.value);
-                    break;
-                }
-            }
-        },
-        [disabled, onChange, options, value],
-    );
-
     return (
         <div
             role="tablist"
@@ -153,7 +141,6 @@ const Tabs = memo(function Tabs({
                         variant={variant}
                         indicatorLayoutId={indicatorLayoutId}
                         onSelect={onChange}
-                        onNavigate={handleNavigate}
                     />
                 );
             })}

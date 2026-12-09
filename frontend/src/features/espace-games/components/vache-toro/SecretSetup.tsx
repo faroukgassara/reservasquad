@@ -24,7 +24,7 @@ export function SecretSetup({ length, mySecret, starter, onChoose }: SecretSetup
       <div className="flex flex-col gap-3 motion-safe:animate-pop-in">
         <div>
           <h2 className="text-lg font-bold">{t("chooseSecret")}</h2>
-          <p className="text-sm text-stone-600 dark:text-stone-400">
+          <p className="text-sm text-gray-600">
             {t("chooseSecretHint")} {startsText}
           </p>
         </div>
@@ -36,11 +36,11 @@ export function SecretSetup({ length, mySecret, starter, onChoose }: SecretSetup
   return (
     <Card className="flex flex-col items-center gap-4 text-center motion-safe:animate-pop-in">
       <SecretChip label={t("yourSecret")} secret={mySecret} />
-      <p role="status" className="flex items-center gap-2 text-stone-600 dark:text-stone-400">
+      <p role="status" className="flex items-center gap-2 text-gray-600">
         <Spinner />
         {t("waitingForSecret")}
       </p>
-      <p className="text-sm text-stone-500">{startsText}</p>
+      <p className="text-sm text-gray-500">{startsText}</p>
     </Card>
   );
 }

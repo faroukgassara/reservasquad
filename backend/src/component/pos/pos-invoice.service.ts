@@ -171,15 +171,45 @@ export class PosInvoiceService {
       }),
     };
     const proxied = ProxyPrismaModel(this.prismaService.invoice as any);
-    const result = await proxied.findManyPaginated(
-      {
-        where,
-        orderBy: [{ invoiceDate: 'desc' }, { sequence: 'desc' }, { createdAt: 'desc' }],
-        include: listInclude,
-      },
-      pagination,
-    );
-    return { ...result, data: (result.data as InvoiceAmounts[]).map(withComputed) };
+    const [result, summary] = await Promise.all([
+      proxied.findManyPaginated(
+        {
+          where,
+          orderBy: [{ invoiceDate: 'desc' }, { sequence: 'desc' }, { createdAt: 'desc' }],
+          include: listInclude,
+        },
+        pagination,
+      ),
+      this.summarize(where, query.status),
+    ]);
+    return { ...result, data: (result.data as InvoiceAmounts[]).map(withComputed), summary };
+  }
+
+  /**
+   * Totals of every document matching the list filters, not only the current page.
+   * Credit notes are subtracted; cancelled documents are left out unless they are what is listed.
+   */
+  private async summarize(where: Prisma.InvoiceWhereInput, status?: FetchInvoicesDto['status']) {
+    const groups = await this.prismaService.invoice.groupBy({
+      by: ['type'],
+      where: status === 'CANCELLED' ? where : { AND: [where, { status: { not: 'CANCELLED' } }] },
+      _sum: { untaxed: true, total: true, amountPaid: true },
+      _count: { _all: true },
+    });
+    const net = (field: 'untaxed' | 'total' | 'amountPaid') =>
+      round3(
+        groups.reduce(
+          (sum, group) =>
+            sum + (group.type === 'CREDIT_NOTE' ? -1 : 1) * Number(group._sum[field] ?? 0),
+          0,
+        ),
+      );
+    return {
+      count: groups.reduce((sum, group) => sum + group._count._all, 0),
+      untaxed: net('untaxed'),
+      total: net('total'),
+      amountPaid: net('amountPaid'),
+    };
   }
 
   async getById(id: string) {

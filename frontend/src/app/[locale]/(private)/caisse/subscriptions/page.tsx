@@ -10,11 +10,13 @@ import StatCard from '@/components/Primitives/StatCard/StatCard';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
 import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Tabs from '@/components/Primitives/Tabs/Tabs';
 import OrganismSubscriptionAnalytics from '@/components/Organisms/Pos/OrganismSubscriptionAnalytics';
 import { twMerge } from 'tailwind-merge';
 import { useAuthorization } from '@/hooks/useAuthorization';
 import { usePosSubscriptionColumns } from '@/hooks/usePosSubscriptionColumns';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import {
     fetchSubscriptions,
     fetchSubscriptionSummary,
@@ -67,6 +69,7 @@ export default function PosSubscriptionsPage() {
     const [page, setPage] = useState(1);
     const [search, setSearch] = useState('');
     const [filter, setFilter] = useState<Filter>('all');
+    const debouncedSearch = useDebouncedValue(search);
     const columns = usePosSubscriptionColumns({ withClient: true });
 
     const handleTabChange = (val: string) => {
@@ -95,10 +98,10 @@ export default function PosSubscriptionsPage() {
         queryFn: fetchSubscriptionSummary,
     });
 
-    const { data, isLoading } = useQuery({
-        queryKey: ['subscriptions', page, search, filter],
+    const { data, isLoading, isError, refetch } = useQuery({
+        queryKey: ['subscriptions', page, debouncedSearch, filter],
         queryFn: () =>
-            fetchSubscriptions({ page, perPage: PER_PAGE, search: search || undefined, status, state }),
+            fetchSubscriptions({ page, perPage: PER_PAGE, search: debouncedSearch || undefined, status, state }),
     });
 
     return (
@@ -119,7 +122,7 @@ export default function PosSubscriptionsPage() {
             mainSection={
                 <Div className="space-y-4">
                     {isAdmin && (
-                        <Div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-gray-100 pb-2 dark:border-gray-800">
+                        <Div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-gray-100 pb-2">
                             <Tabs
                                 variant="pills"
                                 options={tabOptions}
@@ -137,12 +140,13 @@ export default function PosSubscriptionsPage() {
                     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
                         <button
                             type="button"
+                            aria-pressed={filter === 'all'}
                             onClick={() => {
                                 setFilter('all');
                                 setPage(1);
                             }}
                             className={twMerge(
-                                'text-start rounded-2xl transition-all focus:outline-none cursor-pointer',
+                                'text-start rounded-2xl transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 cursor-pointer',
                                 filter === 'all'
                                     ? 'ring-2 ring-primary-500 shadow-md'
                                     : 'hover:border-gray-300 hover:shadow-xs',
@@ -159,12 +163,13 @@ export default function PosSubscriptionsPage() {
                         </button>
                         <button
                             type="button"
+                            aria-pressed={filter === 'running'}
                             onClick={() => {
                                 setFilter('running');
                                 setPage(1);
                             }}
                             className={twMerge(
-                                'text-start rounded-2xl transition-all focus:outline-none cursor-pointer',
+                                'text-start rounded-2xl transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 cursor-pointer',
                                 filter === 'running'
                                     ? 'ring-2 ring-success-500 shadow-md'
                                     : 'hover:border-gray-300 hover:shadow-xs',
@@ -181,12 +186,13 @@ export default function PosSubscriptionsPage() {
                         </button>
                         <button
                             type="button"
+                            aria-pressed={filter === 'expiring'}
                             onClick={() => {
                                 setFilter('expiring');
                                 setPage(1);
                             }}
                             className={twMerge(
-                                'text-start rounded-2xl transition-all focus:outline-none cursor-pointer',
+                                'text-start rounded-2xl transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 cursor-pointer',
                                 filter === 'expiring'
                                     ? 'ring-2 ring-warning-500 shadow-md'
                                     : 'hover:border-gray-300 hover:shadow-xs',
@@ -203,12 +209,13 @@ export default function PosSubscriptionsPage() {
                         </button>
                         <button
                             type="button"
+                            aria-pressed={filter === 'expired'}
                             onClick={() => {
                                 setFilter('expired');
                                 setPage(1);
                             }}
                             className={twMerge(
-                                'text-start rounded-2xl transition-all focus:outline-none cursor-pointer',
+                                'text-start rounded-2xl transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 cursor-pointer',
                                 filter === 'expired'
                                     ? 'ring-2 ring-danger-500 shadow-md'
                                     : 'hover:border-gray-300 hover:shadow-xs',
@@ -236,6 +243,7 @@ export default function PosSubscriptionsPage() {
                             containerClassName="w-full sm:w-56"
                         />
                     </Div>
+                    {isError ? <ErrorState onRetry={() => void refetch()} /> : null}
                     <OrganismTable<Subscription>
                         columns={columns}
                         rows={data?.data ?? []}

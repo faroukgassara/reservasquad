@@ -10,23 +10,28 @@ import {
   type PlayerIndex,
   type TikiState,
 } from "@/features/espace-games/lib/tiki-taka-toe";
+import { GameIcon, type GameIconName } from "../GameIcon";
 import { MarkIcon } from "../tic-tac-toe/MarkIcon";
 
-const typeIcons: Record<CategoryType, string> = { league: "🏆", club: "🛡️", nation: "🌍", award: "🏅", position: "🎽" };
+const typeIcons: Record<CategoryType, GameIconName> = {
+  league: "trophy",
+  club: "shield",
+  nation: "globe",
+  award: "medal",
+  position: "shirt",
+};
 
 const claimStyles = {
-  X: "border-rose-300 bg-rose-50 dark:border-rose-900 dark:bg-rose-950/50",
-  O: "border-sky-300 bg-sky-50 dark:border-sky-900 dark:bg-sky-950/50",
+  X: "border-danger-200 bg-danger-25",
+  O: "border-primary-200 bg-primary-25",
 };
 
 export function CategoryLabel({ index, category }: { index: PlayerIndex; category: number }) {
   const { locale } = useTranslation();
   const { type, name } = index.dataset.categories[category];
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-0.5 rounded-xl bg-stone-100 px-1 py-2 text-center dark:bg-stone-800/70">
-      <span aria-hidden="true" className="text-base leading-none">
-        {typeIcons[type]}
-      </span>
+    <div className="flex h-full flex-col items-center justify-center gap-0.5 rounded-xl bg-gray-100 px-1 py-2 text-center">
+      <GameIcon name={typeIcons[type]} className="size-4 text-primary-600" />
       <span className="text-[11px] leading-tight font-bold break-words sm:text-xs">{name[locale]}</span>
     </div>
   );
@@ -48,8 +53,8 @@ export function TikiBoard({ index, game, interactive, selected, onSelect }: Tiki
 
   return (
     <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
-      <div aria-hidden="true" className="flex items-center justify-center text-3xl">
-        ⚽
+      <div className="flex items-center justify-center text-primary-600">
+        <GameIcon name="ball" className="size-8" />
       </div>
       {game.grid.cols.map((col) => (
         <CategoryLabel key={col} index={index} category={col} />
@@ -75,10 +80,10 @@ export function TikiBoard({ index, game, interactive, selected, onSelect }: Tiki
                 state: claim ? t("tikiClaimedBy", { mark: claim.mark, player: playerName(claim.playerId) }) : t("cellEmpty"),
               })}
               onClick={() => onSelect(cell)}
-              className={`relative flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border-2 p-1 text-center transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-500/50 ${
-                claim ? claimStyles[claim.mark] : "border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900"
-              } ${selected === cell ? "ring-4 ring-amber-500" : ""} ${winning ? "ring-4 ring-amber-400 motion-safe:animate-pop-in" : ""} ${
-                enabled ? "cursor-pointer hover:border-amber-400 dark:hover:border-amber-600" : ""
+              className={`relative flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border-2 p-1 text-center transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-500 ${
+                claim ? claimStyles[claim.mark] : "border-gray-200 bg-white"
+              } ${selected === cell ? "ring-4 ring-primary-500" : ""} ${winning ? "ring-4 ring-success-500 motion-safe:animate-pop-in" : ""} ${
+                enabled ? "cursor-pointer hover:border-primary-400" : ""
               } ${enabled && claim ? "border-dashed" : ""}`}
             >
               {claim ? (
@@ -87,12 +92,12 @@ export function TikiBoard({ index, game, interactive, selected, onSelect }: Tiki
                   <span className="line-clamp-2 text-[11px] leading-tight font-semibold sm:text-xs">{playerName(claim.playerId)}</span>
                 </>
               ) : examples.length > 0 ? (
-                <span className="text-[10px] leading-tight text-stone-500 sm:text-[11px] dark:text-stone-400">
+                <span className="text-[10px] leading-tight text-gray-500 sm:text-[11px]">
                   {t("exampleAnswers", { players: examples.map((player) => players[player].name).join(", ") })}
                 </span>
               ) : (
                 enabled && (
-                  <span aria-hidden="true" className="text-2xl font-light text-stone-300 dark:text-stone-600">
+                  <span aria-hidden="true" className="text-2xl font-light text-gray-300">
                     +
                   </span>
                 )

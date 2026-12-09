@@ -3,12 +3,16 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
+import { useQuery } from '@tanstack/react-query';
 import { twMerge } from 'tailwind-merge';
 import Div from '@/components/Primitives/Div/Div';
 import Icon from '@/components/Primitives/Icon/Icon';
+import IconButton from '@/components/Primitives/IconButton/IconButton';
 import Label from '@/components/Primitives/Label/Label';
+import PosPartialHint from '@/components/Organisms/Pos/PosPartialHint';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { formatMoney } from '@/lib/daily-income-api';
-import { POS_TAX_RATES, round3, toAmount, type PosProduct } from '@/lib/pos-api';
+import { fetchPosProducts, POS_TAX_RATES, round3, toAmount, type PosProduct } from '@/lib/pos-api';
 import {
     draftAmounts,
     draftFromProduct,
@@ -23,12 +27,27 @@ const MENU_MAX_HEIGHT = 288;
 const MENU_MIN_WIDTH = 320;
 
 const CELL_INPUT =
-    'w-full min-w-0 border-0 border-b border-transparent bg-transparent px-1 py-1.5 text-base text-gray-900 sm:text-sm outline-none transition-colors placeholder:text-gray-400 hover:border-gray-300 focus:border-primary-500';
+    'min-h-11 w-full min-w-0 border-0 border-b border-gray-300 bg-transparent px-1 py-1.5 text-base text-gray-900 sm:text-sm outline-none transition-colors placeholder:text-gray-400 hover:border-gray-300 focus:border-primary-500 @5xl:min-h-0 @5xl:border-transparent';
+
+/* One markup for both layouts: stacked cards in a narrow container, a table from @5xl. */
+const LINE_ROW =
+    'mb-3 grid grid-cols-2 gap-x-3 gap-y-2 rounded-xl border border-gray-200 p-3 @2xl:grid-cols-4 @5xl:mb-0 @5xl:table-row @5xl:rounded-none @5xl:border-0 @5xl:border-b @5xl:border-gray-100 @5xl:p-0';
+
+/** Field name shown above a value in the card layout; the table header does it when wide. */
+function CellLabel({ children }: Readonly<{ children: string }>) {
+    return (
+        <Label variant={EVariantLabel.caption} color="text-gray-500" className="block font-medium @5xl:hidden">
+            {children}
+        </Label>
+    );
+}
 
 interface OrganismPosDocumentLinesProps {
     lines: DocumentLineDraft[];
     onChange?: (lines: DocumentLineDraft[]) => void;
     products?: PosProduct[];
+    /** Size of the whole catalogue, when `products` is only its first page. */
+    totalProducts?: number;
     stampDuty?: number;
     amountPaid?: number;
     readOnly?: boolean;
@@ -45,6 +64,8 @@ interface MenuPosition {
 function ProductPicker({
     line,
     products,
+    total,
+    label,
     autoFocus,
     error,
     onType,
@@ -52,6 +73,8 @@ function ProductPicker({
 }: Readonly<{
     line: DocumentLineDraft;
     products: PosProduct[];
+    total?: number;
+    label: string;
     autoFocus: boolean;
     error: boolean;
     onType: (name: string) => void;
@@ -66,12 +89,22 @@ function ProductPicker({
 
     const query = line.productName.trim().toLowerCase();
     const selected = line.productId ? products.find((p) => p.id === line.productId) : undefined;
-    const matches = useMemo(() => {
+    const localMatches = useMemo(() => {
         if (!query || selected?.name.toLowerCase() === query) return products;
         return products.filter(
             (p) => p.name.toLowerCase().includes(query) || p.reference?.toLowerCase().includes(query),
         );
     }, [products, query, selected]);
+
+    // Beyond the first page the search has to be done by the server.
+    const searching = !!total && total > products.length && !!query && selected?.name.toLowerCase() !== query;
+    const serverQuery = useDebouncedValue(searching ? query : '');
+    const { data: found } = useQuery({
+        queryKey: ['pos-products', 'document-search', serverQuery],
+        queryFn: () => fetchPosProducts({ search: serverQuery, perPage: 30 }),
+        enabled: open && !!serverQuery,
+    });
+    const matches = searching && found ? found.data : localMatches;
     const showFreeLine = !!query && !line.productId;
 
     const updatePosition = useCallback(() => {
@@ -175,6 +208,7 @@ function ProductPicker({
                               </Label>
                           ) : null}
                       </div>
+                      <PosPartialHint shown={matches.length} total={searching ? found?.meta?.total : total} />
                       {showFreeLine ? (
                           <button
                               type="button"
@@ -197,6 +231,7 @@ function ProductPicker({
             <input
                 ref={inputRef}
                 id={`doc-line-product-${line.key}`}
+                aria-label={label}
                 value={line.productName}
                 placeholder={t('productPlaceholder')}
                 autoComplete="off"
@@ -234,6 +269,7 @@ function TotalRow({
                 {label}
             </Label>
             <Label
+                as={strong ? 'p' : undefined}
                 variant={strong ? EVariantLabel.h6 : EVariantLabel.bodySmall}
                 color="text-gray-900"
                 className={twMerge('tabular-nums', strong && 'font-semibold')}
@@ -248,12 +284,14 @@ export default function OrganismPosDocumentLines({
     lines,
     onChange,
     products = [],
+    totalProducts,
     stampDuty = 0,
     amountPaid,
     readOnly = false,
     showErrors = false,
 }: Readonly<OrganismPosDocumentLinesProps>) {
     const t = useTranslations('pos.documents');
+    const tCommon = useTranslations('common');
     const [focusKey, setFocusKey] = useState<string | null>(null);
 
     const totals = draftTotals(lines);
@@ -271,9 +309,17 @@ export default function OrganismPosDocumentLines({
         onChange?.([...lines, line]);
     };
 
-    const numberInput = (line: DocumentLineDraft, field: 'quantity' | 'unitPrice' | 'discountPct', invalid = false) => (
+    const fieldName = (field: string, index: number) => t('lineField', { field, line: index + 1 });
+
+    const numberInput = (
+        line: DocumentLineDraft,
+        field: 'quantity' | 'unitPrice' | 'discountPct',
+        label: string,
+        invalid = false,
+    ) => (
         <input
             id={`doc-line-${field}-${line.key}`}
+            aria-label={label}
             value={line[field]}
             inputMode="decimal"
             autoComplete="off"
@@ -294,9 +340,9 @@ export default function OrganismPosDocumentLines({
 
     return (
         <Div className="space-y-6">
-            <Div className="overflow-x-auto overscroll-x-contain">
-                <table className="w-full min-w-[64rem] table-fixed border-collapse">
-                    <thead>
+            <Div className="@container">
+                <table className="block w-full border-collapse @5xl:table @5xl:table-fixed">
+                    <thead className="hidden @5xl:table-header-group">
                         <tr className="border-y border-gray-200 bg-gray-50">
                             {columns.map((column) => (
                                 <th key={column.key} className={twMerge('px-3 py-2.5', column.className)}>
@@ -305,41 +351,45 @@ export default function OrganismPosDocumentLines({
                                     </Label>
                                 </th>
                             ))}
-                            {readOnly ? null : <th className="w-10" />}
+                            {readOnly ? null : <th className="w-16" />}
                         </tr>
                     </thead>
-                    <tbody>
-                        {lines.map((line) => {
+                    <tbody className="block @5xl:table-row-group">
+                        {lines.map((line, index) => {
                             const amounts = draftAmounts(line);
                             if (readOnly) {
                                 return (
-                                    <tr key={line.key} className="border-b border-gray-100">
-                                        <td className="px-3 py-2.5">
+                                    <tr key={line.key} className={LINE_ROW}>
+                                        <td className="block min-w-0 col-span-full @5xl:table-cell @5xl:px-3 @5xl:py-2.5">
                                             <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="font-medium">
                                                 {line.productName}
                                             </Label>
                                         </td>
-                                        <td className="px-3 py-2.5">
+                                        <td className={twMerge('col-span-full min-w-0 @5xl:table-cell @5xl:px-3 @5xl:py-2.5', line.description ? 'block' : 'hidden')}>
                                             <Label variant={EVariantLabel.bodySmall} color="text-gray-600">
                                                 {line.description}
                                             </Label>
                                         </td>
-                                        <td className="px-3 py-2.5 text-end">
+                                        <td className="block min-w-0  @5xl:table-cell @5xl:px-3 @5xl:py-2.5 @5xl:text-end">
+                                            <CellLabel>{t('quantity')}</CellLabel>
                                             <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="tabular-nums">
                                                 {line.quantity}
                                             </Label>
                                         </td>
-                                        <td className="px-3 py-2.5 text-end">
+                                        <td className="block min-w-0  @5xl:table-cell @5xl:px-3 @5xl:py-2.5 @5xl:text-end">
+                                            <CellLabel>{t('unitPrice')}</CellLabel>
                                             <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="tabular-nums">
                                                 {formatMoney(Number(line.unitPrice) || 0)}
                                             </Label>
                                         </td>
-                                        <td className="px-3 py-2.5 text-end">
+                                        <td className={twMerge('min-w-0 @5xl:table-cell @5xl:px-3 @5xl:py-2.5 @5xl:text-end', Number(line.discountPct) ? 'block' : 'hidden')}>
+                                            <CellLabel>{t('discount')}</CellLabel>
                                             <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="tabular-nums">
                                                 {Number(line.discountPct) ? `${line.discountPct}%` : ''}
                                             </Label>
                                         </td>
-                                        <td className="px-3 py-2.5">
+                                        <td className={twMerge('min-w-0 @5xl:table-cell @5xl:px-3 @5xl:py-2.5', Number(line.taxRate) ? 'block' : 'hidden')}>
+                                            <CellLabel>{t('tax')}</CellLabel>
                                             {Number(line.taxRate) ? (
                                                 <Label
                                                     variant={EVariantLabel.caption}
@@ -350,7 +400,8 @@ export default function OrganismPosDocumentLines({
                                                 </Label>
                                             ) : null}
                                         </td>
-                                        <td className="px-3 py-2.5 text-end">
+                                        <td className="block min-w-0 col-span-full text-end @5xl:table-cell @5xl:px-3 @5xl:py-2.5">
+                                            <CellLabel>{t('subtotal')}</CellLabel>
                                             <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="font-medium tabular-nums">
                                                 {formatMoney(amounts.subtotal)}
                                             </Label>
@@ -359,11 +410,14 @@ export default function OrganismPosDocumentLines({
                                 );
                             }
                             return (
-                                <tr key={line.key} className="group border-b border-gray-100 transition-colors hover:bg-gray-50">
-                                    <td className="px-2 py-1">
+                                <tr key={line.key} className={twMerge('group transition-colors @5xl:hover:bg-gray-50', LINE_ROW)}>
+                                    <td className="block min-w-0 col-span-full @5xl:table-cell @5xl:px-2 @5xl:py-1">
+                                        <CellLabel>{t('product')}</CellLabel>
                                         <ProductPicker
                                             line={line}
                                             products={products}
+                                            total={totalProducts}
+                                            label={fieldName(t('product'), index)}
                                             autoFocus={focusKey === line.key}
                                             error={showErrors && !line.productName.trim()}
                                             onType={(name) => update(line.key, { productName: name, productId: null })}
@@ -374,23 +428,34 @@ export default function OrganismPosDocumentLines({
                                             }
                                         />
                                     </td>
-                                    <td className="px-2 py-1">
+                                    <td className="block min-w-0 col-span-full @5xl:table-cell @5xl:px-2 @5xl:py-1">
+                                        <CellLabel>{t('description')}</CellLabel>
                                         <input
                                             id={`doc-line-description-${line.key}`}
+                                            aria-label={fieldName(t('description'), index)}
                                             value={line.description}
                                             autoComplete="off"
                                             onChange={(e) => update(line.key, { description: e.target.value })}
                                             className={CELL_INPUT}
                                         />
                                     </td>
-                                    <td className="px-2 py-1">
-                                        {numberInput(line, 'quantity', showErrors && !(Number(line.quantity) > 0))}
+                                    <td className="block min-w-0  @5xl:table-cell @5xl:px-2 @5xl:py-1">
+                                        <CellLabel>{t('quantity')}</CellLabel>
+                                        {numberInput(line, 'quantity', fieldName(t('quantity'), index), showErrors && !(Number(line.quantity) > 0))}
                                     </td>
-                                    <td className="px-2 py-1">{numberInput(line, 'unitPrice')}</td>
-                                    <td className="px-2 py-1">{numberInput(line, 'discountPct')}</td>
-                                    <td className="px-2 py-1">
+                                    <td className="block min-w-0  @5xl:table-cell @5xl:px-2 @5xl:py-1">
+                                        <CellLabel>{t('unitPrice')}</CellLabel>
+                                        {numberInput(line, 'unitPrice', fieldName(t('unitPrice'), index))}
+                                    </td>
+                                    <td className="block min-w-0  @5xl:table-cell @5xl:px-2 @5xl:py-1">
+                                        <CellLabel>{t('discount')}</CellLabel>
+                                        {numberInput(line, 'discountPct', fieldName(t('discount'), index))}
+                                    </td>
+                                    <td className="block min-w-0  @5xl:table-cell @5xl:px-2 @5xl:py-1">
+                                        <CellLabel>{t('tax')}</CellLabel>
                                         <select
                                             id={`doc-line-tax-${line.key}`}
+                                            aria-label={fieldName(t('tax'), index)}
                                             value={String(Number(line.taxRate) || 0)}
                                             onChange={(e) => update(line.key, { taxRate: e.target.value })}
                                             className={twMerge(CELL_INPUT, 'cursor-pointer')}
@@ -402,26 +467,28 @@ export default function OrganismPosDocumentLines({
                                             ))}
                                         </select>
                                     </td>
-                                    <td className="px-3 py-1 text-end">
+                                    <td className="block min-w-0 self-end @2xl:col-span-3 @5xl:table-cell @5xl:px-3 @5xl:py-1 @5xl:text-end">
+                                        <CellLabel>{t('subtotal')}</CellLabel>
                                         <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="font-medium tabular-nums">
                                             {formatMoney(amounts.subtotal)}
                                         </Label>
                                     </td>
-                                    <td className="px-2 py-1 text-center">
-                                        <Icon
-                                            name={IconComponentsEnum.trash}
+                                    <td className="block min-w-0 justify-self-end @5xl:table-cell @5xl:px-2 @5xl:py-1 @5xl:text-center">
+                                        <IconButton
+                                            icon={IconComponentsEnum.trash}
+                                            label={fieldName(tCommon('delete'), index)}
                                             size={ESize.sm}
-                                            color="text-gray-400"
-                                            className="-m-2 box-content cursor-pointer p-2 transition-opacity hover:text-danger-600 group-hover:opacity-100 [@media(hover:hover)]:opacity-0"
-                                            handleClick={() => onChange?.(lines.filter((l) => l.key !== line.key))}
+                                            color="text-gray-500"
+                                            className="min-h-11 min-w-11 hover:bg-danger-50"
+                                            onClick={() => onChange?.(lines.filter((l) => l.key !== line.key))}
                                         />
                                     </td>
                                 </tr>
                             );
                         })}
                         {readOnly && lines.length === 0 ? (
-                            <tr className="border-b border-gray-100">
-                                <td colSpan={columns.length} className="px-3 py-6 text-center">
+                            <tr className="block border-b border-gray-100 @5xl:table-row">
+                                <td colSpan={columns.length} className="block px-3 py-6 text-center @5xl:table-cell">
                                     <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
                                         {t('noLines')}
                                     </Label>
@@ -429,9 +496,9 @@ export default function OrganismPosDocumentLines({
                             </tr>
                         ) : null}
                         {readOnly ? null : (
-                            <tr className="border-b border-gray-100">
-                                <td colSpan={columns.length + 1} className="px-3 py-2.5">
-                                    <button type="button" id="doc-add-line" onClick={addLine} className="min-h-11 hover:underline sm:min-h-0">
+                            <tr className="block border-b border-gray-100 @5xl:table-row">
+                                <td colSpan={columns.length + 1} className="block px-3 py-2.5 @5xl:table-cell">
+                                    <button type="button" id="doc-add-line" onClick={addLine} className="min-h-11 hover:underline">
                                         <Label variant={EVariantLabel.bodySmall} color="text-primary-600" className="font-medium">
                                             {t('addLine')}
                                         </Label>

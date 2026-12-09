@@ -6,6 +6,7 @@ import { twMerge } from 'tailwind-merge';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
 import Icon from '@/components/Primitives/Icon/Icon';
+import IconButton from '@/components/Primitives/IconButton/IconButton';
 import Label from '@/components/Primitives/Label/Label';
 import PosNumpad, { type PosNumpadKey } from '@/components/Organisms/Pos/PosNumpad';
 import { usePosCart } from '@/contexts/PosCartContext';
@@ -46,29 +47,25 @@ const OPTION_CONFIG: Record<
         borderClass: string;
         bgClass: string;
         badgeClass: string;
-        badgeText: string;
     }
 > = {
     CASH: {
         icon: IconComponentsEnum.layers,
         borderClass: 'border-success-200 hover:border-success-400 hover:shadow-success-500/10',
         bgClass: 'bg-gradient-to-br from-success-50/70 via-white to-white',
-        badgeClass: 'bg-success-500 text-white shadow-success-500/25',
-        badgeText: 'Comptant / Cash',
+        badgeClass: 'bg-solid-success text-white shadow-success-500/25',
     },
     CREDIT: {
         icon: IconComponentsEnum.user,
         borderClass: 'border-warning-200 hover:border-warning-400 hover:shadow-warning-500/10',
         bgClass: 'bg-gradient-to-br from-warning-50/70 via-white to-white',
-        badgeClass: 'bg-warning-500 text-white shadow-warning-500/25',
-        badgeText: 'Compte client',
+        badgeClass: 'bg-solid-warning text-white shadow-warning-500/25',
     },
     DEPOSIT: {
         icon: IconComponentsEnum.clock,
         borderClass: 'border-primary-200 hover:border-primary-400 hover:shadow-primary-500/10',
         bgClass: 'bg-gradient-to-br from-primary-50/70 via-white to-white',
         badgeClass: 'bg-primary-500 text-white shadow-primary-500/25',
-        badgeText: 'Avance + reste',
     },
 };
 
@@ -84,6 +81,7 @@ export default function OrganismPosPaymentScreen({
 }: Readonly<IOrganismPosPaymentScreen>) {
     const t = useTranslations('pos.payment');
     const tMethod = useTranslations('pos.methods');
+    const tCommon = useTranslations('common');
     const cart = usePosCart();
     const [lines, setLines] = useState<PaymentLine[]>([]);
     const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -232,16 +230,16 @@ export default function OrganismPosPaymentScreen({
                     className="rtl:[&_svg]:-scale-x-100"
                 />
                 <div className="flex items-center gap-2">
-                    <Label variant={EVariantLabel.h5} color="text-gray-900" className="truncate font-bold">
+                    <Label as="h1" variant={EVariantLabel.h5} color="text-gray-900" className="truncate font-bold">
                         {t('title')}
                     </Label>
                     <span className="hidden sm:inline-flex items-center rounded-full bg-primary-50 px-2.5 py-0.5 text-xs font-semibold text-primary-700 border border-primary-200">
-                        {cart.lines.length} articles
+                        {t('itemsCount', { count: cart.lines.length })}
                     </span>
                 </div>
                 <div className="flex items-center gap-2">
                     <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider hidden sm:inline">
-                        Total
+                        {t('total')}
                     </span>
                     <span className="text-base sm:text-lg font-black text-gray-900 tabular-nums">
                         {formatMoney(total)}
@@ -282,7 +280,7 @@ export default function OrganismPosPaymentScreen({
                                         {t(`options.${option}`)}
                                     </span>
                                     <span className="truncate text-xs font-medium text-gray-500">
-                                        {cfg.badgeText}
+                                        {t(`hint${option}`)}
                                     </span>
                                 </div>
                                 <div className="shrink-0 text-gray-400 group-hover:text-gray-700 rtl:-scale-x-100">
@@ -318,7 +316,7 @@ export default function OrganismPosPaymentScreen({
                                     {t('remaining')}
                                 </span>
                                 <span className="mt-0.5 text-lg sm:text-2xl font-black tabular-nums">
-                                    {remaining > 0 ? formatMoney(remaining) : '0,000 DT ✓'}
+                                    {remaining > 0 ? formatMoney(remaining) : `${formatMoney(0)} ✓`}
                                 </span>
                             </Div>
 
@@ -349,7 +347,7 @@ export default function OrganismPosPaymentScreen({
                     <Div className="space-y-2">
                         {lines.length === 0 ? (
                             <div className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-gray-200 bg-white/60 p-4 text-center text-sm font-medium text-gray-500">
-                                <span className="text-xl">👉</span>
+                                <Icon name={IconComponentsEnum.arrowRight} size={ESize.sm} color="text-gray-400" className="shrink-0 rtl:-scale-x-100" />
                                 <span>{t('pickMethod')}</span>
                             </div>
                         ) : null}
@@ -372,12 +370,16 @@ export default function OrganismPosPaymentScreen({
                                     <div
                                         className={twMerge(
                                             'flex size-9 shrink-0 items-center justify-center rounded-lg text-white font-bold text-xs',
-                                            isCash && 'bg-success-500',
-                                            isCredit && 'bg-warning-500',
+                                            isCash && 'bg-solid-success',
+                                            isCredit && 'bg-solid-warning',
                                             !isCash && !isCredit && 'bg-primary-500',
                                         )}
                                     >
-                                        {isCash ? 'ES' : isCredit ? 'CR' : 'AC'}
+                                        <Icon
+                                            name={isCash ? IconComponentsEnum.layers : isCredit ? IconComponentsEnum.user : IconComponentsEnum.filetext}
+                                            size={ESize.sm}
+                                            color="text-white"
+                                        />
                                     </div>
 
                                     <button
@@ -394,7 +396,7 @@ export default function OrganismPosPaymentScreen({
                                             </span>
                                             {isSelected ? (
                                                 <span className="text-xs font-semibold text-primary-600">
-                                                    En cours de saisie...
+                                                    {t('editing')}
                                                 </span>
                                             ) : null}
                                         </div>
@@ -403,12 +405,13 @@ export default function OrganismPosPaymentScreen({
                                         </span>
                                     </button>
 
-                                    <Icon
-                                        name={IconComponentsEnum.close}
+                                    <IconButton
+                                        icon={IconComponentsEnum.close}
+                                        label={tCommon('delete')}
                                         size={ESize.sm}
                                         color="text-gray-400"
-                                        className="-m-2 box-content shrink-0 cursor-pointer rounded-lg p-2 hover:bg-danger-50 hover:text-danger-600 transition-colors"
-                                        handleClick={() => removeLine(line.id)}
+                                        className="size-11 hover:bg-danger-50"
+                                        onClick={() => removeLine(line.id)}
                                     />
                                 </Div>
                             );
@@ -432,7 +435,7 @@ export default function OrganismPosPaymentScreen({
                         {paymentReady ? (
                             <Div className="flex items-center justify-between gap-3 rounded-2xl border border-success-200 bg-success-50/70 p-4 text-success-800 shadow-2xs">
                                 <div className="flex items-center gap-3">
-                                    <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-success-600 text-white font-bold shadow-xs">
+                                    <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-solid-success text-white font-bold shadow-xs">
                                         <Icon name={IconComponentsEnum.check} size={ESize.sm} color="text-white" />
                                     </div>
                                     <div className="text-start">
@@ -496,7 +499,7 @@ export default function OrganismPosPaymentScreen({
                                 </div>
                                 <div className="min-w-0 text-start">
                                     <div className="text-[11px] font-semibold text-primary-700">
-                                        Client sélectionné
+                                        {t('selectedClient')}
                                     </div>
                                     <div className="truncate text-sm font-bold text-gray-900">
                                         {cart.client.firstName} {cart.client.lastName}
@@ -506,9 +509,9 @@ export default function OrganismPosPaymentScreen({
                             <button
                                 type="button"
                                 onClick={onPickClient}
-                                className="shrink-0 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-primary-700 shadow-2xs border border-primary-200 hover:bg-primary-50 transition-colors cursor-pointer"
+                                className="min-h-11 shrink-0 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-primary-700 shadow-2xs border border-primary-200 hover:bg-primary-50 transition-colors cursor-pointer"
                             >
-                                Changer
+                                {t('changeClient')}
                             </button>
                         </div>
                     ) : (
@@ -585,6 +588,7 @@ export default function OrganismPosPaymentScreen({
                         {t('remaining')}
                     </Label>
                     <Label
+                        as="p"
                         variant={EVariantLabel.h6}
                         color={remaining > 0 ? 'text-danger-600' : 'text-gray-900'}
                         className="truncate tabular-nums font-bold"
@@ -599,7 +603,7 @@ export default function OrganismPosPaymentScreen({
                         onClick={handleValidate}
                         disabled={isLoading}
                         className={twMerge(
-                            "flex h-13 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-success-600 text-base font-bold text-white shadow-lg shadow-success-600/30 transition-all",
+                            "flex h-13 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-solid-success text-base font-bold text-white shadow-lg shadow-success-600/30 transition-all",
                             isLoading ? "cursor-wait opacity-90" : "active:scale-95"
                         )}
                     >

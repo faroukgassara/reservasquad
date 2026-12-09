@@ -2,12 +2,14 @@
 
 import {
     useCallback,
+    useEffect,
     useLayoutEffect,
     useRef,
     useState,
     useSyncExternalStore,
     type CSSProperties,
 } from 'react';
+import { useDialog } from '@/hooks/useDialog';
 
 const subscribeNoop = () => () => {};
 
@@ -109,4 +111,36 @@ export function useFloatingPopover(isOpen: boolean) {
         popoverStyle,
         isPositioned: position !== null,
     };
+}
+
+/**
+ * A floating popover with dialog keyboard behaviour: focus moves in (to `[data-autofocus]`), Tab stays
+ * inside, Escape closes it without closing a dialog around it, and focus returns to the trigger.
+ * Put `attachPopover` on the popover and mark it `data-floating`.
+ */
+export function useFloatingDialog(isOpen: boolean, close: () => void) {
+    const floating = useFloatingPopover(isOpen);
+    const { popoverRef, isPositioned } = floating;
+    const dialogRef = useDialog(close);
+
+    const attachPopover = useCallback(
+        (node: HTMLDivElement | null) => {
+            if (!node) return undefined;
+            popoverRef.current = node;
+            const cleanup = dialogRef(node);
+            return () => {
+                popoverRef.current = null;
+                cleanup?.();
+            };
+        },
+        [dialogRef, popoverRef],
+    );
+
+    // The popover is hidden until it is placed, so it cannot take focus before.
+    useEffect(() => {
+        if (!isPositioned) return;
+        popoverRef.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true });
+    }, [isPositioned, popoverRef]);
+
+    return { ...floating, attachPopover };
 }

@@ -70,4 +70,19 @@ suite('current memberships list', () => {
     expect(result.data[0].renewal).toEqual({ status: 'ACTIVE' });
     expect(result.data[1].renewal).toBeNull();
   });
+
+  it('lists what has ended, the latest to end first', async () => {
+    await membership('ended long ago', -60, -20);
+    await membership('ended yesterday', -31, -1);
+    await membership('still running', -5, 0);
+    await membership('day pass', -2, -2, { duration: 1, unit: 'DAY' });
+    await membership('cancelled', -40, -3, { status: 'CANCELLED' });
+    await membership('deleted', -40, -3, { deletedAt: new Date() });
+
+    const result = (await service.list({ ended: 'true' }, { page: 1, perPage: 5 })) as {
+      data: { productName: string }[];
+    };
+
+    expect(result.data.map((row) => row.productName)).toEqual(['ended yesterday', 'ended long ago']);
+  });
 });

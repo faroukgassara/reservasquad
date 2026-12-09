@@ -45,7 +45,23 @@ export function isSameMonth(date: Date, month: Date): boolean {
     return date.getFullYear() === month.getFullYear() && date.getMonth() === month.getMonth();
 }
 
-export const WEEKDAY_LABELS = ['Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa', 'Di'] as const;
+const INTL_LOCALES: Record<string, string> = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-TN' };
+
+export function intlLocale(locale: string): string {
+    return INTL_LOCALES[locale] ?? INTL_LOCALES.fr;
+}
+
+/** Short weekday names, Monday first. */
+export function weekdayLabels(locale: string): string[] {
+    // Arabic short names are whole words; the narrow form is the usual one letter.
+    const narrow = locale === 'ar';
+    const format = new Intl.DateTimeFormat(intlLocale(locale), { weekday: narrow ? 'narrow' : 'short' });
+    // 1 January 2024 was a Monday.
+    return Array.from({ length: 7 }, (_, index) => {
+        const name = format.format(new Date(2024, 0, 1 + index));
+        return narrow ? name : name.slice(0, 2);
+    });
+}
 
 export function getMonthStartWeekday(year: number, month: number): number {
     const weekday = new Date(year, month, 1).getDay();

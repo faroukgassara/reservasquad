@@ -31,7 +31,7 @@ const Button = memo(function Button({
       'ds-btn relative flex items-center justify-center whitespace-nowrap transition-colors duration-200',
       ...(isIconOnly
         ? [ICON_ONLY_SIZES[size], 'rounded-full']
-        : [BUTTON_SIZES[size], 'rounded-xl px-4 py-2']),
+        : [BUTTON_SIZES[size], 'rounded-xl py-2']),
       TYPE_VARIANT_CLASSES[type],
       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2',
       className,
@@ -40,21 +40,17 @@ const Button = memo(function Button({
       .join(' '),
   );
 
+  // While loading, the content stays in place (invisible) so the button keeps its width and name.
   let content: ReactNode;
-  if (isLoading) {
+  if (isIconOnly && icon) {
     content = (
-      <Spinner
-        size={icon?.size || spinnerSize || ESize.md}
-        color={spinnerColor as ELabelColor}
-      />
-    );
-  } else if (isIconOnly && icon) {
-    content = (
-      <Icon
-        name={icon.name}
-        size={icon.size}
-        color={icon.color}
-      />
+      <span className={twMerge('flex', isLoading && 'opacity-0')}>
+        <Icon
+          name={icon.name}
+          size={icon.size}
+          color={icon.color}
+        />
+      </span>
     );
   } else {
     content = (
@@ -62,6 +58,7 @@ const Button = memo(function Button({
         className={twMerge(
           'relative flex w-full items-center justify-center gap-1',
           iconPosition === 'right' && 'flex-row-reverse',
+          isLoading && 'opacity-0',
         )}
       >
         {icon && (
@@ -90,6 +87,14 @@ const Button = memo(function Button({
       aria-expanded={ariaExpanded}
     >
       {content}
+      {isLoading && (
+        <span className="absolute inset-0 flex items-center justify-center">
+          <Spinner
+            size={icon?.size || spinnerSize || ESize.md}
+            color={spinnerColor as ELabelColor}
+          />
+        </span>
+      )}
     </button>
   );
 });

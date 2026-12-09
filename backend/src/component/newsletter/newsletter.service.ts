@@ -365,33 +365,28 @@ export class NewsletterService {
   }
 
   async searchRecipients(search?: string) {
-    const s = search?.trim();
+    // Every word has to match one of the fields, so "first last" finds the person.
+    const words = search?.trim().split(/\s+/).filter(Boolean) ?? [];
+    const matches = words.map((word) => ({
+      OR: [
+        { firstName: { contains: word, mode: 'insensitive' as const } },
+        { lastName: { contains: word, mode: 'insensitive' as const } },
+        { email: { contains: word, mode: 'insensitive' as const } },
+        { phone: { contains: word, mode: 'insensitive' as const } },
+      ],
+    }));
     const clientWhere: Prisma.CreditClientWhereInput = {
       deletedAt: null,
       email: { not: null, notIn: [''] },
       newsletterOptOut: false,
-      ...(s && {
-        OR: [
-          { firstName: { contains: s, mode: 'insensitive' } },
-          { lastName: { contains: s, mode: 'insensitive' } },
-          { email: { contains: s, mode: 'insensitive' } },
-          { phone: { contains: s, mode: 'insensitive' } },
-        ],
-      }),
+      ...(matches.length > 0 && { AND: matches }),
     };
 
     const profWhere: Prisma.ProfessorWhereInput = {
       deletedAt: null,
       email: { not: null, notIn: [''] },
       newsletterOptOut: false,
-      ...(s && {
-        OR: [
-          { firstName: { contains: s, mode: 'insensitive' } },
-          { lastName: { contains: s, mode: 'insensitive' } },
-          { email: { contains: s, mode: 'insensitive' } },
-          { phone: { contains: s, mode: 'insensitive' } },
-        ],
-      }),
+      ...(matches.length > 0 && { AND: matches }),
     };
 
     const [clients, professors] = await Promise.all([

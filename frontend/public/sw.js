@@ -1,5 +1,5 @@
 // Bump SHELL_VERSION when offline.html or the precached icon changes.
-const SHELL_VERSION = 3;
+const SHELL_VERSION = 4;
 const SHELL_CACHE = `biblio-squad-shell-v${SHELL_VERSION}`;
 // Content-hashed build files and icons; trimmed so old deploys don't pile up.
 const ASSET_CACHE = 'biblio-squad-assets';

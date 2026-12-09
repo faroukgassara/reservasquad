@@ -17,6 +17,8 @@ import Badge from '@/components/Primitives/Badge/Badge';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
 import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import Label from '@/components/Primitives/Label/Label';
 import Skeleton from '@/components/Primitives/Skeleton/Skeleton';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
@@ -72,7 +74,13 @@ export default function PosSessionDetailPage() {
         }
     }, [authStatus, isAdmin, router]);
 
-    const { data: summary, isLoading: summaryLoading } = useQuery({
+    const debouncedSearch = useDebouncedValue(searchValue.trim());
+    const {
+        data: summary,
+        isLoading: summaryLoading,
+        isError: summaryFailed,
+        refetch: refetchSummary,
+    } = useQuery({
         queryKey: ['pos-session-summary', sessionId],
         queryFn: () => fetchPosSessionSummary(sessionId),
         enabled: isAdmin,
@@ -85,13 +93,13 @@ export default function PosSessionDetailPage() {
     });
 
     const { data, isLoading } = useQuery({
-        queryKey: ['pos-orders', 'session', sessionId, page, searchValue, status],
+        queryKey: ['pos-orders', 'session', sessionId, page, debouncedSearch, status],
         queryFn: () =>
             fetchPosOrders({
                 sessionId,
                 page,
                 perPage: PER_PAGE,
-                search: searchValue || undefined,
+                search: debouncedSearch || undefined,
                 status: status === 'all' ? undefined : status,
             }),
         enabled: isAdmin,
@@ -207,11 +215,17 @@ export default function PosSessionDetailPage() {
             <LayoutWrapper
                 title={t('sessions.title')}
                 subTitle={
-                    session ? t('sessions.detailTitle', { number: session.number }) : <Skeleton className="mt-1 h-4 w-40" />
+                    session ? (
+                        t('sessions.detailTitle', { number: session.number })
+                    ) : summaryFailed ? undefined : (
+                        <Skeleton className="mt-1 h-4 w-40" />
+                    )
                 }
                 leftActions={backButton}
                 mainSection={
-                    summaryLoading || !summary || !session ? (
+                    summaryFailed && !summary ? (
+                        <ErrorState onRetry={() => void refetchSummary()} />
+                    ) : summaryLoading || !summary || !session ? (
                         <Div className="flex min-h-48 items-center justify-center py-16">
                             <Spinner color="text-primary-500" size={ESize.lg} />
                         </Div>
@@ -243,7 +257,7 @@ export default function PosSessionDetailPage() {
                                 </Div>
 
                                 <Div className="space-y-5 px-4 py-4 sm:px-6 sm:py-5">
-                                    <Label variant={EVariantLabel.h3} color="text-gray-900">
+                                    <Label as="h2" variant={EVariantLabel.h3} color="text-gray-900">
                                         {t('sessions.detailTitle', { number: session.number })}
                                     </Label>
 
@@ -315,7 +329,7 @@ export default function PosSessionDetailPage() {
 
                             <Div id="pos-session-orders" className="space-y-3">
                                 <Div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                                    <Label variant={EVariantLabel.h6} color="text-gray-900">
+                                    <Label as="h3" variant={EVariantLabel.h6} color="text-gray-900">
                                         {t('sessions.orders')}
                                     </Label>
                                     <Dropdown

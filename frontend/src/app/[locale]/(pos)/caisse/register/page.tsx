@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
+import OrganismPosCreditSaleScreen, { type CreditSale } from '@/components/Organisms/Pos/OrganismPosCreditSaleScreen';
 import OrganismPosClosedTill from '@/components/Organisms/Pos/OrganismPosClosedTill';
 import OrganismPosOrderPanel from '@/components/Organisms/Pos/OrganismPosOrderPanel';
 import OrganismPosPaymentScreen from '@/components/Organisms/Pos/OrganismPosPaymentScreen';
@@ -22,13 +23,14 @@ import PosMembershipsModal from '@/components/Modals/PosMembershipsModal/PosMemb
 import PosSessionOrdersModal from '@/components/Modals/PosSessionOrdersModal/PosSessionOrdersModal';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
+import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { cartLineTotal, PosCartProvider, usePosCart } from '@/contexts/PosCartContext';
 import { useModal } from '@/contexts/ModalContext';
 import { useToast } from '@/contexts/ToastContext';
-import { classifyPosScan, useHidScanner } from '@/hooks/useHidScanner';
+import { useHidScanner, type PosScanResult } from '@/hooks/useHidScanner';
 import { EButtonSize, EButtonType, ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { formatMoney } from '@/lib/daily-income-api';
 import {
@@ -65,25 +67,12 @@ import {
 type RegisterScreen = 'products' | 'payment' | 'receipt';
 type MobileView = 'products' | 'order';
 
-const SCAN_CAPTURE_ID = 'pos-pass-qr-capture';
-const FORM_FIELD_SELECTOR = 'input, textarea, select, [contenteditable="true"]';
-
-function formFieldFrom(target: EventTarget | Element | null): HTMLElement | null {
-    if (!(target instanceof Element)) return null;
-    const field = target.closest(FORM_FIELD_SELECTOR);
-    if (!(field instanceof HTMLElement) || field.id === SCAN_CAPTURE_ID) return null;
-    return field;
-}
-
-/** True while the cashier is in the hidden scan field or another real input. */
-function cashierIsTyping(el: Element | null): boolean {
-    if (!(el instanceof HTMLElement)) return false;
-    if (el.id === SCAN_CAPTURE_ID) return true;
-    return formFieldFrom(el) !== null;
-}
-
-function PosRegister({ session }: Readonly<{ session: PosSession }>) {
+function PosRegister({
+    session,
+    onClosed,
+}: Readonly<{ session: PosSession; onClosed: (closed: PosSession) => void }>) {
     const t = useTranslations('pos.register');
+    const tPos = useTranslations('pos');
     const tCommon = useTranslations('common');
     const queryClient = useQueryClient();
     const { openToast } = useToast();
@@ -91,28 +80,39 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
     const [screen, setScreen] = useState<RegisterScreen>('products');
     const [mobileView, setMobileView] = useState<MobileView>('products');
     const [lastOrder, setLastOrder] = useState<PosOrderDetail | null>(null);
+    const [creditSale, setCreditSale] = useState<CreditSale | null>(null);
+    const [collectClientId, setCollectClientId] = useState<string | null>(null);
     const [saleOrderLoading, setSaleOrderLoading] = useState(false);
     const [afficheurConnected, setAfficheurConnected] = useState(() => isAfficheurConnected());
-    const passScanRef = useRef<HTMLInputElement>(null);
 
     const clientModal = useModal();
     const invoiceModal = useModal();
     const saleOrderModal = useModal();
     const subscriptionModal = useModal();
-    const creditPaymentModal = useModal();
+    const creditPaymentModal = useModal({ closeCallBack: () => setCollectClientId(null) });
     const ordersModal = useModal();
     const presenceModal = useModal();
     const membershipsModal = useModal();
     const closeModal = useModal();
 
-    const { data: products = [], isLoading: productsLoading } = useQuery({
+    const {
+        data: products = [],
+        isLoading: productsLoading,
+        isError: productsFailed,
+        refetch: refetchProducts,
+    } = useQuery({
         queryKey: ['pos-products-available'],
         queryFn: fetchAvailablePosProducts,
         staleTime: 5 * 60 * 1000,
         refetchOnWindowFocus: false,
     });
 
-    const { data: categories = [], isLoading: categoriesLoading } = useQuery({
+    const {
+        data: categories = [],
+        isLoading: categoriesLoading,
+        isError: categoriesFailed,
+        refetch: refetchCategories,
+    } = useQuery({
         queryKey: ['pos-categories'],
         queryFn: fetchPosCategories,
         staleTime: 5 * 60 * 1000,
@@ -144,9 +144,6 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
     const onError = (error: Error) => openToast(tCommon('error'), error.message, { type: EToastType.ERROR });
 
     const scanInFlightRef = useRef(false);
-    const refocusScan = () => {
-        requestAnimationFrame(() => passScanRef.current?.focus({ preventScroll: true }));
-    };
 
     const claimPassMutation = useMutation({
         mutationFn: (token: string) => claimPassQr(token),
@@ -170,11 +167,9 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
                 }),
                 { type: EToastType.SUCCESS },
             );
-            refocusScan();
         },
         onError: (error: Error) => {
             openToast(tCommon('error'), error.message || t('passQrClaimFailed'), { type: EToastType.ERROR });
-            refocusScan();
         },
         onSettled: () => {
             scanInFlightRef.current = false;
@@ -192,13 +187,11 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
                 message = t('membershipAccessOnly', { name, pass: result.productName });
             }
             openToast(tCommon('success'), message, { type: EToastType.SUCCESS });
-            refocusScan();
         },
         onError: (error: Error) => {
             openToast(tCommon('error'), error.message || t('membershipCheckInFailed'), {
                 type: EToastType.ERROR,
             });
-            refocusScan();
         },
         onSettled: () => {
             scanInFlightRef.current = false;
@@ -212,9 +205,8 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
         return products.find((p) => posProductMatchesCode(p, code)) ?? null;
     };
 
-    const handleClassifiedScan = (result: ReturnType<typeof classifyPosScan>) => {
-        if (!result || scanInFlightRef.current || scanBusy) return;
-        if (passScanRef.current) passScanRef.current.value = '';
+    const handleClassifiedScan = (result: PosScanResult) => {
+        if (scanInFlightRef.current || scanBusy) return;
 
         if (result.kind === 'product-code') {
             const match = findProductByCode(result.code);
@@ -222,7 +214,6 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
                 openToast(tCommon('error'), t('productBarcodeUnknown', { code: result.code }), {
                     type: EToastType.ERROR,
                 });
-                refocusScan();
                 return;
             }
             cart.addProduct(match);
@@ -231,7 +222,6 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
                 t('productBarcodeAdded', { name: match.name }),
                 { type: EToastType.SUCCESS },
             );
-            refocusScan();
             return;
         }
 
@@ -243,59 +233,31 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
         checkInMutation.mutate(result.token);
     };
 
-    const submitCaptureScan = (raw: string) => {
-        const classified = classifyPosScan(raw);
-        if (!classified) {
-            if (raw.trim().length >= 4) {
-                openToast(tCommon('error'), t('passQrClaimFailed'), { type: EToastType.ERROR });
-            }
-            return;
-        }
-        handleClassifiedScan(classified);
-    };
-
-    useHidScanner(
-        (result) => {
-            handleClassifiedScan(result);
+    // The scanner types like a keyboard: it is read at document level, so focus stays where the cashier put it.
+    useHidScanner(handleClassifiedScan, {
+        enabled: screen === 'products',
+        onIgnoredScan: (raw) => {
+            if (raw.trim().length < 4) return;
+            openToast(tCommon('error'), t('passQrClaimFailed'), { type: EToastType.ERROR });
         },
-        {
-            enabled: screen === 'products',
-            onIgnoredScan: (raw) => {
-                if (raw.trim().length < 4) return;
-                openToast(tCommon('error'), t('passQrClaimFailed'), { type: EToastType.ERROR });
-            },
-        },
-    );
+    });
 
-    // Digipos HID wedge needs a focused text field. Any click that is not an input
-    // returns focus to the scanner, including empty space and buttons.
+    // "Collect payment" on a client file lands here with ?collect=<client id>.
+    const openCreditPayment = creditPaymentModal.openModal;
+    const openCollectFromUrl = useCallback(() => {
+        const url = new URL(window.location.href);
+        const clientId = url.searchParams.get('collect');
+        if (!clientId) return;
+        url.searchParams.delete('collect');
+        window.history.replaceState(window.history.state, '', url);
+        setCollectClientId(clientId);
+        openCreditPayment();
+    }, [openCreditPayment]);
+
     useEffect(() => {
-        if (screen !== 'products') return;
-
-        const focusCapture = () => {
-            if (scanBusy) return;
-            if (cashierIsTyping(document.activeElement)) return;
-            passScanRef.current?.focus({ preventScroll: true });
-        };
-
-        const onClick = (event: MouseEvent) => {
-            if (formFieldFrom(event.target) || (event.target instanceof Element && event.target.closest('label'))) return;
-            window.setTimeout(focusCapture, 0);
-        };
-
-        focusCapture();
-        const onFocusIn = () => {
-            window.setTimeout(focusCapture, 0);
-        };
-        window.addEventListener('focusin', onFocusIn);
-        window.addEventListener('click', onClick);
-        const intervalId = window.setInterval(focusCapture, 1500);
-        return () => {
-            window.removeEventListener('focusin', onFocusIn);
-            window.removeEventListener('click', onClick);
-            window.clearInterval(intervalId);
-        };
-    }, [screen, scanBusy]);
+        const timer = window.setTimeout(openCollectFromUrl, 0);
+        return () => window.clearTimeout(timer);
+    }, [openCollectFromUrl]);
 
     useEffect(() => {
         setAfficheurConnectionLostHandler(() => {
@@ -356,13 +318,18 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
                 void queryClient.invalidateQueries({ queryKey: ['invoice'] });
                 void queryClient.invalidateQueries({ queryKey: ['sale-orders'] });
                 void queryClient.invalidateQueries({ queryKey: ['sale-order'] });
-                openToast(
-                    t('creditSaleTitle'),
-                    t('creditSaleDone', { name: personName(cart.client), total: formatMoney(result.total) }),
-                    { type: EToastType.SUCCESS },
-                );
+                setCreditSale({
+                    clientName: personName(cart.client),
+                    total: result.total,
+                    lines: cart.lines.map((line) => ({
+                        id: line.id,
+                        name: line.name,
+                        quantity: line.quantity,
+                        total: cartLineTotal(line),
+                    })),
+                });
                 cart.clear();
-                startNewOrder();
+                setScreen('receipt');
                 return;
             }
             void queryClient.invalidateQueries({ queryKey: ['pos-orders'] });
@@ -400,7 +367,8 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
     const closeMutation = useMutation({
         mutationFn: (body: Parameters<typeof closePosSession>[1]) =>
             closePosSession(session.id, body),
-        onSuccess: () => {
+        onSuccess: (closed) => {
+            onClosed(closed);
             void queryClient.invalidateQueries({ queryKey: ['pos-session-current'] });
             void queryClient.invalidateQueries({ queryKey: ['pos-session-last-closed'] });
             void queryClient.invalidateQueries({ queryKey: ['pos-sessions'] });
@@ -495,11 +463,15 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
 
     const startNewOrder = () => {
         setLastOrder(null);
+        setCreditSale(null);
         setScreen('products');
         setMobileView('products');
     };
 
     const renderBody = () => {
+        if (screen === 'receipt' && creditSale) {
+            return <OrganismPosCreditSaleScreen sale={creditSale} onNewOrder={startNewOrder} />;
+        }
         if (screen === 'receipt' && lastOrder) {
             return <OrganismPosReceiptScreen order={lastOrder} onNewOrder={startNewOrder} />;
         }
@@ -516,34 +488,7 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
         const canPay = cart.lines.length > 0 && cart.lines.every((l) => l.quantity !== 0) && cart.total >= 0;
         return (
             <Div className="flex min-h-0 flex-1 flex-col">
-                {/* Visually hidden: Digipos needs a focused text field; feedback is via toasts only. */}
-                <input
-                    ref={passScanRef}
-                    id={SCAN_CAPTURE_ID}
-                    type="text"
-                    autoComplete="off"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    disabled={scanBusy}
-                    aria-label={t('passQrHint')}
-                    tabIndex={0}
-                    className="sr-only"
-                    onBlur={() => {
-                        window.setTimeout(() => {
-                            if (screen !== 'products') return;
-                            if (cashierIsTyping(document.activeElement)) return;
-                            passScanRef.current?.focus({ preventScroll: true });
-                        }, 0);
-                    }}
-                    onKeyDown={(event) => {
-                        if (event.key !== 'Enter') return;
-                        event.preventDefault();
-                        event.stopPropagation();
-                        const raw = event.currentTarget.value.trim();
-                        event.currentTarget.value = '';
-                        submitCaptureScan(raw);
-                    }}
-                />
+                <h1 className="sr-only">{tPos('title')}</h1>
                 <Div className="flex min-h-0 flex-1 flex-col tablet:flex-row">
                 <Div
                     className={twMerge(
@@ -555,6 +500,14 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
                         products={products}
                         categories={categories}
                         isLoading={productsLoading || categoriesLoading}
+                        onRetry={
+                            productsFailed || categoriesFailed
+                                ? () => {
+                                      void refetchProducts();
+                                      void refetchCategories();
+                                  }
+                                : undefined
+                        }
                         onAdd={cart.addProduct}
                     />
                 </Div>
@@ -636,6 +589,7 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
                 onCloseSession={() => closeModal.openModal()}
                 onConnectAfficheur={() => void handleConnectAfficheur()}
                 afficheurConnected={afficheurConnected}
+                scanner={screen === 'products' ? (scanBusy ? 'busy' : 'ready') : undefined}
             />
             <Div className="flex min-h-0 flex-1 flex-col">{renderBody()}</Div>
             {scanBusy || saleOrderLoading ? (
@@ -671,6 +625,7 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
             )}
             {creditPaymentModal.modalPortal(
                 <PosCreditPaymentModal
+                    initialClientId={collectClientId}
                     onSelect={({ client, credit, amount }) =>
                         cart.addDocumentLine({
                             creditId: credit.id,
@@ -696,10 +651,12 @@ function PosRegister({ session }: Readonly<{ session: PosSession }>) {
 }
 
 export default function PosRegisterPage() {
-    const { data: session, isLoading } = useQuery({
+    const { data: session, isLoading, isError, refetch } = useQuery({
         queryKey: ['pos-session-current'],
         queryFn: fetchCurrentPosSession,
     });
+    // Closing unmounts the register, so the recap of the closed session is kept here.
+    const [closedSession, setClosedSession] = useState<PosSession | null>(null);
 
     if (isLoading) {
         return (
@@ -709,11 +666,22 @@ export default function PosRegisterPage() {
         );
     }
 
-    if (!session) return <OrganismPosClosedTill />;
+    // A failed load is not a closed till.
+    if (isError && session === undefined) {
+        return (
+            <Div className="flex flex-1 items-center justify-center p-4">
+                <ErrorState onRetry={() => void refetch()} className="w-full max-w-md" />
+            </Div>
+        );
+    }
+
+    if (!session) {
+        return <OrganismPosClosedTill closedSession={closedSession} onDismissSummary={() => setClosedSession(null)} />;
+    }
 
     return (
         <PosCartProvider sessionId={session.id}>
-            <PosRegister session={session} />
+            <PosRegister session={session} onClosed={setClosedSession} />
         </PosCartProvider>
     );
 }

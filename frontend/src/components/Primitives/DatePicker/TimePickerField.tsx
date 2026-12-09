@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 import { EInputSize, EInputStatus, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { INPUT_SIZES, INPUT_STATUS_FIELD, INPUT_STATUS_ICON_COLOR } from '@/common/Data/Data';
@@ -9,7 +10,7 @@ import { resolveInputStatus } from './datePicker.utils';
 import Label from '../Label/Label';
 import Icon from '../Icon/Icon';
 import TimePickerWheel from './TimePickerWheel';
-import { useFloatingPopover } from './useFloatingPopover';
+import { useFloatingDialog } from './useFloatingPopover';
 
 export interface ITimePickerFieldProps {
     id: string;
@@ -20,6 +21,7 @@ export interface ITimePickerFieldProps {
     size?: EInputSize;
     className?: string;
     placeholder?: string;
+    'aria-label'?: string;
     onChange?: (value: string) => void;
 }
 
@@ -69,11 +71,13 @@ const TimePickerField = ({
     size = EInputSize.medium,
     className,
     placeholder = '--:--',
+    'aria-label': ariaLabel,
     onChange,
 }: ITimePickerFieldProps) => {
+    const tCommon = useTranslations('common');
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
-    const { mounted, triggerRef, popoverRef, popoverStyle } = useFloatingPopover(isOpen);
+    const { mounted, triggerRef, popoverRef, popoverStyle, attachPopover } = useFloatingDialog(isOpen, () => setIsOpen(false));
     const resolvedStatus = resolveInputStatus(error, status);
     const sizeConfig = INPUT_SIZES[size];
     const iconColor = INPUT_STATUS_ICON_COLOR[resolvedStatus];
@@ -105,10 +109,11 @@ const TimePickerField = ({
         isOpen && !disabled && mounted
             ? createPortal(
                   <div
-                      ref={popoverRef}
+                      ref={attachPopover}
                       id={wheelId}
                       role="dialog"
-                      aria-label="Sélection de l'heure"
+                      data-floating
+                      aria-label={tCommon('chooseTime')}
                       style={popoverStyle}
                   >
                       <TimePickerWheel
@@ -136,7 +141,8 @@ const TimePickerField = ({
                 disabled={disabled}
                 aria-expanded={isOpen}
                 aria-haspopup="dialog"
-                aria-controls={wheelId}
+                aria-controls={isOpen ? wheelId : undefined}
+                aria-label={ariaLabel ? `${ariaLabel} ${displayValue}`.trim() : undefined}
                 onClick={() => !disabled && setIsOpen((open) => !open)}
                 className={getTimeFieldWrapperClassName({
                     status: resolvedStatus,

@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import OrganismTable from '@/components/Organisms/OrganismTable/OrganismTable';
+import PosPhotoCell from '@/components/Organisms/Pos/PosPhotoCell';
 import Badge from '@/components/Primitives/Badge/Badge';
 import { formatMoney } from '@/lib/daily-income-api';
 import {
@@ -19,6 +20,7 @@ import { ITableColumn } from '@/interfaces/Organisms/IOrganismTable/IOrganismTab
 
 export function usePosSubscriptionColumns({ withClient }: { withClient: boolean }) {
     const t = useTranslations('pos.subscriptions');
+    const tCommon = useTranslations('common');
     return useMemo((): ITableColumn<Subscription>[] => {
         const clientColumn: ITableColumn<Subscription>[] = withClient
             ? [
@@ -37,7 +39,26 @@ export function usePosSubscriptionColumns({ withClient }: { withClient: boolean 
                   },
               ]
             : [];
+        const photoColumn: ITableColumn<Subscription>[] = withClient
+            ? [
+                  {
+                      headerElement: {
+                          value: 'photo',
+                          label: tCommon('photo'),
+                          mobile: 'secondary',
+                          render: (_: unknown, row: Subscription) => (
+                              <PosPhotoCell
+                                  firstName={row.client.firstName}
+                                  lastName={row.client.lastName}
+                                  imageUrl={row.client.user?.imageUrl}
+                              />
+                          ),
+                      },
+                  },
+              ]
+            : [];
         return [
+            ...photoColumn,
             {
                 headerElement: {
                     value: 'number',
@@ -98,5 +119,5 @@ export function usePosSubscriptionColumns({ withClient }: { withClient: boolean 
                 },
             },
         ];
-    }, [t, withClient]);
+    }, [t, tCommon, withClient]);
 }

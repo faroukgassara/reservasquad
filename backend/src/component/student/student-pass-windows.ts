@@ -59,6 +59,11 @@ export function isTimedDayPassAvailableNow(window: DayPassWindow, at: Date = new
   return hour >= startHour && hour < endHour;
 }
 
+/** Any demi-journée, morning or night, single day or membership. */
+export function isHalfDayPass(name: string): boolean {
+  return normalizePassName(name).includes('demi');
+}
+
 /** Morning half day ends at 15:00 Tunis (Demi-journée JOUR, including multi-day morning memberships). */
 export function isMorningHalfDayPass(
   name: string,
