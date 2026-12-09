@@ -10,13 +10,14 @@ import LayoutWrapper from '@/components/Layouts/LayoutWrapper'
 import PosExportInventoryModal from '@/components/Modals/PosExportInventoryModal/PosExportInventoryModal'
 import PosMenuQrModal from '@/components/Modals/PosMenuQrModal/PosMenuQrModal'
 import PosProductStats from '@/components/Organisms/Pos/PosProductStats'
+import { FilterBar, FilterSelect, Segmented, filterFieldClass } from '@/components/Organisms/Pos/PosFilterControls'
+import DatePickerField from '@/components/Primitives/DatePicker/DatePickerField'
 import PosThumbnail from '@/components/Organisms/Pos/PosThumbnail'
 import Badge from '@/components/Primitives/Badge/Badge'
 import Button from '@/components/Primitives/Button/Button'
 import PosPagination from '@/components/Organisms/Pos/PosPagination'
 import Div from '@/components/Primitives/Div/Div'
 import ErrorState from '@/components/Primitives/ErrorState/ErrorState'
-import Dropdown from '@/components/Primitives/Dropdown/Dropdown'
 import Input from '@/components/Primitives/Input/Input'
 import Label from '@/components/Primitives/Label/Label'
 import Spinner from '@/components/Primitives/Spinner/Spinner'
@@ -32,12 +33,14 @@ import {
   toAmount,
   type PosProduct,
   type PosProductType,
+  type PosStatsRange,
 } from '@/lib/pos-api'
 import {
   EBadgeSize,
   EBadgeType,
   EButtonSize,
   EButtonType,
+  EInputSize,
   ESize,
   EVariantLabel,
   IconComponentsEnum,
@@ -161,6 +164,12 @@ export default function PosProductsPage() {
   const [availability, setAvailability] = useState<AvailabilityFilter>(initialFilter)
   const [view, setView] = useState<ProductsView>('catalogue')
   const [statsCategory, setStatsCategory] = useState<string>(ALL)
+  const [statsMode, setStatsMode] = useState<'all' | 'custom'>('all')
+  const [statsStart, setStatsStart] = useState('')
+  const [statsEnd, setStatsEnd] = useState('')
+  // The dates apply as soon as they are picked: no separate Apply step.
+  const statsRange: PosStatsRange =
+    statsMode === 'custom' ? { startDate: statsStart || undefined, endDate: statsEnd || undefined } : {}
   const [selectedProductId, setSelectedProductId] = useState<string>(ALL)
 
   useEffect(() => {
@@ -330,181 +339,218 @@ export default function PosProductsPage() {
             />
           </Div>
         }
-      mainSection={
-        <Div className="space-y-4">
-          <Tabs
-            variant="pills"
-            options={[
-              { value: 'catalogue', label: t('viewCatalogue') },
-              { value: 'stats', label: t('tabStats') },
-            ]}
-            value={view}
-            onChange={(value) => {
-              if (value === 'catalogue' || value === 'stats') setView(value)
-            }}
-            className="w-full sm:w-auto"
-          />
-
-          {view === 'catalogue' ? (
-            <>
-          {categoriesFailed ? <ErrorState onRetry={() => void refetchCategories()} /> : null}
-
-          <Div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end">
-            <Input
-              id="pos-products-search"
-              leftIcon={IconComponentsEnum.search}
-              rightIcon={search ? IconComponentsEnum.close : undefined}
-              rightIconLabel={tCommon('clearSearch')}
-              onRightIconClick={() => setSearch('')}
-              placeholder={t('searchPlaceholder')}
-              aria-label={t('searchPlaceholder')}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') setSearch('')
-              }}
-              containerClassName="w-full lg:max-w-sm"
-            />
-            <Dropdown
-              label={t('category')}
-              options={categoryOptions}
-              value={categoryFilter}
+        mainSection={
+          <Div className="space-y-4">
+            <Tabs
+              variant="underline"
+              options={[
+                { value: 'catalogue', label: t('viewCatalogue') },
+                { value: 'stats', label: t('tabStats') },
+              ]}
+              value={view}
               onChange={(value) => {
-                if (typeof value === 'string') {
-                  setCategoryFilter(value)
-                  setPage(1)
-                }
+                if (value === 'catalogue' || value === 'stats') setView(value)
               }}
-              className={categoryFilter !== ALL ? 'border-primary-300 bg-primary-50/20' : ''}
-              containerClassName="w-full lg:w-52"
             />
-            <Dropdown
-              label={t('filterType')}
-              options={typeOptions}
-              value={typeFilter}
-              onChange={(value) => {
-                if (value === 'all' || value === 'STOCKABLE' || value === 'CONSUMABLE') {
-                  setTypeFilter(value)
-                  setPage(1)
-                }
-              }}
-              className={typeFilter !== ALL ? 'border-primary-300 bg-primary-50/20' : ''}
-              containerClassName="w-full lg:w-52"
-            />
-            <Dropdown
-              label={t('stock')}
-              options={availabilityOptions}
-              value={availability}
-              onChange={(value) => {
-                if (
-                  value === 'all' ||
-                  value === 'available' ||
-                  value === 'hidden' ||
-                  value === 'low-stock' ||
-                  value === 'out-of-stock' ||
-                  value === 'missing-cost' ||
-                  value === 'points-eligible' ||
-                  value === 'points-ineligible'
-                ) {
-                  setAvailability(value)
-                  setPage(1)
-                }
-              }}
-              className={availability !== 'all' ? 'border-primary-300 bg-primary-50/20' : ''}
-              containerClassName="w-full lg:w-52"
-            />
-            {filtered ? (
-              <Button
-                id="pos-products-reset-filters"
-                type={EButtonType.tertiary}
-                size={EButtonSize.medium}
-                text={tCommon('reset')}
-                onClick={resetFilters}
-                className="min-h-11"
-              />
-            ) : null}
-          </Div>
 
-          {isError ? <ErrorState onRetry={() => void refetch()} /> : null}
+            {view === 'catalogue' ? (
+              <>
+                {categoriesFailed ? <ErrorState onRetry={() => void refetchCategories()} /> : null}
 
-          {isLoading ? (
-            <Div className="flex justify-center py-16">
-              <Spinner size={ESize.lg} color="text-primary-500" />
-            </Div>
-          ) : null}
+                <FilterBar>
+                  <Input
+                    id="pos-products-search"
+                    size={EInputSize.small}
+                    leftIcon={IconComponentsEnum.search}
+                    rightIcon={search ? IconComponentsEnum.close : undefined}
+                    rightIconLabel={tCommon('clearSearch')}
+                    onRightIconClick={() => setSearch('')}
+                    placeholder={t('searchPlaceholder')}
+                    aria-label={t('searchPlaceholder')}
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') setSearch('')
+                    }}
+                    containerClassName="w-full sm:min-w-64 sm:flex-1"
+                    className={filterFieldClass(search !== '')}
+                  />
+                  <FilterSelect
+                    id="pos-products-category"
+                    icon="layers"
+                    options={categoryOptions}
+                    value={categoryFilter}
+                    allValue={ALL}
+                    className="w-[calc(50%-0.25rem)] sm:w-48"
+                    onChange={(value) => {
+                      setCategoryFilter(value)
+                      setPage(1)
+                    }}
+                  />
+                  <FilterSelect
+                    id="pos-products-type"
+                    icon="squaresFour"
+                    options={typeOptions}
+                    value={typeFilter}
+                    allValue={ALL}
+                    className="w-[calc(50%-0.25rem)] sm:w-44"
+                    onChange={(value) => {
+                      if (value === 'all' || value === 'STOCKABLE' || value === 'CONSUMABLE') {
+                        setTypeFilter(value)
+                        setPage(1)
+                      }
+                    }}
+                  />
+                  <FilterSelect
+                    id="pos-products-stock"
+                    icon="archive"
+                    options={availabilityOptions}
+                    value={availability}
+                    allValue="all"
+                    className="sm:w-48"
+                    onChange={(value) => {
+                      if (
+                        value === 'all' ||
+                        value === 'available' ||
+                        value === 'hidden' ||
+                        value === 'low-stock' ||
+                        value === 'out-of-stock' ||
+                        value === 'missing-cost' ||
+                        value === 'points-eligible' ||
+                        value === 'points-ineligible'
+                      ) {
+                        setAvailability(value)
+                        setPage(1)
+                      }
+                    }}
+                  />
+                  {filtered ? (
+                    <button
+                      id="pos-products-reset-filters"
+                      type="button"
+                      onClick={resetFilters}
+                      className="h-8 cursor-pointer rounded-lg px-2 text-sm font-semibold text-primary-600 hover:bg-gray-50"
+                    >
+                      {tCommon('reset')}
+                    </button>
+                  ) : null}
+                </FilterBar>
 
-          {!isLoading && !isError && products.length === 0 ? (
-            <Div className="rounded-xl border border-dashed border-gray-200 py-16 text-center">
-              <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
-                {t('empty')}
-              </Label>
-            </Div>
-          ) : null}
+                {isError ? <ErrorState onRetry={() => void refetch()} /> : null}
 
-          <Div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </Div>
+                {isLoading ? (
+                  <Div className="flex justify-center py-16">
+                    <Spinner size={ESize.lg} color="text-primary-500" />
+                  </Div>
+                ) : null}
 
-          <PosPagination page={page} perPage={PER_PAGE} total={total} onChange={setPage} />
-            </>
-          ) : (
-            <Div className="space-y-4">
-              <Div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-                <Dropdown
-                  label={t('category')}
-                  options={categoryOptions}
-                  value={statsCategory}
-                  onChange={(value) => {
-                    if (typeof value !== 'string') return
-                    setStatsCategory(value)
-                    setSelectedProductId(ALL)
-                  }}
-                  containerClassName="w-full sm:w-60"
-                />
-                <Dropdown
-                  label={t('name')}
-                  searchable
-                  options={[
-                    { value: ALL, label: t('allProducts') },
-                    ...statsProducts.map((product) => ({
-                      value: product.id,
-                      label: product.name,
-                    })),
-                  ]}
-                  value={selectedProductId}
-                  onChange={(value) => {
-                    if (typeof value === 'string') setSelectedProductId(value)
-                  }}
-                  containerClassName="w-full sm:w-80"
-                />
-                <Label variant={EVariantLabel.caption} color="text-gray-500" className="sm:pb-3">
-                  {t('statsSelectHint')}
-                </Label>
-              </Div>
-              {inventoryFailed ? (
-                <ErrorState onRetry={() => void refetchInventory()} />
-              ) : inventoryLoading ? (
-                <Div className="flex justify-center py-16">
-                  <Spinner size={ESize.lg} color="text-primary-500" />
+                {!isLoading && !isError && products.length === 0 ? (
+                  <Div className="rounded-xl border border-dashed border-gray-200 py-16 text-center">
+                    <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
+                      {t('empty')}
+                    </Label>
+                  </Div>
+                ) : null}
+
+                <Div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {products.map((product) => (
+                    <ProductCard key={product.id} product={product} />
+                  ))}
                 </Div>
-              ) : isAggregate ? (
-                <PosProductStats categoryId={statsCategoryId} type="STOCKABLE" />
-              ) : selectedProduct ? (
-                <PosProductStats product={selectedProduct} />
-              ) : (
-                <Div className="rounded-xl border border-dashed border-gray-200 py-16 text-center">
-                  <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
-                    {t('empty')}
+
+                <PosPagination page={page} perPage={PER_PAGE} total={total} onChange={setPage} />
+              </>
+            ) : (
+              <Div className="space-y-4">
+                <FilterBar>
+                  <FilterSelect
+                    id="pos-stats-category"
+                    icon="layers"
+                    options={categoryOptions}
+                    value={statsCategory}
+                    allValue={ALL}
+                    className="w-[calc(50%-0.25rem)] sm:w-48"
+                    onChange={(value) => {
+                      setStatsCategory(value)
+                      setSelectedProductId(ALL)
+                    }}
+                  />
+                  <FilterSelect
+                    id="pos-stats-product"
+                    icon="shoppingCart"
+                    searchable
+                    options={[
+                      { value: ALL, label: t('allProducts') },
+                      ...statsProducts.map((product) => ({ value: product.id, label: product.name })),
+                    ]}
+                    value={selectedProductId}
+                    allValue={ALL}
+                    className="w-[calc(50%-0.25rem)] sm:w-60"
+                    onChange={setSelectedProductId}
+                  />
+                  <span aria-hidden className="mx-1 hidden h-5 w-px bg-gray-200 sm:block" />
+                  <Segmented
+                    label={t('statsPeriodAll')}
+                    options={[
+                      { value: 'all', label: t('statsPeriodAll') },
+                      { value: 'custom', label: t('statsPeriodCustom') },
+                    ]}
+                    value={statsMode}
+                    onChange={setStatsMode}
+                  />
+                  {statsMode === 'custom' ? (
+                    <div className="flex w-full items-center gap-1.5 sm:w-auto">
+                      <DatePickerField
+                        id="pos-product-stats-start"
+                        size={EInputSize.small}
+                        placeholder={t('statsStartDate')}
+                        containerClassName="flex-1 sm:w-40 sm:flex-none"
+                        className={filterFieldClass(statsStart !== '')}
+                        value={statsStart}
+                        max={statsEnd || undefined}
+                        onChange={setStatsStart}
+                      />
+                      <span aria-hidden className="text-gray-400">
+                        –
+                      </span>
+                      <DatePickerField
+                        id="pos-product-stats-end"
+                        size={EInputSize.small}
+                        placeholder={t('statsEndDate')}
+                        containerClassName="flex-1 sm:w-40 sm:flex-none"
+                        className={filterFieldClass(statsEnd !== '')}
+                        value={statsEnd}
+                        min={statsStart || undefined}
+                        onChange={setStatsEnd}
+                      />
+                    </div>
+                  ) : null}
+                  <Label variant={EVariantLabel.caption} color="text-gray-500" className="sm:ms-auto">
+                    {t('statsScope')}
                   </Label>
-                </Div>
-              )}
-            </Div>
-          )}
-        </Div>
-      }
-    />
+                </FilterBar>
+                {inventoryFailed ? (
+                  <ErrorState onRetry={() => void refetchInventory()} />
+                ) : inventoryLoading ? (
+                  <Div className="flex justify-center py-16">
+                    <Spinner size={ESize.lg} color="text-primary-500" />
+                  </Div>
+                ) : isAggregate ? (
+                  <PosProductStats categoryId={statsCategoryId} type="STOCKABLE" range={statsRange} />
+                ) : selectedProduct ? (
+                  <PosProductStats product={selectedProduct} range={statsRange} />
+                ) : (
+                  <Div className="rounded-xl border border-dashed border-gray-200 py-16 text-center">
+                    <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
+                      {t('empty')}
+                    </Label>
+                  </Div>
+                )}
+              </Div>
+            )}
+          </Div>
+        }
+      />
     </>
   )
 }

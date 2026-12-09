@@ -1680,8 +1680,7 @@
       "menuCopyLink": "Copier le lien",
       "menuDownload": "Télécharger",
       "menuLinkCopied": "Lien de la carte copié.",
-      "viewCatalogue": "Catalogue",
-      "statsSelectHint": "Sélectionnez un produit pour voir ses ventes et sa marge."
+      "viewCatalogue": "Catalogue"
     },
     "register": {
       "payHintEmpty": "Ajoutez un produit pour encaisser.",

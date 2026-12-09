@@ -44,14 +44,21 @@ export default function PosProductStats({
   product,
   categoryId,
   type,
-}: Readonly<{ product?: PosProduct; categoryId?: string; type?: PosProductType }>) {
+  range: externalRange,
+}: Readonly<{
+  product?: PosProduct
+  categoryId?: string
+  type?: PosProductType
+  /** Given by the page when its own filter bar holds the period. */
+  range?: PosStatsRange
+}>) {
   const t = useTranslations('pos.products')
   const [mode, setMode] = useState<StatsRangeMode>('all')
   const [customStart, setCustomStart] = useState('')
   const [customEnd, setCustomEnd] = useState('')
   const [appliedRange, setAppliedRange] = useState<PosStatsRange>({})
 
-  const range: PosStatsRange = mode === 'custom' ? appliedRange : {}
+  const range: PosStatsRange = externalRange ?? (mode === 'custom' ? appliedRange : {})
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['pos-product-stats', product?.id ?? 'all', categoryId ?? 'all', type ?? 'all', range.startDate, range.endDate],
@@ -80,7 +87,7 @@ export default function PosProductStats({
 
   return (
     <Div className="space-y-4">
-      <Div className="flex flex-col gap-3">
+      <Div className={externalRange ? 'hidden' : 'flex flex-col gap-3'}>
         <Div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <Tabs
             variant="pills"

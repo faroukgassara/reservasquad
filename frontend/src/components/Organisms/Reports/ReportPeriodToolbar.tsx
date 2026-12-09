@@ -1,11 +1,7 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-import Div from '@/components/Primitives/Div/Div';
-import Label from '@/components/Primitives/Label/Label';
-import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
-import { EInputSize, EVariantLabel } from '@/Enum/Enum';
+import DailyIncomePeriodControl from '@/components/Organisms/DailyIncome/DailyIncomePeriodControl';
 
 export interface ReportPeriodToolbarProps {
     scope: 'month' | 'all';
@@ -20,103 +16,38 @@ export interface ReportPeriodToolbarProps {
     scopeIdPrefix?: string;
 }
 
+/** The same period control as the daily income page: all time, or one month stepped with arrows. */
 export default function ReportPeriodToolbar({
     scope,
     year,
     month,
     yearOptions,
-    monthOptions,
     onScopeChange,
     onYearChange,
     onMonthChange,
     rightActions,
     scopeIdPrefix = 'report',
 }: Readonly<ReportPeriodToolbarProps>) {
-    const tReports = useTranslations('reports');
-    const isGlobal = scope === 'all';
+    const years = yearOptions.map((option) => Number(option.value)).filter(Number.isFinite);
+    const minYear = years.length ? Math.min(...years) : year;
+    const maxYear = years.length ? Math.max(...years) : year;
 
     return (
-        <Div className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-            {/* Left: Monthly vs Global segmented pill + Year & Month selectors */}
-            <Div className="flex flex-wrap items-center gap-3 sm:gap-4">
-                <Div className="inline-flex h-9 items-center rounded-xl bg-gray-100 p-0.5">
-                    <button
-                        type="button"
-                        id={`${scopeIdPrefix}-scope-global-btn`}
-                        className={`inline-flex h-8 items-center justify-center rounded-lg px-3.5 text-xs font-semibold transition-all sm:text-sm ${
-                            isGlobal
-                                ? 'bg-white text-gray-900 shadow-xs'
-                                : 'text-gray-600 hover:text-gray-900'
-                        }`}
-                        onClick={() => onScopeChange('all')}
-                    >
-                        {tReports('globalAllTime')}
-                    </button>
-                    <button
-                        type="button"
-                        id={`${scopeIdPrefix}-scope-monthly-btn`}
-                        className={`inline-flex h-8 items-center justify-center rounded-lg px-3.5 text-xs font-semibold transition-all sm:text-sm ${
-                            !isGlobal
-                                ? 'bg-white text-gray-900 shadow-xs'
-                                : 'text-gray-600 hover:text-gray-900'
-                        }`}
-                        onClick={() => onScopeChange('month')}
-                    >
-                        {tReports('monthly')}
-                    </button>
-                </Div>
-
-                {!isGlobal && (
-                    <Div className="flex items-center gap-3">
-                        <Div className="flex items-center gap-1.5">
-                            <Label
-                                variant={EVariantLabel.caption}
-                                color="text-gray-500"
-                                className="text-xs font-medium whitespace-nowrap"
-                            >
-                                {tReports('year')}
-                            </Label>
-                            <Div className="w-24 sm:w-28">
-                                <Dropdown
-                                    size={EInputSize.small}
-                                    options={yearOptions}
-                                    value={String(year)}
-                                    onChange={(val) => {
-                                        if (val != null) onYearChange(Number(val));
-                                    }}
-                                />
-                            </Div>
-                        </Div>
-
-                        <Div className="flex items-center gap-1.5">
-                            <Label
-                                variant={EVariantLabel.caption}
-                                color="text-gray-500"
-                                className="text-xs font-medium whitespace-nowrap"
-                            >
-                                {tReports('month')}
-                            </Label>
-                            <Div className="w-32 sm:w-36">
-                                <Dropdown
-                                    size={EInputSize.small}
-                                    options={monthOptions}
-                                    value={String(month)}
-                                    onChange={(val) => {
-                                        if (val != null) onMonthChange(Number(val));
-                                    }}
-                                />
-                            </Div>
-                        </Div>
-                    </Div>
-                )}
-            </Div>
-
-            {/* Right: Actions (e.g. Export PDF, New Entry) */}
-            {rightActions ? (
-                <Div className="flex items-center gap-2">
-                    {rightActions}
-                </Div>
-            ) : null}
-        </Div>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+            <DailyIncomePeriodControl
+                idPrefix={scopeIdPrefix}
+                scope={scope}
+                year={year}
+                month={month}
+                minYear={minYear}
+                maxYear={maxYear}
+                onScopeChange={onScopeChange}
+                onPeriodChange={(nextYear, nextMonth) => {
+                    if (nextYear !== year) onYearChange(nextYear);
+                    if (nextMonth !== month) onMonthChange(nextMonth);
+                }}
+            />
+            {rightActions}
+        </div>
     );
 }

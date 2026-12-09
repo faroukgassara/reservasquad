@@ -18,7 +18,6 @@ import ConfirmationModal from '@/components/Modals/ConfirmationModal/Confirmatio
 import FormCancelButton from '@/components/Modals/FormCancelButton/FormCancelButton';
 import { useDiscardGuard } from '@/hooks/useDiscardGuard';
 import { useFormDirty } from '@/hooks/useFormDirty';
-import { addDays, toIsoDateKey } from '@/lib/date-utils';
 import { useCurrentModal } from '@/contexts/ModalContext';
 import { useToast } from '@/contexts/ToastContext';
 import { EButtonSize, EButtonType, EInputType, ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
@@ -468,13 +467,6 @@ export default function ReservationFormModal({
     const isDirty = useFormDirty(form, baseline, ['startAt', 'endAt']);
     const { guard, dialog: discardDialog } = useDiscardGuard(isDirty);
 
-    const moveByDays = (days: number) => {
-        const current = form.getFieldValue('date');
-        if (!current) return;
-        const next = toIsoDateKey(addDays(new Date(`${current}T00:00:00`), days));
-        syncReservationSlot(form, { date: next }, rooms, professors, false);
-    };
-
     useEffect(() => {
         if (!reservation) return;
         const room = rooms.find((item) => item.id === reservation.roomId);
@@ -529,25 +521,6 @@ export default function ReservationFormModal({
             >
                 <DrawerScrollContent className="gap-6">
                     <FormSection title={t('sectionBooking')}>
-                        {isEdit ? (
-                            <Div className="flex flex-wrap items-center gap-2">
-                                <Label variant={EVariantLabel.bodySmall} color="text-gray-700">
-                                    {t('move')}
-                                </Label>
-                                {([[-1, 'movePreviousDay'], [1, 'moveNextDay'], [7, 'moveNextWeek']] as const).map(
-                                    ([days, key]) => (
-                                        <Button
-                                            key={key}
-                                            id={`reservation-${key}`}
-                                            type={EButtonType.secondary}
-                                            size={EButtonSize.small}
-                                            text={t(key)}
-                                            onClick={() => moveByDays(days)}
-                                        />
-                                    ),
-                                )}
-                            </Div>
-                        ) : null}
                         <Div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <form.Field
                                 name="professorId"

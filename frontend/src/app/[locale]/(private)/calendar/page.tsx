@@ -8,11 +8,9 @@ import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
 import Div from '@/components/Primitives/Div/Div';
 import DatePickerCalendar from '@/components/Primitives/DatePicker/DatePickerCalendar';
 import { formatDateValue, parseDateValue } from '@/components/Primitives/DatePicker/datePicker.utils';
-import Icon from '@/components/Primitives/Icon/Icon';
+import CalendarToolbar from '@/components/Calendar/CalendarToolbar';
 import Label from '@/components/Primitives/Label/Label';
 import Button from '@/components/Primitives/Button/Button';
-import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
-import Tabs from '@/components/Primitives/Tabs/Tabs';
 import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import ConfirmationModal from '@/components/Modals/ConfirmationModal/ConfirmationModal';
 import ReservationFormModal, {
@@ -62,7 +60,7 @@ import {
 import { useModal } from '@/contexts/ModalContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useAuthorization } from '@/hooks/useAuthorization';
-import { EButtonSize, EButtonType, ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
+import { EButtonSize, EButtonType, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 
 type CalendarView = 'day' | 'week' | 'month';
 
@@ -537,7 +535,7 @@ export default function CalendarPage() {
     );
 
     const viewOptions = useMemo(
-        () => [
+        (): { value: CalendarView; label: string }[] => [
             { value: 'day', label: t('day') },
             { value: 'week', label: t('week') },
             { value: 'month', label: t('month') },
@@ -857,166 +855,95 @@ export default function CalendarPage() {
                 mainSection={
                     <Div className="relative mx-auto space-y-6" onKeyDown={handleShortcutsKeyDown}>
                         {(isLoading || isPlaceholderData) && fetchStatus !== 'paused' ? <AreaLoader /> : null}
-                        <Div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:p-5">
-                            <Div className="flex flex-col gap-3">
-                                <Div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                                    <Div className="relative inline-flex items-center rounded-xl border border-gray-100 bg-gray-50 p-1">
-                                        <button
-                                            id="cal-prev"
-                                            type="button"
-                                            aria-label={t('prev')}
-                                            onClick={goPrev}
-                                            className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-white hover:text-gray-900 rtl:-scale-x-100"
-                                        >
-                                            <Icon name={IconComponentsEnum.chevronLeft} size={ESize.sm} color="text-gray-600" />
-                                        </button>
-                                        <button
-                                            id="cal-period"
-                                            type="button"
-                                            aria-label={t('chooseDate')}
-                                            aria-haspopup="dialog"
-                                            aria-expanded={isDatePickerOpen}
-                                            onClick={() => {
-                                                setNavDirection('none');
-                                                setDatePickerOpen((open) => !open);
-                                            }}
-                                            className="inline-flex h-9 min-w-48 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 text-base font-semibold capitalize text-primary-700 transition-colors hover:bg-white"
-                                        >
-                                            {periodLabel}
-                                            <Icon name={IconComponentsEnum.chevronDown} size={ESize.sm} color="text-gray-500" />
-                                        </button>
-                                        <button
-                                            id="cal-next"
-                                            type="button"
-                                            aria-label={t('next')}
-                                            onClick={goNext}
-                                            className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-white hover:text-gray-900 rtl:-scale-x-100"
-                                        >
-                                            <Icon name={IconComponentsEnum.chevronRight} size={ESize.sm} color="text-gray-600" />
-                                        </button>
-                                        <span aria-hidden className="mx-1 h-5 w-px bg-gray-200" />
-                                        <button
-                                            id="cal-today"
-                                            type="button"
-                                            onClick={goToday}
-                                            className="inline-flex h-9 cursor-pointer items-center rounded-lg px-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-white hover:text-gray-900"
-                                        >
-                                            {t('today')}
-                                        </button>
-                                        {isDatePickerOpen && view !== 'month' ? (
-                                            <>
-                                                <Div
-                                                    className="fixed inset-0 z-30"
-                                                    onClick={() => setDatePickerOpen(false)}
-                                                    aria-hidden="true"
+                        <CalendarToolbar
+                            labels={{
+                                today: t('today'),
+                                prev: t('prev'),
+                                next: t('next'),
+                                chooseDate: t('chooseDate'),
+                                exportPdf: view === 'day' ? t('exportDayPdf') : t('exportPdf'),
+                                findRoom: tPay('findRoom'),
+                                views: t('view'),
+                            }}
+                            periodLabel={periodLabel}
+                            view={view}
+                            viewOptions={viewOptions}
+                            onViewChange={(value) => {
+                                setNavDirection('none');
+                                setView(value);
+                            }}
+                            onPrev={goPrev}
+                            onNext={goNext}
+                            onToday={goToday}
+                            isDatePickerOpen={isDatePickerOpen}
+                            onToggleDatePicker={() => {
+                                setNavDirection('none');
+                                setDatePickerOpen((open) => !open);
+                            }}
+                            datePicker={
+                                <>
+                                    {isDatePickerOpen && view !== 'month' ? (
+                                        <>
+                                            <Div
+                                                className="fixed inset-0 z-30"
+                                                onClick={() => setDatePickerOpen(false)}
+                                                aria-hidden="true"
+                                            />
+                                            <Div
+                                                role="dialog"
+                                                aria-label={t('chooseDate')}
+                                                className="absolute start-0 top-full z-40 mt-2 rounded-xl border border-gray-100 bg-white p-3 shadow-lg"
+                                            >
+                                                <DatePickerCalendar
+                                                    value={formatDateValue(anchor)}
+                                                    onChange={(value) => {
+                                                        const date = parseDateValue(value);
+                                                        if (!date) return;
+                                                        setDatePickerOpen(false);
+                                                        setNavDirection('none');
+                                                        setAnchor(date);
+                                                    }}
+                                                    onClose={() => setDatePickerOpen(false)}
                                                 />
-                                                <Div
-                                                    role="dialog"
-                                                    aria-label={t('chooseDate')}
-                                                    className="absolute start-0 top-full z-40 mt-2 rounded-xl border border-gray-100 bg-white p-3 shadow-lg"
-                                                >
-                                                    <DatePickerCalendar
-                                                        value={formatDateValue(anchor)}
-                                                        onChange={(value) => {
-                                                            const date = parseDateValue(value);
-                                                            if (!date) return;
-                                                            setDatePickerOpen(false);
-                                                            setNavDirection('none');
-                                                            setAnchor(date);
-                                                        }}
-                                                        onClose={() => setDatePickerOpen(false)}
-                                                    />
-                                                </Div>
-                                            </>
-                                        ) : null}
-                                        {isDatePickerOpen && view === 'month' ? (
-                                            <MonthYearPicker
-                                                locale={locale}
-                                                anchor={anchor}
-                                                dialogLabel={t('chooseDate')}
-                                                prevLabel={t('prev')}
-                                                nextLabel={t('next')}
-                                                onSelect={(date) => {
-                                                    setDatePickerOpen(false);
-                                                    setNavDirection('none');
-                                                    setAnchor(date);
-                                                }}
-                                                onClose={() => setDatePickerOpen(false)}
-                                            />
-                                        ) : null}
-                                    </Div>
-                                    <Div className="flex flex-wrap items-center gap-2 sm:ms-auto">
-                                        <Tabs
-                                            options={viewOptions}
-                                            value={view}
-                                            onChange={(value) => {
-                                                if (value === 'day' || value === 'week' || value === 'month') {
-                                                    setNavDirection('none');
-                                                    setView(value);
-                                                }
+                                            </Div>
+                                        </>
+                                    ) : null}
+                                    {isDatePickerOpen && view === 'month' ? (
+                                        <MonthYearPicker
+                                            locale={locale}
+                                            anchor={anchor}
+                                            dialogLabel={t('chooseDate')}
+                                            prevLabel={t('prev')}
+                                            nextLabel={t('next')}
+                                            onSelect={(date) => {
+                                                setDatePickerOpen(false);
+                                                setNavDirection('none');
+                                                setAnchor(date);
                                             }}
-                                            variant="pills"
+                                            onClose={() => setDatePickerOpen(false)}
                                         />
-                                        {canManage ? (
-                                            <Button
-                                                id="cal-find-room"
-                                                type={EButtonType.primary}
-                                                size={EButtonSize.medium}
-                                                text={tPay('findRoom')}
-                                                onClick={() => {
-                                                    setModalState({
-                                                        mode: 'find-room',
-                                                        day: startOfDay(anchor),
-                                                    });
-                                                    openModal();
-                                                }}
-                                            />
-                                        ) : null}
-                                    </Div>
-                                </Div>
-                                <Div className="flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3">
-                                    <Div className="w-full sm:w-40">
-                                        <Dropdown
-                                            leftIcon="filter"
-                                            options={roomOptions}
-                                            value={roomId}
-                                            onChange={(value) => {
-                                                if (typeof value === 'string') setRoomId(value);
-                                            }}
-                                        />
-                                    </Div>
-                                    <Div className="w-full sm:w-44">
-                                        <Dropdown
-                                            leftIcon="filter"
-                                            options={professorOptions}
-                                            value={professorId}
-                                            searchable
-                                            onChange={(value) => {
-                                                if (typeof value === 'string') setProfessorId(value);
-                                            }}
-                                        />
-                                    </Div>
-                                    <Div className="sm:ms-auto">
-                                        <Button
-                                            id="cal-export-pdf"
-                                            type={EButtonType.secondary}
-                                            size={EButtonSize.medium}
-                                            text={view === 'day' ? t('exportDayPdf') : t('exportPdf')}
-                                            isLoading={isExporting}
-                                            iconPosition="left"
-                                            icon={{
-                                                name: IconComponentsEnum.pdf,
-                                                size: ESize.sm,
-                                                color: 'text-primary-500',
-                                            }}
-                                            onClick={() => {
-                                                void handleExportPdf();
-                                            }}
-                                        />
-                                    </Div>
-                                </Div>
-                            </Div>
-                        </Div>
+                                    ) : null}
+                                </>
+                            }
+                            roomOptions={roomOptions}
+                            roomId={roomId}
+                            onRoomChange={setRoomId}
+                            professorOptions={professorOptions}
+                            professorId={professorId}
+                            onProfessorChange={setProfessorId}
+                            isExporting={isExporting}
+                            onExport={() => {
+                                void handleExportPdf();
+                            }}
+                            onFindRoom={
+                                canManage
+                                    ? () => {
+                                          setModalState({ mode: 'find-room', day: startOfDay(anchor) });
+                                          openModal();
+                                      }
+                                    : undefined
+                            }
+                        />
 
                         {isError ? <ErrorState onRetry={() => void refetch()} /> : null}
 

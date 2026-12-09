@@ -23,7 +23,7 @@ export default function ReservationReportsPage() {
     const now = new Date();
     const [year, setYear] = useState<number>(now.getFullYear());
     const [month, setMonth] = useState<number>(now.getMonth() + 1);
-    const [scope, setScope] = useState<ReservationStatsScope>('month');
+    const [scope, setScope] = useState<ReservationStatsScope>('all');
 
     useEffect(() => {
         if (!isAdmin) router.replace(Routes.Calendar);

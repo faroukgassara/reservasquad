@@ -18,10 +18,9 @@ import {
 } from 'recharts';
 import Div from '@/components/Primitives/Div/Div';
 import Label from '@/components/Primitives/Label/Label';
-import Button from '@/components/Primitives/Button/Button';
 import Badge from '@/components/Primitives/Badge/Badge';
 import DatePickerField from '@/components/Primitives/DatePicker/DatePickerField';
-import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
+import { FilterBar, FilterSelect, Segmented, filterFieldClass } from '@/components/Organisms/Pos/PosFilterControls';
 import StatCard from '@/components/Primitives/StatCard/StatCard';
 import ProgressBar from '@/components/Primitives/ProgressBar/ProgressBar';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
@@ -38,8 +37,7 @@ import colors from '@/theme/colors';
 import {
     EBadgeSize,
     EBadgeType,
-    EButtonSize,
-    EButtonType,
+    EInputSize,
     ESize,
     EVariantLabel,
     IconComponentsEnum,
@@ -141,7 +139,6 @@ function SubscriptionChartTooltip({ active, payload, label }: Readonly<TooltipCo
 
 export default function OrganismSubscriptionAnalytics() {
     const t = useTranslations('pos.subscriptions');
-    const tCommon = useTranslations('common');
     const tProducts = useTranslations('pos.products');
     const tAnalytics = useTranslations('pos.analytics');
     const trendLabel = useTrendLabel();
@@ -150,10 +147,9 @@ export default function OrganismSubscriptionAnalytics() {
     const { isAllowed } = useAuthorization();
     const isAdmin = isAllowed({ anyRoles: ['ADMIN'] });
 
-    const [preset, setPreset] = useState<SubscriptionTimeframePreset>('all');
+    const [preset, setPreset] = useState<'all' | 'custom'>('all');
     const [customStart, setCustomStart] = useState('');
     const [customEnd, setCustomEnd] = useState('');
-    const [appliedCustom, setAppliedCustom] = useState<{ start?: string; end?: string }>({});
     const [selectedProductId, setSelectedProductId] = useState<string>('ALL');
     const [chartMode, setChartMode] = useState<ChartViewMode>('both');
 
@@ -174,10 +170,10 @@ export default function OrganismSubscriptionAnalytics() {
 
     const effectiveDates =
         preset === 'custom'
-            ? { startDate: appliedCustom.start, endDate: appliedCustom.end }
+            ? { startDate: customStart || undefined, endDate: customEnd || undefined }
             : getPresetRange(preset);
 
-    const interval = preset === '30d' ? 'day' : 'month';
+    const interval = 'month' as const;
 
     const { data, isLoading, isError, refetch } = useQuery({
         queryKey: [
@@ -200,21 +196,6 @@ export default function OrganismSubscriptionAnalytics() {
     if (!isAdmin) {
         return null;
     }
-
-    const handlePresetChange = (newPreset: SubscriptionTimeframePreset) => {
-        setPreset(newPreset);
-        if (newPreset !== 'custom') {
-            setAppliedCustom({});
-        }
-    };
-
-    const handleApplyCustomDates = () => {
-        if (!customStart && !customEnd) return;
-        setAppliedCustom({
-            start: customStart || undefined,
-            end: customEnd || undefined,
-        });
-    };
 
     const summary = data?.summary;
     const trends = (data?.trends ?? []).map((point) => ({ ...point, label: trendLabel(point.date, point.label) }));
@@ -252,84 +233,54 @@ export default function OrganismSubscriptionAnalytics() {
 
     return (
         <Div className="space-y-6">
-            {/* Filter Bar */}
-            <Div className="rounded-2xl border border-gray-200/80 bg-white p-4 shadow-xs">
-                <Div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                    {/* Timeframe Presets */}
-                    <Div className="flex flex-wrap items-center gap-1.5">
-                        <Label variant={EVariantLabel.caption} color="text-gray-500" className="me-1 font-medium">
-                            {t('period')}:
-                        </Label>
-                        {(
-                            [
-                                { key: '30d', label: t('timeframe30d') },
-                                { key: '90d', label: t('timeframe90d') },
-                                { key: 'ytd', label: t('timeframeYtd') },
-                                { key: 'all', label: t('timeframeAll') },
-                                { key: 'custom', label: t('timeframeCustom') },
-                            ] as const
-                        ).map(({ key, label }) => {
-                            const isActive = preset === key;
-                            return (
-                                <button
-                                    key={key}
-                                    type="button"
-                                    id={`subscription-preset-${key}`}
-                                    onClick={() => handlePresetChange(key)}
-                                    aria-pressed={isActive}
-                                    className={`min-h-11 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
-                                        isActive
-                                            ? 'bg-primary-600 text-white shadow-xs'
-                                            : 'bg-gray-50 text-gray-700 hover:bg-gray-100'
-                                    }`}
-                                >
-                                    {label}
-                                </button>
-                            );
-                        })}
-                    </Div>
-
-                    {/* Plan Filter Dropdown */}
-                    <Div className="w-full sm:w-64">
-                        <Dropdown
-                            leftIcon="filter"
-                            options={productOptions}
-                            value={selectedProductId}
-                            onChange={(val) => setSelectedProductId(val as string)}
-                            containerClassName="w-full"
+            <FilterBar>
+                <FilterSelect
+                    id="subscription-analytics-plan"
+                    icon="layers"
+                    options={productOptions}
+                    value={selectedProductId}
+                    allValue="ALL"
+                    className="w-full sm:w-56"
+                    onChange={setSelectedProductId}
+                />
+                <span aria-hidden className="mx-1 hidden h-5 w-px bg-gray-200 sm:block" />
+                <Segmented
+                    label={t('period')}
+                    options={[
+                        { value: 'all', label: t('timeframeAll') },
+                        { value: 'custom', label: t('timeframeCustom') },
+                    ]}
+                    value={preset}
+                    onChange={setPreset}
+                />
+                {preset === 'custom' ? (
+                    <div className="flex w-full items-center gap-1.5 sm:w-auto">
+                        <DatePickerField
+                            id="sub-analytics-start"
+                            size={EInputSize.small}
+                            placeholder={t('startDate')}
+                            containerClassName="flex-1 sm:w-40 sm:flex-none"
+                            className={filterFieldClass(customStart !== '')}
+                            value={customStart}
+                            max={customEnd || undefined}
+                            onChange={(val) => setCustomStart(val ? String(val) : '')}
                         />
-                    </Div>
-                </Div>
-
-                {/* Custom Date Pickers */}
-                {preset === 'custom' && (
-                    <Div className="mt-4 flex flex-wrap items-end gap-3 border-t border-gray-100 pt-4">
-                        <Div className="w-44">
-                            <DatePickerField
-                                id="sub-analytics-start"
-                                label={t('startDate')}
-                                value={customStart}
-                                onChange={(val) => setCustomStart(val ? String(val) : '')}
-                            />
-                        </Div>
-                        <Div className="w-44">
-                            <DatePickerField
-                                id="sub-analytics-end"
-                                label={t('endDate')}
-                                value={customEnd}
-                                onChange={(val) => setCustomEnd(val ? String(val) : '')}
-                            />
-                        </Div>
-                        <Button
-                            id="apply-custom-dates-btn"
-                            type={EButtonType.primary}
-                            size={EButtonSize.medium}
-                            text={tCommon('apply')}
-                            onClick={handleApplyCustomDates}
+                        <span aria-hidden className="text-gray-400">
+                            –
+                        </span>
+                        <DatePickerField
+                            id="sub-analytics-end"
+                            size={EInputSize.small}
+                            placeholder={t('endDate')}
+                            containerClassName="flex-1 sm:w-40 sm:flex-none"
+                            className={filterFieldClass(customEnd !== '')}
+                            value={customEnd}
+                            min={customStart || undefined}
+                            onChange={(val) => setCustomEnd(val ? String(val) : '')}
                         />
-                    </Div>
-                )}
-            </Div>
+                    </div>
+                ) : null}
+            </FilterBar>
 
             {/* Loading & Error States */}
             {isLoading && (
@@ -391,7 +342,7 @@ export default function OrganismSubscriptionAnalytics() {
                                     {t('trendsTitle')}
                                 </Label>
                                 <Label variant={EVariantLabel.caption} color="text-gray-500" className="block mt-0.5">
-                                    {interval === 'day' ? t('dataDaily') : t('dataMonthly')} ·{' '}
+                                    {t('dataMonthly')} ·{' '}
                                     {t('subscriptionsCount', { count: summary.totalSubscriptions })}
                                 </Label>
                             </Div>

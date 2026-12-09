@@ -1680,8 +1680,7 @@
       "menuCopyLink": "نسخ الرابط",
       "menuDownload": "تنزيل",
       "menuLinkCopied": "تم نسخ رابط القائمة.",
-      "viewCatalogue": "الكتالوج",
-      "statsSelectHint": "اختر منتجًا لعرض مبيعاته وهامشه."
+      "viewCatalogue": "الكتالوج"
     },
     "register": {
       "payHintEmpty": "أضف منتجًا للدفع.",

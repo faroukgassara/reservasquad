@@ -12,6 +12,8 @@ interface IDailyIncomePeriodControl {
     maxYear: number;
     onScopeChange: (scope: DailyIncomeScope) => void;
     onPeriodChange: (year: number, month: number) => void;
+    /** Prefix of the button ids, so two pages never share one. */
+    idPrefix?: string;
 }
 
 const SEGMENT = 'inline-flex h-8 items-center justify-center rounded-lg px-3 text-sm font-semibold transition-colors';
@@ -30,6 +32,7 @@ export default function DailyIncomePeriodControl({
     maxYear,
     onScopeChange,
     onPeriodChange,
+    idPrefix = 'daily-income',
 }: Readonly<IDailyIncomePeriodControl>) {
     const t = useTranslations('admin.dailyIncome');
     const locale = useLocale();
@@ -78,7 +81,7 @@ export default function DailyIncomePeriodControl({
         <div ref={rootRef} className="relative inline-flex h-10 items-center rounded-xl bg-gray-100 p-1">
             <button
                 type="button"
-                id="daily-income-scope-global-btn"
+                id={`${idPrefix}-scope-global-btn`}
                 aria-pressed={isAll}
                 onClick={() => onScopeChange('all')}
                 className={`${SEGMENT} ${isAll ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-600 hover:text-gray-900'}`}
@@ -89,7 +92,7 @@ export default function DailyIncomePeriodControl({
             {isAll ? (
                 <button
                     type="button"
-                    id="daily-income-scope-monthly-btn"
+                    id={`${idPrefix}-scope-monthly-btn`}
                     aria-pressed={false}
                     onClick={() => onScopeChange('month')}
                     className={`${SEGMENT} text-gray-600 hover:text-gray-900`}
@@ -103,7 +106,7 @@ export default function DailyIncomePeriodControl({
                     </button>
                     <button
                         type="button"
-                        id="daily-income-scope-monthly-btn"
+                        id={`${idPrefix}-scope-monthly-btn`}
                         aria-haspopup="dialog"
                         aria-expanded={open}
                         onClick={() => {

@@ -10,8 +10,6 @@ import OrganismTable from '@/components/Organisms/OrganismTable/OrganismTable';
 import Button from '@/components/Primitives/Button/Button';
 import Badge from '@/components/Primitives/Badge/Badge';
 import Checkbox from '@/components/Primitives/Checkbox/Checkbox';
-import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
-import DatePickerField from '@/components/Primitives/DatePicker/DatePickerField';
 import Div from '@/components/Primitives/Div/Div';
 import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import FilterChips, { type IFilterChip } from '@/components/Organisms/FilterChips/FilterChips';
@@ -25,7 +23,7 @@ import FindFreeRoomModal from '@/components/Modals/FindFreeRoomModal/FindFreeRoo
 import { useModal } from '@/contexts/ModalContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useAuthorization } from '@/hooks/useAuthorization';
-import UnpaidStatCard from '@/components/Primitives/UnpaidStatCard/UnpaidStatCard';
+import ReservationsOverview from '@/components/Organisms/Reservations/ReservationsOverview';
 import {
     bulkMarkReservationsPaid,
     bulkDeleteReservations,
@@ -50,7 +48,6 @@ import {
     EBadgeType,
     EButtonSize,
     EButtonType,
-    EInputSize,
     ESize,
     EToastType,
     EVariantLabel,
@@ -357,19 +354,6 @@ export default function ReservationsAdminPage() {
         () => rows.filter((row) => !row.isPaid).map((row) => row.id),
         [rows],
     );
-    const allUnpaidSelected =
-        unpaidSelectableIds.length > 0 &&
-        unpaidSelectableIds.every((id) => selectedIds.includes(id));
-
-    const toggleSelectAllUnpaid = useCallback(() => {
-        setCheckedIds((prev) => {
-            if (unpaidSelectableIds.every((id) => prev.includes(id))) {
-                return prev.filter((id) => !unpaidSelectableIds.includes(id));
-            }
-            return Array.from(new Set([...prev, ...unpaidSelectableIds]));
-        });
-    }, [unpaidSelectableIds]);
-
     const unpaidSelectedIds = useMemo(
         () => selectedIds.filter((id) => unpaidSelectableIds.includes(id)),
         [selectedIds, unpaidSelectableIds],
@@ -735,101 +719,73 @@ export default function ReservationsAdminPage() {
                 subTitle={t('subtitle')}
                 mainSection={
                     <Div className={twMerge('min-h-full space-y-4', selectedIds.length > 0 && 'pb-28 sm:pb-20')}>
-                        <Div className="grid gap-3 sm:grid-cols-2">
-                            <UnpaidStatCard
-                                compact
-                                label={tProf('unpaidTotal')}
-                                value={unpaidSummary ? formatMoney(unpaidSummary.unpaidTotal) : '—'}
-                                supportingText={tProf('unpaidCount', {
-                                    count: unpaidSummary?.unpaidCount ?? '—',
-                                })}
-                                isLoading={unpaidSummaryLoading}
-                            />
-                            <UnpaidStatCard
-                                compact
-                                tone="paid"
-                                label={tProf('paidTotal')}
-                                value={unpaidSummary ? formatMoney(unpaidSummary.paidTotal) : '—'}
-                                supportingText={tProf('paidCount', {
-                                    count: unpaidSummary?.paidCount ?? '—',
-                                })}
-                                isLoading={unpaidSummaryLoading}
-                            />
-                        </Div>
-
-                        <Div className="flex flex-wrap items-center gap-2">
-                            <Dropdown
-                                size={EInputSize.small}
-                                containerClassName="w-full sm:w-44"
-                                options={roomFilterOptions}
-                                value={roomFilter}
-                                onChange={(value) => {
-                                    if (typeof value === 'string') {
-                                        changeFilters({ room: value });
-                                    }
-                                }}
-                            />
-                            <Dropdown
-                                size={EInputSize.small}
-                                containerClassName="w-full sm:w-44"
-                                options={professorFilterOptions}
-                                value={professorFilter}
-                                searchable
-                                onChange={(value) => {
-                                    if (typeof value === 'string') {
-                                        changeFilters({ professor: value });
-                                    }
-                                }}
-                            />
-                            <Dropdown
-                                size={EInputSize.small}
-                                containerClassName="w-full sm:w-44"
-                                options={paidFilterOptions}
-                                value={paidFilter}
-                                onChange={(value) => {
-                                    if (value === 'all' || value === 'paid' || value === 'unpaid') {
-                                        changeFilters({ paid: value });
-                                    }
-                                }}
-                            />
-                            <Dropdown
-                                size={EInputSize.small}
-                                containerClassName="w-full sm:w-44"
-                                options={statusFilterOptions}
-                                value={statusFilter}
-                                onChange={(value) => {
-                                    if (
-                                        value === 'all' ||
-                                        value === 'CONFIRMED' ||
-                                        value === 'CANCELLED'
-                                    ) {
-                                        changeFilters({ status: value });
-                                    }
-                                }}
-                            />
-                            <DatePickerField
-                                size={EInputSize.small}
-                                id="reservations-filter-from"
-                                prefix={t('filterFrom')}
-                                containerClassName="w-full sm:w-48"
-                                value={fromDate}
-                                max={toDate || undefined}
-                                onChange={(value) => {
-                                    changeFilters({ from: value });
-                                }}
-                            />
-                            <DatePickerField
-                                size={EInputSize.small}
-                                id="reservations-filter-to"
-                                prefix={t('filterTo')}
-                                containerClassName="w-full sm:w-48"
-                                value={toDate}
-                                min={fromDate || undefined}
-                                onChange={(value) => {
-                                    changeFilters({ to: value });
-                                }}
-                            />
-                        </Div>
+                        <ReservationsOverview
+                            unpaid={{
+                                label: tProf('unpaidTotal'),
+                                amount: unpaidSummary ? formatMoney(unpaidSummary.unpaidTotal) : '—',
+                                count: tProf('unpaidCount', { count: unpaidSummary?.unpaidCount ?? 0 }),
+                            }}
+                            paid={{
+                                label: tProf('paidTotal'),
+                                amount: unpaidSummary ? formatMoney(unpaidSummary.paidTotal) : '—',
+                                count: tProf('paidCount', { count: unpaidSummary?.paidCount ?? 0 }),
+                            }}
+                            paidShare={
+                                unpaidSummary && unpaidSummary.paidTotal + unpaidSummary.unpaidTotal > 0
+                                    ? unpaidSummary.paidTotal / (unpaidSummary.paidTotal + unpaidSummary.unpaidTotal)
+                                    : null
+                            }
+                            isLoading={unpaidSummaryLoading}
+                            filters={[
+                                {
+                                    id: 'reservations-filter-room',
+                                    icon: 'home',
+                                    options: roomFilterOptions,
+                                    value: roomFilter,
+                                    allValue: 'all',
+                                    onChange: (value) => changeFilters({ room: value }),
+                                },
+                                {
+                                    id: 'reservations-filter-professor',
+                                    icon: 'user',
+                                    options: professorFilterOptions,
+                                    value: professorFilter,
+                                    allValue: 'all',
+                                    searchable: true,
+                                    onChange: (value) => changeFilters({ professor: value }),
+                                },
+                                {
+                                    id: 'reservations-filter-paid',
+                                    icon: 'wallet',
+                                    options: paidFilterOptions,
+                                    value: paidFilter,
+                                    allValue: 'all',
+                                    onChange: (value) => {
+                                        if (value === 'all' || value === 'paid' || value === 'unpaid') {
+                                            changeFilters({ paid: value });
+                                        }
+                                    },
+                                },
+                                {
+                                    id: 'reservations-filter-status',
+                                    icon: 'checkCircle',
+                                    options: statusFilterOptions,
+                                    value: statusFilter,
+                                    allValue: 'all',
+                                    onChange: (value) => {
+                                        if (value === 'all' || value === 'CONFIRMED' || value === 'CANCELLED') {
+                                            changeFilters({ status: value });
+                                        }
+                                    },
+                                },
+                            ]}
+                            dateFrom={fromDate}
+                            dateTo={toDate}
+                            fromLabel={t('filterFrom')}
+                            toLabel={t('filterTo')}
+                            onDateFrom={(value) => changeFilters({ from: value })}
+                            onDateTo={(value) => changeFilters({ to: value })}
+                        />
                         <FilterChips chips={chips} onReset={resetFilters} />
                         {isError ? <ErrorState onRetry={() => void refetch()} /> : null}
 
@@ -867,19 +823,6 @@ export default function ReservationsAdminPage() {
                             primaryAction={
                                 canManage ? (
                                     <Div className="flex flex-wrap items-center gap-2">
-                                        {unpaidSelectableIds.length > 0 ? (
-                                            <Button
-                                                id="reservations-select-unpaid-btn"
-                                                type={EButtonType.tertiary}
-                                                size={EButtonSize.medium}
-                                                text={
-                                                    allUnpaidSelected
-                                                        ? t('deselectUnpaid')
-                                                        : t('selectUnpaidPage')
-                                                }
-                                                onClick={toggleSelectAllUnpaid}
-                                            />
-                                        ) : null}
                                         <Button
                                             id="reservations-find-room-btn"
                                             type={EButtonType.secondary}

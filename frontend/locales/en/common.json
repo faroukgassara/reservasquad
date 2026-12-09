@@ -1680,8 +1680,7 @@
       "menuCopyLink": "Copy link",
       "menuDownload": "Download",
       "menuLinkCopied": "Menu link copied.",
-      "viewCatalogue": "Catalogue",
-      "statsSelectHint": "Select a product to see its sales and margin."
+      "viewCatalogue": "Catalogue"
     },
     "register": {
       "payHintEmpty": "Add a product to take payment.",
