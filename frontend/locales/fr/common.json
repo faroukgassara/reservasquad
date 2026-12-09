@@ -511,6 +511,24 @@
         "statusApplied": "Pass appliqué",
         "statusHandedOver": "Remis",
         "statusToHandOver": "À remettre",
+        "count": "{count, plural, =0 {Aucun tour} one {# tour} other {# tours}}",
+        "filters": {
+          "search": "Étudiant",
+          "searchPlaceholder": "Rechercher un nom…",
+          "allPrizes": "Tous les gains",
+          "buvette": "Article buvette",
+          "pass": "Pass",
+          "points": "Points",
+          "nothing": "Rien gagné",
+          "allSpins": "Tous les tours",
+          "paid": "Payant",
+          "allStatuses": "Tous les statuts",
+          "allShort": "Tous",
+          "allResults": "Tous les résultats",
+          "won": "A gagné",
+          "lost": "N’a rien gagné",
+          "reset": "Réinitialiser"
+        },
         "empty": "Aucun tour pour le moment"
       },
       "errors": {

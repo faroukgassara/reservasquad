@@ -511,6 +511,24 @@
         "statusApplied": "تم تطبيق الباس",
         "statusHandedOver": "تم التسليم",
         "statusToHandOver": "بانتظار التسليم",
+        "count": "{count, plural, =0 {لا توجد دورات} one {دورة #} other {# دورات}}",
+        "filters": {
+          "search": "الطالب",
+          "searchPlaceholder": "ابحث عن اسم…",
+          "allPrizes": "كل الجوائز",
+          "buvette": "منتج بوفيه",
+          "pass": "باس",
+          "points": "نقاط",
+          "nothing": "لا شيء",
+          "allSpins": "كل الدورات",
+          "paid": "مدفوعة",
+          "allStatuses": "كل الحالات",
+          "allShort": "الكل",
+          "allResults": "كل النتائج",
+          "won": "فاز",
+          "lost": "لم يفز",
+          "reset": "إعادة تعيين"
+        },
         "empty": "لا توجد دورات بعد"
       },
       "errors": {

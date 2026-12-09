@@ -4,6 +4,7 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsDateString,
   IsIn,
   IsInt,
   IsNumber,
@@ -82,6 +83,44 @@ export class UpdateWheelSettingsDto {
   @ValidateNested({ each: true })
   @Type(() => WheelSliceDto)
   slices: WheelSliceDto[];
+}
+
+export class WheelHistoryQueryDto {
+  @ApiPropertyOptional({ description: 'Student name' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  search?: string;
+
+  @ApiPropertyOptional({ enum: WHEEL_PRIZE_KINDS })
+  @IsOptional()
+  @IsIn(WHEEL_PRIZE_KINDS)
+  prizeKind?: WheelPrizeKind;
+
+  @ApiPropertyOptional({ enum: ['won', 'lost'], description: 'Won = anything but "nothing"' })
+  @IsOptional()
+  @IsIn(['won', 'lost'])
+  result?: 'won' | 'lost';
+
+  @ApiPropertyOptional({ enum: ['free', 'paid'] })
+  @IsOptional()
+  @IsIn(['free', 'paid'])
+  spin?: 'free' | 'paid';
+
+  @ApiPropertyOptional({ enum: ['toHandOver', 'handedOver'], description: 'Buvette prizes only' })
+  @IsOptional()
+  @IsIn(['toHandOver', 'handedOver'])
+  status?: 'toHandOver' | 'handedOver';
+
+  @ApiPropertyOptional({ example: '2026-12-01' })
+  @IsOptional()
+  @IsDateString()
+  dateFrom?: string;
+
+  @ApiPropertyOptional({ example: '2026-12-31' })
+  @IsOptional()
+  @IsDateString()
+  dateTo?: string;
 }
 
 export class SpinWheelDto {

@@ -511,6 +511,24 @@
         "statusApplied": "Pass applied",
         "statusHandedOver": "Handed over",
         "statusToHandOver": "To hand over",
+        "count": "{count, plural, =0 {No spins} one {# spin} other {# spins}}",
+        "filters": {
+          "search": "Student",
+          "searchPlaceholder": "Search a name…",
+          "allPrizes": "All prizes",
+          "buvette": "Buvette item",
+          "pass": "Pass",
+          "points": "Points",
+          "nothing": "Nothing won",
+          "allSpins": "All spins",
+          "paid": "Paid",
+          "allStatuses": "All statuses",
+          "allShort": "All",
+          "allResults": "All results",
+          "won": "Won",
+          "lost": "Won nothing",
+          "reset": "Reset"
+        },
         "empty": "No spins yet"
       },
       "errors": {

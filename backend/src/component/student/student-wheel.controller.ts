@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpStatus, Post, Put, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpStatus, Post, Put, Query, Req, Res } from '@nestjs/common';
 import { ApiPaginationQuery, PaginationQuery } from 'src/common/decorator/pagination-query.decorator';
 import { PaginationData } from 'src/common/pagination/types';
 import { Response } from 'express';
@@ -8,7 +8,7 @@ import { openApiResponse } from 'src/common/decorator/open-api.decorator';
 import { Roles } from 'src/common/decorator/roles.decorator';
 import { sendCaughtError } from 'src/common/utils/caught-error.util';
 import { validateBody } from 'src/component/pos/pos.utils';
-import { SpinWheelDto, UpdateWheelSettingsDto } from 'src/dto/student/wheel.dto';
+import { SpinWheelDto, UpdateWheelSettingsDto, WheelHistoryQueryDto } from 'src/dto/student/wheel.dto';
 import { IRequest } from 'src/interface/request/request.interface';
 import { StudentWheelService } from './student-wheel.service';
 
@@ -74,10 +74,11 @@ export class WheelSettingsController {
   @ApiPaginationQuery({ defaultPage: 1, defaultPerPage: 10, maxPerPage: 100 })
   async history(
     @Res() res: Response,
+    @Query() query: WheelHistoryQueryDto,
     @PaginationQuery({ defaultPage: 1, defaultPerPage: 10, maxPerPage: 100 }) pagination: PaginationData,
   ) {
     try {
-      const data = await this.wheelService.history(pagination);
+      const data = await this.wheelService.history(pagination, query);
       return res.status(HttpStatus.OK).json({ statusCode: HttpStatus.OK, data });
     } catch (error: unknown) {
       return sendCaughtError(res, error);

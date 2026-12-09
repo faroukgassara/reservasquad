@@ -5,11 +5,13 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import {
   ESPACE_WHEEL_REWARD_NOTE,
   formatSaleNumber,
+  addDays,
   formatSubscriptionNumber,
   round3,
+  toDateOnly,
 } from 'src/component/pos/pos.utils';
 import type { PaginationData } from 'src/common/pagination/types';
-import type { UpdateWheelSettingsDto } from 'src/dto/student/wheel.dto';
+import type { UpdateWheelSettingsDto, WheelHistoryQueryDto } from 'src/dto/student/wheel.dto';
 import { NotificationService } from '../notification/notification.service';
 import { toPoints } from './student-points.rules';
 import { lockClientRow } from './student-points.service';
@@ -148,15 +150,52 @@ export class StudentWheelService {
   }
 
   /** Every spin, newest first, with who spun, what they won and whether the prize was collected. */
-  async history(pagination: PaginationData) {
+  async history(pagination: PaginationData, filters: WheelHistoryQueryDto = {}) {
+    const tokens = (filters.search ?? '').trim().split(/s+/).filter(Boolean);
+    const and: Prisma.StudentWheelSpinWhereInput[] = tokens.map((token) => ({
+      client: {
+        OR: [
+          { firstName: { contains: token, mode: 'insensitive' as const } },
+          { lastName: { contains: token, mode: 'insensitive' as const } },
+        ],
+      },
+    }));
+    if (filters.spin) and.push({ cost: filters.spin === 'paid' ? { gt: 0 } : 0 });
+    if (filters.status) {
+      // A buvette prize is handed over at the till; the spin only knows the order it created.
+      const orders = await this.prisma.saleOrder.findMany({
+        where: {
+          deletedAt: null,
+          note: ESPACE_WHEEL_REWARD_NOTE,
+          handedOverAt: filters.status === 'handedOver' ? { not: null } : null,
+        },
+        select: { id: true },
+      });
+      and.push({ refType: 'SaleOrder', refId: { in: orders.map((order) => order.id) } });
+    }
+    if (filters.dateFrom || filters.dateTo) {
+      and.push({
+        createdAt: {
+          ...(filters.dateFrom && { gte: toDateOnly(filters.dateFrom) }),
+          ...(filters.dateTo && { lt: addDays(toDateOnly(filters.dateTo), 1) }),
+        },
+      });
+    }
+    const where: Prisma.StudentWheelSpinWhereInput = {
+      ...(filters.prizeKind && { prizeKind: filters.prizeKind }),
+      ...(filters.result && { prizeKind: filters.result === 'lost' ? 'nothing' : { not: 'nothing' } }),
+      ...(and.length && { AND: and }),
+    };
+
     const [spins, total] = await Promise.all([
       this.prisma.studentWheelSpin.findMany({
+        where,
         orderBy: { createdAt: 'desc' },
         skip: (pagination.page - 1) * pagination.perPage,
         take: pagination.perPage,
         include: { client: { select: { id: true, firstName: true, lastName: true } } },
       }),
-      this.prisma.studentWheelSpin.count(),
+      this.prisma.studentWheelSpin.count({ where }),
     ]);
 
     const idsOf = (refType: string) =>

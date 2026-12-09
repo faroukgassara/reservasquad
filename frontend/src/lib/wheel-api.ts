@@ -93,8 +93,24 @@ export const updateWheelSettings = async (body: WheelSettings) =>
         'Failed to save the wheel settings',
     );
 
-export const fetchWheelHistory = async (params: { page: number; perPage: number }) =>
-    unwrap<WheelHistoryPage>(
-        await api.get(`/api/pos/wheel-settings/history?page=${params.page}&perPage=${params.perPage}`, await authHeaders()),
+export interface WheelHistoryFilters {
+    search?: string;
+    prizeKind?: WheelPrizeKind;
+    result?: 'won' | 'lost';
+    spin?: 'free' | 'paid';
+    status?: 'toHandOver' | 'handedOver';
+    dateFrom?: string;
+    dateTo?: string;
+}
+
+export const fetchWheelHistory = async (params: { page: number; perPage: number } & WheelHistoryFilters) => {
+    const query = new URLSearchParams({ page: String(params.page), perPage: String(params.perPage) });
+    for (const key of ['search', 'prizeKind', 'result', 'spin', 'status', 'dateFrom', 'dateTo'] as const) {
+        const value = params[key]?.trim();
+        if (value) query.set(key, value);
+    }
+    return unwrap<WheelHistoryPage>(
+        await api.get(`/api/pos/wheel-settings/history?${query.toString()}`, await authHeaders()),
         'Failed to load the spin history',
     );
+};
