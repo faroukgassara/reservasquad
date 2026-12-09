@@ -1161,8 +1161,6 @@
       "lineUpdated": "Ligne mise à jour",
       "lineDeleted": "Ligne supprimée",
       "previousMonthRestSaved": "Reste du mois précédent enregistré",
-      "showDetails": "Détails",
-      "hideDetails": "Masquer les détails",
       "ecofactureSpent": "Écofacture dépensée",
       "title": "Revenus journaliers",
       "subtitle": "Saisissez le revenu du jour — le reste est calculé automatiquement",

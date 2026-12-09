@@ -46,7 +46,6 @@ import {
     type DailyIncomeScope,
     isIncomeLineType,
 } from '@/lib/daily-income-api';
-import DailyIncomeSummary from '@/components/Organisms/DailyIncomeSummary/DailyIncomeSummary';
 import ChargesBreakdown from '@/components/Organisms/DailyIncomeSummary/ChargesBreakdown';
 import {
     EBadgeSize,
@@ -836,12 +835,19 @@ export default function DailyIncomePage() {
             value: money(summary?.totalEcofactureExpenses),
         },
     ];
-    const renderSummaryCards = (cards: SummaryCard[]) => (
-        // At most three per row, so every amount shows in full.
-        <Div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    const renderSummaryCards = (cards: SummaryCard[], compact = false) => (
+        // Compact tiles: up to four per row. Large cards: at most three, so every amount shows in full.
+        <Div
+            className={
+                compact
+                    ? 'grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 lg:grid-cols-4'
+                    : 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3'
+            }
+        >
             {cards.map(({ key, ...card }) => (
                 <StatCard
                     key={key}
+                    compact={compact}
                     {...card}
                     isLoading={summaryLoading}
                     action={summaryLoading ? undefined : card.action}
@@ -908,15 +914,12 @@ export default function DailyIncomePage() {
 
                             {activeTab === 'stats' ? (
                                 <Div className="flex flex-col gap-4">
-                                    <DailyIncomeSummary
-                                        summary={summary}
-                                        isLoading={summaryLoading}
-                                        showPreviousMonthRest={!isGlobal}
-                                        onEditPreviousMonthRest={() => {
-                                            setModalState({ type: 'previous-month-rest' });
-                                            openModal();
-                                        }}
-                                    />
+                                    {/* Every figure, at full size: the income cards, a hairline, then the spending cards. */}
+                                    <Div className="space-y-4">
+                                        {renderSummaryCards(incomeCards)}
+                                        <Div aria-hidden className="border-t border-gray-200" />
+                                        {renderSummaryCards(lineCards)}
+                                    </Div>
                                     <ChargesBreakdown
                                         lines={allLines}
                                         isLoading={linesLoading}
@@ -929,12 +932,6 @@ export default function DailyIncomePage() {
 
                             {activeTab !== 'stats' ? (
                                 <Div className="space-y-8">
-                                    {/* Every figure: the income cards, a hairline, then the spending cards. */}
-                                    <Div className="space-y-4">
-                                        {renderSummaryCards(incomeCards)}
-                                        <Div aria-hidden className="border-t border-gray-200" />
-                                        {renderSummaryCards(lineCards)}
-                                    </Div>
                                     {activeTab === 'days' ? (
                                         <Div className="space-y-3">
                                             <Div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

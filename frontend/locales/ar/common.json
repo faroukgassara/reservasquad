@@ -1161,8 +1161,6 @@
             "lineUpdated": "تم تحديث السطر",
             "lineDeleted": "تم حذف السطر",
             "previousMonthRestSaved": "تم حفظ باقي الشهر السابق",
-            "showDetails": "التفاصيل",
-            "hideDetails": "إخفاء التفاصيل",
             "ecofactureSpent": "مصاريف الإيكوفاكتور",
             "title": "الدخل اليومي",
             "subtitle": "أدخل دخل اليوم — الباقي يُحسب تلقائياً",

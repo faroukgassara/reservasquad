@@ -1161,8 +1161,6 @@
             "lineUpdated": "Line updated",
             "lineDeleted": "Line deleted",
             "previousMonthRestSaved": "Previous month carry-over saved",
-            "showDetails": "Details",
-            "hideDetails": "Hide details",
             "ecofactureSpent": "Ecofacture spent",
             "title": "Daily income",
             "subtitle": "Enter the day's income — everything else is calculated automatically",
