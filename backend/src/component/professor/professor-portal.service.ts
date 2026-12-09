@@ -28,11 +28,10 @@ export class ProfessorPortalService {
 
   async summary() {
     const live: Prisma.ProfessorWhereInput = { deletedAt: null };
-    const month = tunisMonthRange();
     const count = (access?: PortalAccess) =>
       this.prisma.professor.count({ where: { AND: [live, portalAccessWhere(access)] } });
 
-    const [teachers, active, invited, withoutAccount, bookingsThisMonth] = await Promise.all([
+    const [teachers, active, invited, withoutAccount, bookings] = await Promise.all([
       count(),
       count('ACTIVE'),
       count('INVITED'),
@@ -41,12 +40,11 @@ export class ProfessorPortalService {
         where: {
           deletedAt: null,
           status: EReservationStatus.CONFIRMED,
-          createdAt: { gte: month.start, lt: month.end },
           createdBy: { is: { role: ERole.PROFESSOR } },
         },
       }),
     ]);
-    return { teachers, active, invited, withoutAccount, bookingsThisMonth };
+    return { teachers, active, invited, withoutAccount, bookings };
   }
 
   /** One teacher's portal account and the bookings they made from it. */

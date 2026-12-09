@@ -29,6 +29,8 @@ export class StudentAdminService {
       earned,
       redeemed,
       refunded,
+      earnedAllTime,
+      spentAllTime,
     ] = await Promise.all([
       this.prisma.user.count({ where: STUDENT_WHERE }),
       this.prisma.user.count({ where: { ...STUDENT_WHERE, status: EStatus.ACTIVE } }),
@@ -64,6 +66,20 @@ export class StudentAdminService {
         },
         _sum: { delta: true },
       }),
+      // Every point ever credited, whatever the source (purchases, referrals, wheel prizes, corrections).
+      this.prisma.studentPointLedger.aggregate({
+        where: { delta: { gt: 0 }, client: studentClient },
+        _sum: { delta: true },
+      }),
+      // Every point ever spent: rewards bought and paid wheel spins.
+      this.prisma.studentPointLedger.aggregate({
+        where: {
+          reason: { in: [EStudentPointReason.REDEMPTION, EStudentPointReason.WHEEL_SPIN] },
+          delta: { lt: 0 },
+          client: studentClient,
+        },
+        _sum: { delta: true },
+      }),
     ]);
 
     return {
@@ -73,6 +89,8 @@ export class StudentAdminService {
       joinedThisMonth,
       pointsInCirculation: toPoints(pointsSum._sum.pointsBalance),
       earnedThisMonth: toPoints(earned._sum.delta),
+      earnedTotal: toPoints(earnedAllTime._sum.delta),
+      spentTotal: round3(Math.abs(toPoints(spentAllTime._sum.delta))),
       spentThisMonth: round3(Math.abs(toPoints(redeemed._sum.delta))),
       refundedThisMonth: round3(Math.abs(toPoints(refunded._sum.delta))),
     };

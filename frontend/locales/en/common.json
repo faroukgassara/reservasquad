@@ -21,7 +21,7 @@
             "active": "Active accounts",
             "invited": "Pending invitations",
             "withoutAccount": "No account",
-            "bookings": "Portal bookings this month"
+            "bookings": "Portal bookings"
         },
         "filters": {
             "ALL": "All",
@@ -768,9 +768,10 @@
                 "accounts": "Accounts",
                 "active": "Active accounts",
                 "joined": "New this month",
-                "points": "Points in circulation",
+                "points": "Points available to spend",
+                "earnedTotal": "Total points earned",
                 "earned": "Points earned this month",
-                "spent": "Points spent this month"
+                "spent": "Points spent"
             },
             "columns": {
                 "points": "Points",
@@ -1224,7 +1225,14 @@
       "totalSavingsForCharges": "Total saving for charges",
             "netBalance": "Net balance",
       "previousMonthRest": "Rest of the previous month",
-      "statsTab": "Stats",
+      "statsTab": "Statistics",
+      "periodAll": "All time",
+      "periodMonthly": "Monthly",
+      "prevMonth": "Previous month",
+      "nextMonth": "Next month",
+      "pickMonth": "Pick a month",
+      "prevYear": "Previous year",
+      "nextYear": "Next year",
       "summary": {
         "distribution": "How income is split",
         "available": "Available",

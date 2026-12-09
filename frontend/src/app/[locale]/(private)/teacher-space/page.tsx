@@ -216,7 +216,7 @@ export default function TeacherSpacePage() {
         { key: 'active', value: summary?.active, icon: IconComponentsEnum.userCheck, bg: 'bg-success-50', color: 'text-success-700' },
         { key: 'invited', value: summary?.invited, icon: IconComponentsEnum.message, bg: 'bg-warning-50', color: 'text-warning-700' },
         { key: 'withoutAccount', value: summary?.withoutAccount, icon: IconComponentsEnum.lock, bg: 'bg-accent-50', color: 'text-accent-600' },
-        { key: 'bookings', value: summary?.bookingsThisMonth, icon: IconComponentsEnum.calendar, bg: 'bg-primary-50', color: 'text-primary-600' },
+        { key: 'bookings', value: summary?.bookings, icon: IconComponentsEnum.calendar, bg: 'bg-primary-50', color: 'text-primary-600' },
     ] as const;
 
     return (

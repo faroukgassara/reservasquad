@@ -9,7 +9,6 @@ import OrganismTable from '@/components/Organisms/OrganismTable/OrganismTable';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
 import Label from '@/components/Primitives/Label/Label';
-import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
 import Badge from '@/components/Primitives/Badge/Badge';
 import ConfirmationModal from '@/components/Modals/ConfirmationModal/ConfirmationModal';
 import DailyIncomeFormModal, {
@@ -31,7 +30,6 @@ import {
     createIncomeLine,
     deleteDailyIncome,
     deleteIncomeLine,
-    fetchChargeCategories,
     fetchDailyIncomeSettings,
     fetchDailyIncomeSummary,
     fetchDailyIncomes,
@@ -44,7 +42,6 @@ import {
     type IncomeLineRecord,
     type IncomeLineType,
     type DailyIncomeScope,
-    isIncomeLineType,
 } from '@/lib/daily-income-api';
 import ChargesBreakdown from '@/components/Organisms/DailyIncomeSummary/ChargesBreakdown';
 import {
@@ -58,7 +55,7 @@ import {
     IconComponentsEnum,
 } from '@/Enum/Enum';
 import { formatMonthLabel } from '@/components/Organisms/Reports/ReportPanels';
-import ReportPeriodToolbar from '@/components/Organisms/Reports/ReportPeriodToolbar';
+import DailyIncomePeriodControl from '@/components/Organisms/DailyIncome/DailyIncomePeriodControl';
 import { ITableAction, ITableColumn } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
 import { formatDateNumeric } from '@/lib/date-utils';
 
@@ -69,8 +66,6 @@ type ModalState =
     | { type: 'line-delete'; line: IncomeLineRecord }
     | { type: 'previous-month-rest' }
     | null;
-
-type LineFilter = 'all' | IncomeLineType;
 
 const PAGE_SIZE = 20;
 
@@ -105,8 +100,6 @@ export default function DailyIncomePage() {
         setLinePage(1);
     }
     const [activeTab, setActiveTab] = useState<'days' | 'lines' | 'stats'>('days');
-    const [lineFilter, setLineFilter] = useState<LineFilter>('all');
-    const [categoryFilter, setCategoryFilter] = useState('');
     const [modalState, setModalState] = useState<ModalState>(null);
     const [isExporting, setIsExporting] = useState(false);
     const queryClient = useQueryClient();
@@ -140,12 +133,6 @@ export default function DailyIncomePage() {
     const { data: linesData, isLoading: linesLoading } = useQuery({
         queryKey: ['income-lines', scope, year, month],
         queryFn: () => fetchIncomeLines({ year, month, scope }),
-        enabled: isAdmin,
-    });
-
-    const { data: chargeCategories = [] } = useQuery({
-        queryKey: ['charge-categories'],
-        queryFn: fetchChargeCategories,
         enabled: isAdmin,
     });
 
@@ -250,16 +237,7 @@ export default function DailyIncomePage() {
         );
     }, [linesData]);
 
-    const lines = useMemo(() => {
-        let filtered = allLines;
-        if (lineFilter !== 'all') {
-            filtered = filtered.filter((line) => line.type === lineFilter);
-        }
-        if (categoryFilter) {
-            filtered = filtered.filter((line) => line.categoryId === categoryFilter);
-        }
-        return filtered;
-    }, [allLines, categoryFilter, lineFilter]);
+    const lines = allLines;
 
     const linesTotalsByDate = useMemo(() => {
         const map: Record<string, { charges: number; investments: number }> = {};
@@ -305,60 +283,9 @@ export default function DailyIncomePage() {
     const shownLines = pageOf(foundLines, linePage);
 
     const currentYear = now.getFullYear();
-    const yearOptions = useMemo(
-        () => [
-            currentYear - 2,
-            currentYear - 1,
-            currentYear,
-            currentYear + 1,
-        ].map((y) => ({ value: String(y), label: String(y) })),
-        [currentYear],
-    );
-
-    const monthOptions = useMemo(
-        () =>
-            Array.from({ length: 12 }, (_, i) => {
-                const m = i + 1;
-                const label = new Date(2000, i, 1).toLocaleDateString(
-                    locale === 'ar' ? 'ar-TN' : locale === 'en' ? 'en-US' : 'fr-FR',
-                    { month: 'long' },
-                );
-                return {
-                    value: String(m),
-                    label: label.charAt(0).toUpperCase() + label.slice(1),
-                };
-            }),
-        [locale],
-    );
-
     const currentPeriodLabel = isGlobal
         ? tReports('global')
         : formatMonthLabel(year, month, locale);
-
-    const lineFilterOptions = useMemo(
-        () => [
-            { value: 'all', label: t('allTypes') },
-            { value: 'CHARGE', label: t('charge') },
-            { value: 'INVESTMENT', label: t('investment') },
-            { value: 'ECOFACTURE', label: t('ecofacture') },
-            { value: 'FAROUK', label: t('farouk') },
-            { value: 'MAJDI', label: t('majdi') },
-        ],
-        [t],
-    );
-
-    const categoryFilterOptions = useMemo(
-        () => [
-            { value: '', label: t('allCategories') },
-            ...chargeCategories.map((category) => ({
-                value: category.id,
-                label: category.name,
-            })),
-        ],
-        [chargeCategories, t],
-    );
-
-    const showCategoryFilter = lineFilter === 'all' || lineFilter === 'CHARGE';
 
     const handleDaySubmit = useCallback(
         async (values: DailyIncomeFormValues) => {
@@ -864,52 +791,43 @@ export default function DailyIncomePage() {
                 subTitle={t('subtitle')}
                 mainSection={
                     <Div className="min-h-full space-y-6">
-                        {/* Top Toolbar: Segmented Toggle (Monthly / Global) + Year/Month dropdowns with labels + Export PDF */}
-                        <ReportPeriodToolbar
-                            scope={scope}
-                            year={year}
-                            month={month}
-                            yearOptions={yearOptions}
-                            monthOptions={monthOptions}
-                            onScopeChange={setScope}
-                            onYearChange={(y) => setYear(y)}
-                            onMonthChange={(m) => setMonth(m)}
-                            scopeIdPrefix="daily-income"
-                            rightActions={
-                                <Button
-                                    id="daily-income-export-pdf"
-                                    text={tReports('exportPdf')}
-                                    size={EButtonSize.small}
-                                    type={EButtonType.secondary}
-                                    onClick={handleExportPdf}
-                                    isLoading={isExporting}
-                                    disabled={summaryLoading || daysLoading || linesLoading}
-                                />
-                            }
-                        />
-
+                        {/* One row: the sections as underlined tabs, then the period and the export. */}
                         <Div className="space-y-4">
-                            <Div className="flex items-center justify-between border-b border-gray-100 pb-3">
+                            <Div className="flex flex-col gap-3 border-b border-gray-200 lg:flex-row lg:items-end lg:justify-between">
                                 <Tabs
-                                    variant="pills"
+                                    variant="underline"
                                     options={[
-                                        {
-                                            value: 'days',
-                                            label: t('daysTitle'),
-                                        },
-                                        {
-                                            value: 'lines',
-                                            label: t('linesTitle'),
-                                        },
-                                        {
-                                            value: 'stats',
-                                            label: t('statsTab'),
-                                        },
+                                        { value: 'days', label: t('daysTitle') },
+                                        { value: 'lines', label: t('linesTitle') },
+                                        { value: 'stats', label: t('statsTab') },
                                     ]}
                                     value={activeTab}
                                     onChange={(val) => setActiveTab(val as 'days' | 'lines' | 'stats')}
-                                    className="w-full sm:w-auto"
+                                    className="w-full border-b-0 lg:w-auto"
                                 />
+                                <Div className="flex flex-wrap items-center gap-2 pb-2 lg:pb-1.5">
+                                    <DailyIncomePeriodControl
+                                        scope={scope}
+                                        year={year}
+                                        month={month}
+                                        minYear={currentYear - 2}
+                                        maxYear={currentYear + 1}
+                                        onScopeChange={setScope}
+                                        onPeriodChange={(y, m) => {
+                                            setYear(y);
+                                            setMonth(m);
+                                        }}
+                                    />
+                                    <Button
+                                        id="daily-income-export-pdf"
+                                        text={tReports('exportPdf')}
+                                        size={EButtonSize.small}
+                                        type={EButtonType.secondary}
+                                        onClick={handleExportPdf}
+                                        isLoading={isExporting}
+                                        disabled={summaryLoading || daysLoading || linesLoading}
+                                    />
+                                </Div>
                             </Div>
 
                             {activeTab === 'stats' ? (
@@ -980,7 +898,7 @@ export default function DailyIncomePage() {
 
                                     {activeTab === 'lines' ? (
                                         <Div className="space-y-3">
-                                            <Div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                                            <Div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                                 <Label
                                                     variant={EVariantLabel.body}
                                                     color="text-primary-700"
@@ -988,37 +906,7 @@ export default function DailyIncomePage() {
                                                 >
                                                     {`${t('linesTitle')} (${lines.length})`}
                                                 </Label>
-                                                <Div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-end">
-                                                    <Div className="w-full sm:w-48">
-                                                        <Dropdown
-                                                            label={t('type')}
-                                                            options={lineFilterOptions}
-                                                            value={lineFilter}
-                                                            onChange={(value) => {
-                                                                if (value === 'all' || isIncomeLineType(value)) {
-                                                                    setLineFilter(value);
-                                                                    setLinePage(1);
-                                                                    if (value !== 'all' && value !== 'CHARGE') {
-                                                                        setCategoryFilter('');
-                                                                    }
-                                                                }
-                                                            }}
-                                                        />
-                                                    </Div>
-                                                    {showCategoryFilter ? (
-                                                        <Div className="w-full sm:w-52">
-                                                            <Dropdown
-                                                                label={t('category')}
-                                                                options={categoryFilterOptions}
-                                                                value={categoryFilter}
-                                                                onChange={(value) => {
-                                                                    setCategoryFilter(String(value));
-                                                                    setLinePage(1);
-                                                                }}
-                                                                searchable
-                                                            />
-                                                        </Div>
-                                                    ) : null}
+                                                <Div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
                                                     <Button
                                                         id="daily-income-add-line"
                                                         type={EButtonType.primary}

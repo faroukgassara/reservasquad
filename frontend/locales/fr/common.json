@@ -21,7 +21,7 @@
       "active": "Comptes actifs",
       "invited": "Invitations en attente",
       "withoutAccount": "Sans compte",
-      "bookings": "Réservations portail ce mois"
+      "bookings": "Réservations portail"
     },
     "filters": {
       "ALL": "Tous",
@@ -768,9 +768,10 @@
         "accounts": "Comptes",
         "active": "Comptes actifs",
         "joined": "Nouveaux ce mois",
-        "points": "Points en circulation",
+        "points": "Points échangeables",
+        "earnedTotal": "Total des points gagnés",
         "earned": "Points gagnés ce mois",
-        "spent": "Points dépensés ce mois"
+        "spent": "Points dépensés"
       },
       "columns": {
         "points": "Points",
@@ -1224,7 +1225,14 @@
       "totalSavingsForCharges": "Écofacture",
       "netBalance": "Solde net",
       "previousMonthRest": "Reste du mois précédent",
-      "statsTab": "Stat",
+      "statsTab": "Statistiques",
+      "periodAll": "Toute la période",
+      "periodMonthly": "Mensuel",
+      "prevMonth": "Mois précédent",
+      "nextMonth": "Mois suivant",
+      "pickMonth": "Choisir un mois",
+      "prevYear": "Année précédente",
+      "nextYear": "Année suivante",
       "summary": {
         "distribution": "Répartition du revenu",
         "available": "Disponible",

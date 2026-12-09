@@ -222,7 +222,7 @@ export default function StudentSpaceAdminPage() {
             subTitle={t('subtitle')}
             mainSection={
                 <Div className="flex flex-col gap-6">
-                    <Div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    <Div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                         <StatCard
                             icon={IconComponentsEnum.users}
                             iconBg="bg-primary-50"
@@ -232,19 +232,11 @@ export default function StudentSpaceAdminPage() {
                             isLoading={summaryQuery.isLoading}
                         />
                         <StatCard
-                            icon={IconComponentsEnum.userCheck}
+                            icon={IconComponentsEnum.arrowRight}
                             iconBg="bg-success-50"
                             iconColor="text-success-700"
-                            label={t('stats.active')}
-                            value={summary ? String(summary.active) : '—'}
-                            isLoading={summaryQuery.isLoading}
-                        />
-                        <StatCard
-                            icon={IconComponentsEnum.plus}
-                            iconBg="bg-accent-50"
-                            iconColor="text-accent-600"
-                            label={t('stats.joined')}
-                            value={summary ? String(summary.joinedThisMonth) : '—'}
+                            label={t('stats.earnedTotal')}
+                            value={summary ? formatPoints(summary.earnedTotal) : '—'}
                             isLoading={summaryQuery.isLoading}
                         />
                         <StatCard
@@ -256,19 +248,11 @@ export default function StudentSpaceAdminPage() {
                             isLoading={summaryQuery.isLoading}
                         />
                         <StatCard
-                            icon={IconComponentsEnum.arrowRight}
-                            iconBg="bg-success-50"
-                            iconColor="text-success-700"
-                            label={t('stats.earned')}
-                            value={summary ? formatPoints(summary.earnedThisMonth) : '—'}
-                            isLoading={summaryQuery.isLoading}
-                        />
-                        <StatCard
                             icon={IconComponentsEnum.gift}
                             iconBg="bg-primary-50"
                             iconColor="text-primary-600"
                             label={t('stats.spent')}
-                            value={summary ? formatPoints(summary.spentThisMonth) : '—'}
+                            value={summary ? formatPoints(summary.spentTotal) : '—'}
                             isLoading={summaryQuery.isLoading}
                         />
                     </Div>

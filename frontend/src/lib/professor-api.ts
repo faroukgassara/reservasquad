@@ -259,7 +259,7 @@ export interface TeacherPortalSummary {
     active: number;
     invited: number;
     withoutAccount: number;
-    bookingsThisMonth: number;
+    bookings: number;
 }
 
 export interface TeacherPortalAccount {

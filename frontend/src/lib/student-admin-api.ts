@@ -13,6 +13,8 @@ export interface StudentSpaceSummary {
     joinedThisMonth: number;
     pointsInCirculation: number;
     earnedThisMonth: number;
+    earnedTotal: number;
+    spentTotal: number;
     spentThisMonth: number;
     refundedThisMonth: number;
 }
