@@ -72,8 +72,8 @@ export default function WeekView<T extends CalendarEventBase = CalendarEventBase
     ghostLabel,
 }: Readonly<WeekViewProps<T>>) {
     return (
-        // A list on phones, three days across on tablets, the whole week on wide screens.
-        <Div className="grid grid-cols-1 tablet:grid-cols-3 xl:grid-cols-7">
+        // A list on phones, three days across on tablets, the whole week from laptop width up.
+        <Div className="grid grid-cols-1 tablet:grid-cols-3 laptop:grid-cols-7">
             {days.map((day) => {
                 const dayEvents = eventsByDay.get(day.toDateString()) ?? [];
                 const isToday = isSameDay(day, today);
@@ -102,10 +102,10 @@ export default function WeekView<T extends CalendarEventBase = CalendarEventBase
                         } ${isDragOver ? 'bg-primary-25/80 ring-2 ring-inset ring-primary-400' : isPast ? 'bg-gray-25' : ''}`}
                         onClick={onCellClick ? () => onCellClick(day) : undefined}
                     >
-                        <Div className="flex items-center justify-between border-b border-gray-100 px-3 py-2.5">
-                            <Div className="flex items-center gap-2">
+                        <Div className="flex items-center justify-between gap-1 border-b border-gray-100 px-3 py-2.5 laptop:px-2 xl:px-3">
+                            <Div className="flex min-w-0 items-center gap-2 laptop:gap-1.5 xl:gap-2">
                                 <Div
-                                    className={`flex h-9 min-w-9 items-center justify-center rounded-lg px-1 ${
+                                    className={`flex h-9 min-w-9 shrink-0 items-center justify-center rounded-lg px-1 ${
                                         isToday ? 'bg-accent-500' : ''
                                     }`}
                                 >
@@ -118,7 +118,7 @@ export default function WeekView<T extends CalendarEventBase = CalendarEventBase
                                         {day.getDate()}
                                     </Label>
                                 </Div>
-                                <Div className="flex flex-col">
+                                <Div className="flex min-w-0 flex-col">
                                     <Label
                                         variant={EVariantLabel.caption}
                                         color={isToday ? 'text-accent-700' : isPast ? 'text-gray-400' : 'text-gray-700'}
@@ -138,7 +138,7 @@ export default function WeekView<T extends CalendarEventBase = CalendarEventBase
                                 />
                             ) : null}
                         </Div>
-                        <Div className={`flex-1 p-3 tablet:block tablet:min-h-48 ${dayEvents.length === 0 && !isLoading ? "hidden" : ""}`}>
+                        <Div className={`flex-1 p-3 laptop:p-1.5 xl:p-3 tablet:block tablet:min-h-48 ${dayEvents.length === 0 && !isLoading ? "hidden" : ""}`}>
                             {isDragOver && ghostLabel ? (
                                 <div
                                     aria-hidden="true"
