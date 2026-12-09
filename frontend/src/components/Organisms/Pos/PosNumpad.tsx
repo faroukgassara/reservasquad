@@ -20,6 +20,8 @@ interface IPosNumpad {
     activeValue?: string;
     onKey: (value: string) => void;
     disabled?: boolean;
+    /** Extra classes for every key, e.g. a shorter height in a tight panel. */
+    keyClassName?: string;
 }
 
 /** A barcode scanner types much faster than a person: keys closer than this are not keypad input. */
@@ -84,7 +86,7 @@ function usePhysicalKeypad(
     }, [container, disabled]);
 }
 
-export default function PosNumpad({ id, rows, activeValue, onKey, disabled = false }: Readonly<IPosNumpad>) {
+export default function PosNumpad({ id, rows, activeValue, onKey, disabled = false, keyClassName }: Readonly<IPosNumpad>) {
     const columns = Math.max(...rows.map((row) => row.length));
     const gridRef = useRef<HTMLDivElement>(null);
     usePhysicalKeypad(gridRef, onKey, disabled);
@@ -115,6 +117,7 @@ export default function PosNumpad({ id, rows, activeValue, onKey, disabled = fal
                         className={twMerge(
                             'h-11 rounded-lg px-1 tabular-nums font-semibold transition-all',
                             key.accent && !isActive && 'bg-gray-100 hover:bg-gray-200 text-gray-800',
+                            keyClassName,
                             key.className,
                         )}
                     />
