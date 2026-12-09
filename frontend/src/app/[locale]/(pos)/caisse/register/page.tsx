@@ -30,7 +30,7 @@ import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { cartLineTotal, PosCartProvider, usePosCart } from '@/contexts/PosCartContext';
 import { useModal } from '@/contexts/ModalContext';
 import { useToast } from '@/contexts/ToastContext';
-import { useHidScanner, type PosScanResult } from '@/hooks/useHidScanner';
+import { classifyPosScan, useHidScanner, type PosScanResult } from '@/hooks/useHidScanner';
 import { EButtonSize, EButtonType, ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { formatMoney } from '@/lib/daily-income-api';
 import {
@@ -66,6 +66,23 @@ import {
 
 type RegisterScreen = 'products' | 'payment' | 'receipt';
 type MobileView = 'products' | 'order';
+
+const SCAN_CAPTURE_ID = 'pos-pass-qr-capture';
+const FORM_FIELD_SELECTOR = 'input, textarea, select, [contenteditable="true"]';
+
+function formFieldFrom(target: EventTarget | Element | null): HTMLElement | null {
+    if (!(target instanceof Element)) return null;
+    const field = target.closest(FORM_FIELD_SELECTOR);
+    if (!(field instanceof HTMLElement) || field.id === SCAN_CAPTURE_ID) return null;
+    return field;
+}
+
+/** True while the cashier is in the hidden scan field or another real input. */
+function cashierIsTyping(el: Element | null): boolean {
+    if (!(el instanceof HTMLElement)) return false;
+    if (el.id === SCAN_CAPTURE_ID) return true;
+    return formFieldFrom(el) !== null;
+}
 
 function PosRegister({
     session,
@@ -144,6 +161,7 @@ function PosRegister({
     const onError = (error: Error) => openToast(tCommon('error'), error.message, { type: EToastType.ERROR });
 
     const scanInFlightRef = useRef(false);
+    const passScanRef = useRef<HTMLInputElement>(null);
 
     const claimPassMutation = useMutation({
         mutationFn: (token: string) => claimPassQr(token),
@@ -244,6 +262,49 @@ function PosRegister({
 
     // On the other screens a scan has no use, but its Enter must not press the button holding focus (it could validate a sale).
     useHidScanner(() => undefined, { enabled: screen !== 'products' });
+
+    // Fallback for scanners that type slower than the burst detector expects: the hidden field
+    // still receives the whole code and submits it on Enter.
+    const submitCaptureScan = (raw: string) => {
+        const classified = classifyPosScan(raw);
+        if (!classified) {
+            if (raw.trim().length >= 4) {
+                openToast(tCommon('error'), t('passQrClaimFailed'), { type: EToastType.ERROR });
+            }
+            return;
+        }
+        handleClassifiedScan(classified);
+    };
+
+    // Digipos HID wedge needs a focused text field. Any click that is not an input
+    // returns focus to the scanner, including empty space and buttons.
+    useEffect(() => {
+        if (screen !== 'products') return;
+
+        const focusCapture = () => {
+            if (scanBusy) return;
+            if (cashierIsTyping(document.activeElement)) return;
+            passScanRef.current?.focus({ preventScroll: true });
+        };
+
+        const onClick = (event: MouseEvent) => {
+            if (formFieldFrom(event.target) || (event.target instanceof Element && event.target.closest('label'))) return;
+            window.setTimeout(focusCapture, 0);
+        };
+
+        focusCapture();
+        const onFocusIn = () => {
+            window.setTimeout(focusCapture, 0);
+        };
+        window.addEventListener('focusin', onFocusIn);
+        window.addEventListener('click', onClick);
+        const intervalId = window.setInterval(focusCapture, 1500);
+        return () => {
+            window.removeEventListener('focusin', onFocusIn);
+            window.removeEventListener('click', onClick);
+            window.clearInterval(intervalId);
+        };
+    }, [screen, scanBusy]);
 
     // "Collect payment" on a client file lands here with ?collect=<client id>.
     const openCreditPayment = creditPaymentModal.openModal;
@@ -491,6 +552,34 @@ function PosRegister({
         const canPay = cart.lines.length > 0 && cart.lines.every((l) => l.quantity !== 0) && cart.total >= 0;
         return (
             <Div className="flex min-h-0 flex-1 flex-col">
+                {/* Visually hidden: Digipos needs a focused text field; feedback is via toasts only. */}
+                <input
+                    ref={passScanRef}
+                    id={SCAN_CAPTURE_ID}
+                    type="text"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    disabled={scanBusy}
+                    aria-label={t('passQrHint')}
+                    tabIndex={0}
+                    className="sr-only"
+                    onBlur={() => {
+                        window.setTimeout(() => {
+                            if (screen !== 'products') return;
+                            if (cashierIsTyping(document.activeElement)) return;
+                            passScanRef.current?.focus({ preventScroll: true });
+                        }, 0);
+                    }}
+                    onKeyDown={(event) => {
+                        if (event.key !== 'Enter') return;
+                        event.preventDefault();
+                        event.stopPropagation();
+                        const raw = event.currentTarget.value.trim();
+                        event.currentTarget.value = '';
+                        submitCaptureScan(raw);
+                    }}
+                />
                 <h1 className="sr-only">{tPos('title')}</h1>
                 <Div className="flex min-h-0 flex-1 flex-col tablet:flex-row">
                 <Div
