@@ -50,6 +50,7 @@ import {
     EBadgeType,
     EButtonSize,
     EButtonType,
+    EInputSize,
     ESize,
     EToastType,
     EVariantLabel,
@@ -699,14 +700,6 @@ export default function ReservationsAdminPage() {
         return null;
     };
 
-    const sortOptions = [
-        { value: 'startAt:desc', label: t('sortNewest') },
-        { value: 'startAt:asc', label: t('sortOldest') },
-        { value: 'price:desc', label: t('sortPriceHigh') },
-        { value: 'price:asc', label: t('sortPriceLow') },
-        { value: 'status:asc', label: t('sortStatus') },
-        { value: 'status:desc', label: t('sortStatusReverse') },
-    ];
 
     const chips: IFilterChip[] = [
         searchValue && { key: 'q', label: `${tCommon('search')} : ${searchValue}`, onRemove: () => changeFilters({ q: '' }) },
@@ -742,9 +735,32 @@ export default function ReservationsAdminPage() {
                 subTitle={t('subtitle')}
                 mainSection={
                     <Div className={twMerge('min-h-full space-y-4', selectedIds.length > 0 && 'pb-28 sm:pb-20')}>
-                        <Div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7">
+                        <Div className="grid gap-3 sm:grid-cols-2">
+                            <UnpaidStatCard
+                                compact
+                                label={tProf('unpaidTotal')}
+                                value={unpaidSummary ? formatMoney(unpaidSummary.unpaidTotal) : '—'}
+                                supportingText={tProf('unpaidCount', {
+                                    count: unpaidSummary?.unpaidCount ?? '—',
+                                })}
+                                isLoading={unpaidSummaryLoading}
+                            />
+                            <UnpaidStatCard
+                                compact
+                                tone="paid"
+                                label={tProf('paidTotal')}
+                                value={unpaidSummary ? formatMoney(unpaidSummary.paidTotal) : '—'}
+                                supportingText={tProf('paidCount', {
+                                    count: unpaidSummary?.paidCount ?? '—',
+                                })}
+                                isLoading={unpaidSummaryLoading}
+                            />
+                        </Div>
+
+                        <Div className="flex flex-wrap items-center gap-2">
                             <Dropdown
-                                label={t('room')}
+                                size={EInputSize.small}
+                                containerClassName="w-full sm:w-44"
                                 options={roomFilterOptions}
                                 value={roomFilter}
                                 onChange={(value) => {
@@ -754,7 +770,8 @@ export default function ReservationsAdminPage() {
                                 }}
                             />
                             <Dropdown
-                                label={t('professor')}
+                                size={EInputSize.small}
+                                containerClassName="w-full sm:w-44"
                                 options={professorFilterOptions}
                                 value={professorFilter}
                                 searchable
@@ -765,7 +782,8 @@ export default function ReservationsAdminPage() {
                                 }}
                             />
                             <Dropdown
-                                label={t('payment')}
+                                size={EInputSize.small}
+                                containerClassName="w-full sm:w-44"
                                 options={paidFilterOptions}
                                 value={paidFilter}
                                 onChange={(value) => {
@@ -775,7 +793,8 @@ export default function ReservationsAdminPage() {
                                 }}
                             />
                             <Dropdown
-                                label={t('status')}
+                                size={EInputSize.small}
+                                containerClassName="w-full sm:w-44"
                                 options={statusFilterOptions}
                                 value={statusFilter}
                                 onChange={(value) => {
@@ -789,8 +808,10 @@ export default function ReservationsAdminPage() {
                                 }}
                             />
                             <DatePickerField
+                                size={EInputSize.small}
                                 id="reservations-filter-from"
-                                label={t('filterFrom')}
+                                prefix={t('filterFrom')}
+                                containerClassName="w-full sm:w-48"
                                 value={fromDate}
                                 max={toDate || undefined}
                                 onChange={(value) => {
@@ -798,45 +819,19 @@ export default function ReservationsAdminPage() {
                                 }}
                             />
                             <DatePickerField
+                                size={EInputSize.small}
                                 id="reservations-filter-to"
-                                label={t('filterTo')}
+                                prefix={t('filterTo')}
+                                containerClassName="w-full sm:w-48"
                                 value={toDate}
                                 min={fromDate || undefined}
                                 onChange={(value) => {
                                     changeFilters({ to: value });
                                 }}
                             />
-                            <Dropdown
-                                label={tCommon('sort')}
-                                options={sortOptions}
-                                value={filters.sort}
-                                onChange={(value) => {
-                                    if (typeof value === 'string') changeFilters({ sort: value });
-                                }}
-                            />
                         </Div>
                         <FilterChips chips={chips} onReset={resetFilters} />
                         {isError ? <ErrorState onRetry={() => void refetch()} /> : null}
-
-                        <Div className="grid gap-3 sm:grid-cols-2">
-                            <UnpaidStatCard
-                                label={tProf('unpaidTotal')}
-                                value={unpaidSummary ? formatMoney(unpaidSummary.unpaidTotal) : '—'}
-                                supportingText={tProf('unpaidCount', {
-                                    count: unpaidSummary?.unpaidCount ?? '—',
-                                })}
-                                isLoading={unpaidSummaryLoading}
-                            />
-                            <UnpaidStatCard
-                                tone="paid"
-                                label={tProf('paidTotal')}
-                                value={unpaidSummary ? formatMoney(unpaidSummary.paidTotal) : '—'}
-                                supportingText={tProf('paidCount', {
-                                    count: unpaidSummary?.paidCount ?? '—',
-                                })}
-                                isLoading={unpaidSummaryLoading}
-                            />
-                        </Div>
 
                         <OrganismTable<ReservationRecord>
                             columns={columns}

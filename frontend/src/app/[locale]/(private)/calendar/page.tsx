@@ -1,26 +1,23 @@
 'use client';
 
 import AreaLoader from '@/components/Primitives/AreaLoader/AreaLoader';
-import {
-    useCallback,
-    useEffect,
-    useMemo,
-    useRef,
-    useState,
-    type DragEvent,
-    type KeyboardEvent
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
 import Div from '@/components/Primitives/Div/Div';
+import DatePickerCalendar from '@/components/Primitives/DatePicker/DatePickerCalendar';
+import { formatDateValue, parseDateValue } from '@/components/Primitives/DatePicker/datePicker.utils';
+import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
 import Button from '@/components/Primitives/Button/Button';
 import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
 import Tabs from '@/components/Primitives/Tabs/Tabs';
 import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import ConfirmationModal from '@/components/Modals/ConfirmationModal/ConfirmationModal';
-import ReservationFormModal, { type ReservationFormValues } from '@/components/Modals/ReservationFormModal/ReservationFormModal';
+import ReservationFormModal, {
+    type ReservationFormValues,
+} from '@/components/Modals/ReservationFormModal/ReservationFormModal';
 import FindFreeRoomModal from '@/components/Modals/FindFreeRoomModal/FindFreeRoomModal';
 import {
     cancelReservation,
@@ -28,15 +25,13 @@ import {
     createReservationSeries,
     deleteFutureInSeries,
     deleteReservation,
-    fetchCalendar, resolveReservationFormPrice,
+    fetchCalendar,
+    resolveReservationFormPrice,
     updateReservation,
-    type ReservationRecord
+    type ReservationRecord,
 } from '@/lib/reservation-api';
 import { mapReservationConflictMessage } from '@/lib/reservation-conflicts';
-import {
-    buildColorLegend, moveReservationToDay,
-    type CalendarColorBy
-} from '@/lib/calendar-event-colors';
+import { moveReservationToDay, type CalendarColorBy } from '@/lib/calendar-event-colors';
 import { fetchRooms } from '@/lib/room-api';
 import { fetchProfessors } from '@/lib/professor-api';
 import {
@@ -46,11 +41,14 @@ import {
     formatDayLabel,
     formatDayMonth,
     formatDateTimeNumeric,
-    formatMonthLabel, formatTime, formatWeekdayShort,
-    isSameDay, startOfDay,
+    formatMonthLabel,
+    formatTime,
+    formatWeekdayShort,
+    isSameDay,
+    startOfDay,
     startOfMonth,
     startOfWeek,
-    toIsoDateKey
+    toIsoDateKey,
 } from '@/lib/date-utils';
 import {
     AddDayButton,
@@ -64,28 +62,24 @@ import {
 import { useModal } from '@/contexts/ModalContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useAuthorization } from '@/hooks/useAuthorization';
-import {
-    EButtonSize,
-    EButtonType,
-    ESize,
-    EToastType,
-    EVariantLabel,
-    IconComponentsEnum
-} from '@/Enum/Enum';
+import { EButtonSize, EButtonType, ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 
 type CalendarView = 'day' | 'week' | 'month';
 
 type CalendarModalState =
     | {
-        mode: 'create';
-        day?: Date;
-        roomId?: string;
-        startAt?: string;
-        endAt?: string;
-    }
+          mode: 'create';
+          day?: Date;
+          roomId?: string;
+          startAt?: string;
+          endAt?: string;
+      }
     | { mode: 'edit'; reservation: ReservationRecord }
     | { mode: 'find-room'; day?: Date }
-    | { mode: 'cancel' | 'delete' | 'delete-series'; reservation: ReservationRecord }
+    | {
+          mode: 'cancel' | 'delete' | 'delete-series';
+          reservation: ReservationRecord;
+      }
     | null;
 
 function formatExportDate(date: Date): string {
@@ -141,7 +135,7 @@ export default function CalendarPage() {
     const [anchor, setAnchor] = useState(() => startOfDay(new Date()));
     const [roomId, setRoomId] = useState('');
     const [professorId, setProfessorId] = useState('');
-    const [colorBy, setColorBy] = useState<CalendarColorBy>('payment');
+    const colorBy: CalendarColorBy = 'payment';
     const [isExporting, setIsExporting] = useState(false);
     const [modalState, setModalState] = useState<CalendarModalState>(null);
     const [isDatePickerOpen, setDatePickerOpen] = useState(false);
@@ -151,7 +145,10 @@ export default function CalendarPage() {
     const [pendingFocus, setPendingFocus] = useState<{ key: string } | null>(null);
     const [today, setToday] = useState(() => startOfDay(new Date()));
     const dragEventRef = useRef<ReservationRecord | null>(null);
-    const [dragGhost, setDragGhost] = useState<{ label: string; originKey: string } | null>(null);
+    const [dragGhost, setDragGhost] = useState<{
+        label: string;
+        originKey: string;
+    } | null>(null);
     const suppressClickRef = useRef(false);
     const { openModal, closeModal, modalPortal } = useModal({
         closeCallBack: () => setModalState(null),
@@ -176,9 +173,7 @@ export default function CalendarPage() {
     // (roving tabindex: only the anchor cell is in the tab order).
     useEffect(() => {
         if (!pendingFocus) return;
-        const cell = document.querySelector<HTMLElement>(
-            `[data-cal-day="${CSS.escape(pendingFocus.key)}"]`,
-        );
+        const cell = document.querySelector<HTMLElement>(`[data-cal-day="${CSS.escape(pendingFocus.key)}"]`);
         cell?.focus();
     }, [pendingFocus]);
 
@@ -228,14 +223,15 @@ export default function CalendarPage() {
         staleTime: 5 * 60 * 1000,
     });
 
-    const { data: events = [], isLoading, isPlaceholderData, fetchStatus, isError, refetch } = useQuery({
-        queryKey: [
-            'calendar',
-            range.from.toISOString(),
-            range.to.toISOString(),
-            roomId,
-            professorId,
-        ],
+    const {
+        data: events = [],
+        isLoading,
+        isPlaceholderData,
+        fetchStatus,
+        isError,
+        refetch,
+    } = useQuery({
+        queryKey: ['calendar', range.from.toISOString(), range.to.toISOString(), roomId, professorId],
         queryFn: () =>
             fetchCalendar({
                 from: range.from.toISOString(),
@@ -257,7 +253,9 @@ export default function CalendarPage() {
             queryClient.invalidateQueries({ queryKey: ['calendar'] });
             queryClient.invalidateQueries({ queryKey: ['reservations'] });
             queryClient.invalidateQueries({ queryKey: ['professor-reservations'] });
-            openToast(tCommon('success'), tPay('created'), { type: EToastType.SUCCESS });
+            openToast(tCommon('success'), tPay('created'), {
+                type: EToastType.SUCCESS,
+            });
             setModalState(null);
             closeModal();
         },
@@ -286,18 +284,15 @@ export default function CalendarPage() {
     });
 
     const updateMutation = useMutation({
-        mutationFn: ({
-            id,
-            body,
-        }: {
-            id: string;
-            body: Parameters<typeof updateReservation>[1];
-        }) => updateReservation(id, body),
+        mutationFn: ({ id, body }: { id: string; body: Parameters<typeof updateReservation>[1] }) =>
+            updateReservation(id, body),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['calendar'] });
             queryClient.invalidateQueries({ queryKey: ['reservations'] });
             queryClient.invalidateQueries({ queryKey: ['professor-reservations'] });
-            openToast(tCommon('success'), tPay('updated'), { type: EToastType.SUCCESS });
+            openToast(tCommon('success'), tPay('updated'), {
+                type: EToastType.SUCCESS,
+            });
             setModalState(null);
             closeModal();
         },
@@ -322,7 +317,9 @@ export default function CalendarPage() {
             queryClient.invalidateQueries({ queryKey: ['reservations'] });
             queryClient.invalidateQueries({ queryKey: ['professor-reservations'] });
             if (!previous) {
-                openToast(tCommon('success'), t('rescheduleUndone'), { type: EToastType.SUCCESS });
+                openToast(tCommon('success'), t('rescheduleUndone'), {
+                    type: EToastType.SUCCESS,
+                });
                 return;
             }
             const toastId = `calendar-move-${id}-${body.startAt}`;
@@ -383,7 +380,9 @@ export default function CalendarPage() {
         async (values: ReservationFormValues) => {
             const resolvedPrice = resolveReservationFormPrice(values, rooms, professors);
             if (resolvedPrice === null) {
-                openToast(tCommon('error'), tPay('priceInvalid'), { type: EToastType.ERROR });
+                openToast(tCommon('error'), tPay('priceInvalid'), {
+                    type: EToastType.ERROR,
+                });
                 return;
             }
 
@@ -475,8 +474,7 @@ export default function CalendarPage() {
             if (!canManage) return;
 
             const dragged =
-                dragEventRef.current ??
-                events.find((item) => item.id === e.dataTransfer.getData('text/plain'));
+                dragEventRef.current ?? events.find((item) => item.id === e.dataTransfer.getData('text/plain'));
             dragEventRef.current = null;
             if (!dragged) return;
 
@@ -547,15 +545,6 @@ export default function CalendarPage() {
         [t],
     );
 
-    const colorByOptions = useMemo(
-        () => [
-            { value: 'payment', label: t('colorByPayment') },
-            { value: 'room', label: t('colorByRoom') },
-            { value: 'professor', label: t('colorByProfessor') },
-        ],
-        [t],
-    );
-
     const colorLabels = useMemo(
         () => ({
             paid: tPay('paid'),
@@ -563,11 +552,6 @@ export default function CalendarPage() {
             noProfessor: tPay('noProfessor'),
         }),
         [tPay],
-    );
-
-    const legendItems = useMemo(
-        () => buildColorLegend(events, colorBy, colorLabels),
-        [events, colorBy, colorLabels],
     );
 
     const eventsByDay = useMemo(() => {
@@ -675,11 +659,7 @@ export default function CalendarPage() {
     };
 
     const calendarAnimClass =
-        navDirection === 'prev'
-            ? 'cal-anim-prev'
-            : navDirection === 'next'
-                ? 'cal-anim-next'
-                : 'cal-anim-fade';
+        navDirection === 'prev' ? 'cal-anim-prev' : navDirection === 'next' ? 'cal-anim-next' : 'cal-anim-fade';
 
     const weekdayHeaders = useMemo(
         () =>
@@ -692,11 +672,11 @@ export default function CalendarPage() {
     );
 
     const handleExportPdf = useCallback(async () => {
-        const roomsToExport = roomId
-            ? rooms.filter((room) => room.id === roomId)
-            : rooms;
+        const roomsToExport = roomId ? rooms.filter((room) => room.id === roomId) : rooms;
         if (roomsToExport.length === 0) {
-            openToast(tCommon('error'), t('exportNoRooms'), { type: EToastType.ERROR });
+            openToast(tCommon('error'), t('exportNoRooms'), {
+                type: EToastType.ERROR,
+            });
             return;
         }
 
@@ -750,30 +730,23 @@ export default function CalendarPage() {
                     },
                 });
             }
-            openToast(tCommon('success'), t('exportSuccess'), { type: EToastType.SUCCESS });
+            openToast(tCommon('success'), t('exportSuccess'), {
+                type: EToastType.SUCCESS,
+            });
         } catch (error: unknown) {
             const message = error instanceof Error ? error.message : t('exportError');
             openToast(tCommon('error'), message, { type: EToastType.ERROR });
         } finally {
             setIsExporting(false);
         }
-    }, [
-        anchor,
-        exportWeek.from,
-        exportWeek.to,
-        openToast,
-        professorId,
-        roomId,
-        rooms,
-        t,
-        tCommon,
-        view,
-    ]);
+    }, [anchor, exportWeek.from, exportWeek.to, openToast, professorId, roomId, rooms, t, tCommon, view]);
 
     return (
         <>
             {modalPortal(
-                modalState?.mode === 'cancel' || modalState?.mode === 'delete' || modalState?.mode === 'delete-series' ? (
+                modalState?.mode === 'cancel' ||
+                    modalState?.mode === 'delete' ||
+                    modalState?.mode === 'delete-series' ? (
                     <ConfirmationModal
                         danger
                         icon={modalState.mode === 'cancel' ? IconComponentsEnum.alert : undefined}
@@ -781,23 +754,27 @@ export default function CalendarPage() {
                             modalState.mode === 'cancel'
                                 ? tPay('cancelAction')
                                 : modalState.mode === 'delete'
-                                    ? tCommon('delete')
-                                    : tPay('deleteSeriesFuture')
+                                  ? tCommon('delete')
+                                  : tPay('deleteSeriesFuture')
                         }
                         description={
                             modalState.mode === 'cancel'
                                 ? tPay('cancelConfirm')
                                 : modalState.mode === 'delete'
-                                    ? tPay('deleteConfirm')
-                                    : tPay('deleteSeriesFutureConfirm')
+                                  ? tPay('deleteConfirm')
+                                  : tPay('deleteSeriesFutureConfirm')
                         }
                         itemName={[
                             modalState.reservation.title || modalState.reservation.room?.name,
                             formatDateTimeNumeric(modalState.reservation.startAt),
-                        ].filter(Boolean).join(' · ')}
+                        ]
+                            .filter(Boolean)
+                            .join(' · ')}
                         submitBtnText={modalState.mode === 'cancel' ? tPay('cancelAction') : tCommon('delete')}
                         cancelBtnText={tCommon('return')}
-                        isLoading={cancelMutation.isPending || deleteMutation.isPending || deleteSeriesMutation.isPending}
+                        isLoading={
+                            cancelMutation.isPending || deleteMutation.isPending || deleteSeriesMutation.isPending
+                        }
                         onSubmit={() => {
                             const id = modalState.reservation.id;
                             if (modalState.mode === 'cancel') cancelMutation.mutate(id);
@@ -830,43 +807,45 @@ export default function CalendarPage() {
                         rooms={rooms}
                         professors={professors}
                         onSubmit={handleFormSubmit}
-                        isLoading={
-                            createMutation.isPending ||
-                            updateMutation.isPending ||
-                            seriesMutation.isPending
-                        }
+                        isLoading={createMutation.isPending || updateMutation.isPending || seriesMutation.isPending}
                         onCancelReservation={
                             modalState.mode === 'edit'
-                                ? () => setModalState({ mode: 'cancel', reservation: modalState.reservation })
+                                ? () =>
+                                      setModalState({
+                                          mode: 'cancel',
+                                          reservation: modalState.reservation,
+                                      })
                                 : undefined
                         }
                         onDelete={
                             modalState.mode === 'edit'
-                                ? () => setModalState({ mode: 'delete', reservation: modalState.reservation })
+                                ? () =>
+                                      setModalState({
+                                          mode: 'delete',
+                                          reservation: modalState.reservation,
+                                      })
                                 : undefined
                         }
                         onDeleteSeriesFuture={
                             modalState.mode === 'edit' && modalState.reservation.seriesId
-                                ? () => setModalState({ mode: 'delete-series', reservation: modalState.reservation })
+                                ? () =>
+                                      setModalState({
+                                          mode: 'delete-series',
+                                          reservation: modalState.reservation,
+                                      })
                                 : undefined
                         }
-                        defaultRoomId={
-                            modalState.mode === 'create' ? modalState.roomId : undefined
-                        }
+                        defaultRoomId={modalState.mode === 'create' ? modalState.roomId : undefined}
                         defaultStartAt={
                             modalState.mode === 'create'
-                                ? modalState.startAt ??
-                                (modalState.day
-                                    ? defaultCreateTimes(modalState.day).startAt
-                                    : undefined)
+                                ? (modalState.startAt ??
+                                  (modalState.day ? defaultCreateTimes(modalState.day).startAt : undefined))
                                 : undefined
                         }
                         defaultEndAt={
                             modalState.mode === 'create'
-                                ? modalState.endAt ??
-                                (modalState.day
-                                    ? defaultCreateTimes(modalState.day).endAt
-                                    : undefined)
+                                ? (modalState.endAt ??
+                                  (modalState.day ? defaultCreateTimes(modalState.day).endAt : undefined))
                                 : undefined
                         }
                     />
@@ -880,66 +859,77 @@ export default function CalendarPage() {
                         {(isLoading || isPlaceholderData) && fetchStatus !== 'paused' ? <AreaLoader /> : null}
                         <Div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:p-5">
                             <Div className="flex flex-col gap-3">
-                                <Div className="flex flex-wrap items-center justify-between gap-3">
-                                    <Div className="inline-flex items-center gap-1 rounded-xl border border-gray-100 bg-gray-50 p-1">
-                                        <Button
+                                <Div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                                    <Div className="relative inline-flex items-center rounded-xl border border-gray-100 bg-gray-50 p-1">
+                                        <button
                                             id="cal-prev"
-                                            type={EButtonType.tertiary}
-                                            size={EButtonSize.small}
-                                            iconPosition="only"
-                                            icon={{
-                                                name: IconComponentsEnum.chevronLeft,
-                                                size: ESize.sm,
-                                                color: 'text-gray-600',
-                                            }}
+                                            type="button"
                                             aria-label={t('prev')}
-                                            className="rtl:-scale-x-100"
                                             onClick={goPrev}
-                                        />
-                                        <Button
-                                            id="cal-today"
-                                            type={EButtonType.tertiary}
-                                            size={EButtonSize.small}
-                                            text={t('today')}
-                                            onClick={goToday}
-                                        />
-                                        <Button
-                                            id="cal-next"
-                                            type={EButtonType.tertiary}
-                                            size={EButtonSize.small}
-                                            iconPosition="only"
-                                            icon={{
-                                                name: IconComponentsEnum.chevronRight,
-                                                size: ESize.sm,
-                                                color: 'text-gray-600',
-                                            }}
-                                            aria-label={t('next')}
-                                            className="rtl:-scale-x-100"
-                                            onClick={goNext}
-                                        />
-                                    </Div>
-                                    <Div className="hidden h-6 w-px bg-gray-100 sm:block" />
-                                    <Div className="relative flex items-center gap-2">
-                                        <Button
+                                            className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-white hover:text-gray-900 rtl:-scale-x-100"
+                                        >
+                                            <Icon name={IconComponentsEnum.chevronLeft} size={ESize.sm} color="text-gray-600" />
+                                        </button>
+                                        <button
                                             id="cal-period"
-                                            type={EButtonType.tertiary}
-                                            size={EButtonSize.medium}
-                                            text={periodLabel}
-                                            iconPosition="right"
-                                            icon={{
-                                                name: IconComponentsEnum.chevronDown,
-                                                size: ESize.sm,
-                                                color: 'text-gray-500',
-                                            }}
+                                            type="button"
                                             aria-label={t('chooseDate')}
+                                            aria-haspopup="dialog"
                                             aria-expanded={isDatePickerOpen}
-                                            className="text-lg font-semibold capitalize text-primary-700"
                                             onClick={() => {
                                                 setNavDirection('none');
                                                 setDatePickerOpen((open) => !open);
                                             }}
-                                        />
-                                        {isDatePickerOpen ? (
+                                            className="inline-flex h-9 min-w-48 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 text-base font-semibold capitalize text-primary-700 transition-colors hover:bg-white"
+                                        >
+                                            {periodLabel}
+                                            <Icon name={IconComponentsEnum.chevronDown} size={ESize.sm} color="text-gray-500" />
+                                        </button>
+                                        <button
+                                            id="cal-next"
+                                            type="button"
+                                            aria-label={t('next')}
+                                            onClick={goNext}
+                                            className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-white hover:text-gray-900 rtl:-scale-x-100"
+                                        >
+                                            <Icon name={IconComponentsEnum.chevronRight} size={ESize.sm} color="text-gray-600" />
+                                        </button>
+                                        <span aria-hidden className="mx-1 h-5 w-px bg-gray-200" />
+                                        <button
+                                            id="cal-today"
+                                            type="button"
+                                            onClick={goToday}
+                                            className="inline-flex h-9 cursor-pointer items-center rounded-lg px-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-white hover:text-gray-900"
+                                        >
+                                            {t('today')}
+                                        </button>
+                                        {isDatePickerOpen && view !== 'month' ? (
+                                            <>
+                                                <Div
+                                                    className="fixed inset-0 z-30"
+                                                    onClick={() => setDatePickerOpen(false)}
+                                                    aria-hidden="true"
+                                                />
+                                                <Div
+                                                    role="dialog"
+                                                    aria-label={t('chooseDate')}
+                                                    className="absolute start-0 top-full z-40 mt-2 rounded-xl border border-gray-100 bg-white p-3 shadow-lg"
+                                                >
+                                                    <DatePickerCalendar
+                                                        value={formatDateValue(anchor)}
+                                                        onChange={(value) => {
+                                                            const date = parseDateValue(value);
+                                                            if (!date) return;
+                                                            setDatePickerOpen(false);
+                                                            setNavDirection('none');
+                                                            setAnchor(date);
+                                                        }}
+                                                        onClose={() => setDatePickerOpen(false)}
+                                                    />
+                                                </Div>
+                                            </>
+                                        ) : null}
+                                        {isDatePickerOpen && view === 'month' ? (
                                             <MonthYearPicker
                                                 locale={locale}
                                                 anchor={anchor}
@@ -955,73 +945,17 @@ export default function CalendarPage() {
                                             />
                                         ) : null}
                                     </Div>
-                                    <Tabs
-                                        options={viewOptions}
-                                        value={view}
-                                        onChange={(value) => {
-                                            if (value === 'day' || value === 'week' || value === 'month') {
-                                                setNavDirection('none');
-                                                setView(value);
-                                            }
-                                        }}
-                                        variant="pills"
-                                    />
-                                </Div>
-
-                                <Div className="flex flex-wrap items-center gap-3">
-                                    <Div className="flex flex-1 flex-wrap items-center gap-3">
-                                        <Div className="w-full sm:w-48">
-                                            <Dropdown
-                                                leftIcon="filter"
-                                                options={roomOptions}
-                                                value={roomId}
-                                                onChange={(value) => {
-                                                    if (typeof value === 'string') setRoomId(value);
-                                                }}
-                                            />
-                                        </Div>
-                                        <Div className="w-full sm:w-52">
-                                            <Dropdown
-                                                leftIcon="filter"
-                                                options={professorOptions}
-                                                value={professorId}
-                                                searchable
-                                                onChange={(value) => {
-                                                    if (typeof value === 'string') setProfessorId(value);
-                                                }}
-                                            />
-                                        </Div>
-                                        <Div className="w-full sm:w-52">
-                                            <Dropdown
-                                                options={colorByOptions}
-                                                value={colorBy}
-                                                onChange={(value) => {
-                                                    if (
-                                                        value === 'payment' ||
-                                                        value === 'room' ||
-                                                        value === 'professor'
-                                                    ) {
-                                                        setColorBy(value);
-                                                    }
-                                                }}
-                                            />
-                                        </Div>
-                                        <Button
-                                            id="cal-export-pdf"
-                                            type={EButtonType.secondary}
-                                            size={EButtonSize.medium}
-                                            text={view === 'day' ? t('exportDayPdf') : t('exportPdf')}
-                                            isLoading={isExporting}
-                                            className="sm:ms-auto"
-                                            iconPosition="left"
-                                            icon={{
-                                                name: IconComponentsEnum.pdf,
-                                                size: ESize.sm,
-                                                color: 'text-primary-500',
+                                    <Div className="flex flex-wrap items-center gap-2 sm:ms-auto">
+                                        <Tabs
+                                            options={viewOptions}
+                                            value={view}
+                                            onChange={(value) => {
+                                                if (value === 'day' || value === 'week' || value === 'month') {
+                                                    setNavDirection('none');
+                                                    setView(value);
+                                                }
                                             }}
-                                            onClick={() => {
-                                                void handleExportPdf();
-                                            }}
+                                            variant="pills"
                                         />
                                         {canManage ? (
                                             <Button
@@ -1040,38 +974,48 @@ export default function CalendarPage() {
                                         ) : null}
                                     </Div>
                                 </Div>
-                            </Div>
-                            {legendItems.length > 0 ? (
-                                <Div className="mt-3 flex flex-wrap items-center gap-3 border-t border-gray-100 pt-3">
-                                    <Label variant={EVariantLabel.caption} color="text-gray-500">
-                                        {t('legend')}
-                                    </Label>
-                                    {legendItems.map((item) => (
-                                        <Div key={item.label} className="inline-flex items-center gap-1.5">
-                                            <Div className={`size-2.5 rounded-full ${item.swatchClass}`} />
-                                            <Label variant={EVariantLabel.caption} color="text-gray-600">
-                                                {item.label}
-                                            </Label>
-                                        </Div>
-                                    ))}
-                                    <Label
-                                        variant={EVariantLabel.caption}
-                                        color="text-gray-400"
-                                        className="hidden min-w-0 truncate lg:block lg:max-w-md"
-                                    >
-                                        {t('keyboardHint')}
-                                    </Label>
-                                    {canManage ? (
-                                        <Label
-                                            variant={EVariantLabel.caption}
-                                            color="text-gray-400"
-                                            className="ms-auto hidden sm:pointer-fine:block"
-                                        >
-                                            {t('dragHint')}
-                                        </Label>
-                                    ) : null}
+                                <Div className="flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3">
+                                    <Div className="w-full sm:w-40">
+                                        <Dropdown
+                                            leftIcon="filter"
+                                            options={roomOptions}
+                                            value={roomId}
+                                            onChange={(value) => {
+                                                if (typeof value === 'string') setRoomId(value);
+                                            }}
+                                        />
+                                    </Div>
+                                    <Div className="w-full sm:w-44">
+                                        <Dropdown
+                                            leftIcon="filter"
+                                            options={professorOptions}
+                                            value={professorId}
+                                            searchable
+                                            onChange={(value) => {
+                                                if (typeof value === 'string') setProfessorId(value);
+                                            }}
+                                        />
+                                    </Div>
+                                    <Div className="sm:ms-auto">
+                                        <Button
+                                            id="cal-export-pdf"
+                                            type={EButtonType.secondary}
+                                            size={EButtonSize.medium}
+                                            text={view === 'day' ? t('exportDayPdf') : t('exportPdf')}
+                                            isLoading={isExporting}
+                                            iconPosition="left"
+                                            icon={{
+                                                name: IconComponentsEnum.pdf,
+                                                size: ESize.sm,
+                                                color: 'text-primary-500',
+                                            }}
+                                            onClick={() => {
+                                                void handleExportPdf();
+                                            }}
+                                        />
+                                    </Div>
                                 </Div>
-                            ) : null}
+                            </Div>
                         </Div>
 
                         {isError ? <ErrorState onRetry={() => void refetch()} /> : null}
@@ -1130,8 +1074,8 @@ export default function CalendarPage() {
                                                     dragOverKey === range.days[0].toDateString() && canManage
                                                         ? t('dropHere')
                                                         : canManage
-                                                            ? t('addReservation')
-                                                            : t('empty')
+                                                          ? t('addReservation')
+                                                          : t('empty')
                                                 }
                                                 actionable={canManage}
                                                 droppable={canManage && dragOverKey === range.days[0].toDateString()}
