@@ -489,6 +489,15 @@
       "saved": "Wheel saved",
       "averageCost": "Average cost of one spin: {cost}",
       "priceWorth": "The points paid for an extra spin are worth {price}.",
+      "errors": {
+        "freeSpinsMax": "At most {max} free spins per 24 h.",
+        "spinCostMin": "A spin must cost at least {min} point.",
+        "labelRequired": "Give this slice a name.",
+        "percentMax": "The chance can't exceed 100%.",
+        "pointsRequired": "Enter a number of points.",
+        "productRequired": "Choose a product.",
+        "outOfStock": "This product is out of stock: the student will get “Nothing” instead."
+      },
       "kinds": {
         "nothing": "Nothing",
         "points": "Points",
@@ -1328,7 +1337,7 @@
       "reminder": "Reminder",
       "empty": "No membership in progress",
       "photo": "Photo",
-      "endedTitle": "Last 5 ended memberships",
+      "endedTitle": "Last 3 ended memberships",
       "endedEmpty": "No ended memberships yet",
       "endedBadge": "Ended"
     },

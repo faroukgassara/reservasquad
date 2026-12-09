@@ -5,7 +5,7 @@ import { EVariantLabel } from '@/Enum/Enum';
 import { getMediaUrl } from '@/lib/media-url';
 
 type EspaceAvatarTone = 'navy' | 'soft' | 'light';
-type EspaceAvatarSize = 'sm' | 'md' | 'lg';
+export type EspaceAvatarSize = 'sm' | 'md' | 'lg';
 
 interface IEspaceAvatar {
     firstName: string;

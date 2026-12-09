@@ -26,6 +26,8 @@ import {
 /** What one point is worth in the catalog (backend: DINARS_PER_POINT_SPENT). */
 const DINARS_PER_POINT = 0.02;
 const MAX_SLICES = 12;
+const MAX_FREE_SPINS = 20;
+const MIN_SPIN_COST = 0.001;
 const KINDS: WheelPrizeKind[] = ['nothing', 'points', 'buvette', 'pass'];
 
 const toNumber = (value: string) => {
@@ -80,10 +82,47 @@ function Form({
             slices: prev.slices.map((slice, i) => (i === index ? { ...slice, ...partial } : slice)),
         }));
 
+    const freeSpinsError = draft.freeSpins > MAX_FREE_SPINS ? t('errors.freeSpinsMax', { max: MAX_FREE_SPINS }) : undefined;
+    const spinCostError = draft.spinCost < MIN_SPIN_COST ? t('errors.spinCostMin', { min: MIN_SPIN_COST }) : undefined;
+    // A prize that is out of stock is never given: the student gets a "nothing" slice instead.
+    const outOfStock = (slice: WheelSlice) => {
+        if (slice.kind !== 'buvette') return false;
+        const product = products.find((p) => p.id === slice.productId);
+        return product?.type === 'STOCKABLE' && toAmount(product.stockQty) < 1;
+    };
+    const sliceError = (slice: WheelSlice): { field: 'label' | 'percent' | 'points' | 'product'; message: string } | undefined => {
+        if (!slice.label.trim()) return { field: 'label', message: t('errors.labelRequired') };
+        if (slice.percent > 100) return { field: 'percent', message: t('errors.percentMax') };
+        if (slice.kind === 'points' && !((slice.points ?? 0) >= MIN_SPIN_COST)) {
+            return { field: 'points', message: t('errors.pointsRequired') };
+        }
+        if ((slice.kind === 'buvette' || slice.kind === 'pass') && !slice.productId) {
+            return { field: 'product', message: t('errors.productRequired') };
+        }
+        return undefined;
+    };
+
     const dirty = JSON.stringify(draft) !== JSON.stringify(settings);
     useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
     const total = round3(draft.slices.reduce((sum, slice) => sum + slice.percent, 0));
+    const firstProblem = (): string | undefined => {
+        if (freeSpinsError) return freeSpinsError;
+        if (spinCostError) return spinCostError;
+        if (draft.slices.length < 2) return t('empty');
+        const bad = draft.slices.map(sliceError).find(Boolean);
+        if (bad) return bad.message;
+        if (total !== 100) return t('total', { total });
+        return undefined;
+    };
+    const save = () => {
+        const problem = firstProblem();
+        if (problem) {
+            openToast(tCommon('error'), problem, { type: EToastType.ERROR });
+            return;
+        }
+        mutation.mutate(draft);
+    };
     const cost = costPerSpin(draft.slices, products);
     const price = draft.spinCost * DINARS_PER_POINT;
     const kindOptions = KINDS.map((kind) => ({ value: kind, label: t(`kinds.${kind}`) }));
@@ -118,6 +157,8 @@ function Form({
                         type={EInputType.number}
                         label={t('freeSpins')}
                         value={String(draft.freeSpins)}
+                        error={Boolean(freeSpinsError)}
+                        hintText={freeSpinsError}
                         onChange={(e) =>
                             setDraft((prev) => ({ ...prev, freeSpins: Math.max(0, Math.floor(toNumber(e.target.value))) }))
                         }
@@ -128,6 +169,8 @@ function Form({
                         type={EInputType.number}
                         label={t('spinCost')}
                         value={String(draft.spinCost)}
+                        error={Boolean(spinCostError)}
+                        hintText={spinCostError}
                         onChange={(e) => setDraft((prev) => ({ ...prev, spinCost: toNumber(e.target.value) }))}
                     />
                 </Div>
@@ -173,6 +216,8 @@ function Form({
                                     size={EInputSize.small}
                                     label={t('label')}
                                     value={slice.label}
+                                    error={sliceError(slice)?.field === 'label'}
+                                    hintText={sliceError(slice)?.field === 'label' ? sliceError(slice)?.message : undefined}
                                     onChange={(e) => patch(index, { label: e.target.value })}
                                 />
                                 <Dropdown
@@ -193,6 +238,8 @@ function Form({
                                     type={EInputType.number}
                                     label={t('percent')}
                                     value={String(slice.percent)}
+                                    error={sliceError(slice)?.field === 'percent'}
+                                    hintText={sliceError(slice)?.field === 'percent' ? sliceError(slice)?.message : undefined}
                                     onChange={(e) => patch(index, { percent: toNumber(e.target.value) })}
                                 />
                             </Div>
@@ -205,6 +252,8 @@ function Form({
                                             type={EInputType.number}
                                             label={t('points')}
                                             value={String(slice.points ?? '')}
+                                            error={sliceError(slice)?.field === 'points'}
+                                            hintText={sliceError(slice)?.field === 'points' ? sliceError(slice)?.message : undefined}
                                             onChange={(e) => patch(index, { points: toNumber(e.target.value) })}
                                         />
                                     ) : null}
@@ -217,6 +266,11 @@ function Form({
                                             searchable
                                             placeholder={t('product')}
                                         />
+                                    ) : null}
+                                    {outOfStock(slice) ? (
+                                        <Label variant={EVariantLabel.caption} color="text-warning-700" className="mt-1 block">
+                                            {t('errors.outOfStock')}
+                                        </Label>
                                     ) : null}
                                 </Div>
                                 <Button
@@ -253,7 +307,7 @@ function Form({
                 visible={dirty}
                 isSaving={mutation.isPending}
                 onDiscard={() => setDraft(settings)}
-                onSave={() => mutation.mutate(draft)}
+                onSave={save}
             />
         </Div>
     );

@@ -91,9 +91,8 @@ export default function DailyIncomePage() {
     const [year, setYear] = useState(now.getFullYear());
     const [month, setMonth] = useState(now.getMonth() + 1);
     // Opens on the current month, so the lists stay short; Global (all time) is one click away.
-    const [scope, setScope] = useState<DailyIncomeScope>('month');
+    const [scope, setScope] = useState<DailyIncomeScope>('all');
     const isGlobal = scope === 'all';
-    const [showDetails, setShowDetails] = useState(false);
     const [daySearch, setDaySearch] = useState('');
     const [lineSearch, setLineSearch] = useState('');
     const [dayPage, setDayPage] = useState(1);
@@ -837,9 +836,6 @@ export default function DailyIncomePage() {
             value: money(summary?.totalEcofactureExpenses),
         },
     ];
-    const allCards = [...incomeCards, ...lineCards];
-    const keyCards = ['income', 'charges', 'net'].flatMap((key) => allCards.filter((card) => card.key === key));
-    const isDetail = (card: SummaryCard) => !keyCards.includes(card);
     const renderSummaryCards = (cards: SummaryCard[]) => (
         // At most three per row, so every amount shows in full.
         <Div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -933,24 +929,11 @@ export default function DailyIncomePage() {
 
                             {activeTab !== 'stats' ? (
                                 <Div className="space-y-8">
-                                    {/* Details: the other income figures, a hairline, then the other spending figures. */}
+                                    {/* Every figure: the income cards, a hairline, then the spending cards. */}
                                     <Div className="space-y-4">
-                                        {renderSummaryCards(keyCards)}
-                                        <button
-                                            type="button"
-                                            aria-expanded={showDetails}
-                                            onClick={() => setShowDetails((open) => !open)}
-                                            className="flex min-h-11 cursor-pointer items-center gap-1 text-sm font-semibold text-primary-700 hover:underline"
-                                        >
-                                            {showDetails ? t('hideDetails') : t('showDetails')}
-                                        </button>
-                                        {showDetails ? (
-                                            <>
-                                                {renderSummaryCards(incomeCards.filter(isDetail))}
-                                                <Div aria-hidden className="border-t border-gray-200" />
-                                                {renderSummaryCards(lineCards.filter(isDetail))}
-                                            </>
-                                        ) : null}
+                                        {renderSummaryCards(incomeCards)}
+                                        <Div aria-hidden className="border-t border-gray-200" />
+                                        {renderSummaryCards(lineCards)}
                                     </Div>
                                     {activeTab === 'days' ? (
                                         <Div className="space-y-3">

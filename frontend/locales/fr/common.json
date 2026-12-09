@@ -489,6 +489,15 @@
       "saved": "Roue enregistrée",
       "averageCost": "Coût moyen d’un tour : {cost}",
       "priceWorth": "Les points payés pour un tour supplémentaire valent {price}.",
+      "errors": {
+        "freeSpinsMax": "Maximum {max} tours gratuits par 24 h.",
+        "spinCostMin": "Le prix d’un tour doit être d’au moins {min} point.",
+        "labelRequired": "Donnez un nom à cette case.",
+        "percentMax": "La chance ne peut pas dépasser 100 %.",
+        "pointsRequired": "Indiquez un nombre de points.",
+        "productRequired": "Choisissez un produit.",
+        "outOfStock": "Ce produit est en rupture de stock : l’étudiant gagnera « Rien » à la place."
+      },
       "kinds": {
         "nothing": "Rien",
         "points": "Points",
@@ -1328,7 +1337,7 @@
       "reminder": "Rappel",
       "empty": "Aucun abonnement en cours",
       "photo": "Photo",
-      "endedTitle": "5 derniers abonnements terminés",
+      "endedTitle": "3 derniers abonnements terminés",
       "endedEmpty": "Aucun abonnement terminé",
       "endedBadge": "Terminé"
     },

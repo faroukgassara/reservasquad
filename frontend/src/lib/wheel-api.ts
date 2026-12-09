@@ -43,8 +43,9 @@ export interface WheelSpinResult {
 
 function unwrap<T>(res: { status: number; data: unknown }, fallback: string): T {
     if (res.status !== HttpStatus.SuccessOK && res.status !== HttpStatus.SuccessCreated) {
-        const body = res.data as { error?: string; message?: string };
-        throw new Error(body?.error || body?.message || fallback);
+        const body = res.data as { error?: string; message?: string | string[] };
+        const detail = Array.isArray(body?.message) ? body.message.join(' · ') : body?.message;
+        throw new Error(detail || body?.error || fallback);
     }
     return (res.data as { data: T }).data;
 }
