@@ -43,6 +43,7 @@ import {
     isSameDay,
     startOfDay,
     startOfWeek,
+    toIsoDateKey,
 } from '@/lib/date-utils';
 import { bookPortalReservation, fetchPortalSchedule, PortalApiError, toDateInput } from '@/lib/portal-api';
 
@@ -152,14 +153,32 @@ export default function PortalBookPage() {
             openToast(tCommon('success'), t('booked'), { type: EToastType.SUCCESS });
         },
         onError: (error: Error) => {
-            const message = error instanceof PortalApiError && error.status === 409 ? t('conflict') : t('bookError');
+            let message = t('bookError');
+            if (error instanceof PortalApiError && error.status === 409) message = t('conflict');
+            else if (error instanceof PortalApiError && error.code === 'CLOSED_DAY') {
+                // The calendar changed after the page loaded: say which day, in the professor's language.
+                const date = typeof error.details?.date === 'string' ? error.details.date : null;
+                const note = typeof error.details?.note === 'string' ? error.details.note : null;
+                const day = date ? formatDayLabel(new Date(`${date}T00:00:00`), locale) : '';
+                message = note ? t('closedDayErrorNote', { date: day, note }) : t('closedDayError', { date: day });
+            }
             void queryClient.invalidateQueries({ queryKey: ['portal-schedule'] });
             void queryClient.invalidateQueries({ queryKey: ['portal-availability'] });
             openToast(tCommon('error'), message, { type: EToastType.ERROR });
         },
     });
 
-    const canBook = (day: Date) => day.getTime() >= today.getTime();
+    // Closed days (Aïd, holidays…) come from the opening calendar and cannot be booked.
+    const closedByKey = useMemo(
+        () => new Map((data?.closedDates ?? []).map((closed) => [closed.date, closed.note])),
+        [data],
+    );
+    const canBook = (day: Date) => day.getTime() >= today.getTime() && !closedByKey.has(toIsoDateKey(day));
+    const emptyDayLabel = (day: Date) => {
+        if (!closedByKey.has(toIsoDateKey(day))) return t('emptyDay');
+        const note = closedByKey.get(toIsoDateKey(day));
+        return note ? t('closedDayNote', { note }) : t('closedDay');
+    };
 
     const openBooking = (day: Date) => {
         if (!canBook(day)) return;
@@ -191,7 +210,7 @@ export default function PortalBookPage() {
             return canBook(day) ? (
                 <EmptySlot label={t('addBooking')} actionable onClick={() => openBooking(day)} />
             ) : (
-                <EmptySlot label={t('emptyDay')} />
+                <EmptySlot label={emptyDayLabel(day)} />
             );
         }
         return (
@@ -422,7 +441,7 @@ export default function PortalBookPage() {
                                 isLoading={isLoading}
                                 canManage={canBook}
                                 addDayLabel={t('addBooking')}
-                                emptyLabel={t('emptyDay')}
+                                emptyLabel={emptyDayLabel}
                                 paidLabel={tPortal('status.paid')}
                                 unpaidLabel={tPortal('status.unpaid')}
                                 busyLabel={t('legendBusy')}

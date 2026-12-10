@@ -172,6 +172,8 @@ export interface StudentEnterState {
     todayApplication: StudentEnterApplication | null;
     canApply: boolean;
     passes: StudentPass[];
+    /** Set when the opening calendar says Biblio Squad is closed today; no pass can be asked for. */
+    closedToday: { note: string | null } | null;
 }
 
 export const fetchStudentEnter = () =>

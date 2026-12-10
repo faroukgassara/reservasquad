@@ -69,7 +69,7 @@ export const Routes = {
     Settings: {
         index: '/settings',
         /** Répartition / Caisse / Présences: sections of the settings page itself. */
-        section: (tab: 'allocation' | 'caisse' | 'presence' | 'wheel') => `/settings?tab=${tab}`,
+        section: (tab: 'allocation' | 'caisse' | 'presence' | 'wheel' | 'hours') => `/settings?tab=${tab}`,
         /** Push notifications (formerly « Annonces »). */
         notifications: '/settings/notifications',
         /** Pop-up messages in the student app (formerly « Messages »). */
@@ -94,6 +94,7 @@ export const Routes = {
         signaler: '/espace/signaler',
         credit: '/espace/credit',
         parrainage: '/espace/parrainage',
+        infos: '/espace/infos',
         login: '/espace/login',
         register: '/espace/register',
         join: (token: string) => `/espace/join/${token}`,

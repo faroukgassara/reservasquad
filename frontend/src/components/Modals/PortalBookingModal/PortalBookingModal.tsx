@@ -83,8 +83,17 @@ export default function PortalBookingModal({
         enabled: Boolean(date),
     });
     const roomBusy = daySchedule.data?.rooms.find((room) => room.id === roomId)?.busy ?? [];
+    // Days the opening calendar closes (Aïd, holidays…) cannot be booked.
+    const closedDay = date ? daySchedule.data?.closedDates?.find((closed) => closed.date === date) : undefined;
 
     const renderStatus = () => {
+        if (closedDay) {
+            return (
+                <Label variant={EVariantLabel.bodySmall} color="text-danger-600" className="font-medium">
+                    {closedDay.note ? t('closedDayNote', { note: closedDay.note }) : t('closedDay')}
+                </Label>
+            );
+        }
         if (slotError) {
             return (
                 <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
@@ -224,7 +233,7 @@ export default function PortalBookingModal({
                         size={EButtonSize.medium}
                         text={t('confirm')}
                         isLoading={isLoading}
-                        disabled={!quote || Boolean(slotError)}
+                        disabled={!quote || Boolean(slotError) || Boolean(closedDay)}
                         onClick={() =>
                             onConfirm({
                                 roomId,

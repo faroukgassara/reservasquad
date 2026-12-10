@@ -5,6 +5,7 @@ import { useSession } from 'next-auth/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import ConfirmationModal from '@/components/Modals/ConfirmationModal/ConfirmationModal';
+import EspaceClosedTodayNotice from '@/components/Organisms/Espace/EspaceClosedTodayNotice';
 import EspacePassClaimQr from '@/components/Organisms/Espace/EspacePassClaimQr';
 import BrandLogo from '@/components/Primitives/BrandLogo/BrandLogo';
 import Button from '@/components/Primitives/Button/Button';
@@ -156,7 +157,7 @@ export default function EspaceEnterPage() {
         );
     }
 
-    const { profile, subscription, todayApplication, canApply, passes } = enterQuery.data;
+    const { profile, subscription, todayApplication, canApply, passes, closedToday } = enterQuery.data;
 
     return (
         <div className="min-h-dvh bg-gray-25">
@@ -238,6 +239,8 @@ export default function EspaceEnterPage() {
                         </Link>
                     </Div>
                 ) : null}
+
+                {!subscription && !todayApplication && closedToday ? <EspaceClosedTodayNotice note={closedToday.note} /> : null}
 
                 {canApply ? (
                     <section className="mt-6" aria-label={t('catalogTitle')}>

@@ -1,3 +1,5 @@
+import { OpeningCalendarService } from 'src/component/opening-calendar/opening-calendar.service';
+import { tunisDayKey } from 'src/component/student/tunis-time';
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import { ENotificationType, EReservationStatus, Prisma } from 'src/generated/prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
@@ -52,6 +54,7 @@ export class PortalService {
     private readonly professorService: ProfessorService,
     private readonly reservationService: ReservationService,
     private readonly notificationService: NotificationService,
+    private readonly openingCalendar: OpeningCalendarService,
   ) {}
 
   private async resolveProfessor(userId: string) {
@@ -169,9 +172,13 @@ export class PortalService {
       }),
     ]);
 
+    // Closed days (Aïd, holidays…) are shown as unavailable in the portal calendar.
+    const closedDates = await this.openingCalendar.closedDatesBetween(tunisDayKey(from), tunisDayKey(to));
+
     return {
       from: from.toISOString(),
       to: to.toISOString(),
+      closedDates,
       rooms: rooms.map((room) => ({
         ...room,
         busy: reservations
@@ -196,6 +203,16 @@ export class PortalService {
     const professor = await this.resolveProfessor(userId);
     const { startAt, endAt } = parseRange(dto.startAt, dto.endAt);
     this.assertBookableRange(startAt, endAt);
+    const day = tunisDayKey(startAt);
+    const closed = await this.openingCalendar.closedOn(day);
+    if (closed.closed) {
+      // The code lets the portal show this in the professor's language.
+      throw new BadRequestException({
+        message: `Biblio Squad est fermé le ${day}${closed.note ? ` (${closed.note})` : ''}`,
+        code: 'CLOSED_DAY',
+        details: { date: day, note: closed.note },
+      });
+    }
 
     const created = await this.reservationService.createReservation(
       {

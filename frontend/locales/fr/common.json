@@ -584,7 +584,9 @@
       "announcements": "Annonces",
       "announcementsHint": "Pop-ups dans l’app étudiant",
       "newsletters": "Newsletter",
-      "newslettersHint": "E-mails aux clients"
+      "newslettersHint": "E-mails aux clients",
+      "hours": "Horaires",
+      "hoursHint": "Calendrier et plannings"
     },
     "presence": {
       "title": "Récompenses présence",
@@ -623,7 +625,62 @@
       "savingsForCharges": "Écofacture / Épargne charges"
     },
     "allocationTotalError": "Le total doit être égal à 100% (actuellement {total}%).",
-    "dailyIncomeSaved": "Paramètres de répartition enregistrés avec succès."
+    "dailyIncomeSaved": "Paramètres de répartition enregistrés avec succès.",
+    "hours": {
+      "errors": {
+        "name": "Donnez un nom à ce planning.",
+        "time": "Heure invalide ({day}) : utilisez le format 08:00."
+      },
+      "title": "Horaires d'ouverture",
+      "subtitle": "Créez vos semaines types, puis colorez le calendrier. Les étudiants voient le résultat dans leur espace.",
+      "schedulesTitle": "Plannings",
+      "schedulesHint": "Des semaines types à réutiliser : Normal, Ramadan, été…",
+      "defaultBadge": "par défaut",
+      "addSchedule": "Nouveau planning",
+      "newSchedule": "Nouveau planning",
+      "editSchedule": "Modifier « {name} »",
+      "scheduleName": "Nom",
+      "scheduleNamePlaceholder": "Ex. Ramadan",
+      "color": "Couleur",
+      "colors": {
+        "slate": "Gris",
+        "sky": "Bleu ciel",
+        "emerald": "Vert",
+        "amber": "Ambre",
+        "violet": "Violet",
+        "rose": "Rose",
+        "orange": "Orange",
+        "red": "Rouge"
+      },
+      "weekHours": "Horaires de la semaine",
+      "sameEveryDay": "Mêmes horaires tous les jours",
+      "closed": "Fermé",
+      "addRange": "Plage",
+      "removeRange": "Retirer la plage",
+      "opens": "Ouverture",
+      "closes": "Fermeture",
+      "scheduleSaved": "Planning enregistré",
+      "scheduleDeleted": "Planning supprimé",
+      "deleteTitle": "Supprimer ce planning ?",
+      "deleteConfirm": "{count, plural, =0 {Aucun jour ne l'utilise.} one {# jour l'utilise : il repassera aux horaires par défaut.} other {# jours l'utilisent : ils repasseront aux horaires par défaut.}}",
+      "calendarTitle": "Calendrier",
+      "calendarHint": "Glissez sur des jours, ou touchez le premier puis le dernier, pour les colorer.",
+      "today": "Aujourd'hui",
+      "previousMonth": "Mois précédent",
+      "nextMonth": "Mois suivant",
+      "applyTitle": "Appliquer aux dates choisies",
+      "daysSelected": "{count, plural, one {# jour} other {# jours}}",
+      "clearSelection": "Annuler la sélection",
+      "applyWith": "Planning",
+      "note": "Note (optionnel)",
+      "notePlaceholder": "Ex. Aïd, portes ouvertes",
+      "bookingsWarning": "{count, plural, one {# réservation existe sur ces dates fermées. Elle n'est pas annulée.} other {# réservations existent sur ces dates fermées. Elles ne sont pas annulées.}}",
+      "apply": "Appliquer",
+      "resetNormal": "Remettre normal",
+      "applied": "Calendrier mis à jour",
+      "resetDone": "Dates remises aux horaires par défaut",
+      "legend": "Légende"
+    }
   },
   "launcher": {
     "greeting": "Bonjour {name}",
@@ -2712,7 +2769,11 @@
       "slotsTitle": "Créneaux de la journée",
       "slotsHint": "Choisissez une heure, puis une heure suivante pour prolonger.",
       "slotFree": "Libre",
-      "slotPast": "Passé"
+      "slotPast": "Passé",
+      "closedDay": "Fermé",
+      "closedDayNote": "Fermé · {note}",
+      "closedDayError": "Biblio Squad est fermé le {date}. Choisissez un autre jour.",
+      "closedDayErrorNote": "Biblio Squad est fermé le {date} ({note}). Choisissez un autre jour."
     },
     "history": {
       "title": "Mes réservations",
@@ -3015,7 +3076,11 @@
       "qrBody": "Le caissier scanne ce code pour envoyer votre pass au paiement.",
       "qrAlt": "QR code de demande de pass",
       "qrFailed": "Impossible d’afficher le QR. Réessayez.",
-      "qrExpiresHint": "Valable 30 minutes — demandez à nouveau si expiré."
+      "qrExpiresHint": "Valable 30 minutes — demandez à nouveau si expiré.",
+      "closedTitle": "Biblio Squad est fermé aujourd'hui",
+      "closedTitleWithNote": "Biblio Squad est fermé aujourd'hui · {note}",
+      "closedBody": "Aucun pass ne peut être demandé aujourd'hui. À bientôt !",
+      "closedHoursLink": "Voir nos horaires"
     },
     "enterPrint": {
       "title": "Scannez pour entrer dans l’espace",
@@ -3266,6 +3331,25 @@
       "resent": "E-mail d’activation envoyé à {email}.",
       "resendFailed": "Impossible d’envoyer l’e-mail. Adressez-vous à l’accueil.",
       "failed": "Impossible d’activer l’espace. Veuillez réessayer."
+    },
+    "infos": {
+      "title": "Horaires & infos",
+      "subtitle": "Nos horaires, les changements à venir et nos réseaux",
+      "openToday": "Ouvert aujourd'hui",
+      "closedToday": "Fermé aujourd'hui",
+      "reopens": "Réouverture le {date} · {hours}",
+      "noticeSchedule": "À partir du {date} : horaires {name}",
+      "noticeClosure": "Fermé le {date}",
+      "periodLine": "Horaires {name} jusqu’au {date}",
+      "calendar": "Calendrier",
+      "previousMonth": "Mois précédent",
+      "nextMonth": "Mois suivant",
+      "legend": "Légende",
+      "followUs": "Nous suivre",
+      "closed": "Fermé",
+      "website": "Site web",
+      "profileLink": "Horaires & infos",
+      "profileLinkHint": "Nos horaires et nos réseaux sociaux"
     }
   }
 }

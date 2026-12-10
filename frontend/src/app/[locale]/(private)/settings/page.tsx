@@ -34,6 +34,7 @@ import {
 } from '@/lib/pos-api';
 import { Routes } from '@/lib/routes';
 import OrganismWheelSettings from '@/components/Organisms/Settings/OrganismWheelSettings';
+import OrganismOpeningCalendarSettings from '@/components/Organisms/Settings/OrganismOpeningCalendarSettings';
 import SettingsFrame, { useSettingsSection } from '@/components/Organisms/Settings/SettingsFrame';
 import UnsavedBar from '@/components/Organisms/Settings/UnsavedBar';
 import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
@@ -718,11 +719,12 @@ export default function SettingsPage() {
     const { isAllowed } = useAuthorization();
     const isAdmin = isAllowed({ anyRoles: ['ADMIN'] });
     const activeTab = useSettingsSection();
-    const [dirty, setDirty] = useState({ allocation: false, caisse: false, presence: false, wheel: false });
+    const [dirty, setDirty] = useState({ allocation: false, caisse: false, presence: false, wheel: false, hours: false });
     const markAllocation = useCallback((value: boolean) => setDirty((d) => ({ ...d, allocation: value })), []);
     const markCaisse = useCallback((value: boolean) => setDirty((d) => ({ ...d, caisse: value })), []);
     const markPresence = useCallback((value: boolean) => setDirty((d) => ({ ...d, presence: value })), []);
     const markWheel = useCallback((value: boolean) => setDirty((d) => ({ ...d, wheel: value })), []);
+    const markHours = useCallback((value: boolean) => setDirty((d) => ({ ...d, hours: value })), []);
 
     useEffect(() => {
         if (!isAdmin) router.replace(Routes.Launcher);
@@ -812,6 +814,9 @@ export default function SettingsPage() {
                     </Div>
                     <Div className={activeTab === 'wheel' ? '' : 'hidden'}>
                         <OrganismWheelSettings products={posProducts} onDirtyChange={markWheel} />
+                    </Div>
+                    <Div className={activeTab === 'hours' ? '' : 'hidden'}>
+                        <OrganismOpeningCalendarSettings onDirtyChange={markHours} />
                     </Div>
             </SettingsFrame>
         );

@@ -12,7 +12,6 @@ import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
 import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Icon from '@/components/Primitives/Icon/Icon';
-import IconButton from '@/components/Primitives/IconButton/IconButton';
 import Input from '@/components/Primitives/Input/Input';
 import Label from '@/components/Primitives/Label/Label';
 import { PosCartProvider } from '@/contexts/PosCartContext';
@@ -26,58 +25,13 @@ import {
     fetchPosSettings,
     formatPosDateTime,
     openPosSession,
-    toAmount,
-    type PosSession,
 } from '@/lib/pos-api';
 import { Routes } from '@/lib/routes';
 
 const noop = () => {};
 
-/** What the cashier just closed: the figures to write down or hand over. */
-function ClosingSummary({ session, onDismiss }: Readonly<{ session: PosSession; onDismiss?: () => void }>) {
-    const t = useTranslations('pos');
-    const tCommon = useTranslations('common');
-    const difference = toAmount(session.difference);
-    const counted = toAmount(session.countedCash);
-    const rows = [
-        [t('close.expectedCashTotal'), formatMoney(toAmount(session.expectedCash))],
-        [t('sessions.closingBalance'), formatMoney(counted)],
-        [t('session.difference'), formatMoney(difference)],
-        ...(session.removedCash == null
-            ? []
-            : [
-                  [t('sessions.removedCash'), formatMoney(toAmount(session.removedCash))],
-                  [t('sessions.floatLeft'), formatMoney(counted - toAmount(session.removedCash))],
-              ]),
-    ];
-
-    return (
-        <section className="border-b border-gray-100 bg-success-50 px-6 py-4">
-            <Div className="flex items-center justify-between gap-3">
-                <Label as="h2" variant={EVariantLabel.bodySmall} color="text-gray-900" className="font-semibold">
-                    {t('close.summaryTitle', { number: session.number })}
-                </Label>
-                {onDismiss ? (
-                    <IconButton icon={IconComponentsEnum.close} label={tCommon('close')} onClick={onDismiss} />
-                ) : null}
-            </Div>
-            <dl className="space-y-1 text-sm">
-                {rows.map(([label, value]) => (
-                    <div key={label} className="flex justify-between gap-3">
-                        <dt className="text-gray-600">{label}</dt>
-                        <dd className="font-semibold text-gray-900 tabular-nums">{value}</dd>
-                    </div>
-                ))}
-            </dl>
-        </section>
-    );
-}
-
 /** The till when no session is open: a blurred, inert register with the "open session" card on top. */
-export default function OrganismPosClosedTill({
-    closedSession,
-    onDismissSummary,
-}: Readonly<{ closedSession?: PosSession | null; onDismissSummary?: () => void }>) {
+export default function OrganismPosClosedTill() {
     const t = useTranslations('pos');
     const tCommon = useTranslations('common');
     const queryClient = useQueryClient();
@@ -185,9 +139,6 @@ export default function OrganismPosClosedTill({
 
                 <Div className="absolute inset-0 flex overflow-y-auto bg-gray-900/40 p-4">
                     <Div className="m-auto w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
-                        {closedSession ? (
-                            <ClosingSummary session={closedSession} onDismiss={onDismissSummary} />
-                        ) : null}
                         <form onSubmit={openSession} noValidate className="flex flex-col gap-5 p-6">
                             <Div className="flex items-start gap-4">
                                 <Div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-warning-50">

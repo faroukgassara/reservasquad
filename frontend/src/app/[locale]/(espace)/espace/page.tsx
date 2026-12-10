@@ -14,6 +14,7 @@ import EspacePushPrompt from '@/components/Organisms/Espace/EspacePushPrompt';
 import EspaceNextChallenge from '@/components/Organisms/Espace/EspaceNextChallenge';
 import EspacePassTicket from '@/components/Organisms/Espace/EspacePassTicket';
 import EspaceWheelHomeCard from '@/components/Organisms/Espace/EspaceWheelHomeCard';
+import EspaceOpeningHoursCard from '@/components/Organisms/Espace/EspaceOpeningHoursCard';
 import { CountUp } from '@/components/Organisms/Espace/EspaceProgress';
 import { useFormatPoints } from '@/components/Organisms/Espace/espacePoints';
 import { claimableCount, rivalFor, shortName } from '@/components/Organisms/Espace/espacePresence';
@@ -205,6 +206,12 @@ export default function EspaceHomePage() {
                 ) : null}
             </motion.div>
 
+            {/* Today's hours and the install invitation come first, on every screen size. */}
+            <Div className="mt-5 flex flex-col gap-4 empty:hidden">
+                <EspaceOpeningHoursCard />
+                <EspaceInstallBanner visible={showInstall} onDismiss={() => setInstallDismissed(true)} />
+            </Div>
+
             {/* Phone: one column, the access card first. Tablet/laptop: ticket on top, challenge beside the
                 tiles. Wide: banners above, ticket beside both. */}
             <Div className="mt-5 grid gap-4 tablet:grid-cols-12 lg:gap-5">
@@ -300,7 +307,6 @@ export default function EspaceHomePage() {
                     ) : null}
                     <EspaceWheelHomeCard />
                     {/* One invitation at a time: notifications wait for the install banner. */}
-                    <EspaceInstallBanner visible={showInstall} onDismiss={() => setInstallDismissed(true)} />
                     {!installVisible ? <EspacePushPrompt /> : null}
                 </Div>
 

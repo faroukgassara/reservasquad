@@ -796,6 +796,32 @@ model PosSettings {
   updatedById             String?
 }
 
+/// A reusable weekly schedule (Normal, Ramadan, Été, Fermé…) painted on dates in the opening calendar.
+/// Exactly one is the default: dates nobody colored follow it.
+model OpeningSchedule {
+  id        String       @id @default(uuid())
+  name      String
+  /// A key from the fixed palette (slate, sky, emerald, amber, violet, rose, orange, red).
+  color     String
+  /// 7 lists of { opens, closes } ("HH:mm"), Monday first. An empty list is a closed day.
+  week      Json
+  isDefault Boolean      @default(false)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @default(now()) @updatedAt
+  days      OpeningDay[]
+}
+
+/// A date colored with a schedule, with an optional note shown to students (e.g. "Aïd").
+model OpeningDay {
+  date       DateTime        @id @db.Date
+  scheduleId String
+  schedule   OpeningSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  note       String?
+  updatedAt  DateTime        @default(now()) @updatedAt
+
+  @@index([scheduleId])
+}
+
 /// One validation of the till cart. The row is written in the same transaction as the sale, so a
 /// repeated request (lost answer, double press) finds it and gets the original sale back.
 model PosRequest {

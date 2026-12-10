@@ -34,6 +34,7 @@ describe('StudentService.leaderboard', () => {
       {} as any,
       {} as any,
       { get: jest.fn().mockReturnValue({}) } as any,
+      {} as any,
     );
   };
 

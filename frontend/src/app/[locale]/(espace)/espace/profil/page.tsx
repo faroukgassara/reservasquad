@@ -12,6 +12,8 @@ import Label from '@/components/Primitives/Label/Label';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import EspaceAvatar from '@/components/Organisms/Espace/EspaceAvatar';
 import EspacePushSettings from '@/components/Organisms/Espace/EspacePushSettings';
+import { Link } from '@/i18n/navigation';
+import { Routes } from '@/lib/routes';
 import { useToast } from '@/contexts/ToastContext';
 import { EButtonType, EInputType, ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import {
@@ -485,6 +487,24 @@ export default function EspaceProfilPage() {
                 <InstallApp />
 
                 <EspacePushSettings />
+
+                <Link
+                    href={Routes.Espace.infos}
+                    id="espace-profil-infos"
+                    className="mt-6 flex items-center gap-3 rounded-2xl border border-gray-200 bg-white px-4 py-3 transition-colors hover:border-gray-300"
+                >
+                    <Icon name={IconComponentsEnum.clock} size={ESize.md} color="text-primary-600" />
+                    <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold text-gray-900">{t('infos.profileLink')}</span>
+                        <span className="block text-xs text-gray-500">{t('infos.profileLinkHint')}</span>
+                    </span>
+                    <Icon
+                        name={IconComponentsEnum.chevronRight}
+                        size={ESize.sm}
+                        color="text-gray-400"
+                        className="shrink-0 rtl:rotate-180"
+                    />
+                </Link>
 
                 <Button
                     id="espace-profil-signout"

@@ -584,7 +584,9 @@
       "announcements": "Announcements",
       "announcementsHint": "Pop-ups in the student app",
       "newsletters": "Newsletter",
-      "newslettersHint": "E-mails to clients"
+      "newslettersHint": "E-mails to clients",
+      "hours": "Hours",
+      "hoursHint": "Calendar and schedules"
     },
     "presence": {
       "title": "Attendance rewards",
@@ -623,7 +625,62 @@
       "savingsForCharges": "Saving for charges / Écofacture"
     },
     "allocationTotalError": "Total must equal 100% (currently {total}%).",
-    "dailyIncomeSaved": "Distribution percentages saved successfully."
+    "dailyIncomeSaved": "Distribution percentages saved successfully.",
+    "hours": {
+      "errors": {
+        "name": "Give this schedule a name.",
+        "time": "Invalid time ({day}): use the 08:00 format."
+      },
+      "title": "Opening hours",
+      "subtitle": "Create your typical weeks, then color the calendar. Students see the result in their space.",
+      "schedulesTitle": "Schedules",
+      "schedulesHint": "Typical weeks to reuse: Normal, Ramadan, summer…",
+      "defaultBadge": "default",
+      "addSchedule": "New schedule",
+      "newSchedule": "New schedule",
+      "editSchedule": "Edit “{name}”",
+      "scheduleName": "Name",
+      "scheduleNamePlaceholder": "E.g. Ramadan",
+      "color": "Color",
+      "colors": {
+        "slate": "Grey",
+        "sky": "Sky blue",
+        "emerald": "Green",
+        "amber": "Amber",
+        "violet": "Violet",
+        "rose": "Pink",
+        "orange": "Orange",
+        "red": "Red"
+      },
+      "weekHours": "Weekly hours",
+      "sameEveryDay": "Same hours every day",
+      "closed": "Closed",
+      "addRange": "Range",
+      "removeRange": "Remove range",
+      "opens": "Opens",
+      "closes": "Closes",
+      "scheduleSaved": "Schedule saved",
+      "scheduleDeleted": "Schedule deleted",
+      "deleteTitle": "Delete this schedule?",
+      "deleteConfirm": "{count, plural, =0 {No day uses it.} one {# day uses it: it goes back to the default hours.} other {# days use it: they go back to the default hours.}}",
+      "calendarTitle": "Calendar",
+      "calendarHint": "Drag across days, or tap the first then the last, to color them.",
+      "today": "Today",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "applyTitle": "Apply to the chosen dates",
+      "daysSelected": "{count, plural, one {# day} other {# days}}",
+      "clearSelection": "Clear selection",
+      "applyWith": "Schedule",
+      "note": "Note (optional)",
+      "notePlaceholder": "E.g. Eid, open day",
+      "bookingsWarning": "{count, plural, one {# booking exists on these closed dates. It is not cancelled.} other {# bookings exist on these closed dates. They are not cancelled.}}",
+      "apply": "Apply",
+      "resetNormal": "Back to normal",
+      "applied": "Calendar updated",
+      "resetDone": "Dates set back to the default hours",
+      "legend": "Legend"
+    }
   },
   "launcher": {
     "greeting": "Hello {name}",
@@ -2712,7 +2769,11 @@
       "slotsTitle": "Slots for this day",
       "slotsHint": "Pick an hour, then a later one to extend.",
       "slotFree": "Free",
-      "slotPast": "Past"
+      "slotPast": "Past",
+      "closedDay": "Closed",
+      "closedDayNote": "Closed · {note}",
+      "closedDayError": "Biblio Squad is closed on {date}. Pick another day.",
+      "closedDayErrorNote": "Biblio Squad is closed on {date} ({note}). Pick another day."
     },
     "history": {
       "title": "My bookings",
@@ -3015,7 +3076,11 @@
       "qrBody": "Staff will scan this code to send your pass to payment.",
       "qrAlt": "Pass request QR code",
       "qrFailed": "Could not display the QR. Please try again.",
-      "qrExpiresHint": "Valid for 30 minutes — request again if it expires."
+      "qrExpiresHint": "Valid for 30 minutes — request again if it expires.",
+      "closedTitle": "Biblio Squad is closed today",
+      "closedTitleWithNote": "Biblio Squad is closed today · {note}",
+      "closedBody": "No pass can be requested today. See you soon!",
+      "closedHoursLink": "See our hours"
     },
     "enterPrint": {
       "title": "Scan to enter the member space",
@@ -3266,6 +3331,25 @@
       "resent": "Activation email sent to {email}.",
       "resendFailed": "Could not send the email. Please ask reception.",
       "failed": "Could not activate the space. Please try again."
+    },
+    "infos": {
+      "title": "Hours & info",
+      "subtitle": "Our hours, upcoming changes and social media",
+      "openToday": "Open today",
+      "closedToday": "Closed today",
+      "reopens": "Open again on {date} · {hours}",
+      "noticeSchedule": "From {date}: {name} hours",
+      "noticeClosure": "Closed on {date}",
+      "periodLine": "{name} hours until {date}",
+      "calendar": "Calendar",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "legend": "Legend",
+      "followUs": "Follow us",
+      "closed": "Closed",
+      "website": "Website",
+      "profileLink": "Hours & info",
+      "profileLinkHint": "Our hours and social media"
     }
   }
 }

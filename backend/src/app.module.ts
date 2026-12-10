@@ -22,6 +22,7 @@ import { AnalyticsModule } from './component/analytics/analytics.module';
 import { NewsletterModule } from './component/newsletter/newsletter.module';
 import { NotificationModule } from './component/notification/notification.module';
 import { PortalModule } from './component/portal/portal.module';
+import { OpeningCalendarModule } from './component/opening-calendar/opening-calendar.module';
 import { StudentModule } from './component/student/student.module';
 import { FeedbackModule } from './component/feedback/feedback.module';
 import { PushModule } from './component/push/push.module';
@@ -51,6 +52,7 @@ import { InAppMessageModule } from './component/in-app-message/in-app-message.mo
     NewsletterModule,
     NotificationModule,
     PortalModule,
+    OpeningCalendarModule,
     StudentModule,
     FeedbackModule,
     PushModule,

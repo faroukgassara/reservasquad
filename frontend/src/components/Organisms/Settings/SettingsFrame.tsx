@@ -11,8 +11,8 @@ import { Link, usePathname } from '@/i18n/navigation';
 import { Routes } from '@/lib/routes';
 import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 
-export type SettingsSection = 'allocation' | 'caisse' | 'presence' | 'wheel';
-export const SETTINGS_SECTIONS: SettingsSection[] = ['allocation', 'caisse', 'presence', 'wheel'];
+export type SettingsSection = 'allocation' | 'caisse' | 'presence' | 'wheel' | 'hours';
+export const SETTINGS_SECTIONS: SettingsSection[] = ['allocation', 'caisse', 'presence', 'wheel', 'hours'];
 
 type NavId = SettingsSection | 'notifications' | 'announcements' | 'newsletters';
 type DirtySections = Partial<Record<NavId, boolean>>;
@@ -22,6 +22,7 @@ const ITEMS: { id: NavId; icon: IconComponentsEnum; href: string }[] = [
     { id: 'caisse', icon: IconComponentsEnum.shoppingCart, href: Routes.Settings.section('caisse') },
     { id: 'presence', icon: IconComponentsEnum.calendar, href: Routes.Settings.section('presence') },
     { id: 'wheel', icon: IconComponentsEnum.gift, href: Routes.Settings.section('wheel') },
+    { id: 'hours', icon: IconComponentsEnum.clock, href: Routes.Settings.section('hours') },
     { id: 'notifications', icon: IconComponentsEnum.bell, href: Routes.Settings.notifications },
     { id: 'announcements', icon: IconComponentsEnum.info, href: Routes.Settings.announcements },
     { id: 'newsletters', icon: IconComponentsEnum.message, href: Routes.Settings.newsletters },

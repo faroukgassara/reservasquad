@@ -56,7 +56,7 @@ export function getErrorStatus(
 
 /**
  * Respond to a controller `catch` with the correct status and payload.
- * - 4xx → `{ statusCode, message }`
+ * - 4xx → `{ statusCode, message }`, plus `code` / `details` when the refusal sets them (so clients can translate it)
  * - 5xx → `{ statusCode, error }`, logged, with no internal details
  */
 export function sendCaughtError(res: Response, error: unknown) {
@@ -74,5 +74,16 @@ export function sendCaughtError(res: Response, error: unknown) {
     return res.status(statusCode).json({
         statusCode,
         message: getErrorMessage(error),
+        ...refusalCode(error),
     });
+}
+
+/** `{ code, details }` of a refusal thrown as `new XxxException({ message, code, details })`; empty otherwise. */
+function refusalCode(error: unknown): { code?: string; details?: unknown } {
+    if (!(error instanceof HttpException)) return {};
+    const response = error.getResponse();
+    if (typeof response !== 'object' || response === null) return {};
+    const { code, details } = response as { code?: unknown; details?: unknown };
+    if (typeof code !== 'string') return {};
+    return details === undefined ? { code } : { code, details };
 }

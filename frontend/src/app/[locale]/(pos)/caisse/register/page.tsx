@@ -86,8 +86,7 @@ function cashierIsTyping(el: Element | null): boolean {
 
 function PosRegister({
     session,
-    onClosed,
-}: Readonly<{ session: PosSession; onClosed: (closed: PosSession) => void }>) {
+}: Readonly<{ session: PosSession }>) {
     const t = useTranslations('pos.register');
     const tPos = useTranslations('pos');
     const tCommon = useTranslations('common');
@@ -431,8 +430,7 @@ function PosRegister({
     const closeMutation = useMutation({
         mutationFn: (body: Parameters<typeof closePosSession>[1]) =>
             closePosSession(session.id, body),
-        onSuccess: (closed) => {
-            onClosed(closed);
+        onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: ['pos-session-current'] });
             void queryClient.invalidateQueries({ queryKey: ['pos-session-last-closed'] });
             void queryClient.invalidateQueries({ queryKey: ['pos-sessions'] });
@@ -747,8 +745,6 @@ export default function PosRegisterPage() {
         queryKey: ['pos-session-current'],
         queryFn: fetchCurrentPosSession,
     });
-    // Closing unmounts the register, so the recap of the closed session is kept here.
-    const [closedSession, setClosedSession] = useState<PosSession | null>(null);
 
     if (isLoading) {
         return (
@@ -768,12 +764,12 @@ export default function PosRegisterPage() {
     }
 
     if (!session) {
-        return <OrganismPosClosedTill closedSession={closedSession} onDismissSummary={() => setClosedSession(null)} />;
+        return <OrganismPosClosedTill />;
     }
 
     return (
         <PosCartProvider sessionId={session.id}>
-            <PosRegister session={session} onClosed={setClosedSession} />
+            <PosRegister session={session} />
         </PosCartProvider>
     );
 }

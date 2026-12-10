@@ -1,3 +1,4 @@
+import { OpeningCalendarModule } from '../opening-calendar/opening-calendar.module';
 import { Module } from '@nestjs/common';
 import { FileUploadService } from 'src/common/common-services/file-upload.service';
 import { PrismaModule } from 'src/prisma/prisma.module';
@@ -19,7 +20,7 @@ import { StudentWheelService } from './student-wheel.service';
 import { StudentService } from './student.service';
 
 @Module({
-  imports: [PrismaModule, NotificationModule, AuthModule, PushModule, AuditModule],
+  imports: [PrismaModule, NotificationModule, AuthModule, PushModule, AuditModule, OpeningCalendarModule],
   controllers: [StudentController, StudentJoinController, PresenceRewardsSettingsController, StudentAdminController, StudentWheelController, WheelSettingsController],
   providers: [
     StudentService,

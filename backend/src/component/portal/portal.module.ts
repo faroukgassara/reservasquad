@@ -1,3 +1,4 @@
+import { OpeningCalendarModule } from '../opening-calendar/opening-calendar.module';
 import { Module } from '@nestjs/common';
 import { PrismaModule } from 'src/prisma/prisma.module';
 import { ProfessorModule } from '../professor/professor.module';
@@ -7,7 +8,7 @@ import { PortalController } from './portal.controller';
 import { PortalService } from './portal.service';
 
 @Module({
-  imports: [PrismaModule, ProfessorModule, ReservationModule, NotificationModule],
+  imports: [PrismaModule, ProfessorModule, ReservationModule, NotificationModule, OpeningCalendarModule],
   controllers: [PortalController],
   providers: [PortalService],
 })

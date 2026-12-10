@@ -19,7 +19,8 @@ export interface WeekViewProps<T extends CalendarEventBase = CalendarEventBase> 
     canManage?: boolean | ((day: Date) => boolean);
     addDayLabel?: string;
     dropHereLabel?: string;
-    emptyLabel?: string;
+    /** Label of an empty day the user cannot add to; a function lets some days explain why (e.g. closed). */
+    emptyLabel?: string | ((day: Date) => string);
     eventsCountLabel?: (count: number) => string;
     onAddDay?: (day: Date) => void;
     onCellClick?: (day: Date) => void;
@@ -156,7 +157,7 @@ export default function WeekView<T extends CalendarEventBase = CalendarEventBase
                                             ? (dropHereLabel ?? 'Drop here')
                                             : dayManageable
                                               ? (addDayLabel ?? 'Add')
-                                              : (emptyLabel ?? 'Empty')
+                                              : ((typeof emptyLabel === 'function' ? emptyLabel(day) : emptyLabel) ?? 'Empty')
                                     }
                                     actionable={dayManageable && Boolean(onAddDay)}
                                     droppable={dayManageable && isDragOver}

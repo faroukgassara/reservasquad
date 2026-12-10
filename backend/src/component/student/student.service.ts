@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
+import { OpeningCalendarService } from 'src/component/opening-calendar/opening-calendar.service';
 import {
   ENotificationType,
   ERole,
@@ -106,6 +107,9 @@ export function maskEmail(email: string): string {
   return `${visible}${'*'.repeat(Math.max(3, local.length - visible.length))}${email.slice(at)}`;
 }
 
+/** Refuses a day pass when the opening calendar says the place is closed today (Tunis). */
+const closedMessage = (note: string | null) => `Biblio Squad est fermé aujourd’hui${note ? ` (${note})` : ''}`;
+
 @Injectable()
 export class StudentService {
   private readonly config: IEnv;
@@ -117,6 +121,7 @@ export class StudentService {
     private readonly fileUploadService: FileUploadService,
     private readonly authService: AuthService,
     configService: ConfigService,
+    private readonly openingCalendar: OpeningCalendarService,
   ) {
     this.config = configService.get<IEnv>('env');
   }
@@ -653,6 +658,11 @@ export class StudentService {
       .map(({ window: _window, ...pass }) => pass);
   }
 
+  private async ensureOpenToday() {
+    const today = await this.openingCalendar.closedOn(tunisDayKey());
+    if (today.closed) throw new BadRequestException(closedMessage(today.note));
+  }
+
   private ensurePassInHours(name: string, duration: number | null | undefined, unit: string | null | undefined) {
     const window = classifyTimedDayPass(name, duration, unit);
     if (window && !isTimedDayPassAvailableNow(window)) {
@@ -848,7 +858,9 @@ export class StudentService {
     const activeSubscription = me.subscription?.isActive ? me.subscription : null;
     const todayApplication = await this.findTodayEspaceApplication(me.profile.clientId);
     const claimQr = todayApplication ? await this.ensureLiveClaimQr(todayApplication) : null;
-    const canApply = !activeSubscription && !todayApplication;
+    const closed = await this.openingCalendar.closedOn(tunisDayKey());
+    const closedToday = closed.closed ? { note: closed.note } : null;
+    const canApply = !activeSubscription && !todayApplication && !closedToday;
     const passes = canApply ? await this.listPasses() : [];
 
     return {
@@ -875,6 +887,7 @@ export class StudentService {
         : null,
       canApply,
       passes,
+      closedToday,
     };
   }
 
@@ -883,6 +896,7 @@ export class StudentService {
    * The draft stays hidden from the payable picker until staff scans the QR.
    */
   async applyPass(userId: string, dto: ApplyStudentPassDto) {
+    await this.ensureOpenToday();
     const user = await this.resolveClient(userId);
     if (!user.creditClient) {
       throw new ForbiddenException('Student profile is not linked to a client');
@@ -1331,6 +1345,7 @@ export class StudentService {
     const quantity = dto.kind === 'buvette' ? round3(dto.quantity ?? 1) : 1;
 
     if (dto.kind === 'pass') {
+      await this.ensureOpenToday();
       const startDate = toDateOnly(tunisDayKey());
       const active = await this.findActiveMembership(clientId);
       if (active) {

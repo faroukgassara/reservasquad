@@ -55,6 +55,8 @@ export interface PortalSchedule {
     from: string;
     to: string;
     rooms: PortalScheduleRoom[];
+    /** Tunis dates ("YYYY-MM-DD") the opening calendar marks closed; they cannot be booked. */
+    closedDates: { date: string; note: string | null }[];
 }
 
 export interface PortalAvailableRoom {
@@ -82,9 +84,20 @@ export class PortalApiError extends Error {
     constructor(
         message: string,
         readonly status: number,
+        /** Stable refusal code from the server, e.g. 'CLOSED_DAY', with its details. */
+        readonly code?: string,
+        readonly details?: Record<string, unknown>,
     ) {
         super(message);
     }
+}
+
+function refusal(raw: unknown): { code?: string; details?: Record<string, unknown> } {
+    const body = raw as { code?: unknown; details?: unknown } | undefined;
+    return {
+        code: typeof body?.code === 'string' ? body.code : undefined,
+        details: body?.details && typeof body.details === 'object' ? (body.details as Record<string, unknown>) : undefined,
+    };
 }
 
 function errorMessage(raw: unknown, fallback: string): string {
@@ -145,7 +158,8 @@ export async function bookPortalReservation(body: {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post('/api/portal/reservations', body, headers);
     if (res.status !== HttpStatus.SuccessCreated && res.status !== HttpStatus.SuccessOK) {
-        throw new PortalApiError(errorMessage(res.data, 'Booking failed'), res.status);
+        const { code, details } = refusal(res.data);
+        throw new PortalApiError(errorMessage(res.data, 'Booking failed'), res.status, code, details);
     }
     return unwrap<PortalReservation>(res.data);
 }

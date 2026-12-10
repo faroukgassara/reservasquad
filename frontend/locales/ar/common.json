@@ -584,7 +584,9 @@
       "announcements": "الإعلانات",
       "announcementsHint": "نوافذ منبثقة في تطبيق الطلبة",
       "newsletters": "النشرة الإخبارية",
-      "newslettersHint": "رسائل بريد إلكتروني للعملاء"
+      "newslettersHint": "رسائل بريد إلكتروني للعملاء",
+      "hours": "أوقات العمل",
+      "hoursHint": "الرزنامة والجداول"
     },
     "presence": {
       "title": "مكافآت الحضور",
@@ -623,7 +625,62 @@
       "savingsForCharges": "الادخار للرسوم / الفواتير"
     },
     "allocationTotalError": "يجب أن يساوي المجموع 100% (حاليًا {total}%).",
-    "dailyIncomeSaved": "تم حفظ نسب التوزيع بنجاح."
+    "dailyIncomeSaved": "تم حفظ نسب التوزيع بنجاح.",
+    "hours": {
+      "errors": {
+        "name": "أعطِ اسماً لهذا الجدول.",
+        "time": "وقت غير صالح ({day}): استعمل الصيغة 08:00."
+      },
+      "title": "أوقات العمل",
+      "subtitle": "أنشئ أسابيعك النموذجية ثم لوّن الرزنامة. يرى الطلبة النتيجة في فضائهم.",
+      "schedulesTitle": "الجداول",
+      "schedulesHint": "أسابيع نموذجية تعيد استعمالها: عادي، رمضان، صيف…",
+      "defaultBadge": "افتراضي",
+      "addSchedule": "جدول جديد",
+      "newSchedule": "جدول جديد",
+      "editSchedule": "تعديل « {name} »",
+      "scheduleName": "الاسم",
+      "scheduleNamePlaceholder": "مثلاً: رمضان",
+      "color": "اللون",
+      "colors": {
+        "slate": "رمادي",
+        "sky": "أزرق سماوي",
+        "emerald": "أخضر",
+        "amber": "كهرماني",
+        "violet": "بنفسجي",
+        "rose": "وردي",
+        "orange": "برتقالي",
+        "red": "أحمر"
+      },
+      "weekHours": "أوقات الأسبوع",
+      "sameEveryDay": "نفس الأوقات كل يوم",
+      "closed": "مغلق",
+      "addRange": "فترة",
+      "removeRange": "حذف الفترة",
+      "opens": "الفتح",
+      "closes": "الإغلاق",
+      "scheduleSaved": "تم حفظ الجدول",
+      "scheduleDeleted": "تم حذف الجدول",
+      "deleteTitle": "حذف هذا الجدول؟",
+      "deleteConfirm": "{count, plural, =0 {لا يستعمله أي يوم.} one {يستعمله يوم واحد وسيعود إلى الأوقات الافتراضية.} two {يستعمله يومان وسيعودان إلى الأوقات الافتراضية.} few {يستعمله # أيام وستعود إلى الأوقات الافتراضية.} other {يستعمله # يوماً وستعود إلى الأوقات الافتراضية.}}",
+      "calendarTitle": "الرزنامة",
+      "calendarHint": "اسحب على الأيام، أو المس اليوم الأول ثم الأخير، لتلوينها.",
+      "today": "اليوم",
+      "previousMonth": "الشهر السابق",
+      "nextMonth": "الشهر التالي",
+      "applyTitle": "تطبيق على التواريخ المختارة",
+      "daysSelected": "{count, plural, one {يوم واحد} two {يومان} few {# أيام} other {# يوماً}}",
+      "clearSelection": "إلغاء التحديد",
+      "applyWith": "الجدول",
+      "note": "ملاحظة (اختياري)",
+      "notePlaceholder": "مثلاً: العيد، أبواب مفتوحة",
+      "bookingsWarning": "{count, plural, one {يوجد حجز واحد في هذه التواريخ المغلقة ولن يُلغى.} two {يوجد حجزان في هذه التواريخ المغلقة ولن يُلغيا.} few {توجد # حجوزات في هذه التواريخ المغلقة ولن تُلغى.} other {يوجد # حجزاً في هذه التواريخ المغلقة ولن يُلغى.}}",
+      "apply": "تطبيق",
+      "resetNormal": "إرجاع إلى العادي",
+      "applied": "تم تحديث الرزنامة",
+      "resetDone": "عادت التواريخ إلى الأوقات الافتراضية",
+      "legend": "دليل الألوان"
+    }
   },
   "launcher": {
     "greeting": "مرحبًا {name}",
@@ -2712,7 +2769,11 @@
       "slotsTitle": "مواعيد هذا اليوم",
       "slotsHint": "اختر ساعة، ثم ساعة لاحقة للتمديد.",
       "slotFree": "متاح",
-      "slotPast": "انتهى"
+      "slotPast": "انتهى",
+      "closedDay": "مغلق",
+      "closedDayNote": "مغلق · {note}",
+      "closedDayError": "Biblio Squad مغلق يوم {date}. اختر يوماً آخر.",
+      "closedDayErrorNote": "Biblio Squad مغلق يوم {date} ({note}). اختر يوماً آخر."
     },
     "history": {
       "title": "حجوزاتي",
@@ -3015,7 +3076,11 @@
       "qrBody": "يقوم الموظف بمسح هذا الرمز لإرسال بطاقتك إلى الدفع.",
       "qrAlt": "رمز QR لطلب البطاقة",
       "qrFailed": "تعذّر عرض الرمز. حاول مرة أخرى.",
-      "qrExpiresHint": "صالح لمدة 30 دقيقة — اطلب مجدداً إذا انتهت صلاحيته."
+      "qrExpiresHint": "صالح لمدة 30 دقيقة — اطلب مجدداً إذا انتهت صلاحيته.",
+      "closedTitle": "Biblio Squad مغلق اليوم",
+      "closedTitleWithNote": "Biblio Squad مغلق اليوم · {note}",
+      "closedBody": "لا يمكن طلب أي تذكرة اليوم. إلى اللقاء قريباً!",
+      "closedHoursLink": "اطّلع على أوقاتنا"
     },
     "enterPrint": {
       "title": "امسح للدخول إلى مساحة العضو",
@@ -3266,6 +3331,25 @@
       "resent": "تم إرسال بريد التفعيل إلى {email}.",
       "resendFailed": "تعذّر إرسال البريد. يرجى التوجه إلى الاستقبال.",
       "failed": "تعذّر تفعيل المساحة. حاول مرة أخرى."
+    },
+    "infos": {
+      "title": "أوقات العمل ومعلومات",
+      "subtitle": "أوقات عملنا والتغييرات القادمة وحساباتنا",
+      "openToday": "مفتوح اليوم",
+      "closedToday": "مغلق اليوم",
+      "reopens": "نعيد الفتح يوم {date} · {hours}",
+      "noticeSchedule": "ابتداءً من {date}: توقيت {name}",
+      "noticeClosure": "مغلق يوم {date}",
+      "periodLine": "توقيت {name} إلى غاية {date}",
+      "calendar": "الرزنامة",
+      "previousMonth": "الشهر السابق",
+      "nextMonth": "الشهر التالي",
+      "legend": "دليل الألوان",
+      "followUs": "تابعونا",
+      "closed": "مغلق",
+      "website": "الموقع",
+      "profileLink": "أوقات العمل ومعلومات",
+      "profileLinkHint": "أوقات عملنا وحساباتنا على الشبكات"
     }
   }
 }
