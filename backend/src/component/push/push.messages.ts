@@ -21,6 +21,17 @@ function excerpt(text: string): string {
   return flat.length > BODY_MAX ? `${flat.slice(0, BODY_MAX - 1).trimEnd()}…` : flat;
 }
 
+/** To every student, when the wheel is opened or changed. Same tag: the newest replaces the last one. */
+export function wheelPush(opened: boolean): PushPayload {
+  return {
+    title: opened ? '🎡 La roue de la chance est là !' : '🎡 La roue a changé !',
+    body: opened ? 'Venez tenter votre chance et gagner des cadeaux.' : 'La roue a été mise à jour : venez la découvrir.',
+    url: '/espace/games/wheel',
+    tag: 'wheel',
+    inboxType: 'STUDENT_ANNOUNCEMENT',
+  };
+}
+
 /** After a paid purchase at the till. */
 export function pointsEarnedPush(orderId: string, points: number, balanceAfter: number): PushPayload {
   return {

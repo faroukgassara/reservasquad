@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { PushService } from '../push/push.service';
 import { StudentWheelService } from './student-wheel.service';
 import type { WheelSlice } from './student-wheel.rules';
 
@@ -19,15 +20,18 @@ suite('student wheel', () => {
   let prisma: PrismaService;
   let wheel: StudentWheelService;
   const notified: unknown[] = [];
+  const pushed: { title: string; url?: string; inboxType?: string }[] = [];
   let userId: string;
   let clientId: string;
 
   beforeAll(async () => {
     prisma = new PrismaService({ get: () => url } as never);
     await prisma.$connect();
-    wheel = new StudentWheelService(prisma, {
-      notifyStaff: async (n: unknown) => void notified.push(n),
-    } as never);
+    wheel = new StudentWheelService(
+      prisma,
+      { notifyStaff: async (n: unknown) => void notified.push(n) } as never,
+      { notifyAllStudents: async (p: (typeof pushed)[number]) => void pushed.push(p) } as never,
+    );
   });
 
   afterAll(async () => {
@@ -36,6 +40,7 @@ suite('student wheel', () => {
 
   beforeEach(async () => {
     notified.length = 0;
+    pushed.length = 0;
     await prisma.studentWheelSpin.deleteMany();
     await prisma.wheelSettings.deleteMany();
     const client = await prisma.creditClient.create({
@@ -69,6 +74,65 @@ suite('student wheel', () => {
       ],
       freeSpins,
     );
+
+  const TWO: WheelSlice[] = [
+    { key: 'a', label: 'Deux points', kind: 'points', points: 2, percent: 50 },
+    { key: 'b', label: 'Rien', kind: 'nothing', percent: 50 },
+  ];
+
+  describe('telling the students', () => {
+    it('announces a wheel that was just opened', async () => {
+      await configure(TWO);
+
+      expect(pushed).toEqual([
+        expect.objectContaining({
+          title: '🎡 La roue de la chance est là !',
+          url: '/espace/games/wheel',
+          inboxType: 'STUDENT_ANNOUNCEMENT',
+        }),
+      ]);
+    });
+
+    it('announces each change of a live wheel', async () => {
+      await configure(TWO);
+      pushed.length = 0;
+
+      await configure([{ ...TWO[0], label: 'Trois points', points: 3 }, TWO[1]]);
+      await configure([{ ...TWO[0], label: 'Trois points', points: 3 }, TWO[1]], 5);
+      await wheel.updateSettings({ enabled: true, freeSpins: 5, spinCost: 2, slices: [{ ...TWO[0], label: 'Trois points', points: 3 }, TWO[1]] });
+
+      expect(pushed.map((p) => p.title)).toEqual(Array(3).fill('🎡 La roue a changé !'));
+    });
+
+    it('says nothing when nothing changed, or while the wheel is off', async () => {
+      await wheel.updateSettings({ enabled: false, freeSpins: 3, spinCost: 1, slices: TWO });
+      await wheel.updateSettings({ enabled: false, freeSpins: 4, spinCost: 1, slices: TWO });
+      expect(pushed).toEqual([]);
+
+      await configure(TWO);
+      pushed.length = 0;
+      await configure(TWO);
+      await wheel.updateSettings({ enabled: false, freeSpins: 3, spinCost: 1, slices: TWO });
+
+      expect(pushed).toEqual([]);
+    });
+
+    it('reaches every active student, in their inbox too', async () => {
+      const gone = await prisma.user.create({
+        data: { firstName: 'Gone', lastName: 'Test', email: `${randomUUID()}@wheel.test`, password: 'x', imageUrl: '', role: 'STUDENT', status: 'ACTIVE', deletedAt: new Date() },
+      });
+      const push = new PushService(prisma, { get: () => ({}) } as never);
+      const tag = randomUUID();
+
+      await push.notifyAllStudents({ title: 'Roue', body: 'Nouvelle', tag, inboxType: 'STUDENT_ANNOUNCEMENT' });
+
+      const rows = await prisma.notification.findMany({ where: { data: { path: ['tag'], equals: tag } } });
+      const students = await prisma.user.count({ where: { role: 'STUDENT', status: 'ACTIVE', deletedAt: null, creditClient: { is: { deletedAt: null } } } });
+      expect(rows.map((row) => row.userId)).toContain(userId);
+      expect(rows.map((row) => row.userId)).not.toContain(gone.id);
+      expect(rows).toHaveLength(students);
+    });
+  });
 
   const balance = async () =>
     Number((await prisma.creditClient.findUniqueOrThrow({ where: { id: clientId } })).pointsBalance);

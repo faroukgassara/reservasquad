@@ -13,6 +13,8 @@ import {
 import type { PaginationData } from 'src/common/pagination/types';
 import type { UpdateWheelSettingsDto, WheelHistoryQueryDto } from 'src/dto/student/wheel.dto';
 import { NotificationService } from '../notification/notification.service';
+import { wheelPush } from '../push/push.messages';
+import { PushService } from '../push/push.service';
 import { toPoints } from './student-points.rules';
 import { lockClientRow } from './student-points.service';
 import { createRewardOrder, createRewardPass } from './student-reward-documents';
@@ -42,6 +44,7 @@ export class StudentWheelService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notificationService: NotificationService,
+    private readonly pushService: PushService,
   ) {}
 
   async getSettings(): Promise<WheelSettingsView> {
@@ -65,6 +68,7 @@ export class StudentWheelService {
     const problem = dto.enabled ? wheelProblem(slices) : null;
     if (problem) throw new BadRequestException(problem);
 
+    const before = await this.getSettings();
     const data = {
       enabled: dto.enabled,
       freeSpins: dto.freeSpins,
@@ -77,7 +81,12 @@ export class StudentWheelService {
       create: { id: SETTINGS_ID, ...data },
       update: data,
     });
-    return this.getSettings();
+    const after = await this.getSettings();
+    // Students hear about a live wheel only, and only when the save really changed it.
+    if (after.enabled && JSON.stringify(after) !== JSON.stringify(before)) {
+      void this.pushService.notifyAllStudents(wheelPush(!before.enabled));
+    }
+    return after;
   }
 
   /** What the student's screen needs. The chances stay on the server. */

@@ -19,6 +19,8 @@ export interface PushSendResult {
   failed: number;
 }
 
+const BROADCAST_BATCH = 10;
+
 @Injectable()
 export class PushService {
   private readonly logger = new Logger(PushService.name);
@@ -97,6 +99,22 @@ export class PushService {
         return undefined;
       })
       .catch((error: unknown) => this.logFailure(error));
+  }
+
+  /** News for everyone with a student account: in their inbox, and on their phones. Never throws. */
+  async notifyAllStudents(payload: PushPayload): Promise<void> {
+    try {
+      const students = await this.prisma.user.findMany({
+        where: { role: 'STUDENT', status: 'ACTIVE', deletedAt: null, creditClient: { is: { deletedAt: null } } },
+        select: { id: true },
+      });
+      // A few at a time, so a long list doesn't take every database connection.
+      for (let i = 0; i < students.length; i += BROADCAST_BATCH) {
+        await Promise.all(students.slice(i, i + BROADCAST_BATCH).map(({ id }) => this.deliverQuietly(id, payload)));
+      }
+    } catch (error: unknown) {
+      this.logFailure(error);
+    }
   }
 
   private async deliverQuietly(userId: string, payload: PushPayload) {
