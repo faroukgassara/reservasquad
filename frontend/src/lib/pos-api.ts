@@ -724,11 +724,15 @@ export interface SaleOrder {
     confirmedAt: string | null;
     /** Student-space reward orders: when staff handed the items over (null = still to hand over). */
     handedOverAt?: string | null;
+    /** Snack-bar orders placed from the app: when the student was told it is ready. */
+    readyAt?: string | null;
     note: string | null;
     untaxed: Money;
     taxTotal: Money;
     total: Money;
     amountPaid: Money;
+    /** Of the amount paid, what is only a debt on the client's account (the order's own page sends it). */
+    onAccount?: number;
     client: DocumentClient;
     salesperson: PosUserRef | null;
     deletedAt?: string | null;
@@ -737,7 +741,7 @@ export interface SaleOrder {
 }
 
 /** Notes the student space puts on its orders: system markers, not text written by staff. */
-export const ESPACE_ORDER_NOTES = ['ESPACE_BUVETTE', 'ESPACE_REWARD', 'ESPACE_PRESENCE_REWARD', 'ESPACE_WHEEL_REWARD'] as const;
+export const ESPACE_ORDER_NOTES = ['ESPACE_BUVETTE', 'ESPACE_REWARD', 'ESPACE_PRESENCE_REWARD', 'ESPACE_WHEEL_REWARD', 'ESPACE_ROOM'] as const;
 export type EspaceOrderNote = (typeof ESPACE_ORDER_NOTES)[number];
 
 export function isEspaceOrderNote(note: string | null | undefined): note is EspaceOrderNote {
@@ -805,6 +809,9 @@ export const confirmSaleOrder = (id: string) =>
 /** Student-space reward order (paid with points or attendance): staff gave the items. */
 export const handOverSaleOrder = (id: string) =>
     posPost<SaleOrderDetail>(`sale-orders/${id}/hand-over`, {}, 'Failed to record the hand-over');
+
+export const markSaleOrderReady = (id: string) =>
+    posPost<SaleOrderDetail>(`sale-orders/${id}/ready`, {}, 'Failed to mark the order ready');
 
 export const cancelSaleOrder = (id: string) =>
     posPost<SaleOrderDetail>(`sale-orders/${id}/cancel`, {}, 'Failed to cancel order');

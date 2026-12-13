@@ -7,7 +7,7 @@ import { EVariantLabel } from '@/Enum/Enum';
 import { formatMoney } from '@/lib/daily-income-api';
 import { formatTime } from '@/lib/date-utils';
 import { getEventAccent, type CalendarColorBy } from '@/lib/calendar-event-colors';
-import type { ReservationRecord } from '@/lib/reservation-api';
+import { bookerName, type ReservationRecord } from '@/lib/reservation-api';
 
 export interface CalendarEventBase {
     id?: string;
@@ -20,6 +20,7 @@ export interface CalendarEventBase {
     room?: { id?: string; name: string } | null;
     roomName?: string;
     professor?: { id?: string; firstName?: string; lastName?: string } | null;
+    client?: { id?: string; firstName?: string; lastName?: string } | null;
     mine?: boolean;
 }
 
@@ -74,6 +75,7 @@ function EventCardInner<T extends CalendarEventBase = CalendarEventBase>({
         : { borderClass: 'border-s-primary-500', dotClass: 'bg-primary-500' };
 
     const roomTitle = event.room?.name || event.roomName || event.title || '—';
+    const booker = bookerName(event);
     const hasPrice = event.price !== undefined && event.price !== null;
 
     return (
@@ -113,9 +115,9 @@ function EventCardInner<T extends CalendarEventBase = CalendarEventBase>({
             <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="block truncate font-semibold!">
                 {roomTitle}
             </Label>
-            {event.professor ? (
+            {booker ? (
                 <Label variant={EVariantLabel.caption} color="text-gray-500" className="block truncate">
-                    {event.professor.firstName} {event.professor.lastName}
+                    {booker}
                 </Label>
             ) : null}
             <Div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-t border-dashed border-gray-200 pt-1.5">

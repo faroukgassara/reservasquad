@@ -30,7 +30,11 @@ import {
     fetchAvailability,
     formatMoney,
     resolveReservationFormPrice,
+    bookerName,
+    isStudentBooking,
 } from '@/lib/reservation-api';
+import { addDays, toIsoDateKey } from '@/lib/date-utils';
+import { formatSaleNumber } from '@/lib/pos-api';
 import type { RoomRecord } from '@/lib/room-api';
 import type { ProfessorRecord } from '@/lib/professor-api';
 
@@ -120,6 +124,14 @@ function normalizePriceMode(
 }
 
 const PROFESSOR_SPECIAL_PRICE_DURATION_MINUTES = 120;
+const DAY_MINUTES = 24 * 60;
+/** The latest a booking that runs past midnight can end. */
+const NIGHT_END = '06:00';
+
+/** An end in the night, before a start in the daytime, is on the next day. */
+function endsNextDay(startTime: string, endTime: string): boolean {
+    return Boolean(endTime) && endTime <= NIGHT_END && startTime > NIGHT_END;
+}
 
 function getTimeRangeMinutes(startTime: string, endTime: string): number | null {
     const toMinutes = (value: string) => {
@@ -128,8 +140,9 @@ function getTimeRangeMinutes(startTime: string, endTime: string): number | null 
     };
     const start = toMinutes(startTime);
     const end = toMinutes(endTime);
-    if (start === null || end === null || end <= start) return null;
-    return end - start;
+    if (start === null || end === null) return null;
+    const length = (endsNextDay(startTime, endTime) ? end + DAY_MINUTES : end) - start;
+    return length > 0 ? length : null;
 }
 
 function autoSelectPriceMode(form: ReservationFormPriceHelpers, professors: ProfessorRecord[]) {
@@ -176,6 +189,11 @@ function joinLocal(date: string, time: string): string {
     return `${date}T${time}`;
 }
 
+function joinEnd(date: string, startTime: string, endTime: string): string {
+    if (!date || !endsNextDay(startTime, endTime)) return joinLocal(date, endTime);
+    return joinLocal(toIsoDateKey(addDays(new Date(`${date}T00:00`), 1)), endTime);
+}
+
 function syncReservationSlot(
     form: ReservationFormPriceHelpers,
     next: { date?: string; startTime?: string; endTime?: string },
@@ -190,7 +208,7 @@ function syncReservationSlot(
     if (next.startTime !== undefined) form.setFieldValue('startTime', next.startTime);
     if (next.endTime !== undefined) form.setFieldValue('endTime', next.endTime);
     form.setFieldValue('startAt', joinLocal(date, startTime));
-    form.setFieldValue('endAt', joinLocal(date, endTime));
+    form.setFieldValue('endAt', joinEnd(date, startTime, endTime));
     if (autoPriceMode) autoSelectPriceMode(form, professors);
     applyPriceFromMode(form, rooms, professors);
 }
@@ -211,7 +229,11 @@ function shiftEndTime(previousStart: string, previousEnd: string, nextStart: str
     const length = getTimeRangeMinutes(previousStart, previousEnd);
     const match = /^(\d{2}):(\d{2})$/.exec(nextStart);
     if (length === null || !match) return null;
-    const end = Math.min(Number(match[1]) * 60 + Number(match[2]) + length, 23 * 60 + 59);
+    let end = Number(match[1]) * 60 + Number(match[2]) + length;
+    if (end >= DAY_MINUTES) {
+        // Past midnight, up to the latest end the form reads as the next day.
+        end = nextStart > NIGHT_END ? Math.min(end - DAY_MINUTES, 6 * 60) : DAY_MINUTES - 1;
+    }
     return `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`;
 }
 
@@ -392,6 +414,8 @@ export default function ReservationFormModal({
     const tStatus = useTranslations('status');
     const { closeModal } = useCurrentModal();
     const isEdit = mode === 'edit';
+    // The till says when it is paid, and it has no professor.
+    const ofStudent = isStudentBooking(reservation);
 
     const roomOptions = useMemo(
         () => rooms.map((room) => ({ value: room.id, label: room.name })),
@@ -437,7 +461,7 @@ export default function ReservationFormModal({
             const values = {
                 ...value,
                 startAt: joinLocal(value.date, value.startTime),
-                endAt: joinLocal(value.date, value.endTime),
+                endAt: joinEnd(value.date, value.startTime, value.endTime),
             };
             // A refused price keeps the dialog open, with the reason under the price.
             if (resolveReservationFormPrice(values, rooms, professors) === null) {
@@ -522,6 +546,20 @@ export default function ReservationFormModal({
                 <DrawerScrollContent className="gap-6">
                     <FormSection title={t('sectionBooking')}>
                         <Div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            {ofStudent ? (
+                                <Div>
+                                    <Label variant={EVariantLabel.bodySmall} color="text-gray-700" className="mb-1.5 block">
+                                        {t('student')}
+                                    </Label>
+                                    <Label
+                                        variant={EVariantLabel.body}
+                                        color="text-gray-900"
+                                        className="block break-words py-2 font-semibold"
+                                    >
+                                        {reservation ? bookerName(reservation) : ''}
+                                    </Label>
+                                </Div>
+                            ) : (
                             <form.Field
                                 name="professorId"
                                 validators={{
@@ -568,6 +606,7 @@ export default function ReservationFormModal({
                                     );
                                 }}
                             </form.Field>
+                            )}
                             <form.Field
                                 name="roomId"
                                 validators={{
@@ -707,7 +746,7 @@ export default function ReservationFormModal({
                                     onSubmit: ({ value, fieldApi }) => {
                                         if (!value) return t('fieldRequired', { field: t('endAt') });
                                         const startTime = fieldApi.form.getFieldValue('startTime');
-                                        if (startTime && value <= startTime) {
+                                        if (startTime && value <= startTime && !endsNextDay(startTime, value)) {
                                             return t('endAfterStart', {
                                                 start: startTime,
                                                 end: value,
@@ -718,7 +757,7 @@ export default function ReservationFormModal({
                                     onChange: ({ value, fieldApi }) => {
                                         if (!value) return undefined;
                                         const startTime = fieldApi.form.getFieldValue('startTime');
-                                        if (startTime && value <= startTime) {
+                                        if (startTime && value <= startTime && !endsNextDay(startTime, value)) {
                                             return t('endAfterStart', {
                                                 start: startTime,
                                                 end: value,
@@ -788,13 +827,20 @@ export default function ReservationFormModal({
                                 const duration = getDurationParts(startAt, endAt);
                                 if (!duration) return null;
                                 return (
-                                    <Label
-                                        variant={EVariantLabel.caption}
-                                        color="text-primary-700"
-                                        className="w-fit rounded-full bg-primary-50 px-3 py-1 font-semibold"
-                                    >
-                                        {t('duration', duration)}
-                                    </Label>
+                                    <Div className="flex flex-wrap items-center gap-2">
+                                        <Label
+                                            variant={EVariantLabel.caption}
+                                            color="text-primary-700"
+                                            className="w-fit rounded-full bg-primary-50 px-3 py-1 font-semibold"
+                                        >
+                                            {t('duration', duration)}
+                                        </Label>
+                                        {dateFromLocal(startAt) !== dateFromLocal(endAt) ? (
+                                            <Label variant={EVariantLabel.caption} color="text-gray-500">
+                                                {t('endsNextDay')}
+                                            </Label>
+                                        ) : null}
+                                    </Div>
                                 );
                             }}
                         </form.Subscribe>
@@ -968,6 +1014,25 @@ export default function ReservationFormModal({
                             }}
                         </form.Subscribe>
                         <Div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            {ofStudent ? (
+                                <Div>
+                                    <Label variant={EVariantLabel.bodySmall} color="text-gray-700" className="mb-1.5 block">
+                                        {t('payment')}
+                                    </Label>
+                                    <Label
+                                        variant={EVariantLabel.bodySmall}
+                                        color={reservation?.isPaid ? 'text-success-700' : 'text-warning-700'}
+                                        className="block font-semibold"
+                                    >
+                                        {reservation?.isPaid ? t('paid') : t('unpaid')}
+                                    </Label>
+                                    <Label variant={EVariantLabel.caption} color="text-gray-500" className="mt-0.5 block">
+                                        {reservation?.saleOrder
+                                            ? t('studentPaidAtTill', { number: formatSaleNumber(reservation.saleOrder.number) })
+                                            : t('studentFree')}
+                                    </Label>
+                                </Div>
+                            ) : (
                             <form.Field name="isPaid">
                                 {({ state, handleChange }) => (
                                     <Dropdown
@@ -981,6 +1046,7 @@ export default function ReservationFormModal({
                                     />
                                 )}
                             </form.Field>
+                            )}
                             <form.Field name="status">
                                 {({ state, handleChange }) => (
                                     <Dropdown

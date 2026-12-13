@@ -121,6 +121,7 @@ export default function RoomsAdminPage() {
                 capacity: Number(values.capacity),
                 pricePerHour: Number(values.pricePerHour),
                 imageUrl: values.imageUrl !== undefined ? values.imageUrl.trim() : undefined,
+                studentBookable: values.studentBookable,
             };
             if (modalState?.type === 'form' && modalState.room) {
                 await updateMutation.mutateAsync({ id: modalState.room.id, body: payload });
@@ -142,6 +143,7 @@ export default function RoomsAdminPage() {
                         <OrganismTable.Cell
                             leftChildren={<PosThumbnail imageUrl={row.imageUrl} alt={row.name} />}
                             mainText={row.name}
+                            supportingText={row.studentBookable ? t('studentBookableBadge') : undefined}
                         />
                     ),
                 },

@@ -239,10 +239,11 @@ export class ProductAnalyticsService {
       UNION ALL
 
       SELECT
-        COALESCE(sol."productId"::text, 'doc:' || md5(lower(btrim(sol."productName")))) AS "productId",
-        COALESCE(p."name", sol."productName") AS "productName",
+        -- A room booked in the app is one product per room at its hourly price, not one per booking.
+        COALESCE(sol."productId"::text, 'doc:' || md5(lower(btrim(COALESCE(room."name", sol."productName"))))) AS "productId",
+        COALESCE(p."name", room."name", sol."productName") AS "productName",
         p."imageUrl" AS "imageUrl",
-        COALESCE(p."price", sol."unitPrice")::numeric AS "currentPrice",
+        COALESCE(p."price", room."pricePerHour", sol."unitPrice")::numeric AS "currentPrice",
         ${categoryIdSql} AS "categoryId",
         ${categoryNameSql} AS "categoryName",
         (CASE
@@ -258,6 +259,8 @@ export class ProductAnalyticsService {
       JOIN "SaleOrderLine" sol ON sol."saleOrderId" = so."id"
       LEFT JOIN "PosProduct" p ON p."id" = sol."productId"
       LEFT JOIN "PosCategory" c ON c."id" = p."categoryId"
+      LEFT JOIN "Reservation" booking ON booking."saleOrderId" = so."id" AND sol."productId" IS NULL
+      LEFT JOIN "Room" room ON room."id" = booking."roomId"
       WHERE ${sessionFilter} AND ${paidOrders}
         AND pol."saleOrderId" IS NOT NULL
         AND pol."subscriptionId" IS NULL

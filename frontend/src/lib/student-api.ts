@@ -17,6 +17,15 @@ async function studentGet<T>(path: string, errorMessage: string): Promise<T> {
     return (res.data as { data: T }).data;
 }
 
+/** A paid pass waiting for the current one to end. */
+export interface StudentNextPass {
+    productName: string;
+    duration: number;
+    unit: 'DAY' | 'WEEK' | 'MONTH' | 'YEAR';
+    startDate: string;
+    endDate: string;
+}
+
 export interface StudentMe {
     profile: {
         id: string;
@@ -47,6 +56,9 @@ export interface StudentMe {
         cardToken: string;
         cardUrl: string | null;
     } | null;
+    nextPass: StudentNextPass | null;
+    /** The current pass is in its last days and nothing is paid after it. */
+    canRenew: boolean;
     programStartedAt: string;
 }
 
@@ -169,6 +181,10 @@ export interface StudentEnterState {
         clientId: string;
     };
     subscription: StudentMe['subscription'];
+    nextPass: StudentNextPass | null;
+    /** Set when a pass asked for now would follow the current one. */
+    renewal: { startDate: string; productId: string | null } | null;
+    /** With a current pass, this is the renewal request. */
     todayApplication: StudentEnterApplication | null;
     canApply: boolean;
     passes: StudentPass[];
@@ -236,6 +252,8 @@ export interface StudentBuvettePendingOrder {
     status: string;
     total: number;
     amountPaid: number;
+    /** When the snack bar said it is ready; null while it is being prepared. */
+    readyAt: string | null;
     createdAt: string;
     lines: { productName: string; quantity: number; total: number }[];
 }
@@ -392,6 +410,67 @@ export interface StudentCredit {
         payments: { id: string; date: string; amount: number }[];
     }[];
 }
+
+export interface StudentRoom {
+    id: string;
+    name: string;
+    capacity: number;
+    pricePerHour: number;
+    imageUrl: string | null;
+}
+
+export interface StudentRoomBooking {
+    id: string;
+    room: { id: string; name: string; imageUrl: string | null };
+    startAt: string;
+    endAt: string;
+    price: number;
+    isPaid: boolean;
+    /** The price minus what the till already took. */
+    toPay: number;
+    canCancel: boolean;
+}
+
+export interface StudentRooms {
+    /** Tunis day, "YYYY-MM-DD". */
+    today: string;
+    daysAhead: number;
+    maxHours: number;
+    maxComing: number;
+    cancelHours: number;
+    rooms: StudentRoom[];
+    /** Coming, or over and still to pay. */
+    bookings: StudentRoomBooking[];
+}
+
+export interface StudentRoomSlot {
+    startAt: string;
+    endAt: string;
+    free: boolean;
+}
+
+export const STUDENT_ROOMS_QUERY_KEY = ['student-rooms'] as const;
+
+export const fetchStudentRooms = () => studentGet<StudentRooms>('rooms', 'Failed to load the rooms');
+
+export const fetchStudentRoomSlots = (roomId: string, date: string) =>
+    studentGet<{ date: string; slots: StudentRoomSlot[] }>(`rooms/${roomId}/slots?date=${date}`, 'Failed to load the hours');
+
+async function studentPost<T>(path: string, body: object, errorMessage: string): Promise<T> {
+    const headers = await CommonFunction.createHeaders({ withToken: true });
+    const res = await api.post(`/api/student/${path}`, body, headers);
+    if (res.status !== HttpStatus.SuccessOK && res.status !== HttpStatus.SuccessCreated) {
+        const data = res.data as { error?: string; message?: string } | undefined;
+        throw new Error(data?.error || data?.message || errorMessage);
+    }
+    return (res.data as { data: T }).data;
+}
+
+export const bookStudentRoom = (body: { roomId: string; date: string; startAt: string; hours: number }) =>
+    studentPost<StudentRoomBooking>('rooms/book', body, 'Could not book the room');
+
+export const cancelStudentRoomBooking = (id: string) =>
+    studentPost<{ id: string }>(`rooms/bookings/${id}/cancel`, {}, 'Could not cancel the booking');
 
 export const STUDENT_CREDIT_QUERY_KEY = ['student-credit'] as const;
 

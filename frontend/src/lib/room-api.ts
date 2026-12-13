@@ -10,6 +10,8 @@ export interface RoomRecord {
     capacity: number;
     pricePerHour: number | string;
     imageUrl: string | null;
+    /** Students can book this room from their space. */
+    studentBookable?: boolean;
     createdAt: string;
     updatedAt: string;
     deletedAt?: string | null;
@@ -87,6 +89,7 @@ export async function createRoom(body: {
     capacity: number;
     pricePerHour: number;
     imageUrl?: string;
+    studentBookable?: boolean;
 }): Promise<RoomRecord> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post('/api/rooms', body, headers);
@@ -103,6 +106,7 @@ export async function updateRoom(
         capacity: number;
         pricePerHour: number;
         imageUrl: string;
+        studentBookable: boolean;
     }>,
 ): Promise<RoomRecord> {
     const headers = await CommonFunction.createHeaders({ withToken: true });

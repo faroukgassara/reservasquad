@@ -254,7 +254,7 @@ export class StudentAdminService {
             this.prisma.studentPresenceDay.count({ where: { clientId, day: { gte: start, lt: end } } }),
             this.prisma.creditClient.count({ where: { referredById: clientId, deletedAt: null } }),
             this.prisma.subscription.findFirst({
-              where: { clientId, status: 'ACTIVE', endDate: { gte: today } },
+              where: { clientId, deletedAt: null, status: 'ACTIVE', startDate: { lte: today }, endDate: { gte: today } },
               orderBy: { endDate: 'desc' },
               select: { productName: true, number: true, endDate: true, duration: true, unit: true },
             }),

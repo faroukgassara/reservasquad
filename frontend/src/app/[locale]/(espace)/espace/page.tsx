@@ -13,6 +13,7 @@ import EspaceInstallBanner, { useInstallBannerVisible } from '@/components/Organ
 import EspacePushPrompt from '@/components/Organisms/Espace/EspacePushPrompt';
 import EspaceNextChallenge from '@/components/Organisms/Espace/EspaceNextChallenge';
 import EspacePassTicket from '@/components/Organisms/Espace/EspacePassTicket';
+import EspaceRoomsHomeCard from '@/components/Organisms/Espace/EspaceRoomsHomeCard';
 import EspaceWheelHomeCard from '@/components/Organisms/Espace/EspaceWheelHomeCard';
 import EspaceOpeningHoursCard from '@/components/Organisms/Espace/EspaceOpeningHoursCard';
 import { CountUp } from '@/components/Organisms/Espace/EspaceProgress';
@@ -143,7 +144,7 @@ export default function EspaceHomePage() {
         );
     }
 
-    const { profile, points, subscription } = data;
+    const { profile, points, subscription, nextPass, canRenew } = data;
     const presence = presenceQuery.data?.enabled ? presenceQuery.data : null;
     const streak = presence?.currentStreak ?? 0;
     const ready = claimableCount(presence ?? undefined);
@@ -223,7 +224,12 @@ export default function EspaceHomePage() {
                     }
                 >
                     {hasActivePass && subscription ? (
-                        <EspacePassTicket profile={profile} subscription={subscription} />
+                        <EspacePassTicket
+                            profile={profile}
+                            subscription={subscription}
+                            nextPass={nextPass}
+                            canRenew={canRenew}
+                        />
                     ) : (
                         <motion.section
                             initial={{ opacity: 0, y: 10 }}
@@ -305,6 +311,7 @@ export default function EspaceHomePage() {
                             </Link>
                         </motion.div>
                     ) : null}
+                    <EspaceRoomsHomeCard />
                     <EspaceWheelHomeCard />
                     {/* One invitation at a time: notifications wait for the install banner. */}
                     {!installVisible ? <EspacePushPrompt /> : null}

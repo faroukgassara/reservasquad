@@ -24,6 +24,8 @@ export const ESPACE_REWARD_NOTE = 'ESPACE_REWARD';
 export const ESPACE_PRESENCE_REWARD_NOTE = 'ESPACE_PRESENCE_REWARD';
 /** Won on the student wheel — exclude from cash / money revenue. */
 export const ESPACE_WHEEL_REWARD_NOTE = 'ESPACE_WHEEL_REWARD';
+/** A room booked from the student space: money, collected at the till like any order. */
+export const ESPACE_ROOM_NOTE = 'ESPACE_ROOM';
 
 /**
  * Prefix embedded in the student pass-request QR so the till HID scanner
@@ -61,6 +63,7 @@ const RESERVED_NOTE_MARKERS = [
   ESPACE_REWARD_NOTE,
   ESPACE_PRESENCE_REWARD_NOTE,
   ESPACE_WHEEL_REWARD_NOTE,
+  ESPACE_ROOM_NOTE,
 ] as const;
 
 /** True when a note is one of the system markers that tag student-space documents. */
@@ -138,6 +141,11 @@ export function formatSaleNumber(value: number): string {
   return `S${String(value).padStart(5, '0')}`;
 }
 
+/** How the till names a debt when a whole order goes on the client's account. Found again by this name. */
+export function orderDebtLabel(number: number): string {
+  return `Commande ${formatSaleNumber(number)}`;
+}
+
 /** One calendar day (demi-journée / journée complet) — not a multi-day abonnement. */
 export function isLibraryDayPass(duration: number, unit: string | null | undefined): boolean {
   return duration === 1 && unit === 'DAY';
@@ -178,6 +186,15 @@ export function formatInvoiceNumber(
 ): string {
   if (year === null || sequence === null) return '/';
   return `${type === 'CREDIT_NOTE' ? 'AV' : 'FAC'}/${year}/${String(sequence).padStart(5, '0')}`;
+}
+
+/** The same as `orderDebtLabel`, for an invoice. */
+export function invoiceDebtLabel(invoice: {
+  type: 'INVOICE' | 'CREDIT_NOTE';
+  year: number | null;
+  sequence: number | null;
+}): string {
+  return `Facture ${formatInvoiceNumber(invoice.type, invoice.year, invoice.sequence)}`;
 }
 
 /** Prices are tax-excluded: subtotal is HT, total is TTC. */

@@ -34,7 +34,9 @@ import {
     deleteReservation,
     fetchReservations,
     fetchUnpaidSummary,
+    bookerName,
     formatMoney,
+    isStudentBooking,
     resolveReservationFormPrice,
     updateReservation,
     type ReservationRecord,
@@ -287,7 +289,7 @@ export default function ReservationsAdminPage() {
             setModalState(null);
             closeModal();
         },
-        onError: (error: Error) => openToast(tCommon('error'), error.message, { type: EToastType.ERROR }),
+        onError: (error: Error) => openToast(tCommon('error'), mapReservationConflictMessage(error.message, t), { type: EToastType.ERROR }),
     });
 
     const deleteMutation = useMutation({
@@ -298,7 +300,7 @@ export default function ReservationsAdminPage() {
             setModalState(null);
             closeModal();
         },
-        onError: (error: Error) => openToast(tCommon('error'), error.message, { type: EToastType.ERROR }),
+        onError: (error: Error) => openToast(tCommon('error'), mapReservationConflictMessage(error.message, t), { type: EToastType.ERROR }),
     });
 
     const bulkPaidMutation = useMutation({
@@ -313,7 +315,7 @@ export default function ReservationsAdminPage() {
             setModalState(null);
             closeModal();
         },
-        onError: (error: Error) => openToast(tCommon('error'), error.message, { type: EToastType.ERROR }),
+        onError: (error: Error) => openToast(tCommon('error'), mapReservationConflictMessage(error.message, t), { type: EToastType.ERROR }),
     });
 
     const bulkDeleteMutation = useMutation({
@@ -328,7 +330,7 @@ export default function ReservationsAdminPage() {
             setModalState(null);
             closeModal();
         },
-        onError: (error: Error) => openToast(tCommon('error'), error.message, { type: EToastType.ERROR }),
+        onError: (error: Error) => openToast(tCommon('error'), mapReservationConflictMessage(error.message, t), { type: EToastType.ERROR }),
     });
 
     const deleteSeriesMutation = useMutation({
@@ -341,7 +343,7 @@ export default function ReservationsAdminPage() {
             setModalState(null);
             closeModal();
         },
-        onError: (error: Error) => openToast(tCommon('error'), error.message, { type: EToastType.ERROR }),
+        onError: (error: Error) => openToast(tCommon('error'), mapReservationConflictMessage(error.message, t), { type: EToastType.ERROR }),
     });
 
     const rows = data?.data ?? [];
@@ -351,7 +353,7 @@ export default function ReservationsAdminPage() {
         [rows, checkedIds],
     );
     const unpaidSelectableIds = useMemo(
-        () => rows.filter((row) => !row.isPaid).map((row) => row.id),
+        () => rows.filter((row) => !row.isPaid && !isStudentBooking(row)).map((row) => row.id),
         [rows],
     );
     const unpaidSelectedIds = useMemo(
@@ -390,6 +392,7 @@ export default function ReservationsAdminPage() {
                     body: {
                         ...payload,
                         professorId: values.professorId || null,
+                        isPaid: isStudentBooking(modalState.reservation) ? undefined : values.isPaid,
                     },
                 });
                 return;
@@ -452,10 +455,9 @@ export default function ReservationsAdminPage() {
                     render: (_: unknown, row: ReservationRecord) => (
                         <OrganismTable.Cell
                             mainText={
-                                row.professor
-                                    ? `${row.professor.firstName} ${row.professor.lastName}`
-                                    : t('noProfessor')
+                                bookerName(row) || t('noProfessor')
                             }
+                            supportingText={isStudentBooking(row) ? t('bookedByStudent') : undefined}
                         />
                     ),
                 },

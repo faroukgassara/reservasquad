@@ -13,6 +13,8 @@ import { AuditService } from '../audit/audit.service';
 import {
   EPSILON,
   formatInvoiceNumber,
+  invoiceDebtLabel,
+  orderDebtLabel,
   formatOrderNumber,
   formatSaleNumber,
   formatSubscriptionNumber,
@@ -25,6 +27,8 @@ import { creditShare, linesShare, productShare, remainingShare, storedShare } fr
 import { formatAuditMoney } from 'src/common/utils/audit-format.util';
 import { StudentPointsService } from '../student/student-points.service';
 import { StudentPresenceService } from '../student/student-presence.service';
+import { syncRoomPayment } from '../reservation/room-order';
+import { linkAppRenewals } from './renewal-link';
 import { lockDocuments, lockPosOrder } from './row-locks';
 import { sumMoney } from 'src/common/utils/money';
 import { reduceDebts, refundPortion, reverseLinePayments, reverseUnlinkedPayments } from './refund-reversal';
@@ -846,6 +850,8 @@ export class PosOrderService {
         total: sumMoney(orderLines.map((l, idx) => round3(l.total * shares[idx]))),
       });
 
+      await syncRoomPayment(tx, dto.lines);
+      await linkAppRenewals(tx, presenceSubscriptionIds);
       await recordSaleResult(tx, request, { orderId: created.id, orderNumber: created.number });
 
       return { created, presenceSubscriptionIds, pointsAward };
@@ -1054,7 +1060,7 @@ export class PosOrderService {
                 clientId: client.id,
                 date: today,
                 amount: amount.toFixed(3),
-                description: `Commande ${formatSaleNumber(saleOrder.number)}`,
+                description: orderDebtLabel(saleOrder.number),
                 pointsShare: storedShare(
                   saleOrder.lines.some((item) => item.id === line.saleOrderLineId)
                     ? productShare(saleOrder.lines.find((item) => item.id === line.saleOrderLineId)!.product)
@@ -1141,7 +1147,7 @@ export class PosOrderService {
                 clientId: client.id,
                 date: today,
                 amount: amount.toFixed(3),
-                description: `Facture ${formatInvoiceNumber(invoice.type, invoice.year, invoice.sequence)}`,
+                description: invoiceDebtLabel(invoice),
                 pointsShare: storedShare(linesShare(invoice.lines)),
               },
               select: { id: true, amount: true },
@@ -1190,6 +1196,8 @@ export class PosOrderService {
         }
       }
 
+      await syncRoomPayment(tx, dto.lines);
+      await linkAppRenewals(tx, presenceSubscriptionIds);
       await recordSaleResult(tx, request, {
         onCredit: true,
         clientId: client.id,
@@ -1365,6 +1373,7 @@ export class PosOrderService {
         }
       }
       await reduceDebts(tx, debtReductions);
+      await syncRoomPayment(tx, refundLines);
       // Same transaction as the refund: the points the refunded part earned are taken back.
       await this.studentPointsService.reverseForRefund(
         tx,

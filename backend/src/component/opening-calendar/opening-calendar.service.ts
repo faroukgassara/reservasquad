@@ -17,6 +17,7 @@ import {
   type ResolvedDate,
   type ScheduleColor,
   type ScheduleDef,
+  type TimeRange,
   type WeekHours,
 } from './opening-calendar.rules';
 
@@ -267,6 +268,13 @@ export class OpeningCalendarService {
       days,
       schedules: schedules.filter((s) => used.has(s.id)),
     };
+  }
+
+  /** The opening hours of a Tunis date. A full day while the hours are not set up. */
+  async rangesOn(date: string): Promise<TimeRange[]> {
+    const schedules = await this.loadSchedules();
+    if (!isConfigured(schedules)) return [{ opens: '08:00', closes: '00:00' }];
+    return resolveDate(date, schedules, await this.loadRows(date, date)).ranges;
   }
 
   /** Whether the place is closed on a Tunis date. Never closed while the hours are not set up. */

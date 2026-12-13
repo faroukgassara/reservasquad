@@ -36,6 +36,7 @@ import {
     formatPosDate,
     formatSaleNumber,
     isEspaceOrderNote,
+    markSaleOrderReady,
     personName,
     toAmount,
     toDateInput,
@@ -204,6 +205,15 @@ export default function PosSaleOrderPage() {
         onError,
     });
 
+    const readyMutation = useMutation({
+        mutationFn: () => markSaleOrderReady(orderId),
+        onSuccess: () => {
+            refresh();
+            openToast(tCommon('success'), t('readySent'), { type: EToastType.SUCCESS });
+        },
+        onError,
+    });
+
     const invoiceMutation = useMutation({
         mutationFn: () => createInvoiceFromSaleOrder(orderId),
         onSuccess: (invoice) => {
@@ -302,7 +312,7 @@ export default function PosSaleOrderPage() {
             return (
                 <ConfirmationModal
                     title={t('cancel')}
-                    description={t('cancelConfirm')}
+                    description={order?.onAccount ? t('cancelConfirmAccount') : t('cancelConfirm')}
                     submitBtnText={t('cancel')}
                     cancelBtnText={tCommon('return')}
                     onSubmit={() => runAction('cancel')}
@@ -343,8 +353,11 @@ export default function PosSaleOrderPage() {
         />
     );
 
-    const busy = saveMutation.isPending || actionMutation.isPending || invoiceMutation.isPending;
+    const busy = saveMutation.isPending || actionMutation.isPending || invoiceMutation.isPending || readyMutation.isPending;
     const amountPaid = toAmount(order?.amountPaid);
+    // What the till really took: a debt on the account is removed by cancelling, money has to be refunded.
+    const onAccount = order?.onAccount ?? 0;
+    const collected = amountPaid - onAccount;
     const title = order ? formatSaleNumber(order.number) : t('newTitle');
 
     const actionButtons = (
@@ -357,6 +370,17 @@ export default function PosSaleOrderPage() {
                     text={t('confirm')}
                     disabled={busy}
                     onClick={requestConfirm}
+                />
+            ) : null}
+            {order?.note === 'ESPACE_BUVETTE' && status === 'CONFIRMED' && amountPaid < toAmount(order.total) ? (
+                <Button
+                    id="sale-ready"
+                    type={EButtonType.primary}
+                    size={EButtonSize.small}
+                    text={order.readyAt ? t('isReady') : t('markReady')}
+                    isLoading={readyMutation.isPending}
+                    disabled={busy || Boolean(order.readyAt)}
+                    onClick={() => readyMutation.mutate()}
                 />
             ) : null}
             {status === 'CONFIRMED' && !activeInvoice ? (
@@ -386,7 +410,7 @@ export default function PosSaleOrderPage() {
             {/* Unpaid orders, or student rewards not handed over yet (cancelling gives the points back). */}
             {order &&
             status !== 'CANCELLED' &&
-            (amountPaid === 0 ||
+            (collected < 0.0005 ||
                 (['ESPACE_REWARD', 'ESPACE_PRESENCE_REWARD', 'ESPACE_WHEEL_REWARD'].includes(order.note ?? '') &&
                     !order.handedOverAt)) ? (
                 <Button

@@ -131,6 +131,19 @@ export class PosSaleOrderController {
     }
   }
 
+  @Post(':id/ready')
+  // The cashier also prepares the snack-bar orders.
+  @Roles({ roles: ['ADMIN', 'USER'] })
+  @swagger.ApiOperation({ summary: 'Tell the student their snack-bar order is ready (once)' })
+  async markReady(@Res() res: Response, @Req() req: IRequest, @Param('id') id: string) {
+    try {
+      const data = await this.saleOrderService.markReady(id, req.user?.id);
+      return res.status(HttpStatus.OK).json({ statusCode: HttpStatus.OK, data });
+    } catch (error: unknown) {
+      return sendCaughtError(res, error);
+    }
+  }
+
   @Post(':id/hand-over')
   // Cashiers at the register (payable documents, reward hand-over).
   @Roles({ roles: ['ADMIN', 'USER'] })

@@ -28,7 +28,7 @@ suite('permanent deletion keeps financial history', () => {
     const audit = { log: async () => undefined } as never;
     credits = new CreditService(prisma, audit, { get: () => ({}) } as never);
     catalog = new PosCatalogService(prisma, {} as never, audit);
-    saleOrders = new PosSaleOrderService(prisma, audit, {} as never);
+    saleOrders = new PosSaleOrderService(prisma, audit, {} as never, {} as never);
     professors = new ProfessorService(prisma);
   });
 

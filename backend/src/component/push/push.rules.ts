@@ -32,7 +32,10 @@ export type StudentInboxType =
   | 'STUDENT_FEEDBACK_UPDATE'
   | 'STUDENT_REWARD_READY'
   | 'STUDENT_DEMI_JOUR_END'
-  | 'STUDENT_ANNOUNCEMENT';
+  | 'STUDENT_ANNOUNCEMENT'
+  | 'STUDENT_PASS_ENDING'
+  | 'STUDENT_ORDER_READY'
+  | 'STUDENT_ROOM_CHANGED';
 
 export interface PushPayload {
   title: string;

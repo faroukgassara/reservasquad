@@ -25,6 +25,24 @@ export interface ReservationRecord {
     updatedAt: string;
     room?: Pick<RoomRecord, 'id' | 'name' | 'capacity' | 'pricePerHour'>;
     professor?: Pick<ProfessorRecord, 'id' | 'firstName' | 'lastName' | 'specialPrice'> | null;
+    /** Booked by a student from their space: no professor, and paid at the till with its order. */
+    clientId?: string | null;
+    client?: { id: string; firstName: string; lastName: string } | null;
+    saleOrderId?: string | null;
+    saleOrder?: { id: string; number: number; status: string } | null;
+}
+
+type Booker = { firstName?: string; lastName?: string };
+
+/** Who the booking is for: its professor, or the student who booked it. Empty when there is neither. */
+export function bookerName(booking: { professor?: Booker | null; client?: Booker | null }): string {
+    const booker = booking.professor ?? booking.client;
+    return booker ? `${booker.firstName ?? ''} ${booker.lastName ?? ''}`.trim() : '';
+}
+
+/** Booked by a student: the till says when it is paid, never a hand change. */
+export function isStudentBooking(booking?: { clientId?: string | null; saleOrderId?: string | null } | null): boolean {
+    return Boolean(booking?.clientId || booking?.saleOrderId);
 }
 
 export interface PaginatedReservations {

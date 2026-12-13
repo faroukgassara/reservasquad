@@ -16,6 +16,7 @@ import {
     fetchDeletedReservations,
     hardDeleteReservation,
     restoreReservation,
+    bookerName,
     formatMoney,
     type ReservationRecord,
 } from '@/lib/reservation-api';
@@ -316,7 +317,8 @@ export default function RecycleBinView() {
                 closeModal();
             },
             onError: (error: Error) => {
-                openToast(tCommon('error'), error.message, { type: EToastType.ERROR });
+                const message = conflictHandler ? conflictHandler(error) : error.message;
+                openToast(tCommon('error'), message, { type: EToastType.ERROR });
             },
         });
 
@@ -442,9 +444,7 @@ export default function RecycleBinView() {
                     render: (_: unknown, row: DeletedReservation) => (
                         <OrganismTable.Cell
                             mainText={
-                                row.professor
-                                    ? `${row.professor.firstName} ${row.professor.lastName}`
-                                    : '—'
+                                bookerName(row) || '—'
                             }
                         />
                     ),

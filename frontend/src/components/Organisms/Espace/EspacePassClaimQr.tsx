@@ -13,6 +13,8 @@ interface EspacePassClaimQrProps {
     total: number;
     qrPayload: string;
     expiresAt: string | null;
+    /** Extra line under the pass name, e.g. when a renewal starts. */
+    detail?: string | null;
 }
 
 export default function EspacePassClaimQr({
@@ -20,6 +22,7 @@ export default function EspacePassClaimQr({
     total,
     qrPayload,
     expiresAt,
+    detail = null,
 }: Readonly<EspacePassClaimQrProps>) {
     const t = useTranslations('espace.enter');
     const [dataUrl, setDataUrl] = useState<string | null>(null);
@@ -81,6 +84,11 @@ export default function EspacePassClaimQr({
                 <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="block">
                     {productName}
                 </Label>
+                {detail ? (
+                    <Label variant={EVariantLabel.caption} color="text-gray-500" className="mt-0.5 block">
+                        {detail}
+                    </Label>
+                ) : null}
                 <Label as="p" variant={EVariantLabel.h5} color="text-primary-500" className="mt-1 block tabular-nums">
                     {formatMoney(total)}
                 </Label>

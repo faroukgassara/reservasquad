@@ -25,6 +25,7 @@ import {
 import { AuditService } from '../audit/audit.service';
 import { NotificationService } from '../notification/notification.service';
 import { StudentPresenceService } from '../student/student-presence.service';
+import { noLaterPass } from '../student/student-pass-today';
 import { StudentPointsService } from '../student/student-points.service';
 import {
   addDays,
@@ -43,6 +44,7 @@ import {
   isReservedNote,
   staffNote,
 } from './pos.utils';
+import { linkAppRenewals } from './renewal-link';
 import { allocateSubscriptionNumber } from './subscription-number';
 import { formatAuditDate, formatAuditMoney } from 'src/common/utils/audit-format.util';
 
@@ -754,9 +756,9 @@ export class PosSubscriptionService {
       throw new BadRequestException('Only draft subscriptions can be activated');
     }
     const activatedAt = new Date();
-    await this.prismaService.subscription.update({
-      where: { id },
-      data: { status: 'ACTIVE', activatedAt },
+    await this.prismaService.$transaction(async (tx) => {
+      await tx.subscription.update({ where: { id }, data: { status: 'ACTIVE', activatedAt } });
+      await linkAppRenewals(tx, [id]);
     });
     await this.presenceService.recordFromActivatedSubscription({
       id: subscription.id,
@@ -1086,6 +1088,8 @@ export class PosSubscriptionService {
           gte: tomorrow,
           lte: tomorrowEnd,
         },
+        // Someone whose next pass is already paid has nothing to renew.
+        client: noLaterPass(tomorrow),
       },
       include: {
         client: { select: clientSelect },

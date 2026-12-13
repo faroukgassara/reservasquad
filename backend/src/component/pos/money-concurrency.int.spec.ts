@@ -31,7 +31,7 @@ suite('money paths under concurrent requests', () => {
     const points = new StudentPointsService(prisma);
     const presence = { recordFromActivatedSubscription: async () => undefined } as never;
     orders = new PosOrderService(prisma, audit, points, presence);
-    saleOrders = new PosSaleOrderService(prisma, audit, points);
+    saleOrders = new PosSaleOrderService(prisma, audit, points, {} as never);
     credits = new CreditService(prisma, audit, { get: () => ({}) } as never);
   });
 

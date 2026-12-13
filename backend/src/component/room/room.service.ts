@@ -49,6 +49,7 @@ export class RoomService {
         capacity: dto.capacity,
         pricePerHour: dto.pricePerHour,
         imageUrl,
+        ...(dto.studentBookable !== undefined && { studentBookable: dto.studentBookable }),
       },
     });
   }
@@ -59,6 +60,7 @@ export class RoomService {
       ...(dto.name !== undefined && { name: dto.name.trim() }),
       ...(dto.capacity !== undefined && { capacity: dto.capacity }),
       ...(dto.pricePerHour !== undefined && { pricePerHour: dto.pricePerHour }),
+      ...(dto.studentBookable !== undefined && { studentBookable: dto.studentBookable }),
     };
     if (dto.imageUrl !== undefined) {
       data.imageUrl = await this.resolveImage(dto.imageUrl);

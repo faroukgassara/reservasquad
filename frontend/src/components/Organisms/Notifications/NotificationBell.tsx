@@ -37,6 +37,7 @@ function formatWhen(iso: string): string {
 /** The screen a staff notification is about, when it names one. */
 function notificationHref({ type, data }: AppNotification): string | null {
     if (type === 'STUDENT_FEEDBACK_SUBMITTED') return Routes.Feedback.index;
+    if (type === 'STUDENT_ROOM_BOOKED') return Routes.Reservations.index;
     if (type === 'PROFESSOR_RESERVATION_CREATED') {
         return data?.professorId ? Routes.Professors.show(data.professorId) : Routes.Reservations.index;
     }

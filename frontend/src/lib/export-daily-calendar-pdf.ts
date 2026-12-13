@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import type { ReservationRecord } from '@/lib/reservation-api';
+import { bookerName, type ReservationRecord } from '@/lib/reservation-api';
 import type { RoomRecord } from '@/lib/room-api';
 import { startOfDay } from '@/lib/date-utils';
 
@@ -49,9 +49,8 @@ function lastTableY(doc: DocWithAutoTable, fallback: number): number {
 }
 
 function reservationLabel(event: ReservationRecord): string {
-    if (event.professor) {
-        return `${event.professor.firstName} ${event.professor.lastName}`.trim();
-    }
+    const booker = bookerName(event);
+    if (booker) return booker;
     if (event.title?.trim()) return event.title.trim();
     return 'Réservé';
 }

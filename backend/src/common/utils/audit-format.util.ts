@@ -54,6 +54,15 @@ export function formatProfessorName(
   return full ? `Prof. ${full}` : 'Sans professeur';
 }
 
+/** Who a room is booked for: a student (booked from their space) or a professor. */
+export function formatBooker(reservation: {
+  professor?: { firstName?: string | null; lastName?: string | null } | null;
+  client?: { firstName: string; lastName: string } | null;
+}): string {
+  if (reservation.client) return `Étudiant ${reservation.client.firstName} ${reservation.client.lastName}`.trim();
+  return formatProfessorName(reservation.professor);
+}
+
 export function formatReservationSlot(startAt: Date, endAt: Date): string {
   const dStart = new Date(startAt);
   const dEnd = new Date(endAt);

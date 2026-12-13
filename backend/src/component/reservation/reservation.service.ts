@@ -29,11 +29,15 @@ import {
   formatAuditDateTime,
   formatAuditMoney,
   formatAuditTime,
+  formatBooker,
   formatProfessorName,
   formatReservationLabel,
   formatReservationSlot,
 } from 'src/common/utils/audit-format.util';
+import { roomCancelledPush, roomMovedPush } from '../push/push.messages';
+import { PushService } from '../push/push.service';
 import { refusingOverlaps } from './overlap';
+import { cancelRoomOrder, createRoomOrder, roomOrderLine, updateRoomOrder, type CancelledOrder } from './room-order';
 import {
   tunisDayKey,
   tunisDayRange,
@@ -46,6 +50,9 @@ import {
 const reservationInclude = {
   room: true,
   professor: true,
+  // Booked from the student space: shown in place of the professor, and paid through its order.
+  client: { select: { id: true, firstName: true, lastName: true } },
+  saleOrder: { select: { id: true, number: true, status: true } },
   createdBy: {
     select: {
       id: true,
@@ -56,12 +63,103 @@ const reservationInclude = {
   },
 } as const;
 
+type BookingRow = Prisma.ReservationGetPayload<{ include: typeof reservationInclude }>;
+type Tx = Prisma.TransactionClient;
+
+const isStudentBooking = (row: { clientId: string | null; saleOrderId: string | null }) =>
+  Boolean(row.clientId || row.saleOrderId);
+
 @Injectable()
 export class ReservationService {
   constructor(
     private readonly prismaService: PrismaService,
     private readonly auditService: AuditService,
+    private readonly pushService: PushService,
   ) {}
+
+  /** A student booked this room and it is still to come: tell them it moved (or is back) or was cancelled. */
+  private tellStudent(booking: BookingRow, change: 'moved' | 'cancelled', refundDue = false) {
+    if (!booking.clientId || booking.endAt <= new Date()) return;
+    const when = roomOrderLine(booking.room.name, booking.startAt, booking.endAt);
+    this.pushService.notifyClient(
+      booking.clientId,
+      change === 'moved'
+        ? roomMovedPush(booking.id, when)
+        : roomCancelledPush(booking.id, when, refundDue),
+    );
+  }
+
+  /** Cancelled or deleted: the order the till was waiting for goes with the booking. */
+  private async releaseOrders(tx: Tx, bookings: BookingRow[]) {
+    const orderIds = bookings.flatMap((row) => (row.status === EReservationStatus.CONFIRMED && row.saleOrderId) || []);
+    const released = new Map<string, CancelledOrder>();
+    // Always in the same order, so two requests cannot wait on each other.
+    for (const id of orderIds.sort()) released.set(id, await cancelRoomOrder(tx, id));
+    return released;
+  }
+
+  /** Once that is saved. `bookings` as they were before: the ones already cancelled are not told again. */
+  private async afterRelease(bookings: BookingRow[], released: Map<string, CancelledOrder>, actorId?: string) {
+    for (const booking of bookings) {
+      if (booking.status !== EReservationStatus.CONFIRMED) continue;
+      const order = released.get(booking.saleOrderId ?? '');
+      for (const credit of order?.credits ?? []) {
+        await this.auditService.log({
+          entityType: 'CREDIT',
+          entityId: credit.id,
+          action: 'DELETE',
+          userId: actorId,
+          summary: `Crédit supprimé avec la réservation annulée : ${formatBooker(booking)} · Montant : ${formatAuditMoney(credit.amount)}`,
+          metadata: { creditId: credit.id, amount: credit.amount, reservationId: booking.id },
+        });
+      }
+      this.tellStudent(booking, 'cancelled', order?.refundDue);
+    }
+  }
+
+  /** Cancelling took the order away: a new booking is needed rather than a room nobody pays. */
+  private assertOrderAlive(booking: BookingRow) {
+    if (!isStudentBooking(booking)) return;
+    const lost = booking.saleOrder ? booking.saleOrder.status === 'CANCELLED' : Number(booking.price) > 0;
+    if (lost) throw new BadRequestException('Its order was cancelled: make a new booking');
+  }
+
+  /** A student's booking and its order change together; the price only moves while nothing is paid. */
+  private async updateStudentBooking(
+    tx: Tx,
+    existing: BookingRow,
+    data: Prisma.ReservationUncheckedUpdateManyInput,
+    next: { room: Room; startAt: Date; endAt: Date; status: EReservationStatus },
+    actorId?: string,
+  ) {
+    let released = new Map<string, CancelledOrder>();
+    let order: { saleOrderId?: string; price: number; isPaid?: boolean } = { price: Number(existing.price) };
+    if (next.status === EReservationStatus.CANCELLED) {
+      released = await this.releaseOrders(tx, [existing]);
+    } else {
+      const wanted = data.price === undefined ? order.price : Number(data.price);
+      const name = roomOrderLine(next.room.name, next.startAt, next.endAt);
+      if (existing.saleOrderId) {
+        order = await updateRoomOrder(tx, existing.saleOrderId, name, wanted);
+      } else if (wanted > 0 && existing.clientId) {
+        // It was free and now has a price: the till needs an order to collect it.
+        const created = await createRoomOrder(tx, { clientId: existing.clientId, salespersonId: actorId, name, price: wanted });
+        order = { saleOrderId: created.id, price: wanted, isPaid: false };
+      }
+    }
+    const claimed = await tx.reservation.updateMany({
+      // Cancelled by the student since it was read: saving must not bring it back.
+      where: { id: existing.id, status: existing.status, deletedAt: null },
+      data: {
+        ...data,
+        ...order,
+        ...(order.isPaid !== undefined && order.isPaid !== existing.isPaid && { paidAt: order.isPaid ? new Date() : null }),
+      },
+    });
+    if (claimed.count !== 1) throw new ConflictException('This booking changed meanwhile: reload it');
+    const updated = await tx.reservation.findUniqueOrThrow({ where: { id: existing.id }, include: reservationInclude });
+    return { updated, released };
+  }
 
   private assertValidRange(startAt: Date, endAt: Date) {
     if (!(startAt instanceof Date) || Number.isNaN(startAt.getTime())) {
@@ -295,7 +393,7 @@ export class ReservationService {
     const paymentLabel = created.isPaid
       ? `Payée le ${formatAuditDateTime(created.paidAt || new Date())}`
       : 'Non payée';
-    const summary = `Réservation créée : ${formatProfessorName(created.professor)} · ${formatReservationLabel(created)} · Montant : ${formatAuditMoney(created.price)} · ${paymentLabel}`;
+    const summary = `Réservation créée : ${formatBooker(created)} · ${formatReservationLabel(created)} · Montant : ${formatAuditMoney(created.price)} · ${paymentLabel}`;
 
     await this.auditService.log({
       entityType: 'RESERVATION',
@@ -308,7 +406,7 @@ export class ReservationService {
         roomId: created.roomId,
         roomName: created.room.name,
         professorId: created.professorId,
-        professorName: formatProfessorName(created.professor),
+        professorName: formatBooker(created),
         startAt: created.startAt,
         endAt: created.endAt,
         price: Number(created.price),
@@ -425,7 +523,7 @@ export class ReservationService {
     const totalSeriesAmount = created.reduce((sum, r) => sum + Number(r.price), 0);
     const freqLabel = dto.frequency === 'WEEKLY' ? 'hebdomadaire' : 'mensuelle';
     const firstOcc = created[0];
-    const seriesSummary = `Série de ${created.length} réservations créée (${freqLabel} jusqu'au ${formatAuditDate(dto.until)}) : ${formatProfessorName(firstOcc.professor)} · Salle ${firstOcc.room.name} [${formatAuditTime(firstOcc.startAt)} à ${formatAuditTime(firstOcc.endAt)}] · Total estimé : ${formatAuditMoney(totalSeriesAmount)}`;
+    const seriesSummary = `Série de ${created.length} réservations créée (${freqLabel} jusqu'au ${formatAuditDate(dto.until)}) : ${formatBooker(firstOcc)} · Salle ${firstOcc.room.name} [${formatAuditTime(firstOcc.startAt)} à ${formatAuditTime(firstOcc.endAt)}] · Total estimé : ${formatAuditMoney(totalSeriesAmount)}`;
 
     await this.auditService.log({
       entityType: 'RESERVATION',
@@ -439,7 +537,7 @@ export class ReservationService {
         frequency: dto.frequency,
         until: dto.until,
         room: firstOcc.room.name,
-        professor: formatProfessorName(firstOcc.professor),
+        professor: formatBooker(firstOcc),
         totalAmount: totalSeriesAmount,
       },
     });
@@ -462,7 +560,7 @@ export class ReservationService {
       data: { deletedAt: new Date() },
     });
 
-    const deleteSeriesSummary = `Suppression de ${result.count} occurrence(s) future(s) de la série à partir du ${formatAuditDate(existing.startAt)} : ${formatProfessorName(existing.professor)} · Salle ${existing.room.name}`;
+    const deleteSeriesSummary = `Suppression de ${result.count} occurrence(s) future(s) de la série à partir du ${formatAuditDate(existing.startAt)} : ${formatBooker(existing)} · Salle ${existing.room.name}`;
 
     await this.auditService.log({
       entityType: 'RESERVATION',
@@ -475,7 +573,7 @@ export class ReservationService {
         fromReservationId: id,
         deleted: result.count,
         room: existing.room.name,
-        professor: formatProfessorName(existing.professor),
+        professor: formatBooker(existing),
       },
     });
 
@@ -488,6 +586,13 @@ export class ReservationService {
     actorId?: string,
   ): Promise<Reservation> {
     const existing = await this.getReservationById(id);
+    const ofStudent = isStudentBooking(existing);
+    if (ofStudent && dto.professorId) {
+      throw new BadRequestException('This room was booked by a student: it has no professor');
+    }
+    if (ofStudent && dto.isPaid !== undefined && dto.isPaid !== existing.isPaid) {
+      throw new BadRequestException('This booking is paid at the till, with its order');
+    }
     const startAt = dto.startAt ? new Date(dto.startAt) : existing.startAt;
     const endAt = dto.endAt ? new Date(dto.endAt) : existing.endAt;
     this.assertValidRange(startAt, endAt);
@@ -507,6 +612,10 @@ export class ReservationService {
         ? await this.assertProfessorExists(dto.professorId)
         : existing.professor;
     const status = dto.status ?? existing.status;
+    const cancelling = existing.status === EReservationStatus.CONFIRMED && status === EReservationStatus.CANCELLED;
+    if (existing.status === EReservationStatus.CANCELLED && status === EReservationStatus.CONFIRMED) {
+      this.assertOrderAlive(existing);
+    }
     await this.assertNoConflicts({
       roomId,
       professorId,
@@ -516,7 +625,13 @@ export class ReservationService {
       status,
     });
 
+    // Only moved (same room, same teacher, as long): the price stays, whether staff typed it or a student was told it.
+    const keepsPrice =
+      roomId === existing.roomId &&
+      professorId === existing.professorId &&
+      endAt.getTime() - startAt.getTime() === existing.endAt.getTime() - existing.startAt.getTime();
     const shouldRecalcPrice =
+      !keepsPrice &&
       dto.price === undefined &&
       (dto.roomId !== undefined ||
         dto.startAt !== undefined ||
@@ -527,30 +642,43 @@ export class ReservationService {
       professor = await this.assertProfessorExists(professorId);
     }
 
-    const updated = await refusingOverlaps(() => this.prismaService.reservation.update({
-      where: { id },
-      data: {
-        ...(dto.title !== undefined && { title: dto.title?.trim() || null }),
-        ...(dto.roomId !== undefined && { roomId: dto.roomId }),
-        ...(dto.professorId !== undefined && {
-          professorId: dto.professorId || null,
-        }),
-        ...(dto.startAt !== undefined && { startAt }),
-        ...(dto.endAt !== undefined && { endAt }),
-        ...(dto.price !== undefined && {
-          price: this.resolvePrice(room, startAt, endAt, dto.price, professor),
-        }),
-        ...(shouldRecalcPrice && {
-          price: this.calculatePrice(room, startAt, endAt, professor),
-        }),
-        ...(dto.isPaid !== undefined && { isPaid: dto.isPaid }),
-        ...(dto.isPaid === true && !existing.isPaid && { paidAt: new Date() }),
-        ...(dto.isPaid === false && { paidAt: null }),
-        ...(dto.status !== undefined && { status: dto.status }),
-        ...(dto.notes !== undefined && { notes: dto.notes?.trim() || null }),
-      },
-      include: reservationInclude,
-    }));
+    const data: Prisma.ReservationUncheckedUpdateManyInput = {
+      ...(dto.title !== undefined && { title: dto.title?.trim() || null }),
+      ...(dto.roomId !== undefined && { roomId: dto.roomId }),
+      ...(dto.professorId !== undefined && {
+        professorId: dto.professorId || null,
+      }),
+      ...(dto.startAt !== undefined && { startAt }),
+      ...(dto.endAt !== undefined && { endAt }),
+      ...(dto.price !== undefined && {
+        price: this.resolvePrice(room, startAt, endAt, dto.price, professor),
+      }),
+      ...(shouldRecalcPrice && {
+        price: this.calculatePrice(room, startAt, endAt, professor),
+      }),
+      ...(dto.isPaid !== undefined && !ofStudent && { isPaid: dto.isPaid }),
+      ...(dto.isPaid === true && !existing.isPaid && { paidAt: new Date() }),
+      ...(dto.isPaid === false && !ofStudent && { paidAt: null }),
+      ...(dto.status !== undefined && { status: dto.status }),
+      ...(dto.notes !== undefined && { notes: dto.notes?.trim() || null }),
+    };
+    const { updated, released } = await refusingOverlaps(async () =>
+      ofStudent
+        ? this.prismaService.$transaction((tx) =>
+            this.updateStudentBooking(tx, existing, data, { room, startAt, endAt, status }, actorId),
+          )
+        : {
+            updated: await this.prismaService.reservation.update({ where: { id }, data, include: reservationInclude }),
+            released: new Map<string, CancelledOrder>(),
+          },
+    );
+    const moved =
+      existing.roomId !== updated.roomId ||
+      existing.startAt.getTime() !== updated.startAt.getTime() ||
+      existing.endAt.getTime() !== updated.endAt.getTime();
+    const isBack = existing.status === EReservationStatus.CANCELLED;
+    if (cancelling) await this.afterRelease([existing], released, actorId);
+    else if ((moved || isBack) && updated.status === EReservationStatus.CONFIRMED) this.tellStudent(updated, 'moved');
 
     const changes: string[] = [];
     if (existing.roomId !== updated.roomId) {
@@ -584,7 +712,7 @@ export class ReservationService {
     }
 
     let summary = '';
-    const profLabel = formatProfessorName(updated.professor);
+    const profLabel = formatBooker(updated);
     const resLabel = formatReservationLabel(updated);
     const priceLabel = formatAuditMoney(updated.price);
 
@@ -616,7 +744,7 @@ export class ReservationService {
         roomId: updated.roomId,
         roomName: updated.room.name,
         professorId: updated.professorId,
-        professorName: formatProfessorName(updated.professor),
+        professorName: formatBooker(updated),
         startAt: updated.startAt,
         endAt: updated.endAt,
         price: Number(updated.price),
@@ -801,14 +929,15 @@ export class ReservationService {
   }
 
   async cancelReservation(id: string, actorId?: string) {
-    await this.getReservationById(id);
-    const cancelled = await this.prismaService.reservation.update({
-      where: { id },
-      data: { status: EReservationStatus.CANCELLED },
-      include: reservationInclude,
+    const existing = await this.getReservationById(id);
+    const { cancelled, released } = await this.prismaService.$transaction(async (tx) => {
+      const released = await this.releaseOrders(tx, [existing]);
+      const data = { status: EReservationStatus.CANCELLED };
+      return { released, cancelled: await tx.reservation.update({ where: { id }, data, include: reservationInclude }) };
     });
+    await this.afterRelease([existing], released, actorId);
 
-    const summary = `Réservation annulée : ${formatProfessorName(cancelled.professor)} · ${formatReservationLabel(cancelled)} · Montant : ${formatAuditMoney(cancelled.price)} · Statut paiement : ${cancelled.isPaid ? 'Payée' : 'Non payée'}`;
+    const summary = `Réservation annulée : ${formatBooker(cancelled)} · ${formatReservationLabel(cancelled)} · Montant : ${formatAuditMoney(cancelled.price)} · Statut paiement : ${cancelled.isPaid ? 'Payée' : 'Non payée'}`;
 
     await this.auditService.log({
       entityType: 'RESERVATION',
@@ -819,7 +948,7 @@ export class ReservationService {
       metadata: {
         reservationId: cancelled.id,
         room: cancelled.room.name,
-        professor: formatProfessorName(cancelled.professor),
+        professor: formatBooker(cancelled),
         startAt: cancelled.startAt,
         endAt: cancelled.endAt,
         price: Number(cancelled.price),
@@ -831,14 +960,15 @@ export class ReservationService {
   }
 
   async deleteReservation(id: string, actorId?: string) {
-    await this.getReservationById(id);
-    const deleted = await this.prismaService.reservation.update({
-      where: { id },
-      data: { deletedAt: new Date() },
-      include: reservationInclude,
+    const existing = await this.getReservationById(id);
+    const { deleted, released } = await this.prismaService.$transaction(async (tx) => {
+      const released = await this.releaseOrders(tx, [existing]);
+      const data = { deletedAt: new Date() };
+      return { released, deleted: await tx.reservation.update({ where: { id }, data, include: reservationInclude }) };
     });
+    await this.afterRelease([existing], released, actorId);
 
-    const summary = `Réservation déplacée dans la corbeille : ${formatProfessorName(deleted.professor)} · ${formatReservationLabel(deleted)} · Montant : ${formatAuditMoney(deleted.price)}`;
+    const summary = `Réservation déplacée dans la corbeille : ${formatBooker(deleted)} · ${formatReservationLabel(deleted)} · Montant : ${formatAuditMoney(deleted.price)}`;
 
     await this.auditService.log({
       entityType: 'RESERVATION',
@@ -849,7 +979,7 @@ export class ReservationService {
       metadata: {
         reservationId: deleted.id,
         room: deleted.room.name,
-        professor: formatProfessorName(deleted.professor),
+        professor: formatBooker(deleted),
         startAt: deleted.startAt,
         endAt: deleted.endAt,
         price: Number(deleted.price),
@@ -870,22 +1000,27 @@ export class ReservationService {
       return { deleted: 0 };
     }
 
-    const result = await this.prismaService.reservation.updateMany({
-      where: { id: { in: targeted.map((r) => r.id) }, deletedAt: null },
-      data: { deletedAt: new Date() },
+    const { released, result } = await this.prismaService.$transaction(async (tx) => {
+      const released = await this.releaseOrders(tx, targeted);
+      const result = await tx.reservation.updateMany({
+        where: { id: { in: targeted.map((r) => r.id) }, deletedAt: null },
+        data: { deletedAt: new Date() },
+      });
+      return { released, result };
     });
+    await this.afterRelease(targeted, released, actorId);
 
     const totalAmount = targeted.reduce((sum, r) => sum + Number(r.price), 0);
 
     let summary = '';
     if (targeted.length === 1) {
       const single = targeted[0];
-      summary = `Réservation déplacée dans la corbeille : ${formatProfessorName(single.professor)} · ${formatReservationLabel(single)} · Montant : ${formatAuditMoney(single.price)}`;
+      summary = `Réservation déplacée dans la corbeille : ${formatBooker(single)} · ${formatReservationLabel(single)} · Montant : ${formatAuditMoney(single.price)}`;
     } else {
       const itemsDetail = targeted
         .map(
           (r) =>
-            `${formatProfessorName(r.professor)} (${r.room.name}, ${formatAuditDate(r.startAt)} : ${formatAuditMoney(r.price)})`,
+            `${formatBooker(r)} (${r.room.name}, ${formatAuditDate(r.startAt)} : ${formatAuditMoney(r.price)})`,
         )
         .join(' ; ');
       const truncatedDetail =
@@ -905,7 +1040,7 @@ export class ReservationService {
         ids: targeted.map((r) => r.id),
         reservations: targeted.map((r) => ({
           id: r.id,
-          professor: formatProfessorName(r.professor),
+          professor: formatBooker(r),
           room: r.room.name,
           startAt: r.startAt,
           endAt: r.endAt,
@@ -945,6 +1080,7 @@ export class ReservationService {
 
   async restoreReservation(id: string, actorId?: string) {
     const existing = await this.getDeletedReservationById(id);
+    if (existing.status === EReservationStatus.CONFIRMED) this.assertOrderAlive(existing);
     await this.assertNoConflicts({
       roomId: existing.roomId,
       professorId: existing.professorId,
@@ -958,8 +1094,9 @@ export class ReservationService {
       data: { deletedAt: null },
       include: reservationInclude,
     }));
+    if (restored.status === EReservationStatus.CONFIRMED) this.tellStudent(restored, 'moved');
 
-    const summary = `Réservation restaurée : ${formatProfessorName(restored.professor)} · ${formatReservationLabel(restored)} · Montant : ${formatAuditMoney(restored.price)} · ${restored.isPaid ? 'Payée' : 'Non payée'}`;
+    const summary = `Réservation restaurée : ${formatBooker(restored)} · ${formatReservationLabel(restored)} · Montant : ${formatAuditMoney(restored.price)} · ${restored.isPaid ? 'Payée' : 'Non payée'}`;
 
     await this.auditService.log({
       entityType: 'RESERVATION',
@@ -970,7 +1107,7 @@ export class ReservationService {
       metadata: {
         reservationId: restored.id,
         room: restored.room.name,
-        professor: formatProfessorName(restored.professor),
+        professor: formatBooker(restored),
         startAt: restored.startAt,
         endAt: restored.endAt,
         price: Number(restored.price),
@@ -982,12 +1119,16 @@ export class ReservationService {
 
   async hardDeleteReservation(id: string, actorId?: string) {
     const existing = await this.getDeletedReservationById(id);
+    // An order still open here was paid: without its booking, a refund would ask for the money again.
+    if (existing.saleOrder?.status === 'CONFIRMED') {
+      throw new BadRequestException('This booking is paid: refund it at the till before deleting it for good');
+    }
     const removed = await this.prismaService.reservation.delete({
       where: { id },
       include: reservationInclude,
     });
 
-    const summary = `Réservation supprimée définitivement : ${formatProfessorName(existing.professor)} · ${formatReservationLabel(existing)} · Montant : ${formatAuditMoney(existing.price)}`;
+    const summary = `Réservation supprimée définitivement : ${formatBooker(existing)} · ${formatReservationLabel(existing)} · Montant : ${formatAuditMoney(existing.price)}`;
 
     await this.auditService.log({
       entityType: 'RESERVATION',
@@ -998,7 +1139,7 @@ export class ReservationService {
       metadata: {
         reservationId: existing.id,
         room: existing.room.name,
-        professor: formatProfessorName(existing.professor),
+        professor: formatBooker(existing),
         startAt: existing.startAt,
         endAt: existing.endAt,
         price: Number(existing.price),
@@ -1016,6 +1157,8 @@ export class ReservationService {
         id: { in: uniqueIds },
         deletedAt: null,
         isPaid: false,
+        // Rooms booked by students are paid at the till, with their order.
+        clientId: null,
       },
       include: reservationInclude,
     });
@@ -1039,12 +1182,12 @@ export class ReservationService {
     let summary = '';
     if (targeted.length === 1) {
       const single = targeted[0];
-      summary = `Paiement validé : ${formatProfessorName(single.professor)} · ${formatReservationLabel(single)} · Montant : ${formatAuditMoney(single.price)} · Date de paiement : ${paidDateLabel}`;
+      summary = `Paiement validé : ${formatBooker(single)} · ${formatReservationLabel(single)} · Montant : ${formatAuditMoney(single.price)} · Date de paiement : ${paidDateLabel}`;
     } else {
       const itemsDetail = targeted
         .map(
           (r) =>
-            `${formatProfessorName(r.professor)} (${r.room.name}, ${formatAuditDate(r.startAt)} : ${formatAuditMoney(r.price)})`,
+            `${formatBooker(r)} (${r.room.name}, ${formatAuditDate(r.startAt)} : ${formatAuditMoney(r.price)})`,
         )
         .join(' ; ');
       const truncatedDetail =
@@ -1064,7 +1207,7 @@ export class ReservationService {
         paidAt: now,
         reservations: targeted.map((r) => ({
           id: r.id,
-          professor: formatProfessorName(r.professor),
+          professor: formatBooker(r),
           room: r.room.name,
           startAt: r.startAt,
           endAt: r.endAt,
@@ -1112,6 +1255,7 @@ export class ReservationService {
           professor: {
             select: { id: true, firstName: true, lastName: true },
           },
+          client: { select: { id: true, firstName: true, lastName: true } },
           room: { select: { id: true, name: true } },
         },
         orderBy: { startAt: 'asc' },
@@ -1146,6 +1290,7 @@ export class ReservationService {
             reservationId: current.id,
             title: current.title,
             professor: this.mapTodayProfessor(current.professor),
+            client: current.client,
             startAt: current.startAt.toISOString(),
             endAt: current.endAt.toISOString(),
             isPaid: current.isPaid,
@@ -1157,6 +1302,7 @@ export class ReservationService {
                 reservationId: nextBusy.id,
                 title: nextBusy.title,
                 professor: this.mapTodayProfessor(nextBusy.professor),
+                client: nextBusy.client,
                 startAt: nextBusy.startAt.toISOString(),
                 endAt: nextBusy.endAt.toISOString(),
               }
@@ -1177,6 +1323,7 @@ export class ReservationService {
               reservationId: nextBusy.id,
               title: nextBusy.title,
               professor: this.mapTodayProfessor(nextBusy.professor),
+              client: nextBusy.client,
               startAt: nextBusy.startAt.toISOString(),
               endAt: nextBusy.endAt.toISOString(),
             }
@@ -1231,6 +1378,7 @@ export class ReservationService {
             name: reservation.room.name,
           },
           professor: this.mapTodayProfessor(reservation.professor),
+          client: reservation.client,
           startAt: reservation.startAt.toISOString(),
           endAt: reservation.endAt.toISOString(),
           price: Number(reservation.price),

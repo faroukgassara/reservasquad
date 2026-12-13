@@ -7,8 +7,10 @@ import Div from '@/components/Primitives/Div/Div';
 import Label from '@/components/Primitives/Label/Label';
 import { ProgressBar } from '@/components/Organisms/Espace/EspaceProgress';
 import { EVariantLabel } from '@/Enum/Enum';
+import { Link } from '@/i18n/navigation';
 import { saveOfflinePass } from '@/lib/espace-device';
 import type { StudentMe } from '@/lib/student-api';
+import { Routes } from '@/lib/routes';
 import { dayFirstLocale } from '@/lib/date-utils';
 
 const DAY_MS = 86_400_000;
@@ -17,9 +19,13 @@ const DAY_MS = 86_400_000;
 export default function EspacePassTicket({
     profile,
     subscription,
+    nextPass,
+    canRenew,
 }: Readonly<{
     profile: StudentMe['profile'];
     subscription: NonNullable<StudentMe['subscription']>;
+    nextPass: StudentMe['nextPass'];
+    canRenew: boolean;
 }>) {
     const t = useTranslations('espace');
     const locale = useLocale();
@@ -63,13 +69,11 @@ export default function EspacePassTicket({
     const startLabel = new Date(subscription.startDate).toLocaleDateString(dayFirstLocale(locale), dateOptions);
     const endLabel = new Date(subscription.endDate).toLocaleDateString(dayFirstLocale(locale), dateOptions);
 
-    const durationLabel =
-        subscription.duration && subscription.unit
-            ? t('passes.duration', {
-                  count: subscription.duration,
-                  unit: t(`passes.unit${subscription.unit}`),
-              })
+    const lengthOf = (pass: { duration: number; unit: 'DAY' | 'WEEK' | 'MONTH' | 'YEAR' }) =>
+        pass.duration && pass.unit
+            ? t('passes.duration', { count: pass.duration, unit: t(`passes.unit${pass.unit}`) })
             : t('passes.dayPass');
+    const durationLabel = lengthOf(subscription);
 
     const fullName = `${profile.firstName} ${profile.lastName}`.trim();
     const plan = `${subscription.productName} · ${durationLabel}`;
@@ -177,6 +181,23 @@ export default function EspacePassTicket({
                                 {endLabel}
                             </Label>
                         </Div>
+                        {canRenew ? (
+                            <Link
+                                id="espace-home-renew"
+                                href={Routes.Espace.enter}
+                                className="ds-btn mt-5 flex min-h-11 items-center justify-center rounded-xl bg-[#fff] px-4 py-2 text-sm font-semibold text-[#1d2a6b] transition-colors hover:bg-[#eef0fa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                            >
+                                {t('home.renew')}
+                            </Link>
+                        ) : null}
+                        {nextPass ? (
+                            <Label variant={EVariantLabel.bodySmall} color="text-white" className="mt-4 block">
+                                {t('home.nextPass', {
+                                    duration: lengthOf(nextPass),
+                                    date: new Date(nextPass.startDate).toLocaleDateString(dayFirstLocale(locale), dateOptions),
+                                })}
+                            </Label>
+                        ) : null}
                     </Div>
                 </Div>
             </Div>

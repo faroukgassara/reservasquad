@@ -15,8 +15,9 @@ function setup(mailResult: unknown) {
   };
   const update = jest.fn(async () => subscription);
   const log = jest.fn(async () => undefined);
+  const findMany = jest.fn(async (_args: unknown) => [subscription]);
   const prisma = {
-    subscription: { findFirst: async () => subscription, findUnique: async () => subscription, findMany: async () => [subscription], update },
+    subscription: { findFirst: async () => subscription, findUnique: async () => subscription, findMany, update },
   };
   const service = new PosSubscriptionService(
     prisma as never,
@@ -28,7 +29,7 @@ function setup(mailResult: unknown) {
     {} as never,
     {} as never,
   );
-  return { service, update, log };
+  return { service, update, log, findMany };
 }
 
 describe('subscription expiry reminders', () => {
@@ -48,6 +49,17 @@ describe('subscription expiry reminders', () => {
 
     expect(summary).toMatchObject({ sentCount: 0, failedCount: 1 });
     expect(update).not.toHaveBeenCalled();
+  });
+
+  it('the daily job leaves out someone whose next pass is already paid', async () => {
+    const { service, findMany } = setup({ messageId: '1' });
+
+    await service.processAutomaticExpirationReminders();
+
+    const { where } = findMany.mock.calls[0][0] as { where: { endDate: { gte: Date }; client: unknown } };
+    expect(where.client).toEqual({
+      subscriptions: { none: { status: 'ACTIVE', deletedAt: null, endDate: { gt: where.endDate.gte } } },
+    });
   });
 
   it('an accepted reminder is marked once', async () => {

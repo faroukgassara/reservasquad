@@ -114,7 +114,7 @@ export default function EspaceEnterPage() {
         // The till scans the claim QR and takes the payment elsewhere: follow it from here.
         refetchInterval: (query) => {
             const current = query.state.data;
-            if (!current || current.subscription || !current.todayApplication) return false;
+            if (!current?.todayApplication) return false;
             return current.todayApplication.claimTokenUsed ? 10_000 : 4_000;
         },
     });
@@ -157,7 +157,10 @@ export default function EspaceEnterPage() {
         );
     }
 
-    const { profile, subscription, todayApplication, canApply, passes, closedToday } = enterQuery.data;
+    const { profile, subscription, nextPass, renewal, todayApplication, canApply, passes, closedToday } = enterQuery.data;
+    // A renewal opens on the pass the student already has.
+    const samePass = renewal ? passes.find((pass) => pass.id === renewal.productId) : undefined;
+    const orderedPasses = samePass ? [samePass, ...passes.filter((pass) => pass !== samePass)] : passes;
 
     return (
         <div className="min-h-dvh bg-gray-25">
@@ -184,6 +187,14 @@ export default function EspaceEnterPage() {
                                 date: formatDateNumeric(subscription.endDate),
                             })}
                         </Label>
+                        {nextPass ? (
+                            <Label variant={EVariantLabel.bodySmall} color="text-white" className="mt-1 block">
+                                {t('nextPaid', {
+                                    name: nextPass.productName,
+                                    date: formatDateNumeric(nextPass.startDate),
+                                })}
+                            </Label>
+                        ) : null}
                         <Link
                             href={Routes.Espace.index}
                             className="mt-5 inline-flex rounded-xl bg-white px-4 py-2.5 font-semibold text-primary-600"
@@ -193,16 +204,21 @@ export default function EspaceEnterPage() {
                     </Div>
                 ) : null}
 
-                {!subscription && todayApplication?.claimQrPayload && !todayApplication.claimTokenUsed ? (
+                {todayApplication?.claimQrPayload && !todayApplication.claimTokenUsed ? (
                     <EspacePassClaimQr
                         productName={todayApplication.productName}
                         total={todayApplication.total}
                         qrPayload={todayApplication.claimQrPayload}
                         expiresAt={todayApplication.claimExpiresAt ?? null}
+                        detail={
+                            subscription
+                                ? t('startsOn', { date: formatDateNumeric(todayApplication.startDate) })
+                                : null
+                        }
                     />
                 ) : null}
 
-                {!subscription && todayApplication && (todayApplication.claimTokenUsed || !todayApplication.claimQrPayload) ? (
+                {todayApplication && (todayApplication.claimTokenUsed || !todayApplication.claimQrPayload) ? (
                     <Div className="mt-6 rounded-2xl border border-gray-200 bg-white px-5 py-6">
                         {todayApplication.claimTokenUsed ? (
                             <span className="mb-3 flex size-14 items-center justify-center rounded-full bg-success-50 motion-safe:animate-pop-in">
@@ -240,15 +256,17 @@ export default function EspaceEnterPage() {
                     </Div>
                 ) : null}
 
-                {!subscription && !todayApplication && closedToday ? <EspaceClosedTodayNotice note={closedToday.note} /> : null}
+                {!todayApplication && closedToday && (!subscription || renewal) ? <EspaceClosedTodayNotice note={closedToday.note} /> : null}
 
                 {canApply ? (
-                    <section className="mt-6" aria-label={t('catalogTitle')}>
+                    <section className="mt-6" aria-label={renewal ? t('renewTitle') : t('catalogTitle')}>
                         <Label as="h2" variant={EVariantLabel.h5} color="text-gray-900" className="block">
-                            {t('catalogTitle')}
+                            {renewal ? t('renewTitle') : t('catalogTitle')}
                         </Label>
                         <Label variant={EVariantLabel.bodySmall} color="text-gray-500" className="mt-1 block">
-                            {t('catalogSubtitle')}
+                            {renewal
+                                ? t('renewSubtitle', { date: formatDateNumeric(renewal.startDate) })
+                                : t('catalogSubtitle')}
                         </Label>
 
                         {!passes.length ? (
@@ -257,11 +275,20 @@ export default function EspaceEnterPage() {
                             </Label>
                         ) : (
                             <ul className="mt-4 grid gap-3 tablet:grid-cols-2">
-                                {passes.map((pass) => (
+                                {orderedPasses.map((pass) => (
                                     <li
                                         key={pass.id}
-                                        className="flex flex-col rounded-2xl border border-gray-200 bg-white px-4 py-4"
+                                        className={`flex flex-col rounded-2xl border bg-white px-4 py-4 ${
+                                            pass === samePass
+                                                ? 'border-primary-500 ring-1 ring-primary-500 tablet:col-span-2'
+                                                : 'border-gray-200'
+                                        }`}
                                     >
+                                        {pass === samePass ? (
+                                            <Label variant={EVariantLabel.caption} color="text-primary-600" className="mb-1 block">
+                                                {t('renewSame')}
+                                            </Label>
+                                        ) : null}
                                         <Label
                                             variant={EVariantLabel.bodySmall}
                                             color="text-gray-900"
@@ -284,8 +311,8 @@ export default function EspaceEnterPage() {
                                         </Div>
                                         <Button
                                             id={`espace-enter-apply-${pass.id}`}
-                                            type={EButtonType.primary}
-                                            text={t('apply')}
+                                            type={samePass && pass !== samePass ? EButtonType.secondary : EButtonType.primary}
+                                            text={pass === samePass ? t('renewApply') : t('apply')}
                                             className="mt-4 w-full justify-center"
                                             isLoading={applyingId === pass.id && applyMutation.isPending}
                                             disabled={applyMutation.isPending}
@@ -312,7 +339,7 @@ export default function EspaceEnterPage() {
                     itemName={`${pendingPass.name} · ${formatMoney(pendingPass.price)} · ${passDuration(pendingPass)}`}
                     description={pendingIsJour ? t('confirmJourBody') : t('dayLimitHint')}
                     cancelBtnText={tCommon('cancel')}
-                    submitBtnText={t('confirmJourSubmit')}
+                    submitBtnText={renewal && pendingPass === samePass ? t('renewApply') : t('confirmJourSubmit')}
                     isLoading={applyMutation.isPending}
                     onCancel={() => {
                         if (applyMutation.isPending) return;

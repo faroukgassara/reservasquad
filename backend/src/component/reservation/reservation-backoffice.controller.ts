@@ -192,7 +192,7 @@ export class ReservationBackofficeController {
   @ApiPaginationQuery({ defaultPage: 1, defaultPerPage: 10, maxPerPage: 100 })
   @ApiSortingQuery(RESERVATION_SORTING_OPTIONS)
   @ApiSearchQuery({
-    fields: ['title', 'notes', 'room.name', 'professor.firstName', 'professor.lastName'],
+    fields: ['title', 'notes', 'room.name', 'professor.firstName', 'professor.lastName', 'client.firstName', 'client.lastName'],
   })
   async list(
     @Res() res: Response,
@@ -201,7 +201,7 @@ export class ReservationBackofficeController {
     pagination: PaginationData,
     @SortingQuery(RESERVATION_SORTING_OPTIONS) orderBy: Record<string, unknown>[],
     @SearchQuery({
-      fields: ['title', 'notes', 'room.name', 'professor.firstName', 'professor.lastName'],
+      fields: ['title', 'notes', 'room.name', 'professor.firstName', 'professor.lastName', 'client.firstName', 'client.lastName'],
     })
     search: object,
   ) {
@@ -238,7 +238,7 @@ export class ReservationBackofficeController {
   @ApiPaginationQuery({ defaultPage: 1, defaultPerPage: 10, maxPerPage: 100 })
   @ApiSortingQuery(RESERVATION_SORTING_OPTIONS)
   @ApiSearchQuery({
-    fields: ['title', 'notes', 'room.name', 'professor.firstName', 'professor.lastName'],
+    fields: ['title', 'notes', 'room.name', 'professor.firstName', 'professor.lastName', 'client.firstName', 'client.lastName'],
   })
   async listDeleted(
     @Res() res: Response,
@@ -246,7 +246,7 @@ export class ReservationBackofficeController {
     pagination: PaginationData,
     @SortingQuery(RESERVATION_SORTING_OPTIONS) orderBy: Record<string, unknown>[],
     @SearchQuery({
-      fields: ['title', 'notes', 'room.name', 'professor.firstName', 'professor.lastName'],
+      fields: ['title', 'notes', 'room.name', 'professor.firstName', 'professor.lastName', 'client.firstName', 'client.lastName'],
     })
     search: object,
   ) {

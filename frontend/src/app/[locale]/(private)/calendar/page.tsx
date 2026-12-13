@@ -24,6 +24,7 @@ import {
     deleteFutureInSeries,
     deleteReservation,
     fetchCalendar,
+    isStudentBooking,
     resolveReservationFormPrice,
     updateReservation,
     type ReservationRecord,
@@ -356,7 +357,8 @@ export default function CalendarPage() {
         setModalState(null);
         closeModal();
     };
-    const showError = (error: Error) => openToast(tCommon('error'), error.message, { type: EToastType.ERROR });
+    const showError = (error: Error) =>
+        openToast(tCommon('error'), mapReservationConflictMessage(error.message, tPay), { type: EToastType.ERROR });
 
     const cancelMutation = useMutation({
         mutationFn: cancelReservation,
@@ -399,7 +401,10 @@ export default function CalendarPage() {
             if (modalState?.mode === 'edit') {
                 await updateMutation.mutateAsync({
                     id: modalState.reservation.id,
-                    body: payload,
+                    body: {
+                        ...payload,
+                        isPaid: isStudentBooking(modalState.reservation) ? undefined : values.isPaid,
+                    },
                 });
                 return;
             }

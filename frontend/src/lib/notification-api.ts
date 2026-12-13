@@ -9,7 +9,8 @@ export type NotificationType =
     | 'STUDENT_PASS_APPLIED'
     | 'STUDENT_BUVETTE_ORDER'
     | 'STUDENT_REWARD_REDEEMED'
-    | 'STUDENT_FEEDBACK_SUBMITTED';
+    | 'STUDENT_FEEDBACK_SUBMITTED'
+    | 'STUDENT_ROOM_BOOKED';
 
 export interface AppNotification {
     id: string;
@@ -24,6 +25,8 @@ export interface AppNotification {
         startAt?: string;
         endAt?: string;
         price?: number;
+        /** Student rooms: the student cancelled the booking. */
+        cancelled?: boolean;
         subscriptionId?: string;
         saleOrderId?: string;
         number?: number;

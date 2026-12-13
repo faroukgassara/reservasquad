@@ -139,6 +139,8 @@ export default function EspaceBuvettePage() {
     const buvetteQuery = useQuery({
         queryKey: ['student-buvette'],
         queryFn: fetchStudentBuvette,
+        // The snack bar says when an order is ready, and the till takes the payment: follow both from here.
+        refetchInterval: (query) => (query.state.data?.pendingOrders.length ? 20_000 : false),
     });
 
     useEffect(() => {
@@ -435,13 +437,32 @@ export default function EspaceBuvettePage() {
                                             </li>
                                         ))}
                                     </ul>
-                                    <Label
-                                        variant={EVariantLabel.caption}
-                                        color="text-warning-700"
-                                        className="mt-2 block tabular-nums"
-                                    >
-                                        {t('pendingPayHint', { value: formatMoney(remaining) })}
-                                    </Label>
+                                    <Div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                                        <span
+                                            className={twMerge(
+                                                'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',
+                                                order.readyAt
+                                                    ? 'bg-success-50 text-success-700'
+                                                    : 'bg-gray-100 text-gray-600',
+                                            )}
+                                        >
+                                            {order.readyAt ? (
+                                                <Icon
+                                                    name={IconComponentsEnum.checkCircle}
+                                                    size={ESize.xs}
+                                                    color="text-success-700"
+                                                />
+                                            ) : null}
+                                            {order.readyAt ? t('ready') : t('preparing')}
+                                        </span>
+                                        <Label
+                                            variant={EVariantLabel.caption}
+                                            color="text-warning-700"
+                                            className="tabular-nums"
+                                        >
+                                            {t('pendingPayHint', { value: formatMoney(remaining) })}
+                                        </Label>
+                                    </Div>
                                 </li>
                             );
                         })}

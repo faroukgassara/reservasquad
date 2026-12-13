@@ -18,6 +18,9 @@ export const STUDENT_INBOX_TYPES: readonly ENotificationType[] = [
   ENotificationType.STUDENT_REWARD_READY,
   ENotificationType.STUDENT_DEMI_JOUR_END,
   ENotificationType.STUDENT_ANNOUNCEMENT,
+  ENotificationType.STUDENT_PASS_ENDING,
+  ENotificationType.STUDENT_ORDER_READY,
+  ENotificationType.STUDENT_ROOM_CHANGED,
 ] as const;
 
 const STAFF_INBOX_TYPES: readonly ENotificationType[] = [
@@ -26,6 +29,7 @@ const STAFF_INBOX_TYPES: readonly ENotificationType[] = [
   ENotificationType.STUDENT_BUVETTE_ORDER,
   ENotificationType.STUDENT_REWARD_REDEEMED,
   ENotificationType.STUDENT_FEEDBACK_SUBMITTED,
+  ENotificationType.STUDENT_ROOM_BOOKED,
 ] as const;
 
 @Injectable()

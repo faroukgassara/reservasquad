@@ -28,7 +28,7 @@ suite('double booking', () => {
   beforeAll(async () => {
     prisma = new PrismaService({ get: () => url } as never);
     await prisma.$connect();
-    reservations = new ReservationService(prisma, { log: async () => undefined } as never);
+    reservations = new ReservationService(prisma, { log: async () => undefined } as never, {} as never);
   });
 
   afterAll(async () => {

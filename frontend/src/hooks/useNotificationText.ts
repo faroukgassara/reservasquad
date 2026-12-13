@@ -32,6 +32,22 @@ export function useNotificationText() {
                     }),
                 };
             }
+            if (notification.type === 'STUDENT_ROOM_BOOKED' && data?.clientName && data.startAt && data.endAt) {
+                const when = {
+                    room: data.roomName ?? '',
+                    date: formatPortalDate(data.startAt, locale),
+                    time: formatPortalTimeRange(data.startAt, data.endAt, locale),
+                };
+                return data.cancelled
+                    ? {
+                          title: t('studentRoomCancelledTitle', { client: data.clientName }),
+                          body: t('professorBookedBody', when),
+                      }
+                    : {
+                          title: t('studentRoomTitle', { client: data.clientName }),
+                          body: t('studentRoomBody', { ...when, total: formatMoney(data.price ?? 0) }),
+                      };
+            }
             if (notification.type === 'STUDENT_PASS_APPLIED' && data?.clientName) {
                 return {
                     title: t('studentPassTitle', { client: data.clientName }),

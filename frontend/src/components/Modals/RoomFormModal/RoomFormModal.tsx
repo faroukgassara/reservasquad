@@ -11,11 +11,14 @@ import {
 } from '@/components/Primitives/DrawerLayout/DrawerLayout';
 import Input from '@/components/Primitives/Input/Input';
 import Button from '@/components/Primitives/Button/Button';
+import Div from '@/components/Primitives/Div/Div';
 import ImageUpload from '@/components/Primitives/ImageUpload/ImageUpload';
+import Label from '@/components/Primitives/Label/Label';
+import Toggle from '@/components/Primitives/Toggle/Toggle';
 import FormCancelButton from '@/components/Modals/FormCancelButton/FormCancelButton';
 import { useFormDirty } from '@/hooks/useFormDirty';
 import { useCurrentModal } from '@/contexts/ModalContext';
-import { EButtonSize, EButtonType, EInputType } from '@/Enum/Enum';
+import { EButtonSize, EButtonType, EInputType, EVariantLabel } from '@/Enum/Enum';
 import type { RoomRecord } from '@/lib/room-api';
 
 export interface RoomFormValues {
@@ -23,6 +26,7 @@ export interface RoomFormValues {
     capacity: string;
     pricePerHour: string;
     imageUrl?: string;
+    studentBookable: boolean;
 }
 
 interface RoomFormModalProps {
@@ -48,6 +52,7 @@ export default function RoomFormModal({
         capacity: room ? String(room.capacity) : '1',
         pricePerHour: room ? String(room.pricePerHour) : '0',
         imageUrl: room?.imageUrl ?? '',
+        studentBookable: room?.studentBookable ?? false,
     };
 
     const form = useForm({
@@ -64,6 +69,7 @@ export default function RoomFormModal({
         form.setFieldValue('capacity', String(room.capacity));
         form.setFieldValue('pricePerHour', String(room.pricePerHour));
         form.setFieldValue('imageUrl', room.imageUrl ?? '');
+        form.setFieldValue('studentBookable', room.studentBookable ?? false);
     }, [room, form]);
 
     const isDirty = useFormDirty(form, defaultValues);
@@ -142,6 +148,26 @@ export default function RoomFormModal({
                                 type={EInputType.number}
                                 suffix={<span className="pe-2 text-sm text-gray-500">DT</span>}
                             />
+                        )}
+                    </form.Field>
+                    <form.Field name="studentBookable">
+                        {({ state, handleChange }) => (
+                            <Div className="flex items-center justify-between gap-4 rounded-xl border border-gray-200 px-4 py-3">
+                                <Div className="min-w-0">
+                                    <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="block font-semibold">
+                                        {t('studentBookable')}
+                                    </Label>
+                                    <Label variant={EVariantLabel.caption} color="text-gray-500" className="mt-0.5 block">
+                                        {t('studentBookableHint')}
+                                    </Label>
+                                </Div>
+                                <Toggle
+                                    id="room-student-bookable"
+                                    label={t('studentBookable')}
+                                    checked={state.value}
+                                    onChange={handleChange}
+                                />
+                            </Div>
                         )}
                     </form.Field>
                     <form.Field name="imageUrl">

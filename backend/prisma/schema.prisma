@@ -116,11 +116,13 @@ model Professor {
 }
 
 model Room {
-  id           String  @id @default(uuid())
-  name         String
-  capacity     Int
-  pricePerHour Decimal @db.Decimal(12, 3)
-  imageUrl     String?
+  id              String  @id @default(uuid())
+  name            String
+  capacity        Int
+  pricePerHour    Decimal @db.Decimal(12, 3)
+  imageUrl        String?
+  /// Owner switch: students can book this room from the student space.
+  studentBookable Boolean @default(false)
 
   reservations Reservation[]
 
@@ -139,6 +141,11 @@ model Reservation {
   room        Room               @relation(fields: [roomId], references: [id])
   professorId String?
   professor   Professor?         @relation(fields: [professorId], references: [id], onDelete: SetNull)
+  /// Booked from the student space: the student, and the order the till collects.
+  clientId    String?
+  client      CreditClient?      @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  saleOrderId String?            @unique
+  saleOrder   SaleOrder?         @relation(fields: [saleOrderId], references: [id], onDelete: SetNull)
   startAt     DateTime
   endAt       DateTime
   price       Decimal            @default(0) @db.Decimal(12, 3)
@@ -156,6 +163,7 @@ model Reservation {
 
   @@index([roomId])
   @@index([professorId])
+  @@index([clientId])
   @@index([startAt])
   @@index([endAt])
   @@index([status])
@@ -196,6 +204,7 @@ enum ENotificationType {
   STUDENT_BUVETTE_ORDER
   STUDENT_REWARD_REDEEMED
   STUDENT_FEEDBACK_SUBMITTED
+  STUDENT_ROOM_BOOKED
   /// Student-space inbox (also mirrored as Web Push when devices are subscribed).
   STUDENT_POINTS_EARNED
   STUDENT_REFERRAL_REWARD
@@ -203,6 +212,9 @@ enum ENotificationType {
   STUDENT_REWARD_READY
   STUDENT_DEMI_JOUR_END
   STUDENT_ANNOUNCEMENT
+  STUDENT_PASS_ENDING
+  STUDENT_ORDER_READY
+  STUDENT_ROOM_CHANGED
 }
 
 enum EFeedbackCategory {
@@ -479,6 +491,7 @@ model CreditClient {
   credits              Credit[]
   posOrders            PosOrder[]
   saleOrders           SaleOrder[]
+  reservations         Reservation[]
   invoices             Invoice[]
   subscriptions        Subscription[]
   pointLedger          StudentPointLedger[]
@@ -616,19 +629,19 @@ model Credit {
   product     PosProduct?  @relation(fields: [productId], references: [id], onDelete: SetNull)
   quantity    Decimal?     @db.Decimal(12, 3)
   /// Share (0 to 1) of a repayment that earns loyalty points. Null: follows the product, if any.
-  pointsShare Decimal? @db.Decimal(7, 6)
+  pointsShare Decimal?     @db.Decimal(7, 6)
 
   payments      CreditPayment[]
   posPayments   PosPayment[]
   posOrderLines PosOrderLine[]
 
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  deletedAt DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  deletedAt      DateTime?
+  accountCharges PosAccountCharge[]
 
   @@index([clientId])
   @@index([deletedAt])
-  accountCharges PosAccountCharge[]
 }
 
 model CreditPayment {
@@ -689,22 +702,22 @@ model PosCategory {
 }
 
 model PosProduct {
-  id             String          @id @default(uuid())
-  name           String
-  categoryId     String?
-  category       PosCategory?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  imageUrl       String?
-  price          Decimal         @db.Decimal(12, 3)
-  cost           Decimal         @default(0) @db.Decimal(12, 3)
-  type           EPosProductType @default(CONSUMABLE)
-  availableInPos Boolean         @default(true)
-  stockQty       Decimal         @default(0) @db.Decimal(12, 3)
-  minStock       Decimal?        @default(10) @db.Decimal(12, 3)
-  barcode        String?
-  reference      String?
-  taxRate        Decimal         @default(0) @db.Decimal(5, 2)
+  id                String          @id @default(uuid())
+  name              String
+  categoryId        String?
+  category          PosCategory?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  imageUrl          String?
+  price             Decimal         @db.Decimal(12, 3)
+  cost              Decimal         @default(0) @db.Decimal(12, 3)
+  type              EPosProductType @default(CONSUMABLE)
+  availableInPos    Boolean         @default(true)
+  stockQty          Decimal         @default(0) @db.Decimal(12, 3)
+  minStock          Decimal?        @default(10) @db.Decimal(12, 3)
+  barcode           String?
+  reference         String?
+  taxRate           Decimal         @default(0) @db.Decimal(5, 2)
   /// False: money paid for this product earns no loyalty points.
-  eligibleForPoints Boolean @default(true)
+  eligibleForPoints Boolean         @default(true)
 
   subscriptionDuration Int?
   subscriptionUnit     ESubscriptionUnit?
@@ -868,33 +881,35 @@ model PosOrder {
 }
 
 model PosOrderLine {
-  id              String           @id @default(uuid())
+  id              String             @id @default(uuid())
   orderId         String
-  order           PosOrder         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order           PosOrder           @relation(fields: [orderId], references: [id], onDelete: Cascade)
   productId       String?
-  product         PosProduct?      @relation(fields: [productId], references: [id], onDelete: SetNull)
+  product         PosProduct?        @relation(fields: [productId], references: [id], onDelete: SetNull)
   productName     String
-  quantity        Decimal          @db.Decimal(12, 3)
-  unitPrice       Decimal          @db.Decimal(12, 3)
+  quantity        Decimal            @db.Decimal(12, 3)
+  unitPrice       Decimal            @db.Decimal(12, 3)
   /// Product cost frozen at sale time; null when the cost was unknown.
-  unitCost        Decimal?         @db.Decimal(12, 3)
-  discountPct     Decimal          @default(0) @db.Decimal(5, 2)
-  total           Decimal          @db.Decimal(12, 3)
+  unitCost        Decimal?           @db.Decimal(12, 3)
+  discountPct     Decimal            @default(0) @db.Decimal(5, 2)
+  total           Decimal            @db.Decimal(12, 3)
   /// Part of `total` that earns loyalty points, frozen at sale time. Null: all of it.
-  pointsAmount Decimal? @db.Decimal(12, 3)
+  pointsAmount    Decimal?           @db.Decimal(12, 3)
   refundOfLineId  String?
-  refundOfLine    PosOrderLine?    @relation("PosOrderLineRefunds", fields: [refundOfLineId], references: [id], onDelete: SetNull)
-  refundLines     PosOrderLine[]   @relation("PosOrderLineRefunds")
+  refundOfLine    PosOrderLine?      @relation("PosOrderLineRefunds", fields: [refundOfLineId], references: [id], onDelete: SetNull)
+  refundLines     PosOrderLine[]     @relation("PosOrderLineRefunds")
   saleOrderId     String?
-  saleOrder       SaleOrder?       @relation(fields: [saleOrderId], references: [id], onDelete: SetNull)
+  saleOrder       SaleOrder?         @relation(fields: [saleOrderId], references: [id], onDelete: SetNull)
   subscriptionId  String?
-  subscription    Subscription?    @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  subscription    Subscription?      @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
   creditId        String?
-  credit          Credit?          @relation(fields: [creditId], references: [id], onDelete: SetNull)
+  credit          Credit?            @relation(fields: [creditId], references: [id], onDelete: SetNull)
   creditPayments  CreditPayment[]
   invoiceId       String?
-  invoice         Invoice?         @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  invoice         Invoice?           @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
   invoicePayments InvoicePayment[]
+  /// What of this line went onto the client account (debt), for refunds.
+  accountCharges  PosAccountCharge[]
 
   @@index([orderId])
   @@index([invoiceId])
@@ -903,8 +918,6 @@ model PosOrderLine {
   @@index([saleOrderId])
   @@index([subscriptionId])
   @@index([creditId])
-  /// What of this line went onto the client account (debt), for refunds.
-  accountCharges  PosAccountCharge[]
 }
 
 /// The part of a till line left on the client account, and the debt it went to.
@@ -975,15 +988,18 @@ model SaleOrder {
   /// Student-space rewards (paid with points or attendance): when staff handed the items over.
   /// Until then the order is listed at the till.
   handedOverAt  DateTime?
+  /// Student snack-bar orders: when staff told the student it is ready to collect.
+  readyAt       DateTime?
   note          String?
   untaxed       Decimal          @default(0) @db.Decimal(12, 3)
   taxTotal      Decimal          @default(0) @db.Decimal(12, 3)
   total         Decimal          @default(0) @db.Decimal(12, 3)
   amountPaid    Decimal          @default(0) @db.Decimal(12, 3)
 
-  lines    SaleOrderLine[]
-  invoices Invoice[]
-  posLines PosOrderLine[]
+  lines       SaleOrderLine[]
+  invoices    Invoice[]
+  posLines    PosOrderLine[]
+  reservation Reservation?
 
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -1117,37 +1133,40 @@ enum ESubscriptionStatus {
 }
 
 model Subscription {
-  id             String              @id @default(uuid())
-  number         Int                 @unique @default(autoincrement())
+  id                   String              @id @default(uuid())
+  number               Int                 @unique @default(autoincrement())
   /// Secret, unguessable id used in the member card QR code (public link).
-  cardToken      String              @unique @default(uuid())
-  status         ESubscriptionStatus @default(ACTIVE)
-  clientId       String
-  client         CreditClient        @relation(fields: [clientId], references: [id], onDelete: Restrict)
-  productId      String?
-  product        PosProduct?         @relation(fields: [productId], references: [id], onDelete: SetNull)
-  productName    String
-  duration       Int
-  unit           ESubscriptionUnit
-  startDate      DateTime            @db.Date
-  endDate        DateTime            @db.Date
-  unitPrice      Decimal             @db.Decimal(12, 3)
-  discountType   EDiscountType       @default(PERCENT)
-  discountPct    Decimal             @default(0) @db.Decimal(5, 2)
-  discountAmount Decimal             @default(0) @db.Decimal(12, 3)
-  taxRate        Decimal             @default(0) @db.Decimal(5, 2)
-  subtotal       Decimal             @db.Decimal(12, 3)
-  taxAmount      Decimal             @db.Decimal(12, 3)
-  total          Decimal             @db.Decimal(12, 3)
-  amountPaid     Decimal             @default(0) @db.Decimal(12, 3)
-  note           String?
-  renewedFromId  String?             @unique
-  renewedFrom    Subscription?       @relation("SubscriptionRenewals", fields: [renewedFromId], references: [id], onDelete: SetNull)
-  renewal        Subscription?       @relation("SubscriptionRenewals")
-  createdById    String?
-  createdBy      User?               @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  activatedAt    DateTime?
-  remindedAt     DateTime?
+  cardToken            String              @unique @default(uuid())
+  status               ESubscriptionStatus @default(ACTIVE)
+  clientId             String
+  client               CreditClient        @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  productId            String?
+  product              PosProduct?         @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productName          String
+  duration             Int
+  unit                 ESubscriptionUnit
+  startDate            DateTime            @db.Date
+  endDate              DateTime            @db.Date
+  unitPrice            Decimal             @db.Decimal(12, 3)
+  discountType         EDiscountType       @default(PERCENT)
+  discountPct          Decimal             @default(0) @db.Decimal(5, 2)
+  discountAmount       Decimal             @default(0) @db.Decimal(12, 3)
+  taxRate              Decimal             @default(0) @db.Decimal(5, 2)
+  subtotal             Decimal             @db.Decimal(12, 3)
+  taxAmount            Decimal             @db.Decimal(12, 3)
+  total                Decimal             @db.Decimal(12, 3)
+  amountPaid           Decimal             @default(0) @db.Decimal(12, 3)
+  note                 String?
+  renewedFromId        String?             @unique
+  renewedFrom          Subscription?       @relation("SubscriptionRenewals", fields: [renewedFromId], references: [id], onDelete: SetNull)
+  renewal              Subscription?       @relation("SubscriptionRenewals")
+  createdById          String?
+  createdBy            User?               @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  activatedAt          DateTime?
+  remindedAt           DateTime?
+  /// Phone reminders to renew: 3 days before the last day, and on the last day (each sent once).
+  endingSoonNotifiedAt DateTime?
+  lastDayNotifiedAt    DateTime?
 
   /// One-time QR shown after "Demander ce pass"; staff scans it at the till.
   claimToken          String?   @unique

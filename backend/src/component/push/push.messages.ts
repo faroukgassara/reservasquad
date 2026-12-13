@@ -1,5 +1,6 @@
 import { EFeedbackCategory, EFeedbackLocation, EFeedbackStatus } from 'src/generated/prisma/client';
 import { FEEDBACK_CATEGORY_LABELS_FR, FEEDBACK_LOCATION_LABELS_FR } from '../feedback/feedback.rules';
+import { formatSaleNumber } from 'src/component/pos/pos.utils';
 import { PushPayload } from './push.rules';
 
 /**
@@ -114,5 +115,57 @@ export function demiJourEndPush(dayKey: string): PushPayload {
     url: '/espace',
     tag: `demi-jour-end-${dayKey}`,
     inboxType: 'STUDENT_DEMI_JOUR_END',
+  };
+}
+
+const DAY_MONTH_FORMAT = new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', day: 'numeric', month: 'long' });
+
+/** The pass ends in `daysLeft` days (0: today is its last day), and nothing is paid after it. */
+export function passEndingPush(
+  pass: { id: string; productName: string; endDate: Date },
+  daysLeft: number,
+): PushPayload {
+  const lastDay = daysLeft === 0;
+  return {
+    title: lastDay ? 'Dernier jour de votre pass' : `Votre pass se termine dans ${daysLeft} jours`,
+    body: lastDay
+      ? `« ${pass.productName} » se termine ce soir. Renouvelez-le dans l’app : le suivant commence demain.`
+      : `« ${pass.productName} » est valable jusqu’au ${DAY_MONTH_FORMAT.format(pass.endDate)}. Renouvelez-le dans l’app, sans perdre de jour.`,
+    url: '/espace/enter',
+    tag: `pass-ending-${pass.id}`,
+    inboxType: 'STUDENT_PASS_ENDING',
+  };
+}
+
+/** The snack bar finished an order placed from the app. */
+export function orderReadyPush(order: { id: string; number: number }): PushPayload {
+  return {
+    title: `Votre commande ${formatSaleNumber(order.number)} est prête`,
+    body: 'Venez la chercher et la régler à l’accueil.',
+    url: '/espace/buvette',
+    tag: `order-ready-${order.id}`,
+    inboxType: 'STUDENT_ORDER_READY',
+  };
+}
+
+/** Staff moved a room the student booked. `when` is "Salle 1, 18 déc., 14:00 à 16:00". */
+export function roomMovedPush(bookingId: string, when: string): PushPayload {
+  return {
+    title: 'Votre réservation a changé',
+    body: `Nouvelle réservation : ${when}.`,
+    url: '/espace/rooms',
+    tag: `room-${bookingId}`,
+    inboxType: 'STUDENT_ROOM_CHANGED',
+  };
+}
+
+/** Staff cancelled a room the student booked. */
+export function roomCancelledPush(bookingId: string, when: string, paid: boolean): PushPayload {
+  return {
+    title: 'Votre réservation est annulée',
+    body: paid ? `${when}. Passez à l’accueil pour être remboursé.` : `${when}. Vous n’avez rien à payer.`,
+    url: '/espace/rooms',
+    tag: `room-${bookingId}`,
+    inboxType: 'STUDENT_ROOM_CHANGED',
   };
 }

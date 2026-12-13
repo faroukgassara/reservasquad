@@ -21,7 +21,7 @@ import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
 import { IEnv } from 'src/common/env/env';
 import { normalizeEmail } from 'src/common/utils/email.util';
-import { formatAuditMoney } from 'src/common/utils/audit-format.util';
+import { formatAuditDate, formatAuditMoney } from 'src/common/utils/audit-format.util';
 import { StudentCreditView, toStudentCreditView } from './student-credit';
 import {
   friendDisplayName,
@@ -50,6 +50,7 @@ import {
   formatOrderNumber,
   formatSaleNumber,
   formatSubscriptionNumber,
+  isLibraryDayPass,
   periodEnd,
   round3,
   toDateOnly,
@@ -65,6 +66,7 @@ import {
   isTimedDayPassAvailableNow,
 } from './student-pass-windows';
 import { STUDENT_MAX_PENDING_BUVETTE_ORDERS, STUDENT_MAX_QTY_PER_LINE, takeStock } from './student-stock';
+import { currentPass, fitsBefore, nextPass, renewalStart } from './student-pass-today';
 import { AuthService } from '../auth/auth.service';
 import { pointsCostFor, toPoints } from './student-points.rules';
 
@@ -94,6 +96,24 @@ function startOfMonth(): Date {
 
 function endOfMonth(): Date {
   return tunisMonthRange().end;
+}
+
+const passSelect = {
+  id: true,
+  number: true,
+  status: true,
+  productId: true,
+  productName: true,
+  duration: true,
+  unit: true,
+  startDate: true,
+  endDate: true,
+  cardToken: true,
+} satisfies Prisma.SubscriptionSelect;
+
+/** A pass that can follow another: one with a set length, longer than a day. */
+function isRenewable(duration: number | null, unit: string | null): boolean {
+  return Boolean(duration && unit && !isLibraryDayPass(duration, unit));
 }
 
 type MonthlyPointsRow = { clientId: string; points: number };
@@ -482,6 +502,8 @@ export class StudentService {
         },
         points: { balance: 0, monthlyRank: null as number | null, monthlyPoints: 0 },
         subscription: null,
+        nextPass: null,
+        canRenew: false,
         programStartedAt,
         preview: true,
       };
@@ -492,25 +514,25 @@ export class StudentService {
     const monthEnd = endOfMonth();
     const rankingFrom = programStartedAt > monthStart ? programStartedAt : monthStart;
 
-    const subscription = await this.prisma.subscription.findFirst({
-      where: {
-        clientId: client.id,
-        deletedAt: null,
-        status: { in: [ESubscriptionStatus.ACTIVE, ESubscriptionStatus.CANCELLED] },
-      },
-      orderBy: [{ endDate: 'desc' }, { createdAt: 'desc' }],
-      select: {
-        id: true,
-        number: true,
-        status: true,
-        productName: true,
-        duration: true,
-        unit: true,
-        startDate: true,
-        endDate: true,
-        cardToken: true,
-      },
-    });
+    // End dates are stored as calendar days (UTC midnight); compare with today's Tunis date in the
+    // same form, not the server's local midnight.
+    const today = toDateOnly(tunisDayKey());
+    const live = await this.livePasses(client.id);
+    const current = currentPass(live, today);
+    const next = nextPass(live, today);
+    // No pass today: show the last one they had, never one that has not started.
+    const subscription =
+      current ??
+      (await this.prisma.subscription.findFirst({
+        where: {
+          clientId: client.id,
+          deletedAt: null,
+          status: { in: [ESubscriptionStatus.ACTIVE, ESubscriptionStatus.CANCELLED] },
+          startDate: { lte: today },
+        },
+        orderBy: [{ endDate: 'desc' }, { createdAt: 'desc' }],
+        select: passSelect,
+      }));
 
     const pointsRanking = await this.monthlyPurchasePoints(rankingFrom, monthEnd);
     const myMonthlyPoints = pointsRanking.find((r) => r.clientId === client.id)?.points ?? 0;
@@ -523,18 +545,8 @@ export class StudentService {
     const cardUrl = subscription?.cardToken
       ? `${frontUrl}/api/public/subscription-cards/${subscription.cardToken}`
       : null;
-    // End dates are stored as calendar days (UTC midnight); compare with today's Tunis date in the
-    // same form, not the server's local midnight.
-    const today = toDateOnly(tunisDayKey());
-    const endDate = subscription?.endDate ? new Date(subscription.endDate) : null;
-    const isExpired = Boolean(
-      subscription &&
-        (subscription.status === ESubscriptionStatus.CANCELLED ||
-          (endDate && endDate < today)),
-    );
-    const isActive = Boolean(
-      subscription && subscription.status === ESubscriptionStatus.ACTIVE && endDate && endDate >= today,
-    );
+    const isActive = Boolean(current);
+    const isExpired = Boolean(subscription && !current);
 
     // CreditClient is the source of truth (same data as caisse → Clients).
     const profileFirstName = client.firstName || user.firstName;
@@ -581,6 +593,7 @@ export class StudentService {
         ? {
             id: subscription.id,
             number: subscription.number,
+            productId: subscription.productId,
             status: subscription.status,
             isActive,
             isExpired,
@@ -593,6 +606,17 @@ export class StudentService {
             cardUrl,
           }
         : null,
+      /** Paid, waiting for the current pass to end. */
+      nextPass: next
+        ? {
+            productName: next.productName,
+            duration: next.duration,
+            unit: next.unit,
+            startDate: next.startDate,
+            endDate: next.endDate,
+          }
+        : null,
+      canRenew: Boolean(current && renewalStart(current, next, today)),
       programStartedAt,
       preview: false,
     };
@@ -739,23 +763,61 @@ export class StudentService {
     return { qrPayload: fresh.qrPayload, expiresAt: fresh.expiresAt.toISOString() };
   }
 
-  private async findActiveMembership(clientId: string, db: Prisma.TransactionClient | PrismaService = this.prisma) {
-    const startDate = toDateOnly(tunisDayKey());
-    return db.subscription.findFirst({
+  /** Active passes that have not ended: the one of today and any paid one to come. */
+  private async livePasses(clientId: string, db: Prisma.TransactionClient | PrismaService = this.prisma) {
+    return db.subscription.findMany({
       where: {
         clientId,
         deletedAt: null,
         status: ESubscriptionStatus.ACTIVE,
-        endDate: { gte: startDate },
+        endDate: { gte: toDateOnly(tunisDayKey()) },
       },
-      select: {
-        id: true,
-        number: true,
-        status: true,
-        productName: true,
-        endDate: true,
-      },
+      select: passSelect,
     });
+  }
+
+  /**
+   * When a pass asked for now would start: today, or the day after the current pass when it can be
+   * renewed. Refuses when the student already has what they need.
+   */
+  private async planPass(clientId: string, db: Prisma.TransactionClient | PrismaService = this.prisma) {
+    const today = toDateOnly(tunisDayKey());
+    const live = await this.livePasses(clientId, db);
+    const current = currentPass(live, today);
+    const next = nextPass(live, today);
+    if (!current) return { startDate: today, isRenewal: false, next };
+    const startDate = renewalStart(current, next, today);
+    if (!startDate) {
+      throw new ConflictException(
+        next ? 'Your next pass is already paid' : 'You already have an active membership',
+      );
+    }
+    return { startDate, isRenewal: true, next };
+  }
+
+  /** Today's request that blocks another one. A renewal is only blocked by a renewal request. */
+  private async findBlockingRequest(
+    clientId: string,
+    isRenewal: boolean,
+    db: Prisma.TransactionClient | PrismaService = this.prisma,
+  ) {
+    const request = await this.findTodayEspaceApplication(clientId, db);
+    if (!request || !isRenewal) return request;
+    const today = toDateOnly(tunisDayKey());
+    return request.status === ESubscriptionStatus.DRAFT && request.startDate > today ? request : null;
+  }
+
+  private assertFitsBefore(
+    next: { startDate: Date; endDate: Date; duration: number; unit: string } | null,
+    startDate: Date,
+    duration: number,
+    unit: ESubscriptionUnit,
+  ) {
+    if (next && !fitsBefore(next, startDate, duration, unit)) {
+      throw new ConflictException(
+        `Your next pass starts on ${formatAuditDate(next.startDate)}: choose one that ends before`,
+      );
+    }
   }
 
   /**
@@ -856,12 +918,12 @@ export class StudentService {
     }
 
     const activeSubscription = me.subscription?.isActive ? me.subscription : null;
-    const todayApplication = await this.findTodayEspaceApplication(me.profile.clientId);
+    const todayApplication = await this.findBlockingRequest(me.profile.clientId, Boolean(activeSubscription));
     const claimQr = todayApplication ? await this.ensureLiveClaimQr(todayApplication) : null;
     const closed = await this.openingCalendar.closedOn(tunisDayKey());
     const closedToday = closed.closed ? { note: closed.note } : null;
-    const canApply = !activeSubscription && !todayApplication && !closedToday;
-    const passes = canApply ? await this.listPasses() : [];
+    const canApply = (!activeSubscription || me.canRenew) && !todayApplication && !closedToday;
+    const passes = canApply ? await this.passesFor(activeSubscription, me.nextPass) : [];
 
     return {
       profile: {
@@ -870,6 +932,12 @@ export class StudentService {
         clientId: me.profile.clientId,
       },
       subscription: activeSubscription,
+      nextPass: me.nextPass,
+      /** Set when the pass asked for now would follow the current one. */
+      renewal:
+        activeSubscription && me.canRenew
+          ? { startDate: addDays(activeSubscription.endDate, 1), productId: activeSubscription.productId }
+          : null,
       todayApplication: todayApplication
         ? {
             id: todayApplication.id,
@@ -892,6 +960,23 @@ export class StudentService {
   }
 
   /**
+   * The passes that make sense now. To follow the current pass: the longer ones (a day pass is sold
+   * for today's hours). Before a paid one to come: those that end in time.
+   */
+  private async passesFor(
+    current: { endDate: Date } | null,
+    next: { startDate: Date; endDate: Date; duration: number; unit: string } | null,
+  ) {
+    const passes = await this.listPasses();
+    const today = toDateOnly(tunisDayKey());
+    return passes.filter((pass) =>
+      current
+        ? isRenewable(pass.duration, pass.unit)
+        : fitsBefore(next, today, pass.duration ?? 1, pass.unit ?? ESubscriptionUnit.DAY),
+    );
+  }
+
+  /**
    * Create an unpaid DRAFT subscription + one-time QR for the till.
    * The draft stays hidden from the payable picker until staff scans the QR.
    */
@@ -903,77 +988,69 @@ export class StudentService {
     }
     const clientId = user.creditClient.id;
 
-    const startDate = toDateOnly(tunisDayKey());
-    const active = await this.prisma.subscription.findFirst({
-      where: {
-        clientId,
-        deletedAt: null,
-        status: ESubscriptionStatus.ACTIVE,
-        endDate: { gte: startDate },
-      },
-      select: { id: true },
-    });
-    if (active) {
-      throw new ConflictException('You already have an active membership');
-    }
-
-    const alreadyToday = await this.findTodayEspaceApplication(clientId);
-    if (alreadyToday) {
-      throw new ConflictException('You already applied for a pass today (00:00–00:00)');
-    }
-
+    const { isRenewal } = await this.planPass(clientId);
     const product = await this.prisma.posProduct.findFirst({
       where: { AND: [{ id: dto.productId }, this.passesWhere()] },
     });
-    if (!product) {
+    if (!product || (isRenewal && !isRenewable(product.subscriptionDuration, product.subscriptionUnit))) {
       throw new BadRequestException('This pass is not available');
     }
     this.ensurePassInHours(product.name, product.subscriptionDuration, product.subscriptionUnit);
 
     const duration = product.subscriptionDuration ?? 1;
     const unit = (product.subscriptionUnit ?? ESubscriptionUnit.DAY) as ESubscriptionUnit;
-    const endDate = periodEnd(startDate, duration, unit);
     const unitPrice = Number(product.price);
     const total = round3(unitPrice);
     const claim = newPassClaimToken();
-    const number = await allocateSubscriptionNumber(this.prisma, duration, unit);
 
-    const subscription = await this.prisma.subscription.create({
-      data: {
-        ...(number !== undefined && { number }),
-        status: ESubscriptionStatus.DRAFT,
-        clientId,
-        productId: product.id,
-        productName: product.name,
-        duration,
-        unit,
-        startDate,
-        endDate,
-        unitPrice,
-        discountType: 'PERCENT',
-        discountPct: 0,
-        discountAmount: 0,
-        taxRate: 0,
-        subtotal: total,
-        taxAmount: 0,
-        total,
-        amountPaid: 0,
-        note: ESPACE_ENTER_NOTE,
-        createdById: userId,
-        activatedAt: null,
-        claimToken: claim.token,
-        claimTokenExpiresAt: claim.expiresAt,
-        claimTokenUsedAt: null,
-      },
-      select: {
-        id: true,
-        number: true,
-        status: true,
-        productName: true,
-        total: true,
-        startDate: true,
-        endDate: true,
-      },
+    const subscription = await this.prisma.$transaction(async (tx) => {
+      // One request at a time per student: a double tap must not create two.
+      await lockClientRow(tx, clientId);
+      const plan = await this.planPass(clientId, tx);
+      if (plan.isRenewal !== isRenewal) throw new ConflictException('Your pass changed meanwhile: try again');
+      if (await this.findBlockingRequest(clientId, isRenewal, tx)) {
+        throw new ConflictException('You already applied for a pass today (00:00–00:00)');
+      }
+      this.assertFitsBefore(plan.next, plan.startDate, duration, unit);
+      const number = await allocateSubscriptionNumber(tx, duration, unit);
+
+      return tx.subscription.create({
+        data: {
+          ...(number !== undefined && { number }),
+          status: ESubscriptionStatus.DRAFT,
+          clientId,
+          productId: product.id,
+          productName: product.name,
+          duration,
+          unit,
+          startDate: plan.startDate,
+          endDate: periodEnd(plan.startDate, duration, unit),
+          unitPrice,
+          discountType: 'PERCENT',
+          discountPct: 0,
+          discountAmount: 0,
+          taxRate: 0,
+          subtotal: total,
+          taxAmount: 0,
+          total,
+          amountPaid: 0,
+          note: ESPACE_ENTER_NOTE,
+          createdById: userId,
+          activatedAt: null,
+          claimToken: claim.token,
+          claimTokenExpiresAt: claim.expiresAt,
+          claimTokenUsedAt: null,
+        },
+        select: {
+          id: true,
+          number: true,
+          status: true,
+          productName: true,
+          total: true,
+          startDate: true,
+          endDate: true,
+        },
+      });
     });
 
     return {
@@ -1084,6 +1161,7 @@ export class StudentService {
         status: true,
         total: true,
         amountPaid: true,
+        readyAt: true,
         createdAt: true,
         lines: {
           orderBy: { sortOrder: 'asc' },
@@ -1102,6 +1180,7 @@ export class StudentService {
       status: order.status,
       total: Number(order.total),
       amountPaid: Number(order.amountPaid),
+      readyAt: order.readyAt,
       createdAt: order.createdAt,
       lines: order.lines.map((line) => ({
         productName: line.productName,
@@ -1263,8 +1342,8 @@ export class StudentService {
     }
     const clientId = user.creditClient.id;
 
-    const [activeMembership, todayPass, categories, products] = await Promise.all([
-      this.findActiveMembership(clientId),
+    const [live, todayPass, categories, products] = await Promise.all([
+      this.livePasses(clientId),
       this.findTodayEspaceApplication(clientId),
       this.prisma.posCategory.findMany({
         where: { deletedAt: null, showOnMenu: true },
@@ -1278,8 +1357,10 @@ export class StudentService {
       }),
     ]);
 
+    const today = toDateOnly(tunisDayKey());
+    const activeMembership = currentPass(live, today);
     const canRedeemPass = !activeMembership && !todayPass;
-    const passes = canRedeemPass ? await this.listPasses() : [];
+    const passes = canRedeemPass ? await this.passesFor(null, nextPass(live, today)) : [];
     const existingPass = activeMembership
       ? {
           productName: activeMembership.productName,
@@ -1347,8 +1428,7 @@ export class StudentService {
     if (dto.kind === 'pass') {
       await this.ensureOpenToday();
       const startDate = toDateOnly(tunisDayKey());
-      const active = await this.findActiveMembership(clientId);
-      if (active) {
+      if (currentPass(await this.livePasses(clientId), startDate)) {
         throw new ConflictException('You already have an active membership');
       }
       const todayPass = await this.findTodayEspaceApplication(clientId);
@@ -1375,9 +1455,11 @@ export class StudentService {
         // The checks above are a fast path; repeat them under the customer lock so a double-click
         // (two requests in flight) can't create two passes.
         await lockClientRow(tx, clientId);
-        if (await this.findActiveMembership(clientId, tx)) {
+        const live = await this.livePasses(clientId, tx);
+        if (currentPass(live, startDate)) {
           throw new ConflictException('You already have an active membership');
         }
+        this.assertFitsBefore(nextPass(live, startDate), startDate, duration, unit);
         if (await this.findTodayEspaceApplication(clientId, tx)) {
           throw new ConflictException('You already have a pass for today');
         }

@@ -87,6 +87,7 @@ export const Routes = {
         enter: '/espace/enter',
         classement: '/espace/classement',
         buvette: '/espace/buvette',
+        rooms: '/espace/rooms',
         games: '/espace/games',
         wheel: '/espace/wheel',
         game: (slug: string) => `/espace/games/${slug}`,

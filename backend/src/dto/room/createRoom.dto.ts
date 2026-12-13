@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsInt,
   IsNotEmpty,
   IsNumber,
@@ -31,4 +32,9 @@ export class CreateRoomDto {
   @IsOptional()
   @IsString()
   imageUrl?: string;
+
+  @ApiPropertyOptional({ description: 'Students can book this room from their space', default: false })
+  @IsOptional()
+  @IsBoolean()
+  studentBookable?: boolean;
 }

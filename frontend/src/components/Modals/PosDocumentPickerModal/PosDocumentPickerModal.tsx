@@ -29,6 +29,7 @@ import {
     formatSaleNumber,
     formatSubscriptionNumber,
     isEspaceOrderNote,
+    markSaleOrderReady,
     personName,
     round3,
     saleOrderItemsLabel,
@@ -45,6 +46,7 @@ type PickerCaptions = {
     presence: string;
     wheel: string;
     buvette: string;
+    room: string;
     subscriptionPresence: string;
 };
 
@@ -59,6 +61,8 @@ export interface PayableDocument {
     amountPaid: number;
     /** Paid by the student's points or attendance reward: cancelling gives them back. */
     isReward?: boolean;
+    /** Snack-bar orders placed from the app; undefined for every other document. */
+    ready?: boolean;
 }
 
 const isRewardNote = (note: string | null | undefined) =>
@@ -96,7 +100,9 @@ function saleOrderCaption(
               ? captions.presence
               : order.note === 'ESPACE_WHEEL_REWARD'
                 ? captions.wheel
-                : captions.buvette;
+                : order.note === 'ESPACE_ROOM'
+                  ? captions.room
+                  : captions.buvette;
         return items ? `${items} · ${origin}` : origin;
     }
     const note = order.note?.trim();
@@ -144,6 +150,7 @@ async function fetchPayableDocuments(
                 total: toAmount(order.total),
                 amountPaid: toAmount(order.amountPaid),
                 isReward: isRewardNote(order.note),
+                ready: order.note === 'ESPACE_BUVETTE' ? Boolean(order.readyAt) : undefined,
             };
         });
         return { documents, total: meta.total };
@@ -196,6 +203,7 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
         presence: tSaleOrder('captionPresence'),
         wheel: tSaleOrder('captionWheel'),
         buvette: tSaleOrder('captionBuvette'),
+        room: tSaleOrder('captionRoom'),
         subscriptionPresence: tSubscription('captionPresence'),
     };
     const { data, isLoading, isError, refetch } = useQuery({
@@ -236,6 +244,17 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
         },
         onError: (error: Error) => {
             openToast(tCommon('error'), error.message || t('handOverFailed'), { type: EToastType.ERROR });
+        },
+    });
+
+    const readyMutation = useMutation({
+        mutationFn: (id: string) => markSaleOrderReady(id),
+        onSuccess: async () => {
+            openToast(tCommon('success'), t('readySent'), { type: EToastType.SUCCESS });
+            await queryClient.invalidateQueries({ queryKey: ['sale-orders-picker'] });
+        },
+        onError: (error: Error) => {
+            openToast(tCommon('error'), error.message || t('readyFailed'), { type: EToastType.ERROR });
         },
     });
 
@@ -502,46 +521,66 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
                                 </Label>
                             ) : null}
                             {documents.map((document) => (
-                                <button
-                                    key={document.id}
-                                    type="button"
-                                    onClick={() => {
-                                        setSelected(document);
-                                        setConfirmUndo(false);
-                                        setConfirmCancel(false);
-                                        setKind('settle');
-                                        setAmount('');
-                                        setAmountError(null);
-                                    }}
-                                    className="flex w-full items-center justify-between gap-3 rounded-lg border border-gray-100 px-3 py-2.5 text-start transition-colors hover:bg-gray-50"
-                                >
-                                    <Div className="flex min-w-0 flex-col">
-                                        <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="truncate font-medium">
-                                            {`${document.number} · ${personName(document.client)}`}
-                                        </Label>
-                                        <Label variant={EVariantLabel.caption} color="text-gray-500" className="truncate">
-                                            {document.caption}
-                                        </Label>
-                                    </Div>
-                                    <Div className="flex shrink-0 flex-col items-end">
-                                        <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="tabular-nums">
-                                            {formatMoney(document.total)}
-                                        </Label>
-                                        {remainingOf(document) <= 0.0005 && source === 'subscription' ? (
-                                            <Label variant={EVariantLabel.caption} color="text-success-700" className="tabular-nums">
-                                                {tSubscription('toActivate')}
+                                <Div key={document.id} className="flex items-stretch gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setSelected(document);
+                                            setConfirmUndo(false);
+                                            setConfirmCancel(false);
+                                            setKind('settle');
+                                            setAmount('');
+                                            setAmountError(null);
+                                        }}
+                                        className="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-lg border border-gray-100 px-3 py-2.5 text-start transition-colors hover:bg-gray-50"
+                                    >
+                                        <Div className="flex min-w-0 flex-col">
+                                            <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="truncate font-medium">
+                                                {`${document.number} · ${personName(document.client)}`}
                                             </Label>
-                                        ) : remainingOf(document) <= 0.0005 && source === 'saleOrder' ? (
-                                            <Label variant={EVariantLabel.caption} color="text-success-700" className="tabular-nums">
-                                                {t('toHandOver')}
+                                            <Label variant={EVariantLabel.caption} color="text-gray-500" className="truncate">
+                                                {document.caption}
                                             </Label>
-                                        ) : document.amountPaid > 0 ? (
-                                            <Label variant={EVariantLabel.caption} color="text-warning-700" className="tabular-nums">
-                                                {t('remaining', { value: formatMoney(remainingOf(document)) })}
+                                        </Div>
+                                        <Div className="flex shrink-0 flex-col items-end">
+                                            <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="tabular-nums">
+                                                {formatMoney(document.total)}
                                             </Label>
-                                        ) : null}
-                                    </Div>
-                                </button>
+                                            {remainingOf(document) <= 0.0005 && source === 'subscription' ? (
+                                                <Label variant={EVariantLabel.caption} color="text-success-700" className="tabular-nums">
+                                                    {tSubscription('toActivate')}
+                                                </Label>
+                                            ) : remainingOf(document) <= 0.0005 && source === 'saleOrder' ? (
+                                                <Label variant={EVariantLabel.caption} color="text-success-700" className="tabular-nums">
+                                                    {t('toHandOver')}
+                                                </Label>
+                                            ) : document.amountPaid > 0 ? (
+                                                <Label variant={EVariantLabel.caption} color="text-warning-700" className="tabular-nums">
+                                                    {t('remaining', { value: formatMoney(remainingOf(document)) })}
+                                                </Label>
+                                            ) : document.ready ? (
+                                                <Label variant={EVariantLabel.caption} color="text-success-700">
+                                                    {t('isReady')}
+                                                </Label>
+                                            ) : null}
+                                        </Div>
+                                    </button>
+                                    {document.ready === false ? (
+                                        <button
+                                            type="button"
+                                            id={`pos-document-ready-${document.id}`}
+                                            aria-label={t('markReadyFor', {
+                                                client: personName(document.client),
+                                                number: document.number,
+                                            })}
+                                            onClick={() => readyMutation.mutate(document.id)}
+                                            disabled={readyMutation.isPending}
+                                            className="shrink-0 cursor-pointer rounded-lg border border-success-200 bg-success-50 px-3 text-sm font-semibold text-success-700 transition-colors hover:bg-success-100 disabled:opacity-50"
+                                        >
+                                            {t('markReady')}
+                                        </button>
+                                    ) : null}
+                                </Div>
                             ))}
                         </Div>
                         <PosPartialHint shown={documents.length} total={data?.total} />

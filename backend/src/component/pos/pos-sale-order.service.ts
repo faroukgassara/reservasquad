@@ -6,10 +6,14 @@ import { ProxyPrismaModel } from 'src/common/pagination/proxy';
 import { PaginationData } from 'src/common/pagination/types';
 import { FetchSaleOrdersDto, SaveSaleOrderDto } from 'src/dto/pos/posSale.dto';
 import { AuditService } from '../audit/audit.service';
+import { orderReadyPush, roomCancelledPush } from '../push/push.messages';
+import { PushService } from '../push/push.service';
+import { roomOrderLine } from '../reservation/room-order';
 import { StudentPointsService } from '../student/student-points.service';
 import {
   buildDocumentLines,
   formatSaleNumber,
+  EPSILON,
   isPointsSettledDocument,
   POS_AUDIT,
   round3,
@@ -17,11 +21,14 @@ import {
   todayDateOnly,
   toDateOnly,
   staffNote,
+  ESPACE_BUVETTE_NOTE,
   ESPACE_PRESENCE_REWARD_NOTE,
   ESPACE_REWARD_NOTE,
   ESPACE_WHEEL_REWARD_NOTE,
 } from './pos.utils';
 import { formatAuditMoney } from 'src/common/utils/audit-format.util';
+import { sumMoney } from 'src/common/utils/money';
+import { accountDebtsWhere, RemovedDebt, takeOffAccount } from './account-debts';
 import { lockDocuments } from './row-locks';
 
 const userSelect = { id: true, firstName: true, lastName: true } satisfies Prisma.UserSelect;
@@ -61,6 +68,7 @@ export class PosSaleOrderService {
     private readonly prismaService: PrismaService,
     private readonly auditService: AuditService,
     private readonly studentPointsService: StudentPointsService,
+    private readonly pushService: PushService,
   ) {}
 
   private async log(entityId: string, action: 'CREATE' | 'UPDATE' | 'DELETE', summary: string, actorId?: string) {
@@ -138,8 +146,12 @@ export class PosSaleOrderService {
     );
   }
 
+  /** With what of it sits on the client's account: an order paid only that way can still be cancelled. */
   async getById(id: string) {
-    return this.findOrThrow(id);
+    const order = await this.findOrThrow(id);
+    if (!(Number(order.amountPaid) > 0)) return { ...order, onAccount: 0 };
+    const debts = await this.prismaService.credit.findMany({ where: accountDebtsWhere(order), select: { amount: true } });
+    return { ...order, onAccount: sumMoney(debts.map((debt) => debt.amount)) };
   }
 
   async create(dto: SaveSaleOrderDto, actorId?: string) {
@@ -214,6 +226,28 @@ export class PosSaleOrderService {
     return this.findOrThrow(id);
   }
 
+  /** The snack bar finished an order placed from the app: the student is told once to come. */
+  async markReady(id: string, actorId?: string) {
+    const order = await this.findOrThrow(id);
+    if (order.note !== ESPACE_BUVETTE_NOTE) {
+      throw new BadRequestException('Only snack-bar orders placed from the app can be marked ready');
+    }
+    if (order.status !== 'CONFIRMED' || Number(order.amountPaid) >= Number(order.total)) {
+      throw new BadRequestException('This order is not waiting any more');
+    }
+    if (order.readyAt) return order;
+    // Two taps at once: only the one that sets the date tells the student.
+    const marked = await this.prismaService.saleOrder.updateMany({
+      where: { id, status: 'CONFIRMED', readyAt: null },
+      data: { readyAt: new Date() },
+    });
+    if (marked.count === 1) {
+      this.pushService.notifyClient(order.clientId, orderReadyPush(order));
+      await this.log(id, 'UPDATE', `Commande vente N° ${formatSaleNumber(order.number)} prête`, actorId);
+    }
+    return this.findOrThrow(id);
+  }
+
   async confirm(id: string, actorId?: string) {
     const order = await this.findOrThrow(id);
     if (!EDITABLE_STATUSES.includes(order.status)) {
@@ -243,9 +277,6 @@ export class PosSaleOrderService {
   async cancel(id: string, actorId?: string) {
     const order = await this.findOrThrow(id);
     if (order.status === 'CANCELLED') throw new BadRequestException('Order is already cancelled');
-    if (Number(order.amountPaid) > 0 && !isPointsSettledDocument(order.note)) {
-      throw new BadRequestException('Refund the payments of this order before cancelling it');
-    }
     const isReward = isPointsSettledDocument(order.note);
     if (isReward && order.handedOverAt) {
       throw new BadRequestException('This reward was already handed over to the student');
@@ -254,16 +285,26 @@ export class PosSaleOrderService {
       throw new BadRequestException('This order has a posted invoice');
     }
     let undone = { pointsReturned: 0, claimReleased: false };
+    let booking = null as { id: string; startAt: Date; endAt: Date; room: { name: string } } | null;
+    let removed: RemovedDebt[] = [];
     await this.prismaService.$transaction(async (tx) => {
       await lockDocuments(tx, { saleOrderIds: [id] });
+      // Money counted as paid may only be a debt on the account: that one is taken off, the rest is refunded first.
+      const paid = !isReward && Number(order.amountPaid) > 0;
+      if (paid) {
+        removed = await takeOffAccount(tx, order, 'order');
+        if (sumMoney([order.amountPaid, ...removed.map((debt) => -debt.amount)]) > EPSILON) {
+          throw new BadRequestException('Refund the payments of this order before cancelling it');
+        }
+      }
       // Cancel only what was checked above: same status, still unpaid (or reward not handed over).
       const claimed = await tx.saleOrder.updateMany({
         where: {
           id,
           status: order.status,
-          ...(isReward ? { handedOverAt: null } : { amountPaid: { lte: 0 } }),
+          ...(isReward ? { handedOverAt: null } : { amountPaid: paid ? order.amountPaid : { lte: 0 } }),
         },
-        data: { status: 'CANCELLED' },
+        data: { status: 'CANCELLED', ...(removed.length > 0 && { amountPaid: 0 }) },
       });
       if (claimed.count !== 1) throw new ConflictException('This order changed meanwhile: reload it');
       // A reward made by mistake: give the points back / re-open the attendance reward.
@@ -281,12 +322,37 @@ export class PosSaleOrderService {
         where: { saleOrderId: id, status: 'DRAFT' },
         data: { status: 'CANCELLED' },
       });
+      // A room booked from the app is freed with its order.
+      booking = await tx.reservation.findFirst({
+        where: { saleOrderId: id, status: 'CONFIRMED', deletedAt: null },
+        select: { id: true, startAt: true, endAt: true, room: { select: { name: true } } },
+      });
+      if (booking) {
+        await tx.reservation.update({
+          where: { id: booking.id },
+          data: { status: 'CANCELLED', ...(removed.length > 0 && { isPaid: false, paidAt: null }) },
+        });
+      }
     });
+    if (booking && booking.endAt > new Date()) {
+      const when = roomOrderLine(booking.room.name, booking.startAt, booking.endAt);
+      this.pushService.notifyClient(order.clientId, roomCancelledPush(booking.id, when, false));
+    }
     const undoneNote = undone.pointsReturned > 0
       ? ` · ${undone.pointsReturned} pts rendus`
       : undone.claimReleased
         ? ' · récompense présence ré-ouverte'
         : '';
+    for (const debt of removed) {
+      await this.auditService.log({
+        entityType: 'CREDIT',
+        entityId: debt.id,
+        action: 'DELETE',
+        userId: actorId,
+        summary: `Crédit supprimé avec la commande annulée : ${formatSaleNumber(order.number)} · Montant : ${formatAuditMoney(debt.amount)}`,
+        metadata: { creditId: debt.id, amount: debt.amount, saleOrderId: id },
+      });
+    }
     await this.log(id, 'UPDATE', `Commande vente N° ${formatSaleNumber(order.number)} annulée${undoneNote}`, actorId);
     return this.findOrThrow(id);
   }

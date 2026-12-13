@@ -1,4 +1,4 @@
-import type { ReservationRecord } from '@/lib/reservation-api';
+import { bookerName, type ReservationRecord } from '@/lib/reservation-api';
 
 export type CalendarColorBy = 'payment' | 'room' | 'professor';
 
@@ -62,7 +62,9 @@ export function getEventAccent(
         };
     }
 
-    if (!event.professorId || !event.professor) {
+    const booker = bookerName(event);
+    const bookerId = event.professorId ?? event.clientId;
+    if (!bookerId || !booker) {
         return {
             borderClass: 'border-s-gray-300',
             dotClass: 'bg-gray-300',
@@ -71,10 +73,10 @@ export function getEventAccent(
         };
     }
 
-    const palette = paletteFor(event.professorId);
+    const palette = paletteFor(bookerId);
     return {
         ...palette,
-        label: `${event.professor.firstName} ${event.professor.lastName}`.trim(),
+        label: booker,
     };
 }
 
@@ -106,7 +108,7 @@ export function buildColorLegend(
         const key =
             colorBy === 'room'
                 ? event.roomId
-                : event.professorId ?? '__none__';
+                : event.professorId ?? event.clientId ?? '__none__';
         if (!seen.has(key)) seen.set(key, accent);
     }
     return Array.from(seen.values()).sort((a, b) => a.label.localeCompare(b.label));
