@@ -2906,6 +2906,13 @@
       "close": "Fermer",
       "dontShowAgain": "Ne plus afficher"
     },
+    "reviewPrompt": {
+      "title": "Comment s’est passée votre visite ?",
+      "body": "Une note rapide nous aide à nous améliorer — et les avis satisfaits peuvent aller sur Google.",
+      "starsLabel": "Noter de 1 à 5 étoiles",
+      "starAria": "{count, plural, one {# étoile} other {# étoiles}}",
+      "later": "Pas maintenant"
+    },
     "rooms": {
       "title": "Réserver une salle entre amis",
       "subtitle": "Choisissez la salle et l’heure, c’est réservé tout de suite.",

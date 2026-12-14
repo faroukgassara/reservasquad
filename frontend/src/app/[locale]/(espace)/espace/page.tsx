@@ -11,6 +11,7 @@ import Label from '@/components/Primitives/Label/Label';
 import EspaceGlyph from '@/components/Organisms/Espace/EspaceGlyphs';
 import EspaceInstallBanner, { useInstallBannerVisible } from '@/components/Organisms/Espace/EspaceInstallBanner';
 import EspacePushPrompt from '@/components/Organisms/Espace/EspacePushPrompt';
+import EspaceReviewPrompt from '@/components/Organisms/Espace/EspaceReviewPrompt';
 import EspaceNextChallenge from '@/components/Organisms/Espace/EspaceNextChallenge';
 import EspacePassTicket from '@/components/Organisms/Espace/EspacePassTicket';
 import EspaceRoomsHomeCard from '@/components/Organisms/Espace/EspaceRoomsHomeCard';
@@ -182,6 +183,7 @@ export default function EspaceHomePage() {
 
     return (
         <Div className="mx-auto flex w-full max-w-6xl flex-col">
+            <EspaceReviewPrompt eligible />
             <motion.div
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -207,9 +209,10 @@ export default function EspaceHomePage() {
                 ) : null}
             </motion.div>
 
-            {/* Today's hours and the install invitation come first, on every screen size. */}
+            {/* Today's hours, rooms, and the install invitation come first, on every screen size. */}
             <Div className="mt-5 flex flex-col gap-4 empty:hidden">
                 <EspaceOpeningHoursCard />
+                <EspaceRoomsHomeCard />
                 <EspaceInstallBanner visible={showInstall} onDismiss={() => setInstallDismissed(true)} />
             </Div>
 
@@ -311,7 +314,6 @@ export default function EspaceHomePage() {
                             </Link>
                         </motion.div>
                     ) : null}
-                    <EspaceRoomsHomeCard />
                     <EspaceWheelHomeCard />
                     {/* One invitation at a time: notifications wait for the install banner. */}
                     {!installVisible ? <EspacePushPrompt /> : null}

@@ -2906,6 +2906,13 @@
         "close": "Close",
         "dontShowAgain": "Don’t show again"
     },
+    "reviewPrompt": {
+        "title": "How was your visit?",
+        "body": "A quick rating helps us improve — and happy guests can leave a Google review.",
+        "starsLabel": "Rate from 1 to 5 stars",
+        "starAria": "{count, plural, one {# star} other {# stars}}",
+        "later": "Not now"
+    },
     "rooms": {
       "title": "Book a room with friends",
       "subtitle": "Choose the room and the time: it is reserved right away.",
