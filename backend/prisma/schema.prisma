@@ -205,6 +205,8 @@ enum ENotificationType {
   STUDENT_REWARD_REDEEMED
   STUDENT_FEEDBACK_SUBMITTED
   STUDENT_ROOM_BOOKED
+  /// Admins: a student reported a story.
+  STUDENT_STORY_REPORTED
   /// Student-space inbox (also mirrored as Web Push when devices are subscribed).
   STUDENT_POINTS_EARNED
   STUDENT_REFERRAL_REWARD
@@ -498,6 +500,19 @@ model CreditClient {
   presenceDays         StudentPresenceDay[]
   presenceClaims       StudentPresenceClaim[]
   wheelSpins           StudentWheelSpin[]
+  stories              Story[]
+  storyViews           StoryView[]
+  storyReports         StoryReport[]
+  storyMutes           StoryMute[]            @relation("StoryMuteBy")
+  storyMutedBy         StoryMute[]            @relation("StoryMuted")
+  storyMember          StoryMember?
+  conversationsA       Conversation[]         @relation("ConversationA")
+  conversationsB       Conversation[]         @relation("ConversationB")
+  messagesSent         Message[]
+  messageReports       MessageReport[]
+  messageMember        MessageMember?
+  studentBlocks        StudentBlock[]         @relation("StudentBlockBy")
+  studentBlockedBy     StudentBlock[]         @relation("StudentBlocked")
   user                 User?
   newsletterOptOut     Boolean                @default(false)
   newsletterToken      String?                @unique
@@ -1268,4 +1283,199 @@ model NewsletterRecipient {
   @@index([newsletterId, status])
   @@index([clientId])
   @@index([professorId])
+}
+
+enum EStoryReaction {
+  HEART
+  FIRE
+  LAUGH
+  CLAP
+}
+
+enum EStoryReportReason {
+  SHOWS_ME
+  RUDE
+  OTHER
+}
+
+/// Student-space page a story of the centre can lead to.
+enum EStoryAction {
+  ROOMS
+  BUVETTE
+  WHEEL
+  PASSES
+}
+
+/// A photo shown for 24 hours in the student space. Deleted, photo included, 7 days after it ends.
+model Story {
+  id             String        @id @default(uuid())
+  /// Null: posted by staff as Biblio Squad.
+  authorClientId String?
+  author         CreditClient? @relation(fields: [authorClientId], references: [id], onDelete: Cascade)
+  /// Staff member who posted it, for a story of the centre.
+  createdById    String?
+  /// In the private stories folder, never reachable by a public address.
+  fileName       String
+  caption        String?
+  action         EStoryAction?
+  createdAt      DateTime      @default(now())
+  expiresAt      DateTime
+  /// Hidden by reports until staff decide.
+  hiddenAt       DateTime?
+  removedAt      DateTime?
+  /// Staff member who removed it; null when its author did.
+  removedById    String?
+
+  views    StoryView[]
+  reports  StoryReport[]
+  messages Message[]
+
+  @@index([expiresAt])
+  @@index([authorClientId, createdAt])
+}
+
+model StoryView {
+  storyId  String
+  story    Story           @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  clientId String
+  client   CreditClient    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  seenAt   DateTime        @default(now())
+  reaction EStoryReaction?
+
+  @@id([storyId, clientId])
+  @@index([clientId])
+}
+
+model StoryReport {
+  storyId   String
+  story     Story              @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  clientId  String
+  client    CreditClient       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  reason    EStoryReportReason
+  createdAt DateTime           @default(now())
+  /// Staff looked at it (story put back or removed).
+  handledAt DateTime?
+
+  @@id([storyId, clientId])
+  @@index([clientId])
+}
+
+/// "Hide this person's stories".
+model StoryMute {
+  clientId      String
+  client        CreditClient @relation("StoryMuteBy", fields: [clientId], references: [id], onDelete: Cascade)
+  mutedClientId String
+  muted         CreditClient @relation("StoryMuted", fields: [mutedClientId], references: [id], onDelete: Cascade)
+  createdAt     DateTime     @default(now())
+
+  @@id([clientId, mutedClientId])
+  @@index([mutedClientId])
+}
+
+/// Single row id = "default".
+model StorySettings {
+  id              String   @id @default("default")
+  studentsCanPost Boolean  @default(true)
+  updatedAt       DateTime @default(now()) @updatedAt
+  updatedById     String?
+}
+
+/// What a student agreed to, or lost, about stories. Own table: the client file stays as it is.
+model StoryMember {
+  clientId        String       @id
+  client          CreditClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  /// No longer used: the owner chose to ask for no rules.
+  rulesAcceptedAt DateTime?
+  /// Staff stopped them from posting; watching still works.
+  blockedAt       DateTime?
+}
+
+/// A student's private messages: their own choice, and what staff took away.
+model MessageMember {
+  clientId  String       @id
+  client    CreditClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  /// False: nobody can write to them.
+  accepts   Boolean      @default(true)
+  blockedAt DateTime?
+}
+
+/// Single row id = "default".
+model MessageSettings {
+  id          String   @id @default("default")
+  open        Boolean  @default(true)
+  updatedAt   DateTime @default(now()) @updatedAt
+  updatedById String?
+}
+
+/// Two students writing to each other. The pair is unique: clientAId is always the smaller id.
+model Conversation {
+  id            String       @id @default(uuid())
+  clientAId     String
+  clientA       CreditClient @relation("ConversationA", fields: [clientAId], references: [id], onDelete: Cascade)
+  clientBId     String
+  clientB       CreditClient @relation("ConversationB", fields: [clientBId], references: [id], onDelete: Cascade)
+  /// Who wrote first: until the other accepts, they can send only that message.
+  startedById   String
+  acceptedAt    DateTime?
+  /// Refused: gone from the other's list. The sender is not told.
+  declinedAt    DateTime?
+  readAtA       DateTime?
+  readAtB       DateTime?
+  createdAt     DateTime     @default(now())
+  lastMessageAt DateTime     @default(now())
+
+  messages Message[]
+
+  @@unique([clientAId, clientBId])
+  @@index([clientBId])
+  @@index([startedById, createdAt])
+}
+
+model Message {
+  id             String       @id @default(uuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         CreditClient @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  text           String
+  /// The story it answers, while that story is kept.
+  storyId        String?
+  story          Story?       @relation(fields: [storyId], references: [id], onDelete: SetNull)
+  sentAt         DateTime     @default(now())
+
+  reports MessageReport[]
+
+  @@index([conversationId, sentAt])
+  @@index([senderId, sentAt])
+  @@index([storyId])
+  @@index([sentAt])
+}
+
+/// Staff can read the reported message and the few before it, only while the report is open.
+model MessageReport {
+  id        String             @id @default(uuid())
+  messageId String
+  message   Message            @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  clientId  String
+  client    CreditClient       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  reason    EStoryReportReason
+  createdAt DateTime           @default(now())
+  handledAt DateTime?
+
+  @@unique([messageId, clientId])
+  @@index([clientId])
+  @@index([handledAt])
+}
+
+/// Cuts messages and stories both ways. The blocked student is not told.
+model StudentBlock {
+  id              String       @id @default(uuid())
+  clientId        String
+  client          CreditClient @relation("StudentBlockBy", fields: [clientId], references: [id], onDelete: Cascade)
+  blockedClientId String
+  blocked         CreditClient @relation("StudentBlocked", fields: [blockedClientId], references: [id], onDelete: Cascade)
+  createdAt       DateTime     @default(now())
+
+  @@unique([clientId, blockedClientId])
+  @@index([blockedClientId])
 }

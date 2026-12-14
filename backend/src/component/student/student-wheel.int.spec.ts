@@ -87,7 +87,7 @@ suite('student wheel', () => {
       expect(pushed).toEqual([
         expect.objectContaining({
           title: '🎡 La roue de la chance est là !',
-          url: '/espace/games/wheel',
+          url: '/espace/wheel',
           inboxType: 'STUDENT_ANNOUNCEMENT',
         }),
       ]);
@@ -121,7 +121,7 @@ suite('student wheel', () => {
       const gone = await prisma.user.create({
         data: { firstName: 'Gone', lastName: 'Test', email: `${randomUUID()}@wheel.test`, password: 'x', imageUrl: '', role: 'STUDENT', status: 'ACTIVE', deletedAt: new Date() },
       });
-      const push = new PushService(prisma, { get: () => ({}) } as never);
+      const push = new PushService(prisma, { get: () => ({}) } as never, { emitToUser: () => undefined } as never);
       const tag = randomUUID();
 
       await push.notifyAllStudents({ title: 'Roue', body: 'Nouvelle', tag, inboxType: 'STUDENT_ANNOUNCEMENT' });

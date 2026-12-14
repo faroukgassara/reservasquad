@@ -51,6 +51,7 @@ export const Routes = {
     },
     StudentSpace: {
         index: '/student-space',
+        stories: '/student-space/stories',
         show: (id: string) => `/student-space/${id}`,
     },
     /** Audit log and recycle bin, as two tabs. */
@@ -90,6 +91,10 @@ export const Routes = {
         rooms: '/espace/rooms',
         games: '/espace/games',
         wheel: '/espace/wheel',
+        /** All of my own stories, ended ones included. */
+        stories: '/espace/stories',
+        messages: '/espace/messages',
+        conversation: (id: string) => `/espace/messages/${id}`,
         game: (slug: string) => `/espace/games/${slug}`,
         profil: '/espace/profil',
         signaler: '/espace/signaler',

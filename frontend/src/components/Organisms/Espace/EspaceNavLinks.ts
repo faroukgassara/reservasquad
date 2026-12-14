@@ -8,15 +8,16 @@ export const ESPACE_NAV_LINKS = [
     { href: Routes.Espace.buvette, labelKey: 'nav.buvette' as const, icon: IconComponentsEnum.shoppingCart },
     { href: Routes.Espace.games, labelKey: 'nav.games' as const, icon: IconComponentsEnum.squaresFour },
     { href: Routes.Espace.classement, labelKey: 'nav.rewards' as const, icon: IconComponentsEnum.star },
-    { href: Routes.Espace.credit, labelKey: 'nav.credit' as const, icon: IconComponentsEnum.wallet, needsCredit: true },
+    { href: Routes.Espace.messages, labelKey: 'nav.messages' as const, icon: IconComponentsEnum.message, sideOnly: true },
+    { href: Routes.Espace.credit, labelKey: 'nav.credit' as const, icon: IconComponentsEnum.wallet, needsCredit: true, sideOnly: true },
     { href: Routes.Espace.profil, labelKey: 'nav.profile' as const, icon: IconComponentsEnum.user },
 ] as const;
 
 /**
  * The phone's bottom bar: always the same five, so no tab moves under the thumb.
- * "Crédit" is reached from a card on the home page there.
+ * "Crédit" and "Messages" are reached from the home page there.
  */
-export const ESPACE_TAB_LINKS = ESPACE_NAV_LINKS.filter((link) => !('needsCredit' in link));
+export const ESPACE_TAB_LINKS = ESPACE_NAV_LINKS.filter((link) => !('sideOnly' in link));
 
 /** The side menu's links: "Crédit" only appears when the student has credit on file. */
 export function useEspaceNavLinks() {

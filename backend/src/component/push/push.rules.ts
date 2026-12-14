@@ -44,6 +44,8 @@ export interface PushPayload {
   url?: string;
   /** Same tag replaces an older notification instead of stacking. */
   tag?: string;
+  /** In the app's list too: takes the place of the unread one with the same tag. */
+  replaceUnread?: boolean;
   /**
    * When set, a Notification row is stored for the student so they can reopen it
    * in the app later (even without a successful push delivery).

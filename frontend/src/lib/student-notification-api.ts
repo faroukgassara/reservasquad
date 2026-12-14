@@ -28,6 +28,12 @@ export interface StudentNotification {
     createdAt: string;
 }
 
+/** The page a notification opens; only the student space's own pages. */
+export function studentNotificationLink(notification: StudentNotification): string | null {
+    const url = notification.data?.url;
+    return typeof url === 'string' && url.startsWith('/espace') ? url : null;
+}
+
 export interface StudentNotificationList {
     data: StudentNotification[];
     meta: { total: number; page: number; perPage: number; unread: number };

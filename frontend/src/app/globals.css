@@ -641,3 +641,16 @@ input[type='number'] {
     animation: none;
   }
 }
+
+/* Time left on a story. With reduced motion it stays full and the reader moves on by tapping. */
+@media (prefers-reduced-motion: no-preference) {
+  .espace-story-time {
+    animation: espace-story-time 5s linear both;
+  }
+}
+
+@keyframes espace-story-time {
+  from {
+    transform: scaleX(0);
+  }
+}

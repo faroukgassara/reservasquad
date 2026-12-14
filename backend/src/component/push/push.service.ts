@@ -5,6 +5,7 @@ import { IEnv } from 'src/common/env/env';
 import { ENotificationType, Prisma } from 'src/generated/prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { SubscribePushDto } from 'src/dto/push/push.dto';
+import { NotificationGateway } from '../notification/notification.gateway';
 import { isAllowedPushEndpoint, isExpiredSubscriptionStatus, PushPayload } from './push.rules';
 
 /** A push service that doesn't answer within this is counted as failed (sends wait for every phone). */
@@ -29,6 +30,7 @@ export class PushService {
   constructor(
     private readonly prisma: PrismaService,
     configService: ConfigService,
+    private readonly gateway: NotificationGateway,
   ) {
     const env = configService.get<IEnv>('env');
     const publicKey = env?.VAPID_PUBLIC_KEY?.trim();
@@ -141,11 +143,16 @@ export class PushService {
     return this.sendPushOnly(userId, payload);
   }
 
-  /** Student-space inbox history: survives missed / denied push. Never throws. */
+  /** Student-space inbox history: survives missed / denied push, and shows at once in an open app. Never throws. */
   private async recordInbox(userId: string, payload: PushPayload): Promise<void> {
     if (!payload.inboxType) return;
     try {
-      await this.prisma.notification.create({
+      if (payload.replaceUnread && payload.tag) {
+        await this.prisma.notification.deleteMany({
+          where: { userId, readAt: null, data: { path: ['tag'], equals: payload.tag } },
+        });
+      }
+      const saved = await this.prisma.notification.create({
         data: {
           userId,
           type: payload.inboxType as ENotificationType,
@@ -157,6 +164,7 @@ export class PushService {
           } as Prisma.InputJsonValue,
         },
       });
+      this.gateway.emitToUser(userId, saved);
     } catch (error: unknown) {
       this.logger.error(
         `Student inbox not stored for ${userId}`,

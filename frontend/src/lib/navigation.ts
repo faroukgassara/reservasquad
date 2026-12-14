@@ -29,6 +29,7 @@ type SidebarLabelKey =
     | 'dailyIncome'
     | 'users'
     | 'studentSpace'
+    | 'stories'
     | 'teacherSpace'
     | 'auditLog'
     | 'feedback'
@@ -206,6 +207,13 @@ export const NAV_MODULES: INavModule[] = [
                 icon: IconComponentsEnum.graduationCap,
                 labelKey: 'studentSpace',
                 href: Routes.StudentSpace.index,
+                exact: true,
+            },
+            {
+                id: 'stories',
+                icon: IconComponentsEnum.image,
+                labelKey: 'stories',
+                href: Routes.StudentSpace.stories,
             },
         ],
     },

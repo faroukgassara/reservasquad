@@ -32,6 +32,7 @@ const ACTIONS = [
     'SERIES_CREATE',
     'RESTORE',
     'HARD_DELETE',
+    'READ',
 ] as const;
 
 // A day picked in the filter covers that whole day on this device.
@@ -69,6 +70,8 @@ function entityLabel(
         'FEEDBACK',
         'ANNOUNCEMENT',
         'IN_APP_MESSAGE',
+        'STORY',
+        'MESSAGE',
     ] as const;
     if ((known as readonly string[]).includes(entityType)) {
         return t(`entities.${entityType as (typeof known)[number]}`);
@@ -150,6 +153,8 @@ export default function AuditLogView() {
             { value: 'FEEDBACK', label: t('entities.FEEDBACK') },
             { value: 'ANNOUNCEMENT', label: t('entities.ANNOUNCEMENT') },
             { value: 'IN_APP_MESSAGE', label: t('entities.IN_APP_MESSAGE') },
+            { value: 'STORY', label: t('entities.STORY') },
+            { value: 'MESSAGE', label: t('entities.MESSAGE') },
         ],
         [t],
     );

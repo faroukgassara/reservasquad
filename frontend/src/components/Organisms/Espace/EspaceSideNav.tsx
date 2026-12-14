@@ -8,6 +8,7 @@ import logoOnDark from '@/assets/images/bibliosquad-logo-dark.png';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
 import EspaceAvatar from '@/components/Organisms/Espace/EspaceAvatar';
+import { UnreadBadge, useUnreadMessages } from '@/components/Organisms/Espace/EspaceMessagesLink';
 import EspaceNotificationBell from '@/components/Organisms/Espace/EspaceNotificationBell';
 import EspaceRailPreferences from '@/components/Organisms/Espace/EspaceRailPreferences';
 import { isEspaceNavActive, useEspaceNavLinks } from '@/components/Organisms/Espace/EspaceNavLinks';
@@ -21,6 +22,7 @@ export default function EspaceSideNav() {
     const pathname = usePathname();
     const navLinks = useEspaceNavLinks();
     const { data: session } = useSession();
+    const unread = useUnreadMessages();
 
     return (
         <aside className="sticky top-0 z-30 hidden h-dvh w-56 shrink-0 flex-col border-e border-primary-600 bg-primary-500 px-3 pb-5 pt-7 laptop:flex xl:w-60">
@@ -67,6 +69,12 @@ export default function EspaceSideNav() {
                             >
                                 {t(link.labelKey)}
                             </Label>
+                            {link.href === Routes.Espace.messages && unread > 0 ? (
+                                <>
+                                    <UnreadBadge count={unread} className="ms-auto" />
+                                    <span className="sr-only">{t('messages.linkUnread', { count: unread })}</span>
+                                </>
+                            ) : null}
                         </Link>
                     );
                 })}

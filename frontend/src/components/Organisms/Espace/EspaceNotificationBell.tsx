@@ -10,33 +10,24 @@ import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
-import { useNotificationInbox } from '@/hooks/useNotificationInbox';
+import { STUDENT_INBOX_QUERY_KEY, useStudentInbox } from '@/hooks/useStudentInbox';
 import { formatDateTimeNumeric } from '@/lib/date-utils';
 import { useRouter } from '@/i18n/navigation';
 import {
-    fetchStudentNotifications,
     markAllStudentNotificationsRead,
     markStudentNotificationRead,
+    studentNotificationLink,
     type StudentNotification,
 } from '@/lib/student-notification-api';
 
 const PANEL_WIDTH = 360;
 const PANEL_GAP = 8;
-const QUERY_KEY = ['espace-notifications'] as const;
-const PAGE_SIZE = 20;
 
 type Tone = 'default' | 'onDark';
 
 interface EspaceNotificationBellProps {
     /** Side rail sits on navy — use light icon/badge contrast. */
     tone?: Tone;
-}
-
-function deepLink(notification: StudentNotification): string | null {
-    const url = notification.data?.url;
-    if (!url || typeof url !== 'string') return null;
-    if (!url.startsWith('/espace')) return null;
-    return url;
 }
 
 /** Roughly more than the two lines the list shows. */
@@ -57,15 +48,9 @@ export default function EspaceNotificationBell({ tone = 'default' }: Readonly<Es
     const panelRef = useRef<HTMLDivElement>(null);
 
     const { items, unread, isLoading, isError, refetch, isFetching, isFetchingMore, onScroll } =
-        useNotificationInbox<StudentNotification>({
-            queryKey: QUERY_KEY,
-            fetchPage: (page) => fetchStudentNotifications(page, PAGE_SIZE),
-            open,
-            pollMs: 30_000,
-            staleTime: 15_000,
-        });
+        useStudentInbox(open);
 
-    const refresh = () => void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    const refresh = () => void queryClient.invalidateQueries({ queryKey: STUDENT_INBOX_QUERY_KEY });
     const readOne = useMutation({ mutationFn: markStudentNotificationRead, onSuccess: refresh });
     const readAll = useMutation({ mutationFn: markAllStudentNotificationsRead, onSuccess: refresh });
 
@@ -162,7 +147,7 @@ export default function EspaceNotificationBell({ tone = 'default' }: Readonly<Es
 
     /** A notification with a link goes there; one without stays open to be read. */
     const onItemClick = (notification: StudentNotification) => {
-        const href = deepLink(notification);
+        const href = studentNotificationLink(notification);
         if (!href) {
             toggleExpanded(notification);
             return;
@@ -245,7 +230,7 @@ export default function EspaceNotificationBell({ tone = 'default' }: Readonly<Es
                                               <button
                                                   type="button"
                                                   onClick={() => onItemClick(notification)}
-                                                  aria-expanded={long && !deepLink(notification) ? isExpanded : undefined}
+                                                  aria-expanded={long && !studentNotificationLink(notification) ? isExpanded : undefined}
                                                   className={twMerge(
                                                       'flex min-w-0 flex-1 items-start gap-3 py-3 ps-4 text-start transition-colors hover:bg-gray-50',
                                                       long ? 'pe-1' : 'pe-4',

@@ -120,6 +120,11 @@ Nothing is backed up unless this is set up. Three things to cover:
    where those files are. On Render, files written outside a persistent disk are lost at every
    deploy: attach a disk and point `UPLOAD_DIR` to it.
 
+4. **Student stories** are not backed up, on purpose: they are private photos deleted a week after
+   they end. They live in `PRIVATE_UPLOAD_DIR` (default `backend/private`), never in `UPLOAD_DIR`,
+   which is public. On Render, point it to the attached disk too, or live stories lose their photo
+   at each deploy.
+
 **Rehearse a restore** into a new, empty database, at least once and after big changes:
 
 ```bash

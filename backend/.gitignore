@@ -43,3 +43,6 @@ coverage
 public/formations
 public/blogs
 public/uploads
+
+# Student stories: photos only signed-in students may see
+private/

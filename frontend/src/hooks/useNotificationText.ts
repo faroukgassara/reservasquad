@@ -48,6 +48,13 @@ export function useNotificationText() {
                           body: t('studentRoomBody', { ...when, total: formatMoney(data.price ?? 0) }),
                       };
             }
+            if (notification.type === 'STUDENT_STORY_REPORTED') {
+                if (data?.message === true) return { title: t('studentMessageTitle'), body: t('studentMessageBody') };
+                return {
+                    title: t('studentStoryTitle'),
+                    body: data?.hidden ? t('studentStoryHidden') : t('studentStoryVisible'),
+                };
+            }
             if (notification.type === 'STUDENT_PASS_APPLIED' && data?.clientName) {
                 return {
                     title: t('studentPassTitle', { client: data.clientName }),

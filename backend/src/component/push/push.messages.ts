@@ -1,4 +1,4 @@
-import { EFeedbackCategory, EFeedbackLocation, EFeedbackStatus } from 'src/generated/prisma/client';
+import { EFeedbackCategory, EFeedbackLocation, EFeedbackStatus, type EStoryReaction } from 'src/generated/prisma/client';
 import { FEEDBACK_CATEGORY_LABELS_FR, FEEDBACK_LOCATION_LABELS_FR } from '../feedback/feedback.rules';
 import { formatSaleNumber } from 'src/component/pos/pos.utils';
 import { PushPayload } from './push.rules';
@@ -26,7 +26,7 @@ export function wheelPush(opened: boolean): PushPayload {
   return {
     title: opened ? '🎡 La roue de la chance est là !' : '🎡 La roue a changé !',
     body: opened ? 'Venez tenter votre chance et gagner des cadeaux.' : 'La roue a été mise à jour : venez la découvrir.',
-    url: '/espace/games/wheel',
+    url: '/espace/wheel',
     tag: 'wheel',
     inboxType: 'STUDENT_ANNOUNCEMENT',
   };
@@ -178,5 +178,47 @@ export function roomCancelledPush(bookingId: string, when: string, paid: boolean
     url: '/espace/rooms',
     tag: `room-${bookingId}`,
     inboxType: 'STUDENT_ROOM_CHANGED',
+  };
+}
+
+const REACTION_EMOJI: Record<EStoryReaction, string> = { HEART: '❤️', FIRE: '🔥', LAUGH: '😂', CLAP: '👏' };
+
+/** To the author of a story. One line for the story, however many people react. */
+export function storyReactionPush(storyId: string, name: string, reaction: EStoryReaction, others: number): PushPayload {
+  return {
+    title:
+      others > 0
+        ? `${name} et ${others} ${others > 1 ? 'autres' : 'autre'} ont réagi à votre story`
+        : `${name} a réagi ${REACTION_EMOJI[reaction]} à votre story`,
+    body: 'Touchez pour voir qui a vu vos stories.',
+    url: '/espace/stories',
+    tag: `story-reaction-${storyId}`,
+    replaceUnread: true,
+    inboxType: 'STUDENT_ANNOUNCEMENT',
+  };
+}
+
+export const messageTag = (conversationId: string) => `message-${conversationId}`;
+
+/** Says who wrote, never what: the phone may be lying on a table. */
+export function messagePush(conversationId: string, name: string, isRequest: boolean): PushPayload {
+  return {
+    title: isRequest ? `${name} veut vous écrire` : `${name} vous a écrit`,
+    body: isRequest ? 'Acceptez ou refusez sa demande.' : 'Touchez pour lire et répondre.',
+    url: `/espace/messages/${conversationId}`,
+    tag: messageTag(conversationId),
+    replaceUnread: true,
+    inboxType: 'STUDENT_ANNOUNCEMENT',
+  };
+}
+
+/** To every student, when staff chose to announce a story of the centre. */
+export function storyPush(storyId: string, caption: string | null): PushPayload {
+  return {
+    title: 'Nouvelle story de Biblio Squad',
+    body: caption ? excerpt(caption) : 'À voir pendant 24 heures.',
+    url: '/espace',
+    tag: `story-${storyId}`,
+    inboxType: 'STUDENT_ANNOUNCEMENT',
   };
 }

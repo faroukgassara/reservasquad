@@ -10,7 +10,8 @@ export type NotificationType =
     | 'STUDENT_BUVETTE_ORDER'
     | 'STUDENT_REWARD_REDEEMED'
     | 'STUDENT_FEEDBACK_SUBMITTED'
-    | 'STUDENT_ROOM_BOOKED';
+    | 'STUDENT_ROOM_BOOKED'
+    | 'STUDENT_STORY_REPORTED';
 
 export interface AppNotification {
     id: string;
@@ -27,6 +28,8 @@ export interface AppNotification {
         price?: number;
         /** Student rooms: the student cancelled the booking. */
         cancelled?: boolean;
+        /** Reported story: already hidden from students. */
+        hidden?: boolean;
         subscriptionId?: string;
         saleOrderId?: string;
         number?: number;
@@ -39,7 +42,8 @@ export interface AppNotification {
         category?: string;
         location?: string | null;
         anonymous?: boolean;
-        message?: string | null;
+        /** The words of a complaint; only `true` when the report is about a private message. */
+        message?: string | true | null;
         itemCount?: number;
         kind?: 'pass' | 'buvette' | 'presence-pass' | 'presence-buvette' | 'wheel-pass' | 'wheel-buvette' | string;
         pointsCost?: number;

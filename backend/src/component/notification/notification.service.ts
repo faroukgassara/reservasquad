@@ -30,6 +30,7 @@ const STAFF_INBOX_TYPES: readonly ENotificationType[] = [
   ENotificationType.STUDENT_REWARD_REDEEMED,
   ENotificationType.STUDENT_FEEDBACK_SUBMITTED,
   ENotificationType.STUDENT_ROOM_BOOKED,
+  ENotificationType.STUDENT_STORY_REPORTED,
 ] as const;
 
 @Injectable()

@@ -8,6 +8,7 @@ import ProtectedRoute from '@/components/ProtectedRoute';
 import EspaceBottomNav from '@/components/Organisms/Espace/EspaceBottomNav';
 import EspaceHeader from '@/components/Organisms/Espace/EspaceHeader';
 import EspaceMessagePopup from '@/components/Organisms/Espace/EspaceMessagePopup';
+import EspaceNotificationListener from '@/components/Organisms/Espace/EspaceNotificationListener';
 import EspaceSideNav from '@/components/Organisms/Espace/EspaceSideNav';
 
 // The service worker and install prompt are set up app-wide by PwaInit (RouteProviders).
@@ -34,6 +35,7 @@ export default function EspaceShell({ children }: Readonly<{ children: React.Rea
                             <EspaceBottomNav />
                         </div>
                         <EspaceMessagePopup />
+                        <EspaceNotificationListener />
                     </div>
                 </div>
             </MotionConfig>

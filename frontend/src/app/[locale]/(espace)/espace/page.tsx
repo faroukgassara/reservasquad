@@ -15,6 +15,8 @@ import EspaceReviewPrompt from '@/components/Organisms/Espace/EspaceReviewPrompt
 import EspaceNextChallenge from '@/components/Organisms/Espace/EspaceNextChallenge';
 import EspacePassTicket from '@/components/Organisms/Espace/EspacePassTicket';
 import EspaceRoomsHomeCard from '@/components/Organisms/Espace/EspaceRoomsHomeCard';
+import EspaceMessagesLink from '@/components/Organisms/Espace/EspaceMessagesLink';
+import EspaceStories from '@/components/Organisms/Espace/EspaceStories';
 import EspaceWheelHomeCard from '@/components/Organisms/Espace/EspaceWheelHomeCard';
 import EspaceOpeningHoursCard from '@/components/Organisms/Espace/EspaceOpeningHoursCard';
 import { CountUp } from '@/components/Organisms/Espace/EspaceProgress';
@@ -198,16 +200,21 @@ export default function EspaceHomePage() {
                         {streak > 1 ? t('home.subtitleStreak', { count: streak }) : t('home.subtitle')}
                     </Label>
                 </Div>
-                {streak > 0 ? (
-                    <Link
-                        href={rewardsHref('challenges')}
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-accent-25 py-1.5 pe-3.5 ps-2.5 text-sm font-semibold text-accent-600 tabular-nums transition-colors hover:bg-accent-50"
-                    >
-                        <EspaceGlyph name="flame" className="size-5" />
-                        {t('home.streakChip', { count: streak })}
-                    </Link>
-                ) : null}
+                <Div className="flex items-center gap-2">
+                    {streak > 0 ? (
+                        <Link
+                            href={rewardsHref('challenges')}
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-accent-25 py-1.5 pe-3.5 ps-2.5 text-sm font-semibold text-accent-600 tabular-nums transition-colors hover:bg-accent-50"
+                        >
+                            <EspaceGlyph name="flame" className="size-5" />
+                            {t('home.streakChip', { count: streak })}
+                        </Link>
+                    ) : null}
+                    <EspaceMessagesLink />
+                </Div>
             </motion.div>
+
+            <EspaceStories firstName={profile.firstName} lastName={profile.lastName} imageUrl={profile.imageUrl ?? null} />
 
             {/* Today's hours, rooms, and the install invitation come first, on every screen size. */}
             <Div className="mt-5 flex flex-col gap-4 empty:hidden">
