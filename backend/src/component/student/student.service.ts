@@ -626,6 +626,7 @@ export class StudentService {
     return {
       deletedAt: null,
       availableInPos: true,
+      visibleToClients: true,
       NOT: { name: { startsWith: 'Pack', mode: 'insensitive' } },
       OR: [
         {
@@ -1085,6 +1086,7 @@ export class StudentService {
     return {
       deletedAt: null,
       availableInPos: true,
+      visibleToClients: true,
       subscriptionDuration: null,
       OR: [
         { categoryId: null },

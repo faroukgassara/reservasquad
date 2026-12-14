@@ -118,6 +118,11 @@ export class CreatePosProductDto {
   @IsBoolean()
   eligibleForPoints?: boolean;
 
+  @ApiPropertyOptional({ example: true, description: 'False: till only, hidden from the student space and the public menu' })
+  @IsOptional()
+  @IsBoolean()
+  visibleToClients?: boolean;
+
   @ApiPropertyOptional({ example: 5, description: 'Minimum stock alert threshold' })
   @IsOptional()
   @ValidateIf((_, value) => value !== null && value !== '')
@@ -218,6 +223,11 @@ export class UpdatePosProductDto {
   @IsOptional()
   @IsBoolean()
   eligibleForPoints?: boolean;
+
+  @ApiPropertyOptional({ example: true, description: 'False: till only, hidden from the student space and the public menu' })
+  @IsOptional()
+  @IsBoolean()
+  visibleToClients?: boolean;
 
   @ApiPropertyOptional({ example: 5, description: 'Minimum stock alert threshold' })
   @IsOptional()

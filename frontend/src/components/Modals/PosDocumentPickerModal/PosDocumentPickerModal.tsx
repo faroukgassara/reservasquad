@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import PosPartialHint from '@/components/Organisms/Pos/PosPartialHint';
+import EspaceAvatar from '@/components/Organisms/Espace/EspaceAvatar';
 import Modal from '@/components/Primitives/Modal/Modal';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
@@ -534,7 +535,12 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
                                         }}
                                         className="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-lg border border-gray-100 px-3 py-2.5 text-start transition-colors hover:bg-gray-50"
                                     >
-                                        <Div className="flex min-w-0 flex-col">
+                                        <EspaceAvatar
+                                            firstName={document.client.firstName}
+                                            lastName={document.client.lastName}
+                                            imageUrl={document.client.user?.imageUrl}
+                                        />
+                                        <Div className="flex min-w-0 flex-1 flex-col">
                                             <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="truncate font-medium">
                                                 {`${document.number} · ${personName(document.client)}`}
                                             </Label>

@@ -35,6 +35,8 @@ export interface PosProduct {
     availableInPos: boolean;
     /** False: paying for this product earns no loyalty points. */
     eligibleForPoints: boolean;
+    /** False: till only, hidden from the student space and the public menu. */
+    visibleToClients: boolean;
     stockQty: Money;
     minStock?: Money | null;
     barcode: string | null;
@@ -72,6 +74,7 @@ export interface PosProductInput {
     type: PosProductType;
     availableInPos: boolean;
     eligibleForPoints: boolean;
+    visibleToClients: boolean;
     minStock?: number | null;
     barcode?: string | null;
     barcodes?: string[];
@@ -178,6 +181,8 @@ export interface PosClientRef {
     firstName: string;
     lastName: string;
     phone: string | null;
+    /** The photo of the client's account; only sent in the document lists. */
+    user?: { imageUrl: string | null } | null;
 }
 
 export interface PosPayment {
@@ -1001,8 +1006,7 @@ export interface Subscription {
     note: string | null;
     activatedAt: string | null;
     remindedAt?: string | null;
-    /** `user` is only sent in the till's `current` and `ended` lists. */
-    client: DocumentClient & { user?: { imageUrl: string | null } | null };
+    client: DocumentClient;
     deletedAt?: string | null;
     /** Only in the `current` and `ended` lists: the follow-up membership, once renewed. */
     renewal?: { id?: string; number?: number; status?: SubscriptionStatus } | null;

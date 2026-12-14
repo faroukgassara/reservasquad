@@ -60,6 +60,7 @@ export interface PosProductFormValues {
   barcodes: string[]
   availableInPos: boolean
   eligibleForPoints: boolean
+  visibleToClients: boolean
   minStock: string
   taxRate: string
   isSubscription: boolean
@@ -103,6 +104,7 @@ function toFormValues(product: PosProduct | null): PosProductFormValues {
     barcodes: initialBarcodes(product),
     availableInPos: product?.availableInPos ?? true,
     eligibleForPoints: product?.eligibleForPoints ?? true,
+    visibleToClients: product?.visibleToClients ?? true,
     minStock: product?.minStock !== null && product?.minStock !== undefined ? String(toAmount(product.minStock)) : '10',
     taxRate: String(toAmount(product?.taxRate)),
     isSubscription: !!product?.subscriptionDuration,
@@ -943,6 +945,24 @@ export default function OrganismPosProductForm({
                       />
                     )}
                   </form.Field>
+                  {/* A product hidden from the till is hidden from clients too, so there is nothing to choose. */}
+                  <form.Subscribe selector={(state) => state.values.availableInPos}>
+                    {(availableInPos) =>
+                      availableInPos ? (
+                        <form.Field name="visibleToClients">
+                          {({ state, handleChange }) => (
+                            <ToggleRow
+                              id="pos-product-visible-to-clients"
+                              title={t('visibleToClients')}
+                              hint={t('visibleToClientsHint')}
+                              checked={state.value}
+                              onChange={handleChange}
+                            />
+                          )}
+                        </form.Field>
+                      ) : null
+                    }
+                  </form.Subscribe>
                   <form.Field name="taxRate">
                     {({ state, handleChange }) => (
                       <Dropdown

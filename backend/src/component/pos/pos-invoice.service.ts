@@ -37,7 +37,8 @@ const clientSelect = {
 } satisfies Prisma.CreditClientSelect;
 
 const listInclude = {
-  client: { select: clientSelect },
+  // With the photo of the client's account, for the till's picker.
+  client: { select: { ...clientSelect, user: { select: { imageUrl: true } } } },
 } satisfies Prisma.InvoiceInclude;
 
 const detailInclude = {

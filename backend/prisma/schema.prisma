@@ -733,6 +733,8 @@ model PosProduct {
   taxRate           Decimal         @default(0) @db.Decimal(5, 2)
   /// False: money paid for this product earns no loyalty points.
   eligibleForPoints Boolean         @default(true)
+  /// False: sold at the till only, never shown in the student space or on the public menu.
+  visibleToClients  Boolean         @default(true)
 
   subscriptionDuration Int?
   subscriptionUnit     ESubscriptionUnit?

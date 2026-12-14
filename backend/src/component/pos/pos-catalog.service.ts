@@ -380,6 +380,7 @@ export class PosCatalogService {
         where: {
           deletedAt: null,
           availableInPos: true,
+          visibleToClients: true,
           subscriptionDuration: null,
           // Hidden categories stay off the menu; products without a category are listed under "Other".
           OR: [
@@ -479,6 +480,7 @@ export class PosCatalogService {
           imageUrl,
           taxRate: dto.taxRate ?? 0,
           eligibleForPoints: dto.eligibleForPoints ?? true,
+          visibleToClients: dto.visibleToClients ?? true,
           ...period,
         },
       });
@@ -517,6 +519,7 @@ export class PosCatalogService {
       ...(dto.reference !== undefined && { reference: trimOrNull(dto.reference) }),
       ...(dto.taxRate !== undefined && { taxRate: dto.taxRate }),
       ...(dto.eligibleForPoints !== undefined && { eligibleForPoints: dto.eligibleForPoints }),
+      ...(dto.visibleToClients !== undefined && { visibleToClients: dto.visibleToClients }),
       ...(periodChanged && subscriptionPeriod(dto)),
       ...(isSubscription && { availableInPos: false }),
     };

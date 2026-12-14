@@ -39,6 +39,7 @@ function toInput(values: PosProductFormValues, keepImage: string | null): PosPro
         type: values.type,
         availableInPos: values.availableInPos && !values.isSubscription,
         eligibleForPoints: values.eligibleForPoints,
+        visibleToClients: values.visibleToClients,
         minStock: values.minStock?.trim() ? Number(values.minStock.replace(',', '.')) : null,
         barcodes: values.barcodes.map((c) => c.trim()).filter(Boolean),
         reference: values.reference.trim() || null,

@@ -71,6 +71,7 @@ function ProductCard({ product }: Readonly<{ product: PosProduct }>) {
   const isStockable = product.type === 'STOCKABLE'
   const isLowStock = isStockable && stock > 0 && stock <= minStock
   const isOut = isStockable && stock <= 0
+  const isTillOnly = product.availableInPos && !product.visibleToClients
 
   return (
     <Link
@@ -97,7 +98,7 @@ function ProductCard({ product }: Readonly<{ product: PosProduct }>) {
         >
           {t('priceValue', { value: formatMoney(toAmount(product.price)) })}
         </Label>
-        {isStockable || !product.availableInPos ? (
+        {isStockable || !product.availableInPos || isTillOnly ? (
           <Div className="flex flex-wrap items-center gap-1">
             {isStockable ? (
               <Badge
@@ -130,6 +131,14 @@ function ProductCard({ product }: Readonly<{ product: PosProduct }>) {
                 size={EBadgeSize.small}
               />
             )}
+            {isTillOnly ? (
+              <Badge
+                id={`pos-product-till-only-${product.id}`}
+                text={t('tillOnly')}
+                type={EBadgeType.revprimary}
+                size={EBadgeSize.small}
+              />
+            ) : null}
           </Div>
         ) : null}
       </Div>

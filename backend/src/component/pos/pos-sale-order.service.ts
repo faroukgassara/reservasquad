@@ -44,7 +44,8 @@ const clientSelect = {
 } satisfies Prisma.CreditClientSelect;
 
 const listInclude = {
-  client: { select: clientSelect },
+  // With the photo of the client's account, for the till's picker.
+  client: { select: { ...clientSelect, user: { select: { imageUrl: true } } } },
   salesperson: { select: userSelect },
   // Item names for list captions (e.g. the till's order picker): "American, 2 × Panini".
   lines: { orderBy: { sortOrder: 'asc' }, select: { productName: true, quantity: true } },
