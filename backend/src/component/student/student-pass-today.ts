@@ -50,6 +50,16 @@ export function fitsBefore(
   return !next || periodEnd(start, duration, unit) < next.startDate;
 }
 
+/** Night passes of a day; keep only those `isNightSupplement` says are one (accents, spelling). */
+export function nightPassesOn(day: Date): Prisma.SubscriptionWhereInput {
+  return {
+    deletedAt: null,
+    status: ESubscriptionStatus.ACTIVE,
+    startDate: day,
+    productName: { contains: 'nuit', mode: 'insensitive' },
+  };
+}
+
 /** The customer has no active pass ending later: nothing is paid for after this one. */
 export function noLaterPass(endDate: Date): Prisma.CreditClientWhereInput {
   return {

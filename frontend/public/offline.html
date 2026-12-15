@@ -56,6 +56,8 @@
                 if (!pass || typeof pass.qr !== 'string' || pass.qr.indexOf('data:image/') !== 0) return null;
                 var now = new Date();
                 var today = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
+                // A Demi-journée (JOUR) stops at 15:00, before its day ends.
+                if (pass.closesAt && Date.now() >= new Date(pass.closesAt).getTime()) return null;
                 return String(pass.endDate).slice(0, 10) >= today ? pass : null;
             } catch (error) {
                 return null;

@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import Div from '@/components/Primitives/Div/Div';
 import Label from '@/components/Primitives/Label/Label';
 import { ProgressBar } from '@/components/Organisms/Espace/EspaceProgress';
+import { passClosingTime } from '@/components/Organisms/Espace/espacePasses';
 import { EVariantLabel } from '@/Enum/Enum';
 import { Link } from '@/i18n/navigation';
 import { saveOfflinePass } from '@/lib/espace-device';
@@ -81,8 +82,8 @@ export default function EspacePassTicket({
     // Kept on the device so the door QR still opens without a connection (public/offline.html).
     useEffect(() => {
         if (!qrCode) return;
-        saveOfflinePass({ name: fullName, plan, endDate: subscription.endDate, qr: qrCode, lang: locale });
-    }, [qrCode, fullName, plan, subscription.endDate, locale]);
+        saveOfflinePass({ name: fullName, plan, endDate: subscription.endDate, closesAt: subscription.closesAt, qr: qrCode, lang: locale });
+    }, [qrCode, fullName, plan, subscription.endDate, subscription.closesAt, locale]);
 
     return (
         <motion.section
@@ -155,7 +156,9 @@ export default function EspacePassTicket({
                     <Div className="mt-auto pt-8">
                         <Div className="flex flex-wrap items-baseline justify-between gap-x-3">
                             <Label as="p" variant={EVariantLabel.h5} color="text-white" className="whitespace-nowrap tabular-nums">
-                                {t('home.daysLeft', { count: daysLeft })}
+                                {subscription.closesAt
+                                    ? t('home.endsAt', { time: passClosingTime(subscription.closesAt) })
+                                    : t('home.daysLeft', { count: daysLeft })}
                             </Label>
                             <Label
                                 variant={EVariantLabel.caption}

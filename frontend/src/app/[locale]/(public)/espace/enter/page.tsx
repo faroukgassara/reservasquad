@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import ConfirmationModal from '@/components/Modals/ConfirmationModal/ConfirmationModal';
 import EspaceClosedTodayNotice from '@/components/Organisms/Espace/EspaceClosedTodayNotice';
 import EspacePassClaimQr from '@/components/Organisms/Espace/EspacePassClaimQr';
+import { isDemiJourName, morningPassError, passClosingTime } from '@/components/Organisms/Espace/espacePasses';
 import BrandLogo from '@/components/Primitives/BrandLogo/BrandLogo';
 import Button from '@/components/Primitives/Button/Button';
 import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
@@ -35,11 +36,7 @@ import { formatDateNumeric } from '@/lib/date-utils';
 /** Demi-journée (JOUR): 08:00–15:00 — needs an explicit hours warning before applying. */
 function isDemiJourPass(pass: StudentPass): boolean {
     if (pass.hours === '08:00–15:00') return true;
-    const n = pass.name
-        .normalize('NFD')
-        .replace(/\p{M}/gu, '')
-        .toLowerCase();
-    return n.includes('demi') && !n.includes('nuit') && !/\b\d+\s*j\b/.test(n);
+    return isDemiJourName(pass.name);
 }
 
 function usePassDuration() {
@@ -122,7 +119,8 @@ export default function EspaceEnterPage() {
         // The till scans the claim QR and takes the payment elsewhere: follow it from here.
         refetchInterval: (query) => {
             const current = query.state.data;
-            if (!current?.todayApplication) return false;
+            // Otherwise once a minute: the passes on offer change with the hour.
+            if (!current?.todayApplication) return 60_000;
             return current.todayApplication.claimTokenUsed ? 10_000 : 4_000;
         },
     });
@@ -135,7 +133,9 @@ export default function EspaceEnterPage() {
             await queryClient.invalidateQueries({ queryKey: ['student-me'] });
         },
         onError: (error: Error) => {
-            openToast(tCommon('error'), error.message || t('applyFailed'), { type: EToastType.ERROR });
+            const known = morningPassError(error.message);
+            openToast(tCommon('error'), known ? t('jourEndedBody') : error.message || t('applyFailed'), { type: EToastType.ERROR });
+            void queryClient.invalidateQueries({ queryKey: ['student-enter'] });
         },
         onSettled: () => {
             setApplyingId(null);
@@ -157,6 +157,7 @@ export default function EspaceEnterPage() {
         },
     });
 
+    const pendingIsNight = Boolean(pendingPass && pendingPass.id === enterQuery.data?.nightSupplement.pass?.id);
     const pendingIsJour = pendingPass ? isDemiJourPass(pendingPass) : false;
 
     if (sessionStatus === 'loading' || sessionStatus === 'unauthenticated' || enterQuery.isLoading) {
@@ -179,7 +180,7 @@ export default function EspaceEnterPage() {
         );
     }
 
-    const { profile, subscription, nextPass, renewal, todayApplication, canApply, passes, closedToday } = enterQuery.data;
+    const { profile, subscription, morningEnded, nextPass, renewal, todayApplication, canApply, passes, nightSupplement, closedToday } = enterQuery.data;
     // A renewal opens on the pass the student already has.
     const samePass = renewal ? passes.find((pass) => pass.id === renewal.productId) : undefined;
     const orderedPasses = samePass ? [samePass, ...passes.filter((pass) => pass !== samePass)] : passes;
@@ -205,10 +206,15 @@ export default function EspaceEnterPage() {
                             {subscription.productName}
                         </Label>
                         <Label variant={EVariantLabel.bodySmall} color="text-primary-100" className="mt-3 block">
-                            {t('activeUntil', {
-                                date: formatDateNumeric(subscription.endDate),
-                            })}
+                            {subscription.closesAt
+                                ? t('activeUntilTime', { time: passClosingTime(subscription.closesAt) })
+                                : t('activeUntil', { date: formatDateNumeric(subscription.endDate) })}
                         </Label>
+                        {nightSupplement.paid ? (
+                            <Label variant={EVariantLabel.bodySmall} color="text-white" className="mt-1 block">
+                                {t('nightPaid')}
+                            </Label>
+                        ) : null}
                         {nextPass ? (
                             <Label variant={EVariantLabel.bodySmall} color="text-white" className="mt-1 block">
                                 {t('nextPaid', {
@@ -226,6 +232,41 @@ export default function EspaceEnterPage() {
                     </Div>
                 ) : null}
 
+                {morningEnded ? (
+                    <Div role="status" className="mt-6 rounded-2xl border border-warning-200 bg-warning-50 px-5 py-4">
+                        <Label as="h2" variant={EVariantLabel.h6} color="text-gray-900" className="block">
+                            {t('jourEndedTitle')}
+                        </Label>
+                        <Label variant={EVariantLabel.bodySmall} color="text-gray-600" className="mt-1 block">
+                            {t('jourEndedBody')}
+                        </Label>
+                    </Div>
+                ) : null}
+
+                {nightSupplement.pass ? (
+                    <section className="mt-6 rounded-2xl border border-gray-200 bg-white px-5 py-6" aria-label={t('nightTitle')}>
+                        <Label as="h2" variant={EVariantLabel.h5} color="text-gray-900" className="block">
+                            {t('nightTitle')}
+                        </Label>
+                        <Div className="mt-4 flex items-baseline justify-between gap-2">
+                            <Label variant={EVariantLabel.bodySmall} color="text-gray-900">
+                                {nightSupplement.pass.name}
+                            </Label>
+                            <Label as="p" variant={EVariantLabel.h5} color="text-primary-500" className="tabular-nums">
+                                {formatMoney(nightSupplement.pass.price)}
+                            </Label>
+                        </Div>
+                        <Button
+                            id="espace-enter-night"
+                            type={EButtonType.primary}
+                            text={t('nightApply')}
+                            className="mt-4 min-h-11 w-full justify-center"
+                            disabled={applyMutation.isPending}
+                            onClick={() => setPendingPass(nightSupplement.pass)}
+                        />
+                    </section>
+                ) : null}
+
                 {todayApplication?.claimQrPayload && !todayApplication.claimTokenUsed ? (
                     <EspacePassClaimQr
                         productName={todayApplication.productName}
@@ -233,7 +274,9 @@ export default function EspaceEnterPage() {
                         qrPayload={todayApplication.claimQrPayload}
                         expiresAt={todayApplication.claimExpiresAt ?? null}
                         detail={
-                            subscription
+                            todayApplication.isNightSupplement
+                                ? t('nightUntil')
+                                : subscription
                                 ? t('startsOn', { date: formatDateNumeric(todayApplication.startDate) })
                                 : null
                         }
@@ -267,7 +310,7 @@ export default function EspaceEnterPage() {
                                 {formatMoney(todayApplication.total)}
                             </Label>
                             <Label variant={EVariantLabel.caption} color="text-gray-400" className="mt-2 block">
-                                {t('dayLimitHint')}
+                                {todayApplication.isNightSupplement ? t('nightUntil') : t('dayLimitHint')}
                             </Label>
                         </Div>
                         <Link
@@ -376,11 +419,17 @@ export default function EspaceEnterPage() {
                     icon={IconComponentsEnum.alert}
                     iconBgColor="bg-warning-100"
                     iconColor="text-warning-700"
-                    title={pendingIsJour ? t('confirmJourTitle') : t('confirmTitle')}
+                    title={pendingIsJour ? t('confirmJourTitle') : pendingIsNight ? t('nightTitle') : t('confirmTitle')}
                     itemName={`${pendingPass.name} · ${formatMoney(pendingPass.price)} · ${passDuration(pendingPass)}`}
-                    description={pendingIsJour ? t('confirmJourBody') : t('dayLimitHint')}
+                    description={pendingIsJour ? t('confirmJourBody') : pendingIsNight ? t('nightBody') : t('dayLimitHint')}
                     cancelBtnText={tCommon('cancel')}
-                    submitBtnText={renewal && pendingPass === samePass ? t('renewApply') : t('confirmJourSubmit')}
+                    submitBtnText={
+                        pendingIsNight
+                            ? t('nightApply')
+                            : renewal && pendingPass === samePass
+                              ? t('renewApply')
+                              : t('confirmJourSubmit')
+                    }
                     isLoading={applyMutation.isPending}
                     onCancel={() => {
                         if (applyMutation.isPending) return;

@@ -95,7 +95,7 @@ describe('renewing a pass', () => {
   });
 
   it('takes one request a day, but the pass bought today does not count as one', async () => {
-    const asked = { id: 'r', status: 'DRAFT', startDate: day('2026-12-18'), createdAt: new Date('2026-12-13T08:00:00Z'), note: 'ESPACE_ENTER' };
+    const asked = { id: 'r', productName: 'Abonnement 30 J', status: 'DRAFT', startDate: day('2026-12-18'), createdAt: new Date('2026-12-13T08:00:00Z'), note: 'ESPACE_ENTER' };
     const twice = setup([live('now', '2026-11-18', '2026-12-17')], [asked]);
     await expect(twice.service.applyPass('u1', { productId: 'p30' } as any)).rejects.toThrow('already applied');
 

@@ -14,6 +14,8 @@ export interface OfflinePass {
     plan: string;
     /** Calendar day the pass stays valid until, as the server sends it. */
     endDate: string;
+    /** The exact end, when the pass stops before midnight of its last day. */
+    closesAt: string | null;
     /** The door QR already drawn, as a data URL. */
     qr: string;
     lang: string;

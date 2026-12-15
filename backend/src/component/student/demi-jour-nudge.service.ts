@@ -4,7 +4,7 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { toDateOnly } from 'src/component/pos/pos.utils';
 import { demiJourEndPush } from '../push/push.messages';
 import { PushService } from '../push/push.service';
-import { classifyTimedDayPass } from './student-pass-windows';
+import { classifyTimedDayPass, isNightSupplement, MORNING_END_HOUR } from './student-pass-windows';
 import { tunisDayKey, tunisHour } from './tunis-time';
 
 @Injectable()
@@ -23,7 +23,7 @@ export class DemiJourNudgeService {
    * with an active Demi-journée (JOUR) pass about Supplément nuit.
    */
   async tick(now: Date = new Date()): Promise<{ sent: number; skipped: boolean }> {
-    if (tunisHour(now) !== 15) return { sent: 0, skipped: true };
+    if (tunisHour(now) !== MORNING_END_HOUR) return { sent: 0, skipped: true };
     const dayKey = tunisDayKey(now);
     if (this.nudgedDayKey === dayKey) return { sent: 0, skipped: true };
 
@@ -33,11 +33,6 @@ export class DemiJourNudgeService {
   }
 
   async notifyActiveJourPasses(dayKey: string, now: Date = new Date()): Promise<number> {
-    if (!this.pushService.getPublicKey()) {
-      this.logger.warn('Push is not configured; demi-journée (JOUR) end nudge skipped');
-      return 0;
-    }
-
     const today = toDateOnly(dayKey);
     const subscriptions = await this.prisma.subscription.findMany({
       where: {
@@ -59,7 +54,10 @@ export class DemiJourNudgeService {
 
     const payload = demiJourEndPush(dayKey);
     let sent = 0;
-    const seenClients = new Set<string>();
+    // Already paid to stay: nothing to tell them.
+    const seenClients = new Set(
+      subscriptions.filter((pass) => isNightSupplement(pass.productName)).map((pass) => pass.clientId),
+    );
 
     for (const subscription of subscriptions) {
       if (classifyTimedDayPass(subscription.productName, subscription.duration, subscription.unit) !== 'jour') {

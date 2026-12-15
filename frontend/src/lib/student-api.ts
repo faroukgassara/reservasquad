@@ -55,10 +55,14 @@ export interface StudentMe {
         unit: 'DAY' | 'WEEK' | 'MONTH' | 'YEAR';
         startDate: string;
         endDate: string;
+        /** The exact end, when it comes before midnight: a Demi-journée (JOUR) stops at 15:00 in Tunis. */
+        closesAt: string | null;
         cardToken: string;
         cardUrl: string | null;
     } | null;
     nextPass: StudentNextPass | null;
+    /** Their Demi-journée (JOUR) stopped at 15:00 and nothing else runs. */
+    morningEnded: boolean;
     /** The current pass is in its last days and nothing is paid after it. */
     canRenew: boolean;
     programStartedAt: string;
@@ -172,6 +176,7 @@ export interface StudentEnterApplication {
     amountPaid: number;
     startDate: string;
     endDate: string;
+    isNightSupplement: boolean;
     /** True after the reception till has scanned the request QR. */
     claimTokenUsed?: boolean;
     /** Full QR payload (`BS-PASS:…`) while awaiting scan; null once used/expired without refresh. */
@@ -186,6 +191,7 @@ export interface StudentEnterState {
         clientId: string;
     };
     subscription: StudentMe['subscription'];
+    morningEnded: boolean;
     nextPass: StudentNextPass | null;
     /** Set when a pass asked for now would follow the current one. */
     renewal: { startDate: string; productId: string | null } | null;
@@ -193,6 +199,8 @@ export interface StudentEnterState {
     todayApplication: StudentEnterApplication | null;
     canApply: boolean;
     passes: StudentPass[];
+    /** Staying after 15:00 with a Demi-journée (JOUR): what to ask for, or that it is paid. */
+    nightSupplement: { paid: boolean; pass: StudentPass | null };
     /** Set when the opening calendar says Biblio Squad is closed today; no pass can be asked for. */
     closedToday: { note: string | null } | null;
 }

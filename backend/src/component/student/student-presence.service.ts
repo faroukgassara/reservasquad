@@ -37,11 +37,12 @@ import {
   streakTierClaimedInRun,
 } from './student-presence.rules';
 import { createRewardOrder, createRewardPass } from './student-reward-documents';
-import { isHalfDayPass, isMorningHalfDayPass } from './student-pass-windows';
+import { nightPassesOn } from './student-pass-today';
+import { isHalfDayPass, isMorningHalfDayPass, isNightSupplement, MORNING_END_HOUR } from './student-pass-windows';
 import { tunisDayKey, tunisHour, tunisMinute } from './tunis-time';
 
 /** Demi-journée (JOUR) ends at 15:00 Africa/Tunis. */
-const HALF_DAY_END_MINUTES = 15 * 60;
+const HALF_DAY_END_MINUTES = MORNING_END_HOUR * 60;
 
 function tunisMinutes(at: Date): number {
   return tunisHour(at) * 60 + tunisMinute(at);
@@ -685,13 +686,27 @@ export class StudentPresenceService {
       : [];
     const subById = new Map(subscriptions.map((sub) => [sub.id, sub]));
     const afterHalfDay = tunisMinutes(new Date()) >= HALF_DAY_END_MINUTES;
+    // Asked for in the app and paid: they stay after 15:00 with their morning pass.
+    const nightPasses =
+      afterHalfDay && rows.length
+        ? await this.prisma.subscription.findMany({
+            where: { clientId: { in: rows.map((row) => row.client.id) }, ...nightPassesOn(day) },
+            select: { clientId: true, productName: true },
+          })
+        : [];
+    const stayingTonight = new Set(
+      nightPasses.filter((pass) => isNightSupplement(pass.productName)).map((pass) => pass.clientId),
+    );
 
     const entries = rows.map((row) => {
       const pass = row.subscriptionId ? subById.get(row.subscriptionId) : undefined;
       const dayPass = pass ? isJournalierPass(pass.duration, pass.unit) : false;
       const halfDay = pass ? isHalfDayPass(pass.productName) : false;
       // Only the morning one ends at 15:00; a night half day is just starting then.
-      const morning = pass ? isMorningHalfDayPass(pass.productName, pass.duration, pass.unit) : false;
+      const morning =
+        pass && !stayingTonight.has(row.client.id)
+          ? isMorningHalfDayPass(pass.productName, pass.duration, pass.unit)
+          : false;
       const arrivedBeforeCutoff = tunisMinutes(row.createdAt) < HALF_DAY_END_MINUTES;
       const expectedToLeave = morning && arrivedBeforeCutoff;
       return {

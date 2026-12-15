@@ -25,7 +25,14 @@ import {
 import { AuditService } from '../audit/audit.service';
 import { NotificationService } from '../notification/notification.service';
 import { StudentPresenceService } from '../student/student-presence.service';
-import { noLaterPass } from '../student/student-pass-today';
+import { nightPassesOn, noLaterPass } from '../student/student-pass-today';
+import {
+  isMorningNotOpen,
+  isMorningOver,
+  isNightSupplement,
+  MORNING_PASS_ENDED,
+  MORNING_PASS_NOT_OPEN,
+} from '../student/student-pass-windows';
 import { StudentPointsService } from '../student/student-points.service';
 import {
   addDays,
@@ -297,6 +304,7 @@ export class PosSubscriptionService {
       if (subscription.status !== ESubscriptionStatus.DRAFT) {
         throw new BadRequestException('This pass request is no longer pending');
       }
+      if (isMorningOver(subscription)) throw new BadRequestException(MORNING_PASS_ENDED);
 
       const marked = await tx.subscription.updateMany({
         where: { id: subscription.id, claimTokenUsedAt: null, claimToken: token },
@@ -350,15 +358,26 @@ export class PosSubscriptionService {
       throw new BadRequestException('Invalid membership QR code');
     }
 
-    const subscription = await this.prismaService.subscription.findFirst({
+    const card = await this.prismaService.subscription.findFirst({
       where: { cardToken: token, deletedAt: null },
       include: { client: { select: clientSelect } },
     });
-    if (!subscription) {
+    if (!card) {
       throw new NotFoundException('Unknown membership card');
     }
 
     const today = todayDateOnly();
+    let subscription = card;
+    if (card.status === ESubscriptionStatus.ACTIVE && card.endDate >= today && isMorningOver(card)) {
+      // The morning card opens nothing any more; a paid supplement does, whichever card they show.
+      const nights = await this.prismaService.subscription.findMany({
+        where: { clientId: card.clientId, ...nightPassesOn(today) },
+        include: { client: { select: clientSelect } },
+      });
+      const supplement = nights.find((pass) => isNightSupplement(pass.productName));
+      if (!supplement) throw new BadRequestException(MORNING_PASS_ENDED);
+      subscription = supplement;
+    }
     if (subscription.status !== ESubscriptionStatus.ACTIVE) {
       throw new BadRequestException('This membership is not active');
     }
@@ -368,6 +387,7 @@ export class PosSubscriptionService {
     if (subscription.endDate < today) {
       throw new BadRequestException('This membership has expired');
     }
+    if (isMorningNotOpen(subscription)) throw new BadRequestException(MORNING_PASS_NOT_OPEN);
 
     const presence = await this.presenceService.recordReceptionCheckIn({
       clientId: subscription.clientId,
@@ -597,8 +617,8 @@ export class PosSubscriptionService {
     const today = todayDateOnly();
     let state: SubscriptionCardState = 'VALID';
     if (subscription.status !== 'ACTIVE') state = subscription.status;
-    else if (subscription.startDate > today) state = 'UPCOMING';
-    else if (subscription.endDate < today) state = 'EXPIRED';
+    else if (subscription.startDate > today || isMorningNotOpen(subscription)) state = 'UPCOMING';
+    else if (subscription.endDate < today || isMorningOver(subscription)) state = 'EXPIRED';
     return { ...subscription, state };
   }
 

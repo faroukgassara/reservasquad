@@ -5,6 +5,7 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { formatOrderNumber, formatSaleNumber, formatSubscriptionNumber, round3 } from '../pos/pos.utils';
 import { toPoints } from './student-points.rules';
+import { isMorningOver } from './student-pass-windows';
 import { tunisDayKey, tunisMonthRange } from './tunis-time';
 import { ListStudentSpaceDto } from 'src/dto/student/student-admin.dto';
 
@@ -253,11 +254,13 @@ export class StudentAdminService {
             this.prisma.studentPresenceDay.count({ where: { clientId } }),
             this.prisma.studentPresenceDay.count({ where: { clientId, day: { gte: start, lt: end } } }),
             this.prisma.creditClient.count({ where: { referredById: clientId, deletedAt: null } }),
-            this.prisma.subscription.findFirst({
-              where: { clientId, deletedAt: null, status: 'ACTIVE', startDate: { lte: today }, endDate: { gte: today } },
-              orderBy: { endDate: 'desc' },
-              select: { productName: true, number: true, endDate: true, duration: true, unit: true },
-            }),
+            this.prisma.subscription
+              .findMany({
+                where: { clientId, deletedAt: null, status: 'ACTIVE', startDate: { lte: today }, endDate: { gte: today } },
+                orderBy: { endDate: 'desc' },
+                select: { productName: true, number: true, startDate: true, endDate: true, duration: true, unit: true },
+              })
+              .then((passes) => passes.find((pass) => !isMorningOver(pass)) ?? null),
             this.prisma.studentPointLedger.findMany({
               where: { clientId },
               orderBy: { createdAt: 'desc' },

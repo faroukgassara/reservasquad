@@ -12,6 +12,7 @@ import EspaceGlyph from '@/components/Organisms/Espace/EspaceGlyphs';
 import EspaceInstallBanner, { useInstallBannerVisible } from '@/components/Organisms/Espace/EspaceInstallBanner';
 import EspacePushPrompt from '@/components/Organisms/Espace/EspacePushPrompt';
 import EspaceReviewPrompt from '@/components/Organisms/Espace/EspaceReviewPrompt';
+import EspaceNightCard from '@/components/Organisms/Espace/EspaceNightCard';
 import EspaceNextChallenge from '@/components/Organisms/Espace/EspaceNextChallenge';
 import EspacePassTicket from '@/components/Organisms/Espace/EspacePassTicket';
 import EspaceRoomsHomeCard from '@/components/Organisms/Espace/EspaceRoomsHomeCard';
@@ -19,6 +20,7 @@ import EspaceMessagesLink from '@/components/Organisms/Espace/EspaceMessagesLink
 import EspaceStories from '@/components/Organisms/Espace/EspaceStories';
 import EspaceWheelHomeCard from '@/components/Organisms/Espace/EspaceWheelHomeCard';
 import EspaceOpeningHoursCard from '@/components/Organisms/Espace/EspaceOpeningHoursCard';
+import { usePassClosing } from '@/components/Organisms/Espace/espacePasses';
 import { CountUp } from '@/components/Organisms/Espace/EspaceProgress';
 import { useFormatPoints } from '@/components/Organisms/Espace/espacePoints';
 import { claimableCount, rivalFor, shortName } from '@/components/Organisms/Espace/espacePresence';
@@ -132,6 +134,8 @@ export default function EspaceHomePage() {
     const installVisible = useInstallBannerVisible();
     const [installDismissed, setInstallDismissed] = useState(false);
 
+    usePassClosing(data?.subscription?.isActive ? data.subscription.closesAt : null, () => void refetch());
+
     // No usable pass any more: the offline copy must not outlive it.
     const passEnded = data ? !data.subscription?.isActive : false;
     useEffect(() => {
@@ -150,7 +154,7 @@ export default function EspaceHomePage() {
         );
     }
 
-    const { profile, points, subscription, nextPass, canRenew } = data;
+    const { profile, points, subscription, nextPass, canRenew, morningEnded } = data;
     const presence = presenceQuery.data?.enabled ? presenceQuery.data : null;
     const streak = presence?.currentStreak ?? 0;
     const ready = claimableCount(presence ?? undefined);
@@ -254,22 +258,33 @@ export default function EspaceHomePage() {
                                 <Icon name={IconComponentsEnum.lock} size={ESize.md} color="text-primary-500" />
                             </span>
                             <Label as="h2" variant={EVariantLabel.h5} color="text-gray-900" className="mt-4 block">
-                                {subscription?.isExpired ? t('home.expiredTitle') : t('home.noPassTitle')}
+                                {morningEnded
+                                    ? t('enter.jourEndedTitle')
+                                    : subscription?.isExpired
+                                      ? t('home.expiredTitle')
+                                      : t('home.noPassTitle')}
                             </Label>
                             <Label
                                 variant={EVariantLabel.bodySmall}
                                 color="text-gray-500"
                                 className="mt-1 block max-w-md"
                             >
-                                {subscription?.isExpired
-                                    ? t('home.expiredBody', { date: endLabel })
-                                    : t('home.noPassBody')}
+                                {morningEnded
+                                    ? t('enter.jourEndedBody')
+                                    : subscription?.isExpired
+                                      ? t('home.expiredBody', { date: endLabel })
+                                      : t('home.noPassBody')}
                             </Label>
-                            {subscription?.isExpired ? (
+                            {subscription?.isExpired && !morningEnded ? (
                                 <Label variant={EVariantLabel.caption} color="text-gray-400" className="mt-3 block">
                                     {t('home.lastPlan', { name: subscription.productName })}
                                 </Label>
                             ) : null}
+                            {morningEnded ? (
+                                <Div className="mt-5 w-full max-w-md">
+                                    <EspaceNightCard />
+                                </Div>
+                            ) : (
                             <Link
                                 href={Routes.Espace.enter}
                                 className="ds-btn mt-5 inline-flex items-center gap-1.5 rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-600"
@@ -282,6 +297,7 @@ export default function EspaceHomePage() {
                                     className="rtl:rotate-180"
                                 />
                             </Link>
+                            )}
                         </motion.section>
                     )}
                 </Div>

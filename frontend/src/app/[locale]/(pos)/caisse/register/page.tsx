@@ -29,6 +29,7 @@ import Label from '@/components/Primitives/Label/Label';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { cartLineTotal, PosCartProvider, usePosCart } from '@/contexts/PosCartContext';
 import { useModal } from '@/contexts/ModalContext';
+import { morningPassError } from '@/components/Organisms/Espace/espacePasses';
 import { useToast } from '@/contexts/ToastContext';
 import { classifyPosScan, useHidScanner, type PosScanResult } from '@/hooks/useHidScanner';
 import { EButtonSize, EButtonType, ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
@@ -160,6 +161,11 @@ function PosRegister({
 
     const onError = (error: Error) => openToast(tCommon('error'), error.message, { type: EToastType.ERROR });
 
+    const scanErrorText = (error: Error, fallback: string) => {
+        const known = morningPassError(error.message);
+        return known ? t(known) : error.message || fallback;
+    };
+
     const scanInFlightRef = useRef(false);
     const passScanRef = useRef<HTMLInputElement>(null);
 
@@ -187,7 +193,7 @@ function PosRegister({
             );
         },
         onError: (error: Error) => {
-            openToast(tCommon('error'), error.message || t('passQrClaimFailed'), { type: EToastType.ERROR });
+            openToast(tCommon('error'), scanErrorText(error, t('passQrClaimFailed')), { type: EToastType.ERROR });
         },
         onSettled: () => {
             scanInFlightRef.current = false;
@@ -207,7 +213,7 @@ function PosRegister({
             openToast(tCommon('success'), message, { type: EToastType.SUCCESS });
         },
         onError: (error: Error) => {
-            openToast(tCommon('error'), error.message || t('membershipCheckInFailed'), {
+            openToast(tCommon('error'), scanErrorText(error, t('membershipCheckInFailed')), {
                 type: EToastType.ERROR,
             });
         },

@@ -116,16 +116,17 @@ export function rewardReadyPush(labels: string[]): PushPayload {
 }
 
 /**
- * 15:00 Tunis: Demi-journée (JOUR) is over — offer Supplément nuit at reception.
+ * 15:00 Tunis: Demi-journée (JOUR) is over — offer Supplément nuit, in the app or at reception.
  * `dayKey` (YYYY-MM-DD) keeps the push tag unique per day so a restart can replace, not stack.
  */
 export function demiJourEndPush(dayKey: string): PushPayload {
   return {
-    title: 'Fin de la demi-journée',
-    body: 'Votre pass Jour se termine à 15h. Pour rester ce soir, prenez le Supplément nuit à l’accueil.',
-    url: '/espace',
+    title: 'Votre demi-journée est terminée',
+    body: 'Votre pass Jour s’est terminé à 15h. Pour rester, vous devez prendre un Supplément nuit, dans l’app ou à l’accueil.',
+    url: '/espace/enter',
     tag: `demi-jour-end-${dayKey}`,
     inboxType: 'STUDENT_DEMI_JOUR_END',
+    replaceUnread: true,
   };
 }
 
