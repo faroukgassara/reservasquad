@@ -50,30 +50,29 @@ export class StoryService {
 
   /** The bubbles: mine, the centre, then students: new ones first, the latest first. */
   async feed(userId: string) {
-    const me = await this.clientOf(userId);
+    const [me, open] = await Promise.all([this.clientOf(userId), this.studentsCanPost()]);
     const now = new Date();
-    const [open, member, mutedCount, posted] = await Promise.all([
-      this.studentsCanPost(),
+    const [member, mutedCount, posted, rows] = await Promise.all([
       this.prisma.storyMember.findUnique({ where: { clientId: me } }),
       this.prisma.storyMute.count({ where: { clientId: me } }),
       this.postedToday(me, this.prisma),
+      this.prisma.story.findMany({
+        where: { OR: [this.visibleTo(me, open, now), { ...this.mine(me), expiresAt: { gt: now } }] },
+        orderBy: { createdAt: 'asc' },
+        select: {
+          id: true,
+          authorClientId: true,
+          caption: true,
+          action: true,
+          createdAt: true,
+          expiresAt: true,
+          hiddenAt: true,
+          author: { select: { firstName: true, lastName: true, user: { select: { imageUrl: true } } } },
+          views: { where: { clientId: me }, select: { reaction: true } },
+          _count: { select: { views: true } },
+        },
+      }),
     ]);
-    const rows = await this.prisma.story.findMany({
-      where: { OR: [this.visibleTo(me, open, now), { ...this.mine(me), expiresAt: { gt: now } }] },
-      orderBy: { createdAt: 'asc' },
-      select: {
-        id: true,
-        authorClientId: true,
-        caption: true,
-        action: true,
-        createdAt: true,
-        expiresAt: true,
-        hiddenAt: true,
-        author: { select: { firstName: true, lastName: true, user: { select: { imageUrl: true } } } },
-        views: { where: { clientId: me }, select: { reaction: true } },
-        _count: { select: { views: true } },
-      },
-    });
 
     const groups = new Map<string, StoryGroup>();
     for (const row of rows) {

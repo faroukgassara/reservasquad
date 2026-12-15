@@ -1,23 +1,47 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import Icon from '@/components/Primitives/Icon/Icon';
+import Skeleton from '@/components/Primitives/Skeleton/Skeleton';
+import { storyPhotoQuery } from '@/components/Organisms/Stories/BlobImage';
 import { storyErrorKey } from '@/components/Organisms/Stories/storyText';
 import { useToast } from '@/contexts/ToastContext';
 import { ESize, EToastType, IconComponentsEnum } from '@/Enum/Enum';
 import { Link } from '@/i18n/navigation';
 import { Routes } from '@/lib/routes';
-import { fetchStories, STORIES_QUERY_KEY, unmuteAllStories, type StoryGroup } from '@/lib/story-api';
+import { firstUnseen, storiesQuery, STORIES_QUERY_KEY, unmuteAllStories, type StoryGroup } from '@/lib/story-api';
 import { prepareStoryPhoto } from '@/lib/story-image';
 import EspaceStoryAvatar from './EspaceStoryAvatar';
 import EspaceStoryComposer from './EspaceStoryComposer';
 import EspaceStoryViewer from './EspaceStoryViewer';
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500';
+
+/** The newest bubbles open at once: their photo is already there. The others start when touched. */
+const READY_AHEAD = 2;
+
+function StoriesSkeleton({ label }: Readonly<{ label: string }>) {
+    return (
+        <div role="status" id="espace-stories-loading" className="mt-4">
+            <span className="sr-only">{label}</span>
+            <div className="flex min-h-11 items-center">
+                <Skeleton className="h-5 w-20" />
+            </div>
+            <div className="flex gap-3 overflow-hidden py-1">
+                {[0, 1, 2, 3].map((key) => (
+                    <div key={key} className="flex w-18 shrink-0 flex-col items-center">
+                        <Skeleton className="size-17 rounded-full" />
+                        <Skeleton className="mt-2 h-3 w-12" />
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
 
 interface IEspaceStories {
     firstName: string;
@@ -36,12 +60,18 @@ export default function EspaceStories({ firstName, lastName, imageUrl }: Readonl
     const [photo, setPhoto] = useState<Blob | null>(null);
     const [viewing, setViewing] = useState<{ groups: StoryGroup[]; key: string; now: number } | null>(null);
 
-    const { data, dataUpdatedAt } = useQuery({
-        queryKey: STORIES_QUERY_KEY,
-        queryFn: fetchStories,
-        refetchInterval: 60_000,
-        retry: false,
-    });
+    const { data, dataUpdatedAt, isPending } = useQuery({ ...storiesQuery, refetchInterval: 60_000 });
+    const preload = (id: string | undefined) => {
+        if (id) void queryClient.prefetchQuery(storyPhotoQuery('student', id));
+    };
+    const ahead = (data?.groups ?? [])
+        .filter((group) => !group.seen)
+        .slice(0, READY_AHEAD)
+        .map((group) => group.stories[firstUnseen(group)].id)
+        .join(' ');
+    useEffect(() => {
+        for (const id of ahead.split(' ').filter(Boolean)) void queryClient.prefetchQuery(storyPhotoQuery('student', id));
+    }, [ahead, queryClient]);
     const refresh = () => queryClient.invalidateQueries({ queryKey: STORIES_QUERY_KEY });
     const fail = (key: ReturnType<typeof storyErrorKey>) =>
         openToast(tCommon('error'), t(key), { type: EToastType.ERROR });
@@ -51,6 +81,7 @@ export default function EspaceStories({ firstName, lastName, imageUrl }: Readonl
         onError: (error) => fail(storyErrorKey(error)),
     });
 
+    if (isPending) return <StoriesSkeleton label={tCommon('loading')} />;
     if (!data || (!data.canPost && data.groups.length === 0 && data.mutedCount === 0)) return null;
 
     const mine = data.groups.find((group) => group.kind === 'me');
@@ -100,6 +131,7 @@ export default function EspaceStories({ firstName, lastName, imageUrl }: Readonl
                             type="button"
                             id="espace-story-mine"
                             aria-label={mine ? t('openMine') : t('add')}
+                            onPointerDown={() => preload(mine?.stories[0].id)}
                             onClick={() => (mine ? open(mine.key) : add())}
                             className={twMerge('flex w-full cursor-pointer flex-col items-center rounded-xl', focusRing)}
                         >
@@ -137,6 +169,7 @@ export default function EspaceStories({ firstName, lastName, imageUrl }: Readonl
                             type="button"
                             id={`espace-story-${group.key}`}
                             aria-label={t(group.seen ? 'openSeen' : 'openNew', { name: group.name ?? 'Biblio Squad' })}
+                            onPointerDown={() => preload(group.stories[firstUnseen(group)].id)}
                             onClick={() => open(group.key)}
                             className={twMerge('flex w-full cursor-pointer flex-col items-center rounded-xl', focusRing)}
                         >

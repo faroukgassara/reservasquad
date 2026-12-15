@@ -21,10 +21,12 @@ import { useToast } from '@/contexts/ToastContext';
 import { EButtonType, ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { Link } from '@/i18n/navigation';
 import { signOutStudent } from '@/lib/espace-device';
+import { ApiError } from '@/lib/api-error';
 import { formatMoney } from '@/lib/money';
 import { Routes } from '@/lib/routes';
 import {
     applyStudentPass,
+    cancelStudentPass,
     fetchStudentEnter,
     type StudentPass,
 } from '@/lib/student-api';
@@ -103,6 +105,7 @@ export default function EspaceEnterPage() {
     const { status: sessionStatus } = useSession();
     const [applyingId, setApplyingId] = useState<string | null>(null);
     const [pendingPass, setPendingPass] = useState<StudentPass | null>(null);
+    const [cancelling, setCancelling] = useState<{ id: string; productName: string } | null>(null);
     const passDuration = usePassDuration();
 
     useEffect(() => {
@@ -137,6 +140,20 @@ export default function EspaceEnterPage() {
         onSettled: () => {
             setApplyingId(null);
             setPendingPass(null);
+        },
+    });
+
+    const cancelMutation = useMutation({
+        mutationFn: cancelStudentPass,
+        onSuccess: () => openToast(tCommon('success'), t('cancelSuccess'), { type: EToastType.SUCCESS }),
+        onError: (error) => {
+            const tooLate = error instanceof ApiError && error.status === 409;
+            openToast(tCommon('error'), t(tooLate ? 'cancelTooLate' : 'cancelFailed'), { type: EToastType.ERROR });
+        },
+        onSettled: async () => {
+            // Refused or not, show where the request really stands.
+            await queryClient.invalidateQueries({ queryKey: ['student-enter'] });
+            setCancelling(null);
         },
     });
 
@@ -220,6 +237,7 @@ export default function EspaceEnterPage() {
                                 ? t('startsOn', { date: formatDateNumeric(todayApplication.startDate) })
                                 : null
                         }
+                        onCancel={() => setCancelling(todayApplication)}
                     />
                 ) : null}
 
@@ -335,6 +353,23 @@ export default function EspaceEnterPage() {
                 ) : null}
             </main>
 
+            {cancelling ? (
+                <ConfirmationModal
+                    overlay
+                    danger
+                    title={t('cancelTitle')}
+                    itemName={cancelling.productName}
+                    description={t('cancelBody')}
+                    cancelBtnText={t('cancelKeep')}
+                    submitBtnText={t('cancelRequest')}
+                    loadingText={tCommon('processing')}
+                    isLoading={cancelMutation.isPending}
+                    onCancel={() => setCancelling(null)}
+                    onSubmit={() => {
+                        if (!cancelMutation.isPending) cancelMutation.mutate(cancelling.id);
+                    }}
+                />
+            ) : null}
             {pendingPass ? (
                 <ConfirmationModal
                     overlay

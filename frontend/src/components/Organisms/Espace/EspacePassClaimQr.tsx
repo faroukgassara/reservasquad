@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
 import Label from '@/components/Primitives/Label/Label';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
-import { ESize, EVariantLabel } from '@/Enum/Enum';
+import { EButtonType, ESize, EVariantLabel } from '@/Enum/Enum';
 import { formatMoney } from '@/lib/money';
 
 interface EspacePassClaimQrProps {
@@ -15,6 +16,7 @@ interface EspacePassClaimQrProps {
     expiresAt: string | null;
     /** Extra line under the pass name, e.g. when a renewal starts. */
     detail?: string | null;
+    onCancel: () => void;
 }
 
 export default function EspacePassClaimQr({
@@ -23,6 +25,7 @@ export default function EspacePassClaimQr({
     qrPayload,
     expiresAt,
     detail = null,
+    onCancel,
 }: Readonly<EspacePassClaimQrProps>) {
     const t = useTranslations('espace.enter');
     const [dataUrl, setDataUrl] = useState<string | null>(null);
@@ -98,6 +101,13 @@ export default function EspacePassClaimQr({
                     </Label>
                 ) : null}
             </Div>
+            <Button
+                id="espace-enter-cancel"
+                type={EButtonType.secondary}
+                text={t('cancelRequest')}
+                className="mt-5 min-h-11 w-full justify-center"
+                onClick={onCancel}
+            />
         </Div>
     );
 }

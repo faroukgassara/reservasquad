@@ -16,6 +16,7 @@ import { Link } from '@/i18n/navigation';
 import { Routes } from '@/lib/routes';
 import {
     deleteMyStory,
+    firstUnseen,
     markStorySeen,
     muteStoryAuthor,
     REACTION_EMOJI,
@@ -52,8 +53,6 @@ interface IEspaceStoryViewer {
     now: number;
     onClose: () => void;
 }
-
-const firstUnseen = (group: StoryGroup) => Math.max(0, group.stories.findIndex((story) => !story.seen));
 
 /** Full screen: 5 seconds a photo, tap for the next or the one before, hold to pause, swipe down to leave. */
 export default function EspaceStoryViewer({ groups: initial, startKey, startStoryId, now, onClose }: Readonly<IEspaceStoryViewer>) {
@@ -131,7 +130,8 @@ export default function EspaceStoryViewer({ groups: initial, startKey, startStor
     });
 
     const storyId = story?.id;
-    const nextId = group?.stories[at.story + 1]?.id ?? groups[at.group + 1]?.stories[0]?.id;
+    const nextGroup = groups[at.group + 1];
+    const nextId = group?.stories[at.story + 1]?.id ?? nextGroup?.stories[firstUnseen(nextGroup)]?.id;
     const isReady = readyId === storyId;
 
     // Counted once the photo is really on screen.

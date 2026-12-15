@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { useQuery } from '@tanstack/react-query';
+import { usePrefetchQuery, useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Div from '@/components/Primitives/Div/Div';
@@ -27,6 +27,7 @@ import { Link } from '@/i18n/navigation';
 import { clearOfflinePass } from '@/lib/espace-device';
 import { formatMoney } from '@/lib/money';
 import { Routes } from '@/lib/routes';
+import { storiesQuery } from '@/lib/story-api';
 import {
     fetchStudentCredit,
     fetchMyLeaderboardPlace,
@@ -112,6 +113,8 @@ export default function EspaceHomePage() {
         queryKey: ['student-me'],
         queryFn: fetchStudentMe,
     });
+    // Asked with the rest, not once the page is shown.
+    usePrefetchQuery(storiesQuery);
     // Both are extras on this page: if either fails, its card simply does not show.
     const presenceQuery = useQuery({ queryKey: ['student-presence'], queryFn: fetchStudentPresence });
     // The rank shown at home is the points ranking, like the leaderboard's default tab.

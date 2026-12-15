@@ -477,6 +477,10 @@ async function studentPost<T>(path: string, body: object, errorMessage: string):
     return (res.data as { data: T }).data;
 }
 
+/** Only before the till scans the QR. */
+export const cancelStudentPass = (id: string) =>
+    studentPost<{ id: string }>(`passes/${id}/cancel`, {}, 'Could not cancel the request');
+
 export const bookStudentRoom = (body: { roomId: string; date: string; startAt: string; hours: number }) =>
     studentPost<StudentRoomBooking>('rooms/book', body, 'Could not book the room');
 

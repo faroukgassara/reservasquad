@@ -57,7 +57,8 @@ export default function EspaceAvatar({
             className={twMerge(
                 'relative flex shrink-0 items-center justify-center overflow-hidden rounded-full',
                 SIZE_CLASS[size],
-                !src && TONE_CLASS[tone],
+                // Grey until the photo is there, rather than an empty circle.
+                src ? 'bg-gray-100' : TONE_CLASS[tone],
                 className,
             )}
         >

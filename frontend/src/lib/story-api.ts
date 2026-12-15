@@ -104,6 +104,10 @@ const STUDENT = '/api/student/stories';
 const ADMIN = '/api/student-space/stories';
 
 export const fetchStories = async () => unwrap<StoryFeed>(await api.get(STUDENT, await authHeaders()));
+export const storiesQuery = { queryKey: STORIES_QUERY_KEY, queryFn: fetchStories, retry: false };
+
+/** The story a bubble opens on: the first new one, or the first. */
+export const firstUnseen = (group: StoryGroup) => Math.max(0, group.stories.findIndex((story) => !story.seen));
 
 export const postStory = (photo: Blob, body: { caption: string }) =>
     postForm<{ id: string }>(STUDENT, photo, {

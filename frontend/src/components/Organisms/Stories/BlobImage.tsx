@@ -2,6 +2,7 @@
 
 import { useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { ESize } from '@/Enum/Enum';
@@ -48,11 +49,19 @@ interface IStoryPhoto {
 
 /** Photos of stories are private: fetched with the session, never by a plain address. */
 export default function StoryPhoto({ scope, id, alt, errorText, className, onReady }: Readonly<IStoryPhoto>) {
+    const tCommon = useTranslations('common');
     const { data, isError } = useQuery(storyPhotoQuery(scope, id));
     if (data) return <BlobImage blob={data} alt={alt} className={className} onLoad={onReady} />;
     return (
-        <span className={twMerge(className, 'flex items-center justify-center p-4 text-center text-sm text-[#fff]/80')}>
-            {isError ? errorText : <Spinner size={ESize.md} color="text-white" />}
+        <span role="status" className={twMerge(className, 'flex items-center justify-center p-4 text-center text-sm text-[#fff]/80')}>
+            {isError ? (
+                errorText
+            ) : (
+                <>
+                    <Spinner size={ESize.lg} color="text-white" />
+                    <span className="sr-only">{tCommon('loading')}</span>
+                </>
+            )}
         </span>
     );
 }

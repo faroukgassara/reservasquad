@@ -2,7 +2,7 @@
  * The photo as it will be posted: upright, at most 1080 x 1920, JPEG. Redrawing it also leaves out
  * the place and phone details the camera writes in the file (the server checks that again).
  */
-export const prepareStoryPhoto = (file: File) => redraw(file, 1080, 1920);
+export const prepareStoryPhoto = (file: File) => redraw(file, 1080, 1920, 0.75);
 
 /**
  * A profile photo, small enough for the circles it is shown in. A file this browser cannot open is
@@ -10,13 +10,13 @@ export const prepareStoryPhoto = (file: File) => redraw(file, 1080, 1920);
  */
 export async function prepareProfilePhoto(file: File): Promise<File> {
     try {
-        return new File([await redraw(file, 512, 512)], 'photo.jpg', { type: 'image/jpeg' });
+        return new File([await redraw(file, 512, 512, 0.85)], 'photo.jpg', { type: 'image/jpeg' });
     } catch {
         return file;
     }
 }
 
-async function redraw(file: File, maxWidth: number, maxHeight: number): Promise<Blob> {
+async function redraw(file: File, maxWidth: number, maxHeight: number, quality: number): Promise<Blob> {
     const url = URL.createObjectURL(file);
     try {
         // An <img> follows the camera's rotation and opens every type the phone can show.
@@ -33,7 +33,7 @@ async function redraw(file: File, maxWidth: number, maxHeight: number): Promise<
         context.fillStyle = '#fff';
         context.fillRect(0, 0, canvas.width, canvas.height);
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        const photo = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+        const photo = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
         if (photo?.type !== 'image/jpeg') throw new Error('Not converted');
         return photo;
     } finally {

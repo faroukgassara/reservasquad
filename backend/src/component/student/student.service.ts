@@ -763,14 +763,12 @@ export class StudentService {
     }
 
     const fresh = newPassClaimToken();
-    await this.prisma.subscription.update({
-      where: { id: application.id },
-      data: {
-        claimToken: fresh.token,
-        claimTokenExpiresAt: fresh.expiresAt,
-        claimTokenUsedAt: null,
-      },
+    // Scanned or cancelled a moment ago: no new code for it.
+    const renewed = await this.prisma.subscription.updateMany({
+      where: { id: application.id, claimTokenUsedAt: null },
+      data: { claimToken: fresh.token, claimTokenExpiresAt: fresh.expiresAt },
     });
+    if (renewed.count !== 1) return null;
     return { qrPayload: fresh.qrPayload, expiresAt: fresh.expiresAt.toISOString() };
   }
 
@@ -1077,6 +1075,29 @@ export class StudentService {
       claimQrPayload: claim.qrPayload,
       claimExpiresAt: claim.expiresAt.toISOString(),
     };
+  }
+
+  /**
+   * The student changed their mind before the till scanned the QR: the request is erased (nothing was
+   * paid and staff never saw it), so another pass can be asked for at once.
+   */
+  async cancelPassRequest(userId: string, id: string) {
+    const client = await this.clientOf(userId);
+    if (!client) throw new ForbiddenException('Student profile is not linked to a client');
+    // One statement: a scan at the same moment wins or finds nothing, never half of each.
+    const { count } = await this.prisma.subscription.deleteMany({
+      where: {
+        id,
+        clientId: client.id,
+        note: ESPACE_ENTER_NOTE,
+        status: ESubscriptionStatus.DRAFT,
+        claimTokenUsedAt: null,
+        amountPaid: 0,
+        deletedAt: null,
+      },
+    });
+    if (count !== 1) throw new ConflictException('This request can no longer be cancelled');
+    return { id };
   }
 
   async subscriptionCard(userId: string) {

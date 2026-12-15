@@ -229,6 +229,18 @@ export class StudentController {
     }
   }
 
+  @Post('passes/:id/cancel')
+  @Roles({ roles: ['STUDENT'] })
+  @swagger.ApiOperation({ summary: 'Cancel my pass request, before the till scans it' })
+  async cancelPass(@Req() req: IRequest, @Res() res: Response, @Param('id', ParseUUIDPipe) id: string) {
+    try {
+      const data = await this.studentService.cancelPassRequest(req.user.id, id);
+      return res.status(HttpStatus.OK).json({ statusCode: HttpStatus.OK, data });
+    } catch (error: unknown) {
+      return sendCaughtError(res, error);
+    }
+  }
+
   @Get('buvette')
   @swagger.ApiOperation({ summary: 'Buvette catalog + unpaid student orders' })
   async buvette(@Req() req: IRequest, @Res() res: Response) {
