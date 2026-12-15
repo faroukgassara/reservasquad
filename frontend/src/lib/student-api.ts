@@ -1,3 +1,5 @@
+import { ApiError } from '@/lib/api-error';
+import { prepareProfilePhoto } from '@/lib/story-image';
 import { Api } from '@/common/StandardApi/api';
 import { CommonFunction } from '@/common/Function/Function';
 import { HttpStatus } from '@/common/StandardApi/interfaces/EHttpStatus';
@@ -12,7 +14,7 @@ async function studentGet<T>(path: string, errorMessage: string): Promise<T> {
             (res.data as { error?: string; message?: string })?.error ||
             (res.data as { message?: string })?.message ||
             errorMessage;
-        throw new Error(message);
+        throw new ApiError(message, res.status);
     }
     return (res.data as { data: T }).data;
 }
@@ -116,10 +118,11 @@ export async function updateStudentProfile(body: {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.patch('/api/student/me', body, headers);
     if (res.status !== HttpStatus.SuccessOK) {
-        throw new Error(
+        throw new ApiError(
             (res.data as { error?: string; message?: string })?.error ||
                 (res.data as { message?: string })?.message ||
                 'Could not update profile',
+            res.status,
         );
     }
     return (res.data as { data: StudentMe }).data;
@@ -132,10 +135,11 @@ export async function changeStudentPassword(body: {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post('/api/student/me/password', body, headers);
     if (res.status !== HttpStatus.SuccessOK && res.status !== HttpStatus.SuccessCreated) {
-        throw new Error(
+        throw new ApiError(
             (res.data as { error?: string; message?: string })?.error ||
                 (res.data as { message?: string })?.message ||
                 'Could not change password',
+            res.status,
         );
     }
 }
@@ -143,13 +147,14 @@ export async function changeStudentPassword(body: {
 export async function uploadStudentAvatar(file: File): Promise<StudentMe> {
     const headers = await CommonFunction.createHeaders({ withToken: true, contentType: null });
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('file', await prepareProfilePhoto(file));
     const res = await api.post('/api/student/me/avatar', formData, headers);
     if (res.status !== HttpStatus.SuccessOK && res.status !== HttpStatus.SuccessCreated) {
-        throw new Error(
+        throw new ApiError(
             (res.data as { error?: string; message?: string })?.error ||
                 (res.data as { message?: string })?.message ||
                 'Could not upload photo',
+            res.status,
         );
     }
     return (res.data as { data: StudentMe }).data;
@@ -209,10 +214,11 @@ export async function applyStudentPass(productId: string): Promise<{
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post('/api/student/passes/apply', { productId }, headers);
     if (res.status !== HttpStatus.SuccessOK && res.status !== HttpStatus.SuccessCreated) {
-        throw new Error(
+        throw new ApiError(
             (res.data as { error?: string; message?: string })?.error ||
                 (res.data as { message?: string })?.message ||
                 'Could not apply for this pass',
+            res.status,
         );
     }
     return (
@@ -279,10 +285,11 @@ export async function createStudentBuvetteOrder(
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post('/api/student/buvette/orders', { lines }, headers);
     if (res.status !== HttpStatus.SuccessOK && res.status !== HttpStatus.SuccessCreated) {
-        throw new Error(
+        throw new ApiError(
             (res.data as { error?: string; message?: string })?.error ||
                 (res.data as { message?: string })?.message ||
                 'Could not place the order',
+            res.status,
         );
     }
     return (
@@ -301,6 +308,10 @@ export async function createStudentBuvetteOrder(
 
 export const fetchStudentLeaderboard = (type: 'purchases' | 'hours' = 'purchases') =>
     studentGet<StudentLeaderboard>(`leaderboard?type=${type}&period=month`, 'Failed to load leaderboard');
+
+/** Only the student's own place and the rival next to them, for the home page. */
+export const fetchMyLeaderboardPlace = () =>
+    studentGet<StudentLeaderboard>('leaderboard?type=purchases&period=month&around=me', 'Failed to load leaderboard');
 
 export const fetchStudentPointsHistory = (page = 1, perPage = 20) =>
     studentGet<{
@@ -461,7 +472,7 @@ async function studentPost<T>(path: string, body: object, errorMessage: string):
     const res = await api.post(`/api/student/${path}`, body, headers);
     if (res.status !== HttpStatus.SuccessOK && res.status !== HttpStatus.SuccessCreated) {
         const data = res.data as { error?: string; message?: string } | undefined;
-        throw new Error(data?.error || data?.message || errorMessage);
+        throw new ApiError(data?.error || data?.message || errorMessage, res.status);
     }
     return (res.data as { data: T }).data;
 }
@@ -497,10 +508,11 @@ export async function claimStudentPresenceReward(body: {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post('/api/student/presence/claim', body, headers);
     if (res.status !== HttpStatus.SuccessCreated && res.status !== HttpStatus.SuccessOK) {
-        throw new Error(
+        throw new ApiError(
             (res.data as { error?: string; message?: string })?.error ||
                 (res.data as { message?: string })?.message ||
                 'Could not claim presence reward',
+            res.status,
         );
     }
     return (res.data as { data: { label: string; summary: StudentPresenceSummary } }).data;
@@ -519,10 +531,11 @@ export async function redeemStudentReward(body: {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post('/api/student/rewards/redeem', body, headers);
     if (res.status !== HttpStatus.SuccessOK && res.status !== HttpStatus.SuccessCreated) {
-        throw new Error(
+        throw new ApiError(
             (res.data as { error?: string; message?: string })?.error ||
                 (res.data as { message?: string })?.message ||
                 'Could not redeem this reward',
+            res.status,
         );
     }
     return (
@@ -545,10 +558,11 @@ export async function fetchEspaceJoinInfo(token: string): Promise<EspaceJoinInfo
     const headers = await CommonFunction.createHeaders({ withToken: false });
     const res = await api.get(`/api/student/join/${token}`, headers);
     if (res.status !== HttpStatus.SuccessOK) {
-        const error = new Error(
+        const error = new ApiError(
             (res.data as { error?: string; message?: string })?.error ||
                 (res.data as { message?: string })?.message ||
                 'Invite not found',
+            res.status,
         );
         // The status tells a dead invite apart from a server that could not answer.
         throw Object.assign(error, { status: res.status });
@@ -563,10 +577,11 @@ export async function resendEspaceJoinActivation(token: string): Promise<EspaceJ
     const headers = await CommonFunction.createHeaders({ withToken: false });
     const res = await api.post(`/api/student/join/${token}/resend-activation`, {}, headers);
     if (res.status !== HttpStatus.SuccessOK && res.status !== HttpStatus.SuccessCreated) {
-        throw new Error(
+        throw new ApiError(
             (res.data as { error?: string; message?: string })?.error ||
                 (res.data as { message?: string })?.message ||
                 'Could not send the activation email',
+            res.status,
         );
     }
     return (res.data as { data: EspaceJoinResult }).data;
@@ -579,10 +594,11 @@ export async function completeEspaceJoin(
     const headers = await CommonFunction.createHeaders({ withToken: false });
     const res = await api.post(`/api/student/join/${token}/complete`, body, headers);
     if (res.status !== HttpStatus.SuccessOK && res.status !== HttpStatus.SuccessCreated) {
-        throw new Error(
+        throw new ApiError(
             (res.data as { error?: string; message?: string })?.error ||
                 (res.data as { message?: string })?.message ||
                 'Could not complete profile',
+            res.status,
         );
     }
     return (res.data as { data: EspaceJoinResult }).data;

@@ -1,3 +1,4 @@
+import { ApiError } from '@/lib/api-error';
 import { Api } from '@/common/StandardApi/api';
 import { CommonFunction } from '@/common/Function/Function';
 import { HttpStatus } from '@/common/StandardApi/interfaces/EHttpStatus';
@@ -134,7 +135,7 @@ export async function fetchUnpaidSummary(
     if (params.to) sp.set('to', params.to);
     const q = sp.toString();
     const res = await api.get(`/api/reservations/unpaid-summary${q ? `?${q}` : ''}`, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to fetch unpaid summary');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to fetch unpaid summary', res.status);
     return unwrapData<PaymentSummary>(res.data as { data?: PaymentSummary });
 }
 
@@ -275,7 +276,7 @@ export async function fetchReservations(params: {
     });
     const q = sp.toString();
     const res = await api.get(`/api/reservations${q ? `?${q}` : ''}`, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to fetch reservations');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to fetch reservations', res.status);
     return unwrapData<PaginatedReservations>(res.data as { data?: PaginatedReservations });
 }
 
@@ -292,7 +293,7 @@ export async function fetchCalendar(params: {
     if (params.roomId) sp.set('roomId', params.roomId);
     if (params.professorId) sp.set('professorId', params.professorId);
     const res = await api.get(`/api/reservations/calendar?${sp.toString()}`, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to fetch calendar');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to fetch calendar', res.status);
     return unwrapData<ReservationRecord[]>(res.data as { data?: ReservationRecord[] });
 }
 
@@ -314,7 +315,7 @@ export async function fetchDashboardStats(
     if (params?.scope) sp.set('scope', params.scope);
     const q = sp.toString();
     const res = await api.get(`/api/reservations/stats${q ? `?${q}` : ''}`, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to fetch stats');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to fetch stats', res.status);
     return unwrapData<DashboardStats>(res.data as { data?: DashboardStats });
 }
 
@@ -327,7 +328,7 @@ export async function fetchReservationTrend(params: {
     const q = sp.toString();
     const path = q ? `/api/reservations/trend?${q}` : '/api/reservations/trend';
     const res = await api.get(path, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to fetch reservation trend');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to fetch reservation trend', res.status);
     return unwrapData<ReservationMonthlyTrendPoint[]>(
         res.data as { data?: ReservationMonthlyTrendPoint[] },
     );
@@ -403,7 +404,7 @@ export interface TodaySnapshot {
 export async function fetchTodaySnapshot(): Promise<TodaySnapshot> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.get('/api/reservations/today', headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to fetch today snapshot');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to fetch today snapshot', res.status);
     return unwrapData<TodaySnapshot>(res.data as { data?: TodaySnapshot });
 }
 
@@ -446,7 +447,7 @@ export async function fetchAvailability(params: {
             (res.data as { error?: string; message?: string })?.error ||
             (res.data as { message?: string })?.message ||
             'Failed to fetch availability';
-        throw new Error(message);
+        throw new ApiError(message, res.status);
     }
     return unwrapData<AvailabilityData>(res.data as { data?: AvailabilityData });
 }
@@ -469,7 +470,7 @@ export async function createReservation(body: {
             (res.data as { error?: string; message?: string })?.error ||
             (res.data as { message?: string })?.message ||
             'Failed to create reservation';
-        throw new Error(message);
+        throw new ApiError(message, res.status);
     }
     return unwrapData<ReservationRecord>(res.data as { data?: ReservationRecord });
 }
@@ -495,7 +496,7 @@ export async function updateReservation(
             (res.data as { error?: string; message?: string })?.error ||
             (res.data as { message?: string })?.message ||
             'Failed to update reservation';
-        throw new Error(message);
+        throw new ApiError(message, res.status);
     }
     return unwrapData<ReservationRecord>(res.data as { data?: ReservationRecord });
 }
@@ -503,14 +504,14 @@ export async function updateReservation(
 export async function cancelReservation(id: string): Promise<ReservationRecord> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post(`/api/reservations/${id}/cancel`, {}, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to cancel reservation');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to cancel reservation', res.status);
     return unwrapData<ReservationRecord>(res.data as { data?: ReservationRecord });
 }
 
 export async function deleteReservation(id: string): Promise<void> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.delete(`/api/reservations/${id}`, {}, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to delete reservation');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to delete reservation', res.status);
 }
 
 export async function fetchDeletedReservations(params: {
@@ -529,7 +530,7 @@ export async function fetchDeletedReservations(params: {
     if (params.sortOrder) sp.set('sortOrder', params.sortOrder);
     const q = sp.toString();
     const res = await api.get(`/api/reservations/deleted${q ? `?${q}` : ''}`, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to fetch deleted reservations');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to fetch deleted reservations', res.status);
     return unwrapData<PaginatedReservations>(res.data as { data?: PaginatedReservations });
 }
 
@@ -541,7 +542,7 @@ export async function restoreReservation(id: string): Promise<ReservationRecord>
             (res.data as { error?: string; message?: string })?.message ||
             (res.data as { error?: string })?.error ||
             'Failed to restore reservation';
-        throw new Error(message);
+        throw new ApiError(message, res.status);
     }
     return unwrapData<ReservationRecord>(res.data as { data?: ReservationRecord });
 }
@@ -550,7 +551,7 @@ export async function hardDeleteReservation(id: string): Promise<void> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.delete(`/api/reservations/${id}/hard`, {}, headers);
     if (res.status !== HttpStatus.SuccessOK) {
-        throw new Error('Failed to permanently delete reservation');
+        throw new ApiError('Failed to permanently delete reservation', res.status);
     }
 }
 
@@ -562,7 +563,7 @@ export async function bulkMarkReservationsPaid(ids: string[]): Promise<{ updated
             (res.data as { error?: string; message?: string })?.error ||
             (res.data as { message?: string })?.message ||
             'Failed to mark reservations as paid';
-        throw new Error(message);
+        throw new ApiError(message, res.status);
     }
     return unwrapData<{ updated: number }>(res.data as { data?: { updated: number } });
 }
@@ -575,7 +576,7 @@ export async function bulkDeleteReservations(ids: string[]): Promise<{ deleted: 
             (res.data as { error?: string; message?: string })?.error ||
             (res.data as { message?: string })?.message ||
             'Failed to delete reservations';
-        throw new Error(message);
+        throw new ApiError(message, res.status);
     }
     return unwrapData<{ deleted: number }>(res.data as { data?: { deleted: number } });
 }
@@ -600,7 +601,7 @@ export async function createReservationSeries(body: {
             (res.data as { error?: string; message?: string })?.error ||
             (res.data as { message?: string })?.message ||
             'Failed to create reservation series';
-        throw new Error(message);
+        throw new ApiError(message, res.status);
     }
     return unwrapData<{ seriesId: string; count: number; data: ReservationRecord[] }>(
         res.data as { data?: { seriesId: string; count: number; data: ReservationRecord[] } },
@@ -617,7 +618,7 @@ export async function deleteFutureInSeries(
             (res.data as { error?: string; message?: string })?.error ||
             (res.data as { message?: string })?.message ||
             'Failed to delete series occurrences';
-        throw new Error(message);
+        throw new ApiError(message, res.status);
     }
     return unwrapData<{ deleted: number; seriesId: string }>(
         res.data as { data?: { deleted: number; seriesId: string } },

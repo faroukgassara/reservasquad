@@ -1,3 +1,4 @@
+import { ApiError } from '@/lib/api-error';
 import { Api } from '@/common/StandardApi/api';
 import { CommonFunction } from '@/common/Function/Function';
 import { HttpStatus } from '@/common/StandardApi/interfaces/EHttpStatus';
@@ -115,7 +116,7 @@ export async function fetchDailyIncomes(params: DailyIncomePeriod): Promise<Dail
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const sp = periodSearchParams(params);
     const res = await api.get(`/api/daily-income?${sp.toString()}`, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to fetch daily income');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to fetch daily income', res.status);
     return unwrapData<DailyIncomeMonthList>(res.data as { data?: DailyIncomeMonthList });
 }
 
@@ -125,7 +126,7 @@ export async function fetchDailyIncomeSummary(
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const sp = periodSearchParams(params);
     const res = await api.get(`/api/daily-income/summary?${sp.toString()}`, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to fetch summary');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to fetch summary', res.status);
     return unwrapData<DailyIncomeSummary>(res.data as { data?: DailyIncomeSummary });
 }
 
@@ -136,7 +137,7 @@ export async function fetchIncomeTrend(params: { months?: number }): Promise<Dai
     const q = sp.toString();
     const path = q ? `/api/daily-income/trend?${q}` : '/api/daily-income/trend';
     const res = await api.get(path, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to fetch income trend');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to fetch income trend', res.status);
     return unwrapData<DailyIncomeSummary[]>(res.data as { data?: DailyIncomeSummary[] });
 }
 
@@ -147,7 +148,7 @@ export async function setPreviousMonthRest(body: {
 }): Promise<void> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post('/api/daily-income/previous-month-rest', body, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to save previous month rest');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to save previous month rest', res.status);
 }
 
 export async function createDailyIncome(body: {
@@ -158,7 +159,7 @@ export async function createDailyIncome(body: {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post('/api/daily-income', body, headers);
     if (res.status !== HttpStatus.SuccessCreated && res.status !== HttpStatus.SuccessOK) {
-        throw new Error('Failed to create daily income');
+        throw new ApiError('Failed to create daily income', res.status);
     }
     return unwrapData<DailyIncomeRecord>(res.data as { data?: DailyIncomeRecord });
 }
@@ -169,14 +170,14 @@ export async function updateDailyIncome(
 ): Promise<DailyIncomeRecord> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post(`/api/daily-income/${id}`, body, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to update daily income');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to update daily income', res.status);
     return unwrapData<DailyIncomeRecord>(res.data as { data?: DailyIncomeRecord });
 }
 
 export async function deleteDailyIncome(id: string): Promise<void> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.delete(`/api/daily-income/${id}`, {}, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to delete daily income');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to delete daily income', res.status);
 }
 
 export async function fetchIncomeLines(
@@ -187,7 +188,7 @@ export async function fetchIncomeLines(
     if (params.type) sp.set('type', params.type);
     if (params.categoryId) sp.set('categoryId', params.categoryId);
     const res = await api.get(`/api/daily-income/lines?${sp.toString()}`, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to fetch income lines');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to fetch income lines', res.status);
     return unwrapData<IncomeLinesMonthList>(res.data as { data?: IncomeLinesMonthList });
 }
 
@@ -201,7 +202,7 @@ export async function createIncomeLine(body: {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post('/api/daily-income/lines', body, headers);
     if (res.status !== HttpStatus.SuccessCreated && res.status !== HttpStatus.SuccessOK) {
-        throw new Error('Failed to create income line');
+        throw new ApiError('Failed to create income line', res.status);
     }
     return unwrapData<IncomeLineRecord>(res.data as { data?: IncomeLineRecord });
 }
@@ -218,14 +219,14 @@ export async function updateIncomeLine(
 ): Promise<IncomeLineRecord> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post(`/api/daily-income/lines/${id}`, body, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to update income line');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to update income line', res.status);
     return unwrapData<IncomeLineRecord>(res.data as { data?: IncomeLineRecord });
 }
 
 export async function fetchChargeCategories(): Promise<ChargeCategory[]> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.get('/api/daily-income/charge-categories', headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to fetch charge categories');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to fetch charge categories', res.status);
     return unwrapData<ChargeCategory[]>(res.data as { data?: ChargeCategory[] });
 }
 
@@ -233,7 +234,7 @@ export async function createChargeCategory(body: { name: string }): Promise<Char
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post('/api/daily-income/charge-categories', body, headers);
     if (res.status !== HttpStatus.SuccessCreated && res.status !== HttpStatus.SuccessOK) {
-        throw new Error('Failed to create charge category');
+        throw new ApiError('Failed to create charge category', res.status);
     }
     return unwrapData<ChargeCategory>(res.data as { data?: ChargeCategory });
 }
@@ -244,20 +245,20 @@ export async function updateChargeCategory(
 ): Promise<ChargeCategory> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post(`/api/daily-income/charge-categories/${id}`, body, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to update charge category');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to update charge category', res.status);
     return unwrapData<ChargeCategory>(res.data as { data?: ChargeCategory });
 }
 
 export async function deleteChargeCategory(id: string): Promise<void> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.delete(`/api/daily-income/charge-categories/${id}`, {}, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to delete charge category');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to delete charge category', res.status);
 }
 
 export async function deleteIncomeLine(id: string): Promise<void> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.delete(`/api/daily-income/lines/${id}`, {}, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to delete income line');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to delete income line', res.status);
 }
 
 
@@ -279,7 +280,7 @@ export interface UpdateDailyIncomeSettingsInput {
 export async function fetchDailyIncomeSettings(): Promise<DailyIncomeSettings> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.get('/api/daily-income/settings', headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to fetch daily income settings');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to fetch daily income settings', res.status);
     return unwrapData<DailyIncomeSettings>(res.data as { data?: DailyIncomeSettings });
 }
 
@@ -291,7 +292,7 @@ export async function updateDailyIncomeSettings(
     if (res.status !== HttpStatus.SuccessOK) {
         const bodyRes = res.data as { message?: string | string[]; error?: string } | undefined;
         const msg = Array.isArray(bodyRes?.message) ? bodyRes.message[0] : bodyRes?.message;
-        throw new Error(msg || bodyRes?.error || 'Failed to update daily income settings');
+        throw new ApiError(msg || bodyRes?.error || 'Failed to update daily income settings', res.status);
     }
     return unwrapData<DailyIncomeSettings>(res.data as { data?: DailyIncomeSettings });
 }

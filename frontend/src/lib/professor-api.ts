@@ -1,3 +1,4 @@
+import { ApiError } from '@/lib/api-error';
 import { Api } from '@/common/StandardApi/api';
 import { CommonFunction } from '@/common/Function/Function';
 import { HttpStatus } from '@/common/StandardApi/interfaces/EHttpStatus';
@@ -63,7 +64,7 @@ export async function fetchProfessors(params: {
     if (params.sortOrder) sp.set('sortOrder', params.sortOrder);
     const q = sp.toString();
     const res = await api.get(`/api/professors${q ? `?${q}` : ''}`, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to fetch professors');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to fetch professors', res.status);
     return unwrapData<PaginatedProfessors>(res.data as { data?: PaginatedProfessors });
 }
 
@@ -76,14 +77,14 @@ export interface ProfessorStats {
 export async function fetchProfessorStats(): Promise<ProfessorStats> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.get('/api/professors/stats', headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to fetch professor totals');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to fetch professor totals', res.status);
     return unwrapData<ProfessorStats>(res.data as { data?: ProfessorStats });
 }
 
 export async function fetchProfessorById(id: string): Promise<ProfessorDetailRecord> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.get(`/api/professors/${id}`, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to fetch professor');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to fetch professor', res.status);
     return unwrapData<ProfessorDetailRecord>(res.data as { data?: ProfessorDetailRecord });
 }
 
@@ -98,7 +99,7 @@ export async function createProfessor(body: {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post('/api/professors', body, headers);
     if (res.status !== HttpStatus.SuccessCreated && res.status !== HttpStatus.SuccessOK) {
-        throw new Error('Failed to create professor');
+        throw new ApiError('Failed to create professor', res.status);
     }
     return unwrapData<ProfessorRecord>(res.data as { data?: ProfessorRecord });
 }
@@ -116,14 +117,14 @@ export async function updateProfessor(
 ): Promise<ProfessorRecord> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post(`/api/professors/${id}`, body, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to update professor');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to update professor', res.status);
     return unwrapData<ProfessorRecord>(res.data as { data?: ProfessorRecord });
 }
 
 export async function deleteProfessor(id: string): Promise<void> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.delete(`/api/professors/${id}`, {}, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to delete professor');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to delete professor', res.status);
 }
 
 export async function fetchDeletedProfessors(params: {
@@ -142,7 +143,7 @@ export async function fetchDeletedProfessors(params: {
     if (params.sortOrder) sp.set('sortOrder', params.sortOrder);
     const q = sp.toString();
     const res = await api.get(`/api/professors/deleted${q ? `?${q}` : ''}`, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to fetch deleted professors');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to fetch deleted professors', res.status);
     return unwrapData<PaginatedProfessors>(res.data as { data?: PaginatedProfessors });
 }
 
@@ -154,7 +155,7 @@ export async function restoreProfessor(id: string): Promise<ProfessorRecord> {
             (res.data as { error?: string; message?: string })?.message ||
             (res.data as { error?: string })?.error ||
             'Failed to restore professor';
-        throw new Error(message);
+        throw new ApiError(message, res.status);
     }
     return unwrapData<ProfessorRecord>(res.data as { data?: ProfessorRecord });
 }
@@ -192,7 +193,7 @@ export async function fetchProfessorRanking(params: { from?: string; to?: string
     if (params.to) sp.set('to', params.to);
     const q = sp.toString();
     const res = await api.get(`/api/professors/ranking${q ? `?${q}` : ''}`, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to fetch professor ranking');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to fetch professor ranking', res.status);
     return unwrapData<ProfessorRanking>(res.data as { data?: ProfessorRanking });
 }
 
@@ -201,7 +202,7 @@ export async function inviteProfessorToPortal(id: string): Promise<{ email: stri
     const res = await api.post(`/api/professors/${id}/invite`, {}, headers);
     if (res.status !== HttpStatus.SuccessOK) {
         const body = res.data as { message?: string; error?: string } | undefined;
-        throw new Error(body?.message || body?.error || 'Failed to send the invitation');
+        throw new ApiError(body?.message || body?.error || 'Failed to send the invitation', res.status);
     }
     return unwrapData<{ email: string; resent: boolean }>(res.data as { data?: { email: string; resent: boolean } });
 }
@@ -211,7 +212,7 @@ export async function setProfessorPortalPassword(id: string, newPassword: string
     const res = await api.post(`/api/professors/${id}/password`, { newPassword }, headers);
     if (res.status !== HttpStatus.SuccessOK) {
         const body = res.data as { message?: string; error?: string } | undefined;
-        throw new Error(body?.message || body?.error || 'Failed to update the password');
+        throw new ApiError(body?.message || body?.error || 'Failed to update the password', res.status);
     }
     return unwrapData<{ email: string }>(res.data as { data?: { email: string } });
 }
@@ -219,7 +220,7 @@ export async function setProfessorPortalPassword(id: string, newPassword: string
 export async function hardDeleteProfessor(id: string): Promise<void> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.delete(`/api/professors/${id}/hard`, {}, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to permanently delete professor');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to permanently delete professor', res.status);
 }
 
 
@@ -282,7 +283,7 @@ export interface TeacherPortalAccountsPage {
 export async function fetchTeacherPortalSummary(): Promise<TeacherPortalSummary> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.get('/api/professors/portal/summary', headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to fetch the teacher accounts');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to fetch the teacher accounts', res.status);
     return unwrapData<TeacherPortalSummary>(res.data as { data?: TeacherPortalSummary });
 }
 
@@ -297,7 +298,7 @@ export async function fetchTeacherPortalAccounts(params: {
     if (params.access) sp.set('access', params.access);
     if (params.search) sp.set('search', params.search);
     const res = await api.get(`/api/professors/portal/accounts?${sp.toString()}`, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to fetch the teacher accounts');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to fetch the teacher accounts', res.status);
     return unwrapData<TeacherPortalAccountsPage>(res.data as { data?: TeacherPortalAccountsPage });
 }
 
@@ -321,6 +322,6 @@ export interface TeacherPortalAccountDetail extends Omit<TeacherPortalAccount, '
 export async function fetchTeacherPortalAccount(id: string): Promise<TeacherPortalAccountDetail> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.get(`/api/professors/portal/accounts/${encodeURIComponent(id)}`, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to fetch the teacher account');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to fetch the teacher account', res.status);
     return unwrapData<TeacherPortalAccountDetail>(res.data as { data?: TeacherPortalAccountDetail });
 }

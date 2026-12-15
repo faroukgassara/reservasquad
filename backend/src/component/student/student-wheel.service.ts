@@ -48,11 +48,10 @@ export class StudentWheelService {
   ) {}
 
   async getSettings(): Promise<WheelSettingsView> {
-    const row = await this.prisma.wheelSettings.upsert({
-      where: { id: SETTINGS_ID },
-      create: { id: SETTINGS_ID },
-      update: {},
-    });
+    const where = { id: SETTINGS_ID };
+    const row =
+      (await this.prisma.wheelSettings.findUnique({ where })) ??
+      (await this.prisma.wheelSettings.upsert({ where, create: where, update: {} }));
     return {
       enabled: row.enabled,
       freeSpins: row.freeSpins,
@@ -91,8 +90,8 @@ export class StudentWheelService {
 
   /** What the student's screen needs. The chances stay on the server. */
   async getState(userId: string) {
-    const client = await this.resolveClient(userId);
-    return this.stateFor(client.id, await this.getSettings(), this.prisma);
+    const [client, settings] = await Promise.all([this.resolveClient(userId), this.getSettings()]);
+    return this.stateFor(client.id, settings, this.prisma);
   }
 
   async spin(userId: string, pay: boolean) {

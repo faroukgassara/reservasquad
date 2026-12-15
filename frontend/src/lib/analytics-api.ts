@@ -1,3 +1,4 @@
+import { ApiError } from '@/lib/api-error';
 import { Api } from '@/common/StandardApi/api';
 import { CommonFunction } from '@/common/Function/Function';
 import { HttpStatus } from '@/common/StandardApi/interfaces/EHttpStatus';
@@ -135,7 +136,7 @@ export async function fetchProductAnalytics(
     if (res.status !== HttpStatus.SuccessOK) {
         const body = res.data as { message?: string | string[]; error?: string } | undefined;
         const msg = Array.isArray(body?.message) ? body.message[0] : body?.message;
-        throw new Error(msg || body?.error || 'Failed to fetch product analytics');
+        throw new ApiError(msg || body?.error || 'Failed to fetch product analytics', res.status);
     }
 
     return unwrapData<ProductAnalyticsResponse>(res.data as { data?: ProductAnalyticsResponse });

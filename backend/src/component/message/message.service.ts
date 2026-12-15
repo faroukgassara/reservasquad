@@ -157,13 +157,12 @@ export class MessageService {
 
   async thread(userId: string, id: string, before?: string) {
     const me = await studentClientId(this.prisma, userId);
-    await this.mine(this.prisma, me, id);
-    const row = await this.prisma.conversation.findUniqueOrThrow({ where: { id }, include: { clientA: PERSON, clientB: PERSON } });
+    const other = otherSide(await this.mine(this.prisma, me, id), me);
     const from = before
       ? await this.prisma.message.findFirst({ where: { id: before, conversationId: id }, select: { id: true, sentAt: true } })
       : null;
     if (before && !from) throw new NotFoundException('Message not found');
-    const found = await this.prisma.message.findMany({
+    const messages = this.prisma.message.findMany({
       where: {
         conversationId: id,
         ...(from && { OR: [{ sentAt: { lt: from.sentAt } }, { sentAt: from.sentAt, id: { lt: from.id } }] }),
@@ -172,7 +171,11 @@ export class MessageService {
       take: PAGE + 1,
       select: { id: true, text: true, sentAt: true, senderId: true, storyId: true },
     });
-    const refusal = await this.refusal(this.prisma, me, otherSide(row, me));
+    const [row, found, refusal] = await Promise.all([
+      this.prisma.conversation.findUniqueOrThrow({ where: { id }, include: { clientA: PERSON, clientB: PERSON } }),
+      messages,
+      this.refusal(this.prisma, me, other),
+    ]);
     return {
       ...this.summary(row, me),
       cannotWrite: refusal?.state ?? null,

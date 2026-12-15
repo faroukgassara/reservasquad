@@ -1,3 +1,5 @@
+import { ApiError } from '@/lib/api-error';
+import { prepareProfilePhoto } from '@/lib/story-image';
 import { Api } from '@/common/StandardApi/api';
 import { CommonFunction } from '@/common/Function/Function';
 import { HttpStatus } from '@/common/StandardApi/interfaces/EHttpStatus';
@@ -92,10 +94,10 @@ function unwrapData<T>(raw: { data?: T } | T): T {
     return raw as T;
 }
 
-function errorFrom(data: unknown, fallback: string): Error {
+function errorFrom({ status, data }: { status: number; data: unknown }, fallback: string): Error {
     const body = data as { message?: string | string[]; error?: string } | undefined;
     const message = Array.isArray(body?.message) ? body.message[0] : body?.message;
-    return new Error(message || body?.error || fallback);
+    return new ApiError(message || body?.error || fallback, status);
 }
 
 function isSuccess(status: number): boolean {
@@ -105,7 +107,7 @@ function isSuccess(status: number): boolean {
 export async function fetchCreditSummary(): Promise<CreditSummary> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.get('/api/credits/summary', headers);
-    if (res.status !== HttpStatus.SuccessOK) throw errorFrom(res.data, 'Failed to fetch credit summary');
+    if (res.status !== HttpStatus.SuccessOK) throw errorFrom(res, 'Failed to fetch credit summary');
     return unwrapData<CreditSummary>(res.data as { data?: CreditSummary });
 }
 
@@ -127,14 +129,14 @@ export async function fetchCreditClients(params: {
     if (params.sortOrder) sp.set('sortOrder', params.sortOrder);
     const q = sp.toString();
     const res = await api.get(`/api/credits/clients${q ? `?${q}` : ''}`, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw errorFrom(res.data, 'Failed to fetch credit clients');
+    if (res.status !== HttpStatus.SuccessOK) throw errorFrom(res, 'Failed to fetch credit clients');
     return unwrapData<PaginatedCreditClients>(res.data as { data?: PaginatedCreditClients });
 }
 
 export async function fetchCreditClient(id: string): Promise<CreditClientDetail> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.get(`/api/credits/clients/${id}`, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw errorFrom(res.data, 'Failed to fetch credit client');
+    if (res.status !== HttpStatus.SuccessOK) throw errorFrom(res, 'Failed to fetch credit client');
     return unwrapData<CreditClientDetail>(res.data as { data?: CreditClientDetail });
 }
 
@@ -151,7 +153,7 @@ export interface ClientEspaceQr {
 export async function fetchClientEspaceQr(id: string): Promise<ClientEspaceQr> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.get(`/api/credits/clients/${id}/espace-qr`, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw errorFrom(res.data, 'Failed to load espace QR');
+    if (res.status !== HttpStatus.SuccessOK) throw errorFrom(res, 'Failed to load espace QR');
     return unwrapData<ClientEspaceQr>(res.data as { data?: ClientEspaceQr });
 }
 
@@ -159,16 +161,16 @@ export async function fetchClientEspaceQr(id: string): Promise<ClientEspaceQr> {
 export async function setClientPassword(id: string, password: string): Promise<{ created: boolean; email: string }> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post(`/api/credits/clients/${id}/password`, { password }, headers);
-    if (!isSuccess(res.status)) throw errorFrom(res.data, 'Failed to set the password');
+    if (!isSuccess(res.status)) throw errorFrom(res, 'Failed to set the password');
     return unwrapData<{ created: boolean; email: string }>(res.data as { data?: { created: boolean; email: string } });
 }
 
 export async function setClientPhoto(id: string, file: File): Promise<void> {
     const headers = await CommonFunction.createHeaders({ withToken: true, contentType: null });
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('file', await prepareProfilePhoto(file));
     const res = await api.post(`/api/credits/clients/${id}/photo`, formData, headers);
-    if (!isSuccess(res.status)) throw errorFrom(res.data, 'Failed to change the photo');
+    if (!isSuccess(res.status)) throw errorFrom(res, 'Failed to change the photo');
 }
 
 export interface CreditClientInput {
@@ -185,7 +187,7 @@ export interface CreditClientInput {
 export async function createCreditClient(body: CreditClientInput): Promise<CreditClientRecord> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post('/api/credits/clients', body, headers);
-    if (!isSuccess(res.status)) throw errorFrom(res.data, 'Failed to create client');
+    if (!isSuccess(res.status)) throw errorFrom(res, 'Failed to create client');
     return unwrapData<CreditClientRecord>(res.data as { data?: CreditClientRecord });
 }
 
@@ -195,14 +197,14 @@ export async function updateCreditClient(
 ): Promise<CreditClientRecord> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post(`/api/credits/clients/${id}`, body, headers);
-    if (!isSuccess(res.status)) throw errorFrom(res.data, 'Failed to update client');
+    if (!isSuccess(res.status)) throw errorFrom(res, 'Failed to update client');
     return unwrapData<CreditClientRecord>(res.data as { data?: CreditClientRecord });
 }
 
 export async function deleteCreditClient(id: string): Promise<void> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.delete(`/api/credits/clients/${id}`, {}, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw errorFrom(res.data, 'Failed to delete client');
+    if (res.status !== HttpStatus.SuccessOK) throw errorFrom(res, 'Failed to delete client');
 }
 
 export async function fetchDeletedCreditClients(params: {
@@ -221,21 +223,21 @@ export async function fetchDeletedCreditClients(params: {
     if (params.sortOrder) sp.set('sortOrder', params.sortOrder);
     const q = sp.toString();
     const res = await api.get(`/api/credits/clients/deleted${q ? `?${q}` : ''}`, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw errorFrom(res.data, 'Failed to fetch deleted credit clients');
+    if (res.status !== HttpStatus.SuccessOK) throw errorFrom(res, 'Failed to fetch deleted credit clients');
     return unwrapData<PaginatedCreditClients>(res.data as { data?: PaginatedCreditClients });
 }
 
 export async function restoreCreditClient(id: string): Promise<CreditClientRecord> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post(`/api/credits/clients/${id}/restore`, {}, headers);
-    if (!isSuccess(res.status)) throw errorFrom(res.data, 'Failed to restore client');
+    if (!isSuccess(res.status)) throw errorFrom(res, 'Failed to restore client');
     return unwrapData<CreditClientRecord>(res.data as { data?: CreditClientRecord });
 }
 
 export async function hardDeleteCreditClient(id: string): Promise<void> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.delete(`/api/credits/clients/${id}/hard`, {}, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw errorFrom(res.data, 'Failed to permanently delete client');
+    if (res.status !== HttpStatus.SuccessOK) throw errorFrom(res, 'Failed to permanently delete client');
 }
 
 export async function createCredit(body: {
@@ -247,13 +249,13 @@ export async function createCredit(body: {
 }): Promise<void> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post('/api/credits/items', body, headers);
-    if (!isSuccess(res.status)) throw errorFrom(res.data, 'Failed to create credit');
+    if (!isSuccess(res.status)) throw errorFrom(res, 'Failed to create credit');
 }
 
 export async function deleteCredit(id: string): Promise<void> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.delete(`/api/credits/items/${id}`, {}, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw errorFrom(res.data, 'Failed to delete credit');
+    if (res.status !== HttpStatus.SuccessOK) throw errorFrom(res, 'Failed to delete credit');
 }
 
 export async function addCreditPayment(
@@ -262,13 +264,13 @@ export async function addCreditPayment(
 ): Promise<void> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post(`/api/credits/items/${creditId}/payments`, body, headers);
-    if (!isSuccess(res.status)) throw errorFrom(res.data, 'Failed to record payment');
+    if (!isSuccess(res.status)) throw errorFrom(res, 'Failed to record payment');
 }
 
 export async function deleteCreditPayment(id: string): Promise<void> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.delete(`/api/credits/payments/${id}`, {}, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw errorFrom(res.data, 'Failed to delete payment');
+    if (res.status !== HttpStatus.SuccessOK) throw errorFrom(res, 'Failed to delete payment');
 }
 
 

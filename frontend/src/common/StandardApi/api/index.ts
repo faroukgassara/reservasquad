@@ -49,7 +49,9 @@ export class Api implements IApi {
     if (
       response.status !== HttpStatus.Unauthorized ||
       !hasAuthorizationHeader(headers) ||
-      options.skipAuthRetry
+      options.skipAuthRetry ||
+      // Only the browser holds the session; a server route passes the refusal on.
+      typeof window === 'undefined'
     ) {
       return null;
     }

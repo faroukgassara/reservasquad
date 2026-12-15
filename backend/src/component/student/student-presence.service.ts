@@ -110,11 +110,10 @@ export class StudentPresenceService {
   ) {}
 
   async getSettings(): Promise<PresenceRewardConfig> {
-    const row = await this.prisma.presenceRewardSettings.upsert({
-      where: { id: SETTINGS_ID },
-      create: { id: SETTINGS_ID },
-      update: {},
-    });
+    const where = { id: SETTINGS_ID };
+    const row =
+      (await this.prisma.presenceRewardSettings.findUnique({ where })) ??
+      (await this.prisma.presenceRewardSettings.upsert({ where, create: where, update: {} }));
     return {
       enabled: row.enabled,
       stampTiers: parseTiers(row.stampTiers),

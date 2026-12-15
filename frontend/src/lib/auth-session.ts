@@ -1,5 +1,6 @@
 import { getSession, signOut } from 'next-auth/react';
 import { Routes } from '@/lib/routes';
+import { forgetSession, sharedSession } from '@/lib/shared-session';
 
 let isSigningOut = false;
 
@@ -32,7 +33,8 @@ export async function forceSignOut(callbackUrl?: string): Promise<void> {
  * if the server could not be reached, keeps the session and reports that a retry is pointless.
  */
 export async function refreshSessionOrSignOut(): Promise<boolean> {
-    const session = await getSession();
+    forgetSession();
+    const session = await sharedSession();
 
     if (!session?.accessToken || session.error === 'RefreshAccessTokenError') {
         await forceSignOut();

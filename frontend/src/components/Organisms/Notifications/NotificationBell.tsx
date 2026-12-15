@@ -2,7 +2,6 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { useSession } from 'next-auth/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
@@ -13,10 +12,9 @@ import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
-import { useNotificationInbox } from '@/hooks/useNotificationInbox';
+import { STAFF_INBOX_QUERY_KEY, useStaffInbox } from '@/hooks/useStaffInbox';
 import { useNotificationText } from '@/hooks/useNotificationText';
 import {
-    fetchNotifications,
     markAllNotificationsRead,
     markNotificationRead,
     type AppNotification,
@@ -25,11 +23,8 @@ import { formatDateTimeNumeric } from '@/lib/date-utils';
 import { useRouter } from '@/i18n/navigation';
 import { Routes } from '@/lib/routes';
 
-const STAFF_ROLES = new Set(['ADMIN', 'USER']);
 const PANEL_WIDTH = 384; // sm:w-96
 const PANEL_GAP = 8;
-const QUERY_KEY = ['notifications'] as const;
-const PAGE_SIZE = 20;
 
 function formatWhen(iso: string): string {
     return formatDateTimeNumeric(iso);
@@ -53,8 +48,6 @@ function notificationHref({ type, data }: AppNotification): string | null {
 export default function NotificationBell() {
     const t = useTranslations('notifications');
     const router = useRouter();
-    const { data: session } = useSession();
-    const isStaff = STAFF_ROLES.has(session?.user?.role ?? '');
     const queryClient = useQueryClient();
     const toText = useNotificationText();
     const tCommon = useTranslations('common');
@@ -64,15 +57,9 @@ export default function NotificationBell() {
     const buttonRef = useRef<HTMLButtonElement>(null);
     const panelRef = useRef<HTMLDivElement>(null);
 
-    const { items, unread, isLoading, isError, refetch, isFetchingMore, onScroll } = useNotificationInbox<AppNotification>({
-        queryKey: QUERY_KEY,
-        fetchPage: (page) => fetchNotifications(page, PAGE_SIZE),
-        open,
-        enabled: isStaff,
-        pollMs: 20_000,
-    });
+    const { isStaff, items, unread, isLoading, isError, refetch, isFetchingMore, onScroll } = useStaffInbox(open);
 
-    const refresh = () => queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    const refresh = () => queryClient.invalidateQueries({ queryKey: STAFF_INBOX_QUERY_KEY });
     const readOne = useMutation({ mutationFn: markNotificationRead, onSuccess: refresh });
     const readAll = useMutation({
         mutationFn: markAllNotificationsRead,

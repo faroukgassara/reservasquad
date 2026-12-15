@@ -60,4 +60,29 @@ describe('StudentService.leaderboard', () => {
     expect(json).not.toContain('Broke');
     expect(json).not.toContain('Mansour');
   });
+
+  it('around me: only the student and the one just above', async () => {
+    const board = await build().leaderboard('u-me', { type: 'hours', around: 'me' } as any);
+    // Nobody came: name order, Bilel, then Mia.
+    expect(board.entries.map(({ rank, clientId }) => [rank, clientId])).toEqual([
+      [1, 'c-bilel'],
+      [2, 'c-me'],
+    ]);
+  });
+
+  it('around me: the first student gets the one just below', async () => {
+    const service = build();
+    (service as any).monthlyStudyDays = async () => [{ clientId: 'c-me', days: 4 }];
+    const board = await service.leaderboard('u-me', { type: 'hours', around: 'me' } as any);
+    expect(board.entries.map(({ rank, clientId }) => [rank, clientId])).toEqual([
+      [1, 'c-me'],
+      [2, 'c-bilel'],
+    ]);
+  });
+
+  it('around me: empty for someone who is not on the board', async () => {
+    const service = build();
+    (service as any).resolveClient = async () => ({ id: 'staff', creditClient: null });
+    expect((await service.leaderboard('staff', { around: 'me' } as any)).entries).toEqual([]);
+  });
 });

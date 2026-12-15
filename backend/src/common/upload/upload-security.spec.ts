@@ -122,6 +122,12 @@ describe('setUploadHeaders: how uploaded files are served', () => {
     expect(headers['Content-Disposition']).toBeUndefined();
   });
 
+  it('images are kept by the browser (a new photo gets a new name); other files are not', () => {
+    expect(headersFor('/uploads/avatars/a.png')['Cache-Control']).toBe('public, max-age=2592000, immutable');
+    expect(headersFor('/uploads/newsletter/a.pdf')['Cache-Control']).toBeUndefined();
+    expect(headersFor('/uploads/old.svg')['Cache-Control']).toBeUndefined();
+  });
+
   it('PDF: opens in the browser (a sandbox would block its viewer)', () => {
     const headers = headersFor('/uploads/newsletter/a.pdf');
     expect(headers['X-Content-Type-Options']).toBe('nosniff');
@@ -157,6 +163,7 @@ describe('uploads served over HTTP, as main.ts serves them', () => {
       expect(png.headers.get('x-content-type-options')).toBe('nosniff');
       expect(png.headers.get('content-security-policy')).toContain('sandbox');
       expect(png.headers.get('content-disposition')).toBeNull();
+      expect(png.headers.get('cache-control')).toBe('public, max-age=2592000, immutable');
 
       const svg = await get('old.svg');
       expect(svg.headers.get('content-disposition')).toBe('attachment');

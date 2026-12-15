@@ -1,19 +1,14 @@
-'use client';
+import type { ReactNode } from 'react';
+import RouteTexts from '@/components/providers/RouteTexts';
+import PosShell from './PosShell';
 
-import ProtectedRoute from '@/components/ProtectedRoute';
-import NotificationListener from '@/components/Organisms/Notifications/NotificationListener';
-import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
-
-export default function PosLayout({
-    children,
-}: Readonly<{
-    children: React.ReactNode;
-}>) {
-    useLockBodyScroll();
+export default function PosLayout({ children, params }: Readonly<{ children: ReactNode; params: Promise<{ locale: string }> }>) {
     return (
-        <ProtectedRoute>
-            <NotificationListener />
-            <div className="flex h-dvh flex-col overflow-hidden bg-gray-25">{children}</div>
-        </ProtectedRoute>
+        <RouteTexts
+            params={params}
+            parts={['sidebar', 'notifications', 'feedback', 'pos', 'admin.credits']}
+        >
+            <PosShell>{children}</PosShell>
+        </RouteTexts>
     );
 }

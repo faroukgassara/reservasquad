@@ -85,6 +85,11 @@ export class StudentLeaderboardQueryDto {
   @IsOptional()
   @IsIn(['month'])
   period?: 'month' = 'month';
+
+  @ApiPropertyOptional({ enum: ['me'], description: 'Only the student and their nearest rival' })
+  @IsOptional()
+  @IsIn(['me'])
+  around?: 'me';
 }
 
 export class StudentPointsHistoryQueryDto {

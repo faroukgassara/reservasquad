@@ -1,3 +1,4 @@
+import { ApiError } from '@/lib/api-error';
 import { Api } from '@/common/StandardApi/api';
 import { CommonFunction } from '@/common/Function/Function';
 import { HttpStatus } from '@/common/StandardApi/interfaces/EHttpStatus';
@@ -78,7 +79,7 @@ function unwrap<T>(res: { status: number; data: unknown }, fallback: string): T 
     if (res.status !== HttpStatus.SuccessOK && res.status !== HttpStatus.SuccessCreated) {
         const body = res.data as { error?: string; message?: string | string[] };
         const detail = Array.isArray(body?.message) ? body.message.join(' · ') : body?.message;
-        throw new Error(detail || body?.error || fallback);
+        throw new ApiError(detail || body?.error || fallback, res.status);
     }
     return (res.data as { data: T }).data;
 }

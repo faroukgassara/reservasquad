@@ -168,10 +168,9 @@ export class PosProductStatsService {
   }
 
   async getProductStats(id: string, range: ProductStatsRange) {
-    const product = await this.catalogService.getProductById(id);
-    const { granularity, sales, trend } = await this.loadSales(range, Prisma.sql`pol."productId" = ${id}`);
-
-    const [purchases, lastPurchase, stock] = await Promise.all([
+    const [product, { granularity, sales, trend }, purchases, lastPurchase, stock] = await Promise.all([
+      this.catalogService.getProductById(id),
+      this.loadSales(range, Prisma.sql`pol."productId" = ${id}`),
       this.prismaService.$queryRaw<
         Array<{ bought: number | string | null; costedQty: number | string | null; totalSpent: number | string | null }>
       >(Prisma.sql`
@@ -225,9 +224,8 @@ export class PosProductStatsService {
         ' AND ',
       )}`;
 
-    const { granularity, sales, trend } = await this.loadSales(range, Prisma.sql`pol."productId" IN (${scope})`);
-
-    const [purchases, soldRows, stockRows] = await Promise.all([
+    const [{ granularity, sales, trend }, purchases, soldRows, stockRows] = await Promise.all([
+      this.loadSales(range, Prisma.sql`pol."productId" IN (${scope})`),
       this.prismaService.$queryRaw<
         Array<{ bought: number | string | null; costedQty: number | string | null; totalSpent: number | string | null }>
       >(Prisma.sql`

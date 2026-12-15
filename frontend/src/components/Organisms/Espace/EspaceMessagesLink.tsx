@@ -6,6 +6,7 @@ import Icon from '@/components/Primitives/Icon/Icon';
 import { ESize, IconComponentsEnum } from '@/Enum/Enum';
 import { Link } from '@/i18n/navigation';
 import { fetchUnreadMessages, MESSAGES_QUERY_KEY } from '@/lib/message-api';
+import { pollEvery } from '@/lib/notification-socket';
 import { Routes } from '@/lib/routes';
 
 /** Conversations with something new; 0 while unknown. */
@@ -13,7 +14,7 @@ export function useUnreadMessages(): number {
     const { data } = useQuery({
         queryKey: [...MESSAGES_QUERY_KEY, 'unread'],
         queryFn: fetchUnreadMessages,
-        refetchInterval: 30_000,
+        refetchInterval: pollEvery(120_000, 30_000),
         retry: false,
     });
     return data?.count ?? 0;

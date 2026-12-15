@@ -1,11 +1,10 @@
 'use client';
 
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useState, type UIEvent } from 'react';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import OrganismClientEspaceQr from '@/components/Organisms/Pos/OrganismClientEspaceQr';
 import EspaceAvatar from '@/components/Organisms/Espace/EspaceAvatar';
-import PosPartialHint from '@/components/Organisms/Pos/PosPartialHint';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
 import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
@@ -17,6 +16,9 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { fetchCreditClients } from '@/lib/credit-api';
 import { EButtonSize, EButtonType, ESize, EVariantLabel } from '@/Enum/Enum';
 
+/** How close to the bottom (px) the list must be before the next clients are loaded. */
+const LOAD_MORE_DISTANCE = 200;
+
 /** Find a client, then show their own QR. */
 function ClientQr() {
     const t = useTranslations('pos.studentQr');
@@ -25,11 +27,23 @@ function ClientQr() {
     const [client, setClient] = useState<{ id: string; name: string } | null>(null);
     const debouncedSearch = useDebouncedValue(search.trim(), 250);
 
-    const { data, isLoading, isError, refetch } = useQuery({
-        queryKey: ['credit-clients', 'pos-picker', debouncedSearch],
-        queryFn: () => fetchCreditClients({ page: 1, perPage: 30, search: debouncedSearch || undefined }),
-    });
-    const clients = data?.data ?? [];
+    const { data, isLoading, isError, refetch, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isFetchNextPageError } =
+        useInfiniteQuery({
+            queryKey: ['credit-clients', 'student-qr', debouncedSearch],
+            queryFn: ({ pageParam }) =>
+                fetchCreditClients({ page: pageParam, perPage: 30, search: debouncedSearch || undefined }),
+            initialPageParam: 1,
+            getNextPageParam: ({ meta }) => meta.next ?? undefined,
+        });
+    // A client added meanwhile shifts the pages: the same one can come back on the next page.
+    const clients = [...new Map(data?.pages.flatMap((page) => page.data).map((item) => [item.id, item])).values()];
+
+    const loadMoreNearEnd = (event: UIEvent<HTMLDivElement>) => {
+        const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
+        if (scrollHeight - scrollTop - clientHeight > LOAD_MORE_DISTANCE) return;
+        // After a failed page the retry button takes over, so scrolling does not hammer the server.
+        if (hasNextPage && !isFetching && !isFetchNextPageError) void fetchNextPage();
+    };
 
     if (client) {
         return (
@@ -61,7 +75,7 @@ function ClientQr() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
             />
-            <Div className="max-h-[45dvh] min-h-40 space-y-1 overflow-y-auto">
+            <div className="max-h-[45dvh] min-h-40 space-y-1 overflow-y-auto" onScroll={loadMoreNearEnd}>
                 {isLoading ? (
                     <Div className="flex justify-center py-8">
                         <Spinner size={ESize.lg} color="text-primary-500" />
@@ -110,8 +124,15 @@ function ClientQr() {
                         </button>
                     );
                 })}
-            </Div>
-            <PosPartialHint shown={clients.length} total={data?.meta?.total} />
+                {isFetchingNextPage ? (
+                    <Div className="flex justify-center py-3">
+                        <Spinner size={ESize.md} color="text-primary-500" />
+                    </Div>
+                ) : null}
+                {isFetchNextPageError && !isFetchingNextPage ? (
+                    <ErrorState onRetry={() => void fetchNextPage()} />
+                ) : null}
+            </div>
         </Div>
     );
 }

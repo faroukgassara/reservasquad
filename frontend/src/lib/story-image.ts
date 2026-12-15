@@ -1,18 +1,29 @@
-const MAX_WIDTH = 1080;
-const MAX_HEIGHT = 1920;
-
 /**
  * The photo as it will be posted: upright, at most 1080 x 1920, JPEG. Redrawing it also leaves out
  * the place and phone details the camera writes in the file (the server checks that again).
  */
-export async function prepareStoryPhoto(file: File): Promise<Blob> {
+export const prepareStoryPhoto = (file: File) => redraw(file, 1080, 1920);
+
+/**
+ * A profile photo, small enough for the circles it is shown in. A file this browser cannot open is
+ * sent as it is: the server decides.
+ */
+export async function prepareProfilePhoto(file: File): Promise<File> {
+    try {
+        return new File([await redraw(file, 512, 512)], 'photo.jpg', { type: 'image/jpeg' });
+    } catch {
+        return file;
+    }
+}
+
+async function redraw(file: File, maxWidth: number, maxHeight: number): Promise<Blob> {
     const url = URL.createObjectURL(file);
     try {
         // An <img> follows the camera's rotation and opens every type the phone can show.
         const image = new Image();
         image.src = url;
         await image.decode();
-        const scale = Math.min(1, MAX_WIDTH / image.naturalWidth, MAX_HEIGHT / image.naturalHeight);
+        const scale = Math.min(1, maxWidth / image.naturalWidth, maxHeight / image.naturalHeight);
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
         canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));

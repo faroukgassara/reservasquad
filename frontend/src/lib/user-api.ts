@@ -1,3 +1,4 @@
+import { ApiError } from '@/lib/api-error';
 import { Api } from '@/common/StandardApi/api';
 import { CommonFunction } from '@/common/Function/Function';
 import { HttpStatus } from '@/common/StandardApi/interfaces/EHttpStatus';
@@ -62,7 +63,7 @@ export async function fetchUsers(params: {
 
     const res = await api.get(`/api/users${q ? `?${q}` : ''}`, headers);
     if (res.status !== HttpStatus.SuccessOK) {
-        throw new Error('Failed to fetch users');
+        throw new ApiError('Failed to fetch users', res.status);
     }
     return unwrapData<PaginatedUsers>(res.data as { data?: PaginatedUsers });
 }
@@ -80,7 +81,7 @@ export async function createUser(body: {
     const res = await api.post('/api/users', body, headers);
     if (res.status !== HttpStatus.SuccessOK && res.status !== HttpStatus.SuccessCreated) {
         const err = res.data as { message?: string; error?: string };
-        throw new Error(err?.message || err?.error || 'Failed to create user');
+        throw new ApiError(err?.message || err?.error || 'Failed to create user', res.status);
     }
     return unwrapData<UserRecord>(res.data as { data?: UserRecord });
 }
@@ -100,7 +101,7 @@ export async function updateUser(
     const res = await api.patch(`/api/users/${id}`, body, headers);
     if (res.status !== HttpStatus.SuccessOK) {
         const err = res.data as { message?: string; error?: string };
-        throw new Error(err?.message || err?.error || 'Failed to update user');
+        throw new ApiError(err?.message || err?.error || 'Failed to update user', res.status);
     }
     return unwrapData<UserRecord>(res.data as { data?: UserRecord });
 }
@@ -110,6 +111,6 @@ export async function deleteUser(id: string): Promise<void> {
     const res = await api.delete(`/api/users/${id}`, {}, headers);
     if (res.status !== HttpStatus.SuccessOK) {
         const err = res.data as { message?: string; error?: string };
-        throw new Error(err?.message || err?.error || 'Failed to delete user');
+        throw new ApiError(err?.message || err?.error || 'Failed to delete user', res.status);
     }
 }

@@ -1,3 +1,4 @@
+import { ApiError } from '@/lib/api-error';
 import { Api } from '@/common/StandardApi/api';
 import { CommonFunction } from '@/common/Function/Function';
 import { HttpStatus } from '@/common/StandardApi/interfaces/EHttpStatus';
@@ -43,18 +44,18 @@ export async function fetchStudentNotifications(page = 1, perPage = 20): Promise
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const sp = new URLSearchParams({ page: String(page), perPage: String(perPage) });
     const res = await api.get(`/api/student/notifications?${sp}`, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to load notifications');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to load notifications', res.status);
     return (res.data as { data: StudentNotificationList }).data;
 }
 
 export async function markStudentNotificationRead(id: string): Promise<void> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post(`/api/student/notifications/${id}/read`, {}, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to update notification');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to update notification', res.status);
 }
 
 export async function markAllStudentNotificationsRead(): Promise<void> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post('/api/student/notifications/read-all', {}, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error('Failed to update notifications');
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to update notifications', res.status);
 }

@@ -1,3 +1,4 @@
+import { ApiError } from '@/lib/api-error';
 import { Api } from '@/common/StandardApi/api';
 import { CommonFunction } from '@/common/Function/Function';
 import { HttpStatus } from '@/common/StandardApi/interfaces/EHttpStatus';
@@ -77,10 +78,10 @@ export interface AnnouncementTarget {
 const isOk = (status: number) => status === HttpStatus.SuccessOK || status === HttpStatus.SuccessCreated;
 
 function errorFrom(res: { status: number; data: unknown }, fallback: string): Error {
-    if (res.status === 503) return new Error(PUSH_NOT_CONFIGURED);
+    if (res.status === 503) return new ApiError(PUSH_NOT_CONFIGURED, res.status);
     const data = res.data as { error?: string; message?: string | string[] } | undefined;
     const message = Array.isArray(data?.message) ? data.message.join(' · ') : data?.message;
-    return new Error(data?.error || message || fallback);
+    return new ApiError(data?.error || message || fallback, res.status);
 }
 
 function unwrap<T>(res: { data: unknown }): T {

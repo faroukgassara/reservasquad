@@ -1,3 +1,4 @@
+import { ApiError } from '@/lib/api-error';
 import { Api } from '@/common/StandardApi/api';
 import { CommonFunction } from '@/common/Function/Function';
 import { HttpStatus } from '@/common/StandardApi/interfaces/EHttpStatus';
@@ -357,10 +358,10 @@ function unwrapData<T>(raw: { data?: T } | T): T {
     return raw as T;
 }
 
-function errorFrom(data: unknown, fallback: string): Error {
+function errorFrom({ status, data }: { status: number; data: unknown }, fallback: string): Error {
     const body = data as { message?: string | string[]; error?: string } | undefined;
     const message = Array.isArray(body?.message) ? body.message[0] : body?.message;
-    return new Error(message || body?.error || fallback);
+    return new ApiError(message || body?.error || fallback, status);
 }
 
 function isSuccess(status: number): boolean {
@@ -379,21 +380,21 @@ function withQuery(path: string, params: Record<string, string | number | boolea
 async function posGet<T>(path: string, fallback: string): Promise<T> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.get(`/api/pos/${path}`, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw errorFrom(res.data, fallback);
+    if (res.status !== HttpStatus.SuccessOK) throw errorFrom(res, fallback);
     return unwrapData<T>(res.data as { data?: T });
 }
 
 async function posPost<T>(path: string, body: unknown, fallback: string): Promise<T> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post(`/api/pos/${path}`, body, headers);
-    if (!isSuccess(res.status)) throw errorFrom(res.data, fallback);
+    if (!isSuccess(res.status)) throw errorFrom(res, fallback);
     return unwrapData<T>(res.data as { data?: T });
 }
 
 async function posDelete(path: string, fallback: string): Promise<void> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.delete(`/api/pos/${path}`, {}, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw errorFrom(res.data, fallback);
+    if (res.status !== HttpStatus.SuccessOK) throw errorFrom(res, fallback);
 }
 
 export async function uploadPosImage(file: File, type: 'product' | 'category' = 'product'): Promise<string> {
@@ -403,7 +404,7 @@ export async function uploadPosImage(file: File, type: 'product' | 'category' = 
 
     const path = type === 'category' ? 'upload?type=category' : 'upload?type=product';
     const res = await api.post(`/api/pos/${path}`, formData, headers);
-    if (!isSuccess(res.status)) throw errorFrom(res.data, "Échec du téléversement de l'image");
+    if (!isSuccess(res.status)) throw errorFrom(res, "Échec du téléversement de l'image");
     const data = unwrapData<{ url: string }>(res.data as { data?: { url: string } });
     return data.url;
 }
@@ -599,10 +600,11 @@ export async function updatePresenceRewardSettings(body: PresenceRewardSettings)
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.put('/api/pos/presence-rewards', body, headers);
     if (res.status !== HttpStatus.SuccessOK) {
-        throw new Error(
+        throw new ApiError(
             (res.data as { error?: string; message?: string })?.error ||
                 (res.data as { message?: string })?.message ||
                 'Failed to save presence rewards settings',
+            res.status,
         );
     }
     return (res.data as { data: PresenceRewardSettings }).data;
@@ -667,7 +669,7 @@ export async function createPosOrder(body: PosOrderInput): Promise<PosOrderDetai
             throw new PosSaleError('already-recorded', data.orderNumber ?? null);
         }
         if (res.status >= 500) throw new PosSaleError('no-response');
-        throw errorFrom(res.data, 'Failed to validate order');
+        throw errorFrom(res, 'Failed to validate order');
     }
     return unwrapData<PosOrderDetail | PosCreditSaleResult>(res.data as { data?: PosOrderDetail | PosCreditSaleResult });
 }

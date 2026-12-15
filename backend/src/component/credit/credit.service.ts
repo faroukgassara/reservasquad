@@ -224,29 +224,48 @@ export class CreditService {
     return removed;
   }
 
+  /** What each client with a credit owes, added up by the database (deleted clients left out). */
+  private async debts(): Promise<(CreditTotals & { clientId: string })[]> {
+    const rows = await this.prismaService.$queryRaw<
+      { clientId: string; totalCredit: Prisma.Decimal; totalPaid: Prisma.Decimal }[]
+    >`
+      SELECT m."clientId", SUM(m."credit") AS "totalCredit", SUM(m."paid") AS "totalPaid"
+      FROM (
+        SELECT c."clientId", c."amount" AS "credit", 0 AS "paid"
+        FROM "Credit" c
+        WHERE c."deletedAt" IS NULL
+        UNION ALL
+        SELECT c."clientId", 0, p."amount"
+        FROM "CreditPayment" p
+        JOIN "Credit" c ON c."id" = p."creditId" AND c."deletedAt" IS NULL
+        WHERE p."deletedAt" IS NULL
+      ) m
+      JOIN "CreditClient" cc ON cc."id" = m."clientId" AND cc."deletedAt" IS NULL
+      GROUP BY m."clientId"`;
+    return rows.map(({ clientId, totalCredit, totalPaid }) => ({
+      clientId,
+      totalCredit: roundMoney(totalCredit),
+      totalPaid: roundMoney(totalPaid),
+      remaining: roundMoney(new Prisma.Decimal(totalCredit).minus(totalPaid)),
+    }));
+  }
+
   /** A debt is computed from credits and payments, so this ordering is done here, then paged. */
   private async pageClientsByDebt(
     where: Prisma.CreditClientWhereInput,
     direction: 'asc' | 'desc',
     { page, perPage }: PaginationData,
   ) {
-    const matching = await this.prismaService.creditClient.findMany({
-      where,
-      select: { id: true },
-      orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
-    });
+    const [matching, debts] = await Promise.all([
+      this.prismaService.creditClient.findMany({
+        where,
+        select: { id: true },
+        orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }, { id: 'asc' }],
+      }),
+      this.debts(),
+    ]);
     const ids = matching.map((client) => client.id);
-    const credits = await this.prismaService.credit.findMany({
-      where: { deletedAt: null, clientId: { in: ids } },
-      include: { payments: activePayments },
-    });
-    const remaining = new Map<string, number>();
-    for (const credit of credits) {
-      remaining.set(
-        credit.clientId,
-        (remaining.get(credit.clientId) ?? 0) + this.creditTotals(credit).remaining,
-      );
-    }
+    const remaining = new Map(debts.map((debt) => [debt.clientId, debt.remaining]));
     const sign = direction === 'asc' ? 1 : -1;
     // Array sort is stable: clients owing the same stay in alphabetical order.
     ids.sort((x, y) => sign * ((remaining.get(x) ?? 0) - (remaining.get(y) ?? 0)));
@@ -278,22 +297,7 @@ export class CreditService {
     let idFilter: Prisma.StringFilter | undefined;
 
     if (filter === 'with_balance' || filter === 'settled') {
-      const credits = await this.prismaService.credit.findMany({
-        where: { deletedAt: null, client: { deletedAt: null } },
-        include: { payments: activePayments },
-      });
-      const remainingByClient = new Map<string, number>();
-      for (const credit of credits) {
-        const ct = this.creditTotals(credit);
-        remainingByClient.set(
-          credit.clientId,
-          (remainingByClient.get(credit.clientId) ?? 0) + ct.remaining,
-        );
-      }
-      const withBal: string[] = [];
-      for (const [clientId, rem] of remainingByClient) {
-        if (roundMoney(rem) > 0) withBal.push(clientId);
-      }
+      const withBal = (await this.debts()).filter((debt) => debt.remaining > 0).map((debt) => debt.clientId);
       if (filter === 'with_balance') {
         idFilter = { in: withBal };
       } else {
@@ -339,16 +343,25 @@ export class CreditService {
       : await proxied.findManyPaginated(
           {
             where: whereCondition,
-            orderBy: resolvedOrderBy,
+            // The id settles equal names, so no client is skipped or repeated between two pages.
+            orderBy: [...resolvedOrderBy, { id: 'asc' }],
           },
           pagination,
         );
 
     const clients = page.data as { id: string }[];
-    const credits = await this.prismaService.credit.findMany({
-      where: { deletedAt: null, clientId: { in: clients.map((c) => c.id) } },
-      include: { payments: activePayments },
-    });
+    const clientIds = clients.map((client) => client.id);
+    const [credits, accounts] = await Promise.all([
+      this.prismaService.credit.findMany({
+        where: { deletedAt: null, clientId: { in: clientIds } },
+        include: { payments: activePayments },
+      }),
+      // The photo belongs to the client's student account; a client without one has none.
+      this.prismaService.user.findMany({
+        where: { creditClientId: { in: clientIds } },
+        select: { creditClientId: true, imageUrl: true, email: true },
+      }),
+    ]);
 
     const totalsByClient = new Map<string, CreditTotals[]>();
     for (const credit of credits) {
@@ -357,11 +370,6 @@ export class CreditService {
       totalsByClient.set(credit.clientId, list);
     }
 
-    // The photo belongs to the client's student account; a client without one has none.
-    const accounts = await this.prismaService.user.findMany({
-      where: { creditClientId: { in: clients.map((c) => c.id) } },
-      select: { creditClientId: true, imageUrl: true, email: true },
-    });
     const accountByClient = new Map(accounts.map((a) => [a.creditClientId, a]));
 
     return {
@@ -529,26 +537,8 @@ export class CreditService {
   }
 
   async getSummary() {
-    const credits = await this.prismaService.credit.findMany({
-      where: { deletedAt: null, client: { deletedAt: null } },
-      include: { payments: activePayments },
-    });
-
-    const remainingByClient = new Map<string, number>();
-    const totals = credits.map((credit) => {
-      const creditTotals = this.creditTotals(credit);
-      remainingByClient.set(
-        credit.clientId,
-        (remainingByClient.get(credit.clientId) ?? 0) + creditTotals.remaining,
-      );
-      return creditTotals;
-    });
-
-    const clientsWithBalance = [...remainingByClient.values()].filter(
-      (remaining) => roundMoney(remaining) > 0,
-    ).length;
-
-    return { ...this.sumTotals(totals), clientsWithBalance };
+    const debts = await this.debts();
+    return { ...this.sumTotals(debts), clientsWithBalance: debts.filter((debt) => debt.remaining > 0).length };
   }
 
   private async getCreditWithPayments(

@@ -29,7 +29,7 @@ import { formatMoney } from '@/lib/money';
 import { Routes } from '@/lib/routes';
 import {
     fetchStudentCredit,
-    fetchStudentLeaderboard,
+    fetchMyLeaderboardPlace,
     fetchStudentMe,
     fetchStudentPresence,
     fetchStudentReferral,
@@ -116,8 +116,8 @@ export default function EspaceHomePage() {
     const presenceQuery = useQuery({ queryKey: ['student-presence'], queryFn: fetchStudentPresence });
     // The rank shown at home is the points ranking, like the leaderboard's default tab.
     const boardQuery = useQuery({
-        queryKey: ['student-leaderboard', 'purchases'],
-        queryFn: () => fetchStudentLeaderboard('purchases'),
+        queryKey: ['student-leaderboard', 'mine'],
+        queryFn: fetchMyLeaderboardPlace,
     });
     // Extras too: the referral figures come from the server, and credit shows only when there is some.
     const referralQuery = useQuery({ queryKey: ['student-referral'], queryFn: fetchStudentReferral });

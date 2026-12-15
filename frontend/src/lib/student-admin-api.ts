@@ -1,3 +1,4 @@
+import { ApiError } from '@/lib/api-error';
 import { Api } from '@/common/StandardApi/api';
 import { CommonFunction } from '@/common/Function/Function';
 import { HttpStatus } from '@/common/StandardApi/interfaces/EHttpStatus';
@@ -92,7 +93,7 @@ async function authHeaders() {
 export async function fetchStudentSpaceSummary(): Promise<StudentSpaceSummary> {
     const res = await api.get('/api/student-space/summary', await authHeaders());
     if (res.status !== HttpStatus.SuccessOK) {
-        throw new Error(errorMessage(res.data, 'Failed to load student space'));
+        throw new ApiError(errorMessage(res.data, 'Failed to load student space'), res.status);
     }
     return unwrapData<StudentSpaceSummary>(res.data as { data?: StudentSpaceSummary });
 }
@@ -113,7 +114,7 @@ export async function fetchStudentSpaceStudents(params: {
     const q = sp.toString();
     const res = await api.get(`/api/student-space/students${q ? `?${q}` : ''}`, await authHeaders());
     if (res.status !== HttpStatus.SuccessOK) {
-        throw new Error(errorMessage(res.data, 'Failed to load students'));
+        throw new ApiError(errorMessage(res.data, 'Failed to load students'), res.status);
     }
     return unwrapData<PaginatedStudents>(res.data as { data?: PaginatedStudents });
 }
@@ -121,7 +122,7 @@ export async function fetchStudentSpaceStudents(params: {
 export async function fetchStudentSpaceStudent(id: string): Promise<StudentSpaceDetail> {
     const res = await api.get(`/api/student-space/students/${id}`, await authHeaders());
     if (res.status !== HttpStatus.SuccessOK) {
-        throw new Error(errorMessage(res.data, 'Failed to load student'));
+        throw new ApiError(errorMessage(res.data, 'Failed to load student'), res.status);
     }
     return unwrapData<StudentSpaceDetail>(res.data as { data?: StudentSpaceDetail });
 }
@@ -129,7 +130,7 @@ export async function fetchStudentSpaceStudent(id: string): Promise<StudentSpace
 export async function setStudentSpaceStatus(id: string, status: StudentAccountStatus): Promise<StudentSpaceDetail> {
     const res = await api.patch(`/api/student-space/students/${id}/status`, { status }, await authHeaders());
     if (res.status !== HttpStatus.SuccessOK) {
-        throw new Error(errorMessage(res.data, 'Failed to update status'));
+        throw new ApiError(errorMessage(res.data, 'Failed to update status'), res.status);
     }
     return unwrapData<StudentSpaceDetail>(res.data as { data?: StudentSpaceDetail });
 }
@@ -137,7 +138,7 @@ export async function setStudentSpaceStatus(id: string, status: StudentAccountSt
 export async function setStudentSpacePoints(id: string, balance: number, note: string): Promise<StudentSpaceDetail> {
     const res = await api.post(`/api/student-space/students/${id}/points`, { balance, note }, await authHeaders());
     if (res.status !== HttpStatus.SuccessOK) {
-        throw new Error(errorMessage(res.data, 'Failed to update points'));
+        throw new ApiError(errorMessage(res.data, 'Failed to update points'), res.status);
     }
     return unwrapData<StudentSpaceDetail>(res.data as { data?: StudentSpaceDetail });
 }

@@ -1,3 +1,4 @@
+import { ApiError } from '@/lib/api-error';
 import { Api } from '@/common/StandardApi/api';
 import { CommonFunction } from '@/common/Function/Function';
 import { HttpStatus } from '@/common/StandardApi/interfaces/EHttpStatus';
@@ -69,7 +70,7 @@ export async function fetchAuditLogs(params: {
 
     const res = await api.get(`/api/audit-log${q ? `?${q}` : ''}`, headers);
     if (res.status !== HttpStatus.SuccessOK) {
-        throw new Error('Failed to fetch audit log');
+        throw new ApiError('Failed to fetch audit log', res.status);
     }
     return unwrapData<PaginatedAuditLogs>(res.data as { data?: PaginatedAuditLogs });
 }

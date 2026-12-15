@@ -1,6 +1,6 @@
 import { ICreateState } from "@/interfaces";
-import { getSession } from "next-auth/react";
-import { ApiConfig, ApiHeaders, AuthSession } from "../StandardApi/interfaces/common";
+import { sharedSession } from "@/lib/shared-session";
+import { ApiConfig, ApiHeaders } from "../StandardApi/interfaces/common";
 
 class CommonFunction {
   private static readonly instance: CommonFunction = new CommonFunction();
@@ -32,9 +32,9 @@ class CommonFunction {
     }
 
     if (withToken) {
-      const session: AuthSession | null = await getSession()
-      const token = session?.accessToken;
-      header['Authorization'] = customToken || 'Bearer ' + token;
+      // On the server there is no one to ask: the token is the one the browser sent.
+      const authorization = customToken || (typeof window === 'undefined' ? '' : 'Bearer ' + (await sharedSession())?.accessToken);
+      if (authorization) header['Authorization'] = authorization;
     }
 
     return header;

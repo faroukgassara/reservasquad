@@ -84,8 +84,15 @@ export function staffNote(note?: string | null): string | null {
   return trimmed;
 }
 
+/** Notes of documents paid with points or given as a reward: no cash came in. */
+export const POINTS_SETTLED_NOTES: readonly string[] = [
+  ESPACE_REWARD_NOTE,
+  ESPACE_PRESENCE_REWARD_NOTE,
+  ESPACE_WHEEL_REWARD_NOTE,
+];
+
 export function isPointsSettledDocument(note?: string | null): boolean {
-  return note === ESPACE_REWARD_NOTE || note === ESPACE_PRESENCE_REWARD_NOTE || note === ESPACE_WHEEL_REWARD_NOTE;
+  return note != null && POINTS_SETTLED_NOTES.includes(note);
 }
 
 /** True when the pass should not earn présence stamps (reward / free day). */

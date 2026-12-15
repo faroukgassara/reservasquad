@@ -1,3 +1,4 @@
+import { ApiError } from '@/lib/api-error';
 import { Api } from '@/common/StandardApi/api';
 import { CommonFunction } from '@/common/Function/Function';
 import { HttpStatus } from '@/common/StandardApi/interfaces/EHttpStatus';
@@ -36,7 +37,7 @@ export async function registerStudent(body: {
             (res.data as { error?: string; message?: string })?.error ||
             (res.data as { message?: string })?.message ||
             'Registration failed';
-        throw new Error(message);
+        throw new ApiError(message, res.status);
     }
     // activated: a new student is active at once (sign in now); an existing till customer
     // confirms by email first.

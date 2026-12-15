@@ -1,3 +1,4 @@
+import { ApiError } from '@/lib/api-error';
 import { Api } from '@/common/StandardApi/api';
 import { CommonFunction } from '@/common/Function/Function';
 import { HttpStatus } from '@/common/StandardApi/interfaces/EHttpStatus';
@@ -53,10 +54,10 @@ export interface ActiveMessage {
 
 const isOk = (status: number) => status === HttpStatus.SuccessOK || status === HttpStatus.SuccessCreated;
 
-function errorFrom(res: { data: unknown }, fallback: string): Error {
+function errorFrom(res: { status: number; data: unknown }, fallback: string): Error {
     const data = res.data as { error?: string; message?: string | string[] } | undefined;
     const message = Array.isArray(data?.message) ? data.message.join(' · ') : data?.message;
-    return new Error(data?.error || message || fallback);
+    return new ApiError(data?.error || message || fallback, res.status);
 }
 
 const unwrap = <T,>(res: { data: unknown }): T => (res.data as { data: T }).data;

@@ -311,14 +311,14 @@ export class StudentController {
   @swagger.ApiOperation({ summary: 'Présence stamp / monthly / streak progress' })
   async presence(@Req() req: IRequest, @Res() res: Response) {
     try {
-      const me = await this.studentService.me(req.user.id);
-      if (!me.profile.clientId) {
+      const client = await this.studentService.clientOf(req.user.id);
+      if (!client) {
         return res.status(HttpStatus.OK).json({
           statusCode: HttpStatus.OK,
           data: { enabled: false, totalDays: 0, monthlyDays: 0, currentStreak: 0, stamp: { tiers: [] }, monthly: { tiers: [] }, streak: { tiers: [] } },
         });
       }
-      const data = await this.presenceService.getSummary(me.profile.clientId);
+      const data = await this.presenceService.getSummary(client.id);
       return res.status(HttpStatus.OK).json({ statusCode: HttpStatus.OK, data });
     } catch (error: unknown) {
       return sendCaughtError(res, error);
@@ -329,12 +329,11 @@ export class StudentController {
   @swagger.ApiOperation({ summary: 'Claim a présence reward tier' })
   async claimPresence(@Req() req: IRequest, @Body() dto: ClaimPresenceRewardDto, @Res() res: Response) {
     try {
-      const me = await this.studentService.me(req.user.id);
-      if (!me.profile.clientId) {
+      const client = await this.studentService.clientOf(req.user.id);
+      if (!client) {
         return res.status(HttpStatus.FORBIDDEN).json({ statusCode: HttpStatus.FORBIDDEN, message: 'No client linked' });
       }
-      const clientName = `${me.profile.firstName} ${me.profile.lastName}`.trim();
-      const data = await this.presenceService.claim(req.user.id, me.profile.clientId, clientName, dto);
+      const data = await this.presenceService.claim(req.user.id, client.id, client.name, dto);
       return res.status(HttpStatus.CREATED).json({ statusCode: HttpStatus.CREATED, data });
     } catch (error: unknown) {
       return sendCaughtError(res, error);

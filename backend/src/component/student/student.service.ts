@@ -405,9 +405,8 @@ export class StudentService {
       };
     }
     const clientId = user.creditClient.id;
-    const code = await this.ensureReferralCode(clientId);
-
-    const [friends, earned] = await Promise.all([
+    const [code, friends, earned] = await Promise.all([
+      this.ensureReferralCode(clientId),
       this.prisma.creditClient.findMany({
         where: { referredById: clientId, deletedAt: null },
         orderBy: { referredAt: 'desc' },
@@ -483,9 +482,18 @@ export class StudentService {
     return toStudentCreditView(credits);
   }
 
+  /** Only who they are, for what does not need their pass and points. Null for staff without a client. */
+  async clientOf(userId: string): Promise<{ id: string; name: string } | null> {
+    const { creditClient: client, ...user } = await this.resolveClient(userId);
+    if (!client) return null;
+    return { id: client.id, name: `${client.firstName || user.firstName} ${client.lastName || user.lastName}`.trim() };
+  }
+
   async me(userId: string) {
-    const user = await this.resolveClient(userId);
-    const programStartedAt = await this.pointsService.getProgramStartedAt();
+    const [user, programStartedAt] = await Promise.all([
+      this.resolveClient(userId),
+      this.pointsService.getProgramStartedAt(),
+    ]);
 
     // Staff preview: no linked client — return an empty shell so /espace UI can load.
     if (!user.creditClient) {
@@ -517,7 +525,10 @@ export class StudentService {
     // End dates are stored as calendar days (UTC midnight); compare with today's Tunis date in the
     // same form, not the server's local midnight.
     const today = toDateOnly(tunisDayKey());
-    const live = await this.livePasses(client.id);
+    const [live, pointsRanking] = await Promise.all([
+      this.livePasses(client.id),
+      this.monthlyPurchasePoints(rankingFrom, monthEnd),
+    ]);
     const current = currentPass(live, today);
     const next = nextPass(live, today);
     // No pass today: show the last one they had, never one that has not started.
@@ -534,7 +545,6 @@ export class StudentService {
         select: passSelect,
       }));
 
-    const pointsRanking = await this.monthlyPurchasePoints(rankingFrom, monthEnd);
     const myMonthlyPoints = pointsRanking.find((r) => r.clientId === client.id)?.points ?? 0;
     const rank =
       myMonthlyPoints > 0
@@ -919,9 +929,11 @@ export class StudentService {
     }
 
     const activeSubscription = me.subscription?.isActive ? me.subscription : null;
-    const todayApplication = await this.findBlockingRequest(me.profile.clientId, Boolean(activeSubscription));
+    const [todayApplication, closed] = await Promise.all([
+      this.findBlockingRequest(me.profile.clientId, Boolean(activeSubscription)),
+      this.openingCalendar.closedOn(tunisDayKey()),
+    ]);
     const claimQr = todayApplication ? await this.ensureLiveClaimQr(todayApplication) : null;
-    const closed = await this.openingCalendar.closedOn(tunisDayKey());
     const closedToday = closed.closed ? { note: closed.note } : null;
     const canApply = (!activeSubscription || me.canRenew) && !todayApplication && !closedToday;
     const passes = canApply ? await this.passesFor(activeSubscription, me.nextPass) : [];
@@ -1665,41 +1677,40 @@ export class StudentService {
   }
 
   async leaderboard(userId: string, query: StudentLeaderboardQueryDto) {
-    await this.resolveClient(userId);
     const type = query.type ?? 'hours';
-
-    const programStartedAt = await this.pointsService.getProgramStartedAt();
+    const [me, programStartedAt] = await Promise.all([
+      this.resolveClient(userId),
+      this.pointsService.getProgramStartedAt(),
+    ]);
     const monthStart = startOfMonth();
     const monthEnd = endOfMonth();
     const rankingFrom = programStartedAt > monthStart ? programStartedAt : monthStart;
 
-    const scoreByClient = new Map<string, number>();
-    if (type === 'hours') {
-      for (const row of await this.monthlyStudyDays(rankingFrom, monthEnd)) {
-        scoreByClient.set(row.clientId, row.days);
-      }
-    } else {
-      for (const row of await this.monthlyPurchasePoints(rankingFrom, monthEnd)) {
-        scoreByClient.set(row.clientId, row.points);
-      }
-    }
+    const scores =
+      type === 'hours'
+        ? this.monthlyStudyDays(rankingFrom, monthEnd).then((rows) => rows.map((row) => [row.clientId, row.days] as const))
+        : this.monthlyPurchasePoints(rankingFrom, monthEnd).then((rows) => rows.map((row) => [row.clientId, row.points] as const));
     const unit = type === 'hours' ? ('days' as const) : ('pts' as const);
 
-    // Full classement: every active student-linked client, zeros at the bottom.
-    const students = await this.prisma.user.findMany({
-      where: {
-        deletedAt: null,
-        role: ERole.STUDENT,
-        status: EStatus.ACTIVE,
-        creditClientId: { not: null },
-        creditClient: { deletedAt: null },
-      },
-      select: {
-        creditClient: {
-          select: { id: true, firstName: true, lastName: true },
+    const [scoreRows, students] = await Promise.all([
+      scores,
+      // Full classement: every active student-linked client, zeros at the bottom.
+      this.prisma.user.findMany({
+        where: {
+          deletedAt: null,
+          role: ERole.STUDENT,
+          status: EStatus.ACTIVE,
+          creditClientId: { not: null },
+          creditClient: { deletedAt: null },
         },
-      },
-    });
+        select: {
+          creditClient: {
+            select: { id: true, firstName: true, lastName: true },
+          },
+        },
+      }),
+    ]);
+    const scoreByClient = new Map<string, number>(scoreRows);
 
     const ranked = students
       .map((row) => row.creditClient)
@@ -1724,7 +1735,10 @@ export class StudentService {
 
     // Students see each other as first name + last initial ("Bilel B."): the full last name
     // is never sent to other students.
-    const entries = ranked.map((entry) => ({
+    const myIndex = ranked.findIndex((entry) => entry.clientId === me.creditClient?.id);
+    // The home page shows a rank and one rival: the student above, or the one below the first.
+    const nearest = myIndex === -1 ? [] : ranked.slice(Math.max(0, myIndex - 1), Math.max(2, myIndex + 1));
+    const entries = (query.around === 'me' ? nearest : ranked).map((entry) => ({
       rank: entry.rank,
       clientId: entry.clientId,
       firstName: entry.firstName,

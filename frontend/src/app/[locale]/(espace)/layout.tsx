@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react';
 import type { Viewport } from 'next';
+import RouteTexts from '@/components/providers/RouteTexts';
 import EspaceShell from '@/components/Organisms/Espace/EspaceShell';
 
 // App name, iOS home-screen and theme color come from the locale layout; the student space
@@ -8,6 +10,10 @@ export const viewport: Viewport = {
     viewportFit: 'cover',
 };
 
-export default function EspaceLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-    return <EspaceShell>{children}</EspaceShell>;
+export default function EspaceLayout({ children, params }: Readonly<{ children: ReactNode; params: Promise<{ locale: string }> }>) {
+    return (
+        <RouteTexts params={params} parts={['espace', 'feedback']}>
+            <EspaceShell>{children}</EspaceShell>
+        </RouteTexts>
+    );
 }

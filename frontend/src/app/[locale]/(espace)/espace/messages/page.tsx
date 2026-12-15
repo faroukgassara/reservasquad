@@ -22,6 +22,7 @@ import {
     unblockPerson,
     type Conversation,
 } from '@/lib/message-api';
+import { pollEvery } from '@/lib/notification-socket';
 import { Routes } from '@/lib/routes';
 
 export default function EspaceMessagesPage() {
@@ -33,7 +34,7 @@ export default function EspaceMessagesPage() {
     const { data, dataUpdatedAt, isError, refetch } = useQuery({
         queryKey: [...MESSAGES_QUERY_KEY, 'inbox'],
         queryFn: fetchMessages,
-        refetchInterval: 10_000,
+        refetchInterval: pollEvery(60_000, 10_000),
     });
     const change = useMutation({
         mutationFn: ({ run }: { run: () => Promise<unknown>; target: string }) => run(),

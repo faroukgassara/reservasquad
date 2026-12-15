@@ -8,6 +8,7 @@ import type { Metadata, Viewport } from 'next';
 import { Bricolage_Grotesque, Cairo, IBM_Plex_Sans_Arabic, Inter } from 'next/font/google';
 import '@/app/globals.css';
 import RouteProviders from '@/components/providers/RouteProviders';
+import { pickTexts, SHARED_TEXTS } from '@/components/providers/RouteTexts';
 
 const display = Bricolage_Grotesque({
   subsets: ['latin', 'latin-ext'],
@@ -91,7 +92,7 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'} className={`${display.variable} ${inter.variable} ${cairo.variable} ${plexArabic.variable}`} suppressHydrationWarning>
       <body className="bg-gray-25 text-gray-900 antialiased">
-        <RouteProviders session={session} locale={locale} messages={messages}>
+        <RouteProviders session={session} locale={locale} messages={pickTexts(messages, SHARED_TEXTS)}>
           {children}
         </RouteProviders>
       </body>

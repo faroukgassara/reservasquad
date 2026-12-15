@@ -34,6 +34,7 @@ import {
   formatSubscriptionNumber,
   isLibraryDayPass,
   isPointsSettledDocument,
+  POINTS_SETTLED_NOTES,
   parseSubscriptionNumberSearch,
   periodEnd,
   POS_AUDIT,
@@ -51,6 +52,15 @@ import { formatAuditDate, formatAuditMoney } from 'src/common/utils/audit-format
 const EXPIRING_DAYS = 7;
 
 /** Demi-journée / journée complet — one calendar day, not a renewable abonnement. */
+const TOP_SUBSCRIBERS = 10;
+const TREND_MONTHS = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+
+/** "2026-12-15" → "15/12"; "2026-12" → "Déc 2026". */
+function trendLabel(key: string): string {
+  const [year, month, day] = key.split('-');
+  return day ? `${day}/${month}` : `${TREND_MONTHS[Number(month) - 1]} ${year}`;
+}
+
 const DAY_PASS: Prisma.SubscriptionWhereInput = { duration: 1, unit: 'DAY' };
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -380,33 +390,7 @@ export class PosSubscriptionService {
 
   async analytics(query: SubscriptionAnalyticsQueryDto) {
     const today = todayDateOnly();
-    const startDate = query.startDate ? toDateOnly(query.startDate) : undefined;
-    const endDate = query.endDate ? toDateOnly(query.endDate) : undefined;
     const productId = query.productId?.trim() || undefined;
-
-    const where: Prisma.SubscriptionWhereInput = {
-      deletedAt: null,
-      NOT: DAY_PASS,
-      ...(productId && { productId }),
-      ...(startDate && { startDate: { gte: startDate } }),
-      ...(endDate && { startDate: { lte: endDate } }),
-    };
-
-    const subscriptions = await this.prismaService.subscription.findMany({
-      where,
-      include: {
-        client: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            email: true,
-            phone: true,
-          },
-        },
-      },
-      orderBy: { startDate: 'asc' },
-    });
 
     // Counts of overall active, expiring, expired
     const activeWhere: Prisma.SubscriptionWhereInput = {
@@ -434,204 +418,135 @@ export class PosSubscriptionService {
       ...(productId && { productId }),
     };
 
-    const [activeCount, expiringCount, expiredCount] = await Promise.all([
+    const period = dateRange(query.startDate, query.endDate);
+    const dayKey = (date: Date) => date.toISOString().slice(0, 10);
+    const chosen = Prisma.join(
+      [
+        Prisma.sql`s."deletedAt" IS NULL`,
+        // Day passes, as in DAY_PASS.
+        Prisma.sql`NOT (s."duration" = 1 AND s."unit" = 'DAY')`,
+        ...(productId ? [Prisma.sql`s."productId" = ${productId}`] : []),
+        ...(period?.gte ? [Prisma.sql`s."startDate" >= ${dayKey(period.gte)}::date`] : []),
+        ...(period?.lte ? [Prisma.sql`s."startDate" <= ${dayKey(period.lte)}::date`] : []),
+      ],
+      ' AND ',
+    );
+    // Points redemptions are not cash — keep them out of money totals.
+    const isMoney = Prisma.sql`(s."note" IS NULL OR s."note" NOT IN (${Prisma.join([...POINTS_SETTLED_NOTES])}))`;
+    const revenue = Prisma.sql`COALESCE(SUM(s."total") FILTER (WHERE ${isMoney}), 0) AS "revenue"`;
+    const active = Prisma.sql`COUNT(*) FILTER (
+      WHERE s."status" = 'ACTIVE' AND ${dayKey(today)}::date BETWEEN s."startDate" AND s."endDate"
+    )::int AS "activeCount"`;
+    const bucket = query.interval === 'day' ? 'YYYY-MM-DD' : 'YYYY-MM';
+
+    const [activeCount, expiringCount, expiredCount, [totals], plans, clients, buckets] = await Promise.all([
       this.prismaService.subscription.count({ where: activeWhere }),
       this.prismaService.subscription.count({ where: expiringWhere }),
       this.prismaService.subscription.count({ where: expiredWhere }),
+      this.prismaService.$queryRaw<
+        { count: number; moneyCount: number; renewals: number; cancelled: number; revenue: Prisma.Decimal; paid: Prisma.Decimal }[]
+      >`
+        SELECT COUNT(*)::int AS "count",
+               COUNT(*) FILTER (WHERE ${isMoney})::int AS "moneyCount",
+               COUNT(s."renewedFromId")::int AS "renewals",
+               COUNT(*) FILTER (WHERE s."status" = 'CANCELLED')::int AS "cancelled",
+               ${revenue},
+               COALESCE(SUM(LEAST(s."amountPaid", s."total")) FILTER (WHERE ${isMoney} AND s."total" > 0), 0) AS "paid"
+        FROM "Subscription" s
+        WHERE ${chosen}`,
+      // A plan keeps the name and length of its first pass in the period.
+      this.prismaService.$queryRaw<
+        {
+          productId: string | null;
+          productName: string;
+          duration: number;
+          unit: string;
+          count: number;
+          activeCount: number;
+          revenue: Prisma.Decimal;
+        }[]
+      >`
+        SELECT MAX(s."productId") AS "productId",
+               (ARRAY_AGG(s."productName" ORDER BY s."startDate", s."createdAt"))[1] AS "productName",
+               (ARRAY_AGG(s."duration" ORDER BY s."startDate", s."createdAt"))[1] AS "duration",
+               (ARRAY_AGG(s."unit"::text ORDER BY s."startDate", s."createdAt"))[1] AS "unit",
+               COUNT(*)::int AS "count",
+               ${active},
+               ${revenue}
+        FROM "Subscription" s
+        WHERE ${chosen}
+        GROUP BY COALESCE(s."productId", s."productName")
+        ORDER BY "revenue" DESC, MIN(s."startDate"), MIN(s."createdAt")`,
+      this.prismaService.$queryRaw<
+        {
+          clientId: string;
+          firstName: string;
+          lastName: string;
+          email: string | null;
+          phone: string | null;
+          count: number;
+          activeCount: number;
+          revenue: Prisma.Decimal;
+          latestPlanName: string;
+          latestStatus: string;
+          latestEndDate: string;
+        }[]
+      >`
+        SELECT cc."id" AS "clientId", cc."firstName", cc."lastName", cc."email", cc."phone",
+               COUNT(*)::int AS "count",
+               ${active},
+               ${revenue},
+               (ARRAY_AGG(s."productName" ORDER BY s."endDate" DESC, s."startDate", s."createdAt"))[1] AS "latestPlanName",
+               (ARRAY_AGG(s."status"::text ORDER BY s."endDate" DESC, s."startDate", s."createdAt"))[1] AS "latestStatus",
+               TO_CHAR(MAX(s."endDate"), 'YYYY-MM-DD') AS "latestEndDate"
+        FROM "Subscription" s
+        JOIN "CreditClient" cc ON cc."id" = s."clientId"
+        WHERE ${chosen}
+        GROUP BY cc."id"
+        ORDER BY "revenue" DESC, MIN(s."startDate"), MIN(s."createdAt")
+        LIMIT ${TOP_SUBSCRIBERS}`,
+      this.prismaService.$queryRaw<{ date: string; count: number; renewals: number; revenue: Prisma.Decimal }[]>`
+        SELECT TO_CHAR(s."startDate", ${bucket}) AS "date",
+               COUNT(*)::int AS "count",
+               COUNT(s."renewedFromId")::int AS "renewals",
+               ${revenue}
+        FROM "Subscription" s
+        WHERE ${chosen}
+        GROUP BY 1
+        ORDER BY 1`,
     ]);
 
-    let totalRevenue = 0;
-    let totalPaid = 0;
-    let renewalsCount = 0;
-    let cancelledCount = 0;
-
-    const planMap = new Map<
-      string,
-      {
-        productId: string | null;
-        productName: string;
-        duration: number;
-        unit: string;
-        subscriptionsCount: number;
-        activeCount: number;
-        revenue: number;
-      }
-    >();
-
-    const clientMap = new Map<
-      string,
-      {
-        clientId: string;
-        clientName: string;
-        clientEmail: string | null;
-        clientPhone: string | null;
-        subscriptionsCount: number;
-        activeCount: number;
-        totalSpent: number;
-        latestPlanName: string;
-        latestStatus: string;
-        latestEndDate: Date;
-      }
-    >();
-
-    const trendMap = new Map<
-      string,
-      {
-        date: string;
-        label: string;
-        newCount: number;
-        renewalsCount: number;
-        revenue: number;
-      }
-    >();
-
-    const isDayInterval = query.interval === 'day';
-
-    for (const sub of subscriptions) {
-      const rev = Number(sub.total);
-      const paid = Number(sub.amountPaid);
-      // Points redemptions are not cash — keep them out of money totals.
-      const countsAsMoney = !isPointsSettledDocument(sub.note);
-      if (countsAsMoney) {
-        totalRevenue += rev;
-        totalPaid += rev > 0 ? Math.min(paid, rev) : 0;
-      }
-
-      const isRenewal = Boolean(sub.renewedFromId);
-      if (isRenewal) {
-        renewalsCount++;
-      }
-      if (sub.status === 'CANCELLED') {
-        cancelledCount++;
-      }
-
-      const isCurrentlyActive =
-        sub.status === 'ACTIVE' && sub.startDate <= today && sub.endDate >= today;
-
-      // Group by Plan
-      const planKey = sub.productId || sub.productName;
-      const planRevenue = countsAsMoney ? rev : 0;
-      const existingPlan = planMap.get(planKey);
-      if (existingPlan) {
-        existingPlan.subscriptionsCount++;
-        existingPlan.revenue += planRevenue;
-        if (isCurrentlyActive) existingPlan.activeCount++;
-      } else {
-        planMap.set(planKey, {
-          productId: sub.productId,
-          productName: sub.productName,
-          duration: sub.duration,
-          unit: sub.unit,
-          subscriptionsCount: 1,
-          activeCount: isCurrentlyActive ? 1 : 0,
-          revenue: planRevenue,
-        });
-      }
-
-      // Group by Client
-      const clientKey = sub.clientId;
-      const clientName = `${sub.client?.firstName ?? ''} ${sub.client?.lastName ?? ''}`.trim() || 'Client';
-      const clientSpend = countsAsMoney ? rev : 0;
-      const existingClient = clientMap.get(clientKey);
-      if (existingClient) {
-        existingClient.subscriptionsCount++;
-        existingClient.totalSpent += clientSpend;
-        if (isCurrentlyActive) existingClient.activeCount++;
-        if (sub.endDate > existingClient.latestEndDate) {
-          existingClient.latestEndDate = sub.endDate;
-          existingClient.latestPlanName = sub.productName;
-          existingClient.latestStatus = sub.status;
-        }
-      } else {
-        clientMap.set(clientKey, {
-          clientId: sub.clientId,
-          clientName,
-          clientEmail: sub.client?.email || null,
-          clientPhone: sub.client?.phone || null,
-          subscriptionsCount: 1,
-          activeCount: isCurrentlyActive ? 1 : 0,
-          totalSpent: clientSpend,
-          latestPlanName: sub.productName,
-          latestStatus: sub.status,
-          latestEndDate: sub.endDate,
-        });
-      }
-
-      // Group by trend date bucket
-      const subDate = new Date(sub.startDate);
-      const year = subDate.getUTCFullYear();
-      const month = String(subDate.getUTCMonth() + 1).padStart(2, '0');
-      const day = String(subDate.getUTCDate()).padStart(2, '0');
-      const bucketKey = isDayInterval ? `${year}-${month}-${day}` : `${year}-${month}`;
-
-      let bucketLabel = bucketKey;
-      if (isDayInterval) {
-        bucketLabel = `${day}/${month}`;
-      } else {
-        const monthNames = [
-          'Jan',
-          'Fév',
-          'Mar',
-          'Avr',
-          'Mai',
-          'Juin',
-          'Juil',
-          'Août',
-          'Sep',
-          'Oct',
-          'Nov',
-          'Déc',
-        ];
-        bucketLabel = `${monthNames[subDate.getUTCMonth()]} ${year}`;
-      }
-
-      const bucketRevenue = countsAsMoney ? rev : 0;
-      const existingBucket = trendMap.get(bucketKey);
-      if (existingBucket) {
-        if (isRenewal) existingBucket.renewalsCount++;
-        else existingBucket.newCount++;
-        existingBucket.revenue += bucketRevenue;
-      } else {
-        trendMap.set(bucketKey, {
-          date: bucketKey,
-          label: bucketLabel,
-          newCount: isRenewal ? 0 : 1,
-          renewalsCount: isRenewal ? 1 : 0,
-          revenue: bucketRevenue,
-        });
-      }
-    }
-
-    const totalSubs = subscriptions.length;
-    const moneySubs = subscriptions.filter((sub) => !isPointsSettledDocument(sub.note)).length;
-    const averageValue = moneySubs > 0 ? round3(totalRevenue / moneySubs) : 0;
+    const { count: totalSubs, moneyCount, renewals: renewalsCount, cancelled: cancelledCount } = totals;
+    const totalRevenue = Number(totals.revenue);
+    const totalPaid = Number(totals.paid);
+    const averageValue = moneyCount > 0 ? round3(totalRevenue / moneyCount) : 0;
     const renewalRate = totalSubs > 0 ? round3((renewalsCount / totalSubs) * 100) : 0;
 
-    const planBreakdown = Array.from(planMap.values())
-      .map((p) => ({
-        ...p,
-        revenue: round3(p.revenue),
-        percentageOfRevenue: totalRevenue > 0 ? round3((p.revenue / totalRevenue) * 100) : 0,
-        percentageOfCount: totalSubs > 0 ? round3((p.subscriptionsCount / totalSubs) * 100) : 0,
-      }))
-      .sort((a, b) => b.revenue - a.revenue);
+    const planBreakdown = plans.map(({ count, revenue, ...plan }) => ({
+      ...plan,
+      subscriptionsCount: count,
+      revenue: round3(Number(revenue)),
+      percentageOfRevenue: totalRevenue > 0 ? round3((Number(revenue) / totalRevenue) * 100) : 0,
+      percentageOfCount: totalSubs > 0 ? round3((count / totalSubs) * 100) : 0,
+    }));
 
-    const topSubscribers = Array.from(clientMap.values())
-      .map((c) => ({
-        ...c,
-        totalSpent: round3(c.totalSpent),
-        latestEndDate: c.latestEndDate.toISOString().split('T')[0],
-      }))
-      .sort((a, b) => b.totalSpent - a.totalSpent)
-      .slice(0, 10);
+    const topSubscribers = clients.map(({ firstName, lastName, email, phone, count, revenue, ...client }) => ({
+      ...client,
+      clientName: `${firstName} ${lastName}`.trim() || 'Client',
+      clientEmail: email || null,
+      clientPhone: phone || null,
+      subscriptionsCount: count,
+      totalSpent: round3(Number(revenue)),
+    }));
 
-    const trends = Array.from(trendMap.values())
-      .sort((a, b) => a.date.localeCompare(b.date))
-      .map((t) => ({
-        ...t,
-        totalCount: t.newCount + t.renewalsCount,
-        revenue: round3(t.revenue),
-      }));
+    const trends = buckets.map(({ date, count, renewals, revenue }) => ({
+      date,
+      label: trendLabel(date),
+      newCount: count - renewals,
+      renewalsCount: renewals,
+      totalCount: count,
+      revenue: round3(Number(revenue)),
+    }));
 
     return {
       timeframe: {

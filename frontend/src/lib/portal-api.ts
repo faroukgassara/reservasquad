@@ -1,3 +1,4 @@
+import { ApiError } from '@/lib/api-error';
 import { Api } from '@/common/StandardApi/api';
 import { CommonFunction } from '@/common/Function/Function';
 import { HttpStatus } from '@/common/StandardApi/interfaces/EHttpStatus';
@@ -112,7 +113,7 @@ function unwrap<T>(raw: unknown): T {
 export async function fetchPortalMe(): Promise<PortalMe> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.get('/api/portal/me', headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error(errorMessage(res.data, 'Failed to load profile'));
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError(errorMessage(res.data, 'Failed to load profile'), res.status);
     return unwrap<PortalMe>(res.data);
 }
 
@@ -120,7 +121,7 @@ export async function fetchPortalSchedule(from: string, to: string): Promise<Por
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const sp = new URLSearchParams({ from, to });
     const res = await api.get(`/api/portal/schedule?${sp}`, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error(errorMessage(res.data, 'Failed to load schedule'));
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError(errorMessage(res.data, 'Failed to load schedule'), res.status);
     return unwrap<PortalSchedule>(res.data);
 }
 
@@ -128,7 +129,7 @@ export async function fetchPortalAvailability(startAt: string, endAt: string): P
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const sp = new URLSearchParams({ startAt, endAt });
     const res = await api.get(`/api/portal/availability?${sp}`, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error(errorMessage(res.data, 'Failed to load availability'));
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError(errorMessage(res.data, 'Failed to load availability'), res.status);
     return unwrap<PortalAvailability>(res.data);
 }
 
@@ -144,7 +145,7 @@ export async function fetchPortalReservations(params: {
         perPage: String(params.perPage ?? 10),
     });
     const res = await api.get(`/api/portal/reservations?${sp}`, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new Error(errorMessage(res.data, 'Failed to load bookings'));
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError(errorMessage(res.data, 'Failed to load bookings'), res.status);
     return unwrap<PaginatedPortalReservations>(res.data);
 }
 

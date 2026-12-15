@@ -30,10 +30,11 @@ import {
     sendMessage,
     type ChatMessage,
 } from '@/lib/message-api';
+import { pollEvery } from '@/lib/notification-socket';
 import { Routes } from '@/lib/routes';
 
-/** New messages show within this while the conversation is open. */
-const POLL_MS = 4_000;
+/** New messages come with the live connection; without it they show within 4 seconds. */
+const refetchInterval = pollEvery(30_000, 4_000);
 
 type Panel = { kind: 'menu' | 'block' } | { kind: 'report'; messageId: string };
 
@@ -62,7 +63,7 @@ function Conversation({ id }: Readonly<{ id: string }>) {
     const { data, error, refetch } = useQuery({
         queryKey: [...MESSAGES_QUERY_KEY, 'thread', id],
         queryFn: () => fetchThread(id),
-        refetchInterval: POLL_MS,
+        refetchInterval,
         retry: 1,
     });
     // The last page moves as messages arrive; what was already loaded before it stays on screen.
