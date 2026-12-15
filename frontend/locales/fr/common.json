@@ -3304,6 +3304,14 @@
     },
     "loadError": "Impossible de charger votre espace. Veuillez réessayer.",
     "retry": "Réessayer",
+    "yearEnd": {
+      "title": "Bonne fin d’année !",
+      "newYearTitle": "Bonne année {year} !",
+      "body": "L’équipe Biblio Squad",
+      "countdownDays": "{year} dans {count, plural, one {# jour} other {# jours}}",
+      "countdownClock": "{year} dans {time}",
+      "tap": "Touchez pour un feu d’artifice"
+    },
     "home": {
       "greeting": "Bonjour {name}",
       "subtitle": "Votre espace membre Biblio Squad.",

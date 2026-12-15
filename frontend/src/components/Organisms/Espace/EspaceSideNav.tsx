@@ -12,6 +12,7 @@ import { UnreadBadge, useUnreadMessages } from '@/components/Organisms/Espace/Es
 import EspaceNotificationBell from '@/components/Organisms/Espace/EspaceNotificationBell';
 import EspaceRailPreferences from '@/components/Organisms/Espace/EspaceRailPreferences';
 import { isEspaceNavActive, useEspaceNavLinks } from '@/components/Organisms/Espace/EspaceNavLinks';
+import { EspaceYearEndLogo, EspaceYearEndRailScene } from '@/components/Organisms/Espace/EspaceYearEnd';
 import { ESize, EVariantLabel } from '@/Enum/Enum';
 import { Link, usePathname } from '@/i18n/navigation';
 import { Routes } from '@/lib/routes';
@@ -30,13 +31,15 @@ export default function EspaceSideNav() {
                 href={Routes.Espace.index}
                 className="ms-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
-                <Image
-                    src={logoOnDark}
-                    alt={tCommon('brandLogoAlt')}
-                    height={26}
-                    className="h-7 w-auto"
-                    priority
-                />
+                <EspaceYearEndLogo>
+                    <Image
+                        src={logoOnDark}
+                        alt={tCommon('brandLogoAlt')}
+                        height={26}
+                        className="h-7 w-auto"
+                        priority
+                    />
+                </EspaceYearEndLogo>
             </Link>
 
             <nav aria-label={t('nav.label')} className="mt-10 flex flex-1 flex-col gap-0.5">
@@ -79,6 +82,8 @@ export default function EspaceSideNav() {
                     );
                 })}
             </nav>
+
+            <EspaceYearEndRailScene />
 
             <div className="mb-2 mt-auto flex justify-end px-1">
                 <EspaceNotificationBell tone="onDark" />

@@ -3304,6 +3304,14 @@
     },
     "loadError": "تعذّر تحميل مساحتك. حاول مرة أخرى.",
     "retry": "إعادة المحاولة",
+    "yearEnd": {
+      "title": "نهاية سنة سعيدة!",
+      "newYearTitle": "سنة {year} سعيدة!",
+      "body": "فريق Biblio Squad",
+      "countdownDays": "{year} بعد {count, plural, one {يوم واحد} two {يومين} few {# أيام} other {# يوماً}}",
+      "countdownClock": "{year} بعد {time}",
+      "tap": "المس لإطلاق الألعاب النارية"
+    },
     "home": {
       "greeting": "مرحباً {name}",
       "subtitle": "مساحة عضو Biblio Squad الخاصة بك.",

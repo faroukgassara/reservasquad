@@ -616,6 +616,74 @@ input[type='number'] {
   animation: espace-ready-pulse 2s ease-out infinite;
 }
 
+/* End of the year in the student space (EspaceYearEnd.tsx). Still lights and no snow with reduced motion. */
+.espace-year-end-flake {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .espace-year-end-blink {
+    animation: espace-year-end-blink 3.2s ease-in-out infinite;
+  }
+  .espace-year-end-flake {
+    display: block;
+    animation: espace-year-end-fall linear infinite;
+  }
+}
+
+.espace-year-end-burst {
+  animation: espace-year-end-fade 0.7s ease-out both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .espace-year-end-burst {
+    animation-name: espace-year-end-burst;
+  }
+}
+
+@keyframes espace-year-end-burst {
+  from {
+    opacity: 0;
+    transform: scale(0.15);
+  }
+  15% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(14px) scale(1.06);
+  }
+}
+
+@keyframes espace-year-end-fade {
+  from,
+  to {
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+@keyframes espace-year-end-blink {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+@keyframes espace-year-end-fall {
+  50% {
+    transform: translate3d(var(--drift), 52vh, 0);
+  }
+  to {
+    transform: translate3d(0, 104vh, 0);
+  }
+}
+
 /* Slow sheen across the "rewards ready" banner. */
 @keyframes espace-sheen {
   from {

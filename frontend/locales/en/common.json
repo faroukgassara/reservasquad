@@ -3304,6 +3304,14 @@
     },
     "loadError": "Could not load your space. Please try again.",
     "retry": "Retry",
+    "yearEnd": {
+      "title": "Happy holidays!",
+      "newYearTitle": "Happy New Year {year}!",
+      "body": "The Biblio Squad team",
+      "countdownDays": "{year} in {count, plural, one {# day} other {# days}}",
+      "countdownClock": "{year} in {time}",
+      "tap": "Tap for fireworks"
+    },
     "home": {
       "greeting": "Hello {name}",
       "subtitle": "Your Biblio Squad member space.",

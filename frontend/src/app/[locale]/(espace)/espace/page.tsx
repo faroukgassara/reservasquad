@@ -12,6 +12,7 @@ import EspaceGlyph from '@/components/Organisms/Espace/EspaceGlyphs';
 import EspaceInstallBanner, { useInstallBannerVisible } from '@/components/Organisms/Espace/EspaceInstallBanner';
 import EspacePushPrompt from '@/components/Organisms/Espace/EspacePushPrompt';
 import EspaceReviewPrompt from '@/components/Organisms/Espace/EspaceReviewPrompt';
+import { EspaceYearEndGreeting } from '@/components/Organisms/Espace/EspaceYearEnd';
 import EspaceNightCard from '@/components/Organisms/Espace/EspaceNightCard';
 import EspaceNextChallenge from '@/components/Organisms/Espace/EspaceNextChallenge';
 import EspacePassTicket from '@/components/Organisms/Espace/EspacePassTicket';
@@ -193,6 +194,7 @@ export default function EspaceHomePage() {
     return (
         <Div className="mx-auto flex w-full max-w-6xl flex-col">
             <EspaceReviewPrompt eligible />
+            <EspaceYearEndGreeting />
             <motion.div
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}

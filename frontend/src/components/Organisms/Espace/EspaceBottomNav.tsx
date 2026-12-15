@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
 import { ESPACE_TAB_LINKS, isEspaceNavActive } from '@/components/Organisms/Espace/EspaceNavLinks';
+import { EspaceYearEndTabSparkles } from '@/components/Organisms/Espace/EspaceYearEnd';
 import { ESize, EVariantLabel } from '@/Enum/Enum';
 import { Link, usePathname } from '@/i18n/navigation';
 
@@ -36,6 +37,7 @@ export default function EspaceBottomNav() {
                                         transition={{ type: 'spring', stiffness: 500, damping: 38 }}
                                     />
                                 ) : null}
+                                {active ? <EspaceYearEndTabSparkles /> : null}
                                 <Icon name={link.icon} size={ESize.md} color={tone} />
                                 <Label variant={EVariantLabel.caption} color={tone}>
                                     {t(link.labelKey)}

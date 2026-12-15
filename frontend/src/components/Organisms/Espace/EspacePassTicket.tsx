@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import Div from '@/components/Primitives/Div/Div';
 import Label from '@/components/Primitives/Label/Label';
 import { ProgressBar } from '@/components/Organisms/Espace/EspaceProgress';
+import { EspaceYearEndSnowCap } from '@/components/Organisms/Espace/EspaceYearEnd';
 import { passClosingTime } from '@/components/Organisms/Espace/espacePasses';
 import { EVariantLabel } from '@/Enum/Enum';
 import { Link } from '@/i18n/navigation';
@@ -101,6 +102,8 @@ export default function EspacePassTicket({
                 aria-hidden
                 className="pointer-events-none absolute -bottom-32 -start-16 size-64 rounded-full bg-primary-400/35"
             />
+
+            <EspaceYearEndSnowCap />
 
             <Div className="relative grid flex-1 tablet:grid-cols-[minmax(0,1fr)_auto]">
                 {/* QR stub first on phones: at the door it is the only thing the student needs. */}

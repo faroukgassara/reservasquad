@@ -8,6 +8,7 @@ import ThemeToggle from '@/components/Primitives/ThemeToggle/ThemeToggle';
 import Label from '@/components/Primitives/Label/Label';
 import EspaceAvatar from '@/components/Organisms/Espace/EspaceAvatar';
 import EspaceNotificationBell from '@/components/Organisms/Espace/EspaceNotificationBell';
+import { EspaceYearEndLogo } from '@/components/Organisms/Espace/EspaceYearEnd';
 import { EVariantLabel } from '@/Enum/Enum';
 import { Link, usePathname } from '@/i18n/navigation';
 import { Routes } from '@/lib/routes';
@@ -34,7 +35,9 @@ export default function EspaceHeader() {
                     {t(titleKey)}
                 </Label>
             ) : (
-                <BrandLogo alt={tCommon('brandLogoAlt')} height={26} className="w-auto" priority />
+                <EspaceYearEndLogo>
+                    <BrandLogo alt={tCommon('brandLogoAlt')} height={26} className="w-auto" priority />
+                </EspaceYearEndLogo>
             )}
             <div className="flex shrink-0 items-center gap-2">
                 <EspaceNotificationBell />
