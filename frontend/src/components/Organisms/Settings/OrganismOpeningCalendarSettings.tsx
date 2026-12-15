@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
+import RefreshOverlay from '@/components/Primitives/RefreshOverlay/RefreshOverlay';
 import ConfirmationModal from '@/components/Modals/ConfirmationModal/ConfirmationModal';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
@@ -107,7 +108,8 @@ export function OpeningCalendarSettingsView({
     const { openToast } = useToast();
     const [editing, setEditing] = useState<ScheduleDraft | null>(null);
     const [saving, setSaving] = useState(false);
-    const [applying, setApplying] = useState(false);
+    const [counting, setCounting] = useState(false);
+    const [applying, setApplying] = useState<'apply' | 'reset' | null>(null);
     const [confirmDelete, setConfirmDelete] = useState<{ schedule: ScheduleDef; count: number } | null>(null);
     const [deleting, setDeleting] = useState(false);
 
@@ -196,10 +198,13 @@ export function OpeningCalendarSettingsView({
     };
 
     const askDelete = async (schedule: ScheduleDef) => {
+        setCounting(true);
         try {
             setConfirmDelete({ schedule, count: await actions.countScheduleDays(schedule.id) });
         } catch (error) {
             fail(error);
+        } finally {
+            setCounting(false);
         }
     };
 
@@ -220,7 +225,7 @@ export function OpeningCalendarSettingsView({
 
     const apply = async (scheduleId: string | null, note: string | null) => {
         if (!selection) return;
-        setApplying(true);
+        setApplying(scheduleId ? 'apply' : 'reset');
         try {
             await actions.applyDays({ ...selection, scheduleId, note });
             done(scheduleId ? t('applied') : t('resetDone'));
@@ -228,7 +233,7 @@ export function OpeningCalendarSettingsView({
         } catch (error) {
             fail(error);
         } finally {
-            setApplying(false);
+            setApplying(null);
         }
     };
 
@@ -262,6 +267,7 @@ export function OpeningCalendarSettingsView({
                                 key={editing.id ?? 'new'}
                                 initial={editing}
                                 saving={saving}
+                                deleting={counting}
                                 onSave={(draft) => void save(draft)}
                                 onCancel={() => setEditing(null)}
                                 onDelete={editingSchedule ? () => void askDelete(editingSchedule) : undefined}
@@ -319,7 +325,8 @@ export function OpeningCalendarSettingsView({
                         <span className="text-sm font-bold capitalize text-gray-900">{monthLabel}</span>
                         {navButton(1, t('nextMonth'), IconComponentsEnum.chevronRight)}
                     </div>
-                    <div className={`p-3 transition-opacity sm:p-4 ${loadingMonth ? 'opacity-60' : ''}`}>
+                    <div className="relative p-3 sm:p-4" aria-busy={loadingMonth || undefined}>
+                        {loadingMonth ? <RefreshOverlay /> : null}
                         <OpeningMonthGrid
                             month={month}
                             todayKey={todayKey}
@@ -461,7 +468,7 @@ export default function OrganismOpeningCalendarSettings({ onDirtyChange }: Reado
             selection={selection}
             onSelectionChange={setSelection}
             selectionReservationCounts={countsQuery.data?.reservationCounts}
-            loadingMonth={daysQuery.isPlaceholderData}
+            loadingMonth={daysQuery.isLoading || daysQuery.isPlaceholderData}
             actions={actions}
             onDirtyChange={onDirtyChange}
         />

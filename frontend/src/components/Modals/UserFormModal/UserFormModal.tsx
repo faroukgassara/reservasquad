@@ -282,6 +282,7 @@ const UserFormModal = ({
                                 text={isEdit ? tCommon('save') : tCommon('create')}
                                 disabled={!canSubmit || isSubmitting || isLoading}
                                 isLoading={isSubmitting || isLoading}
+                                loadingText={tCommon('saving')}
                                 onClick={() => form.handleSubmit()}
                                 className="flex-1"
                             />

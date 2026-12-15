@@ -825,6 +825,7 @@ export default function DailyIncomePage() {
                                         type={EButtonType.secondary}
                                         onClick={handleExportPdf}
                                         isLoading={isExporting}
+                                        loadingText={tCommon('preparing')}
                                         disabled={summaryLoading || daysLoading || linesLoading}
                                     />
                                 </Div>

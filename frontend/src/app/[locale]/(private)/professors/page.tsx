@@ -92,14 +92,14 @@ export default function ProfessorsAdminPage() {
     );
 
     const debouncedSearch = useDebouncedValue(searchValue);
-    const { data, isLoading, isError, refetch } = useQuery({
+    const { data, isLoading, isPlaceholderData, isError, refetch } = useQuery({
         queryKey: ['professors', page, debouncedSearch],
         queryFn: () => fetchProfessors({ page, perPage: 10, search: debouncedSearch || undefined }),
         placeholderData: keepPreviousData,
         enabled: canManage && tab === 'list',
     });
     // Totals come from the server: the list only holds ten rows.
-    const { data: stats } = useQuery({
+    const { data: stats, isLoading: statsLoading } = useQuery({
         queryKey: ['professors', 'stats'],
         queryFn: fetchProfessorStats,
         enabled: canManage && tab === 'list',
@@ -314,7 +314,7 @@ export default function ProfessorsAdminPage() {
                                         iconColor="text-primary-600"
                                         label={t('totalProfessors')}
                                         value={stats ? String(stats.count) : '—'}
-                                        isLoading={isLoading}
+                                        isLoading={statsLoading}
                                     />
                                     <StatCard
                                         icon={IconComponentsEnum.sparkles}
@@ -322,7 +322,7 @@ export default function ProfessorsAdminPage() {
                                         iconColor="text-accent-600"
                                         label={t('withSpecialty')}
                                         value={stats ? String(stats.withSpecialty) : '—'}
-                                        isLoading={isLoading}
+                                        isLoading={statsLoading}
                                     />
                                     <StatCard
                                         icon={IconComponentsEnum.star}
@@ -330,7 +330,7 @@ export default function ProfessorsAdminPage() {
                                         iconColor="text-warning-600"
                                         label={t('withCustomRate')}
                                         value={stats ? String(stats.withSpecialPrice) : '—'}
-                                        isLoading={isLoading}
+                                        isLoading={statsLoading}
                                     />
                                 </div>
                                 {isError ? <ErrorState onRetry={() => void refetch()} /> : null}
@@ -347,6 +347,7 @@ export default function ProfessorsAdminPage() {
                                     placeholder={tCommon('search')}
                                     actions={actions}
                                     isLoading={isLoading}
+                                    isRefreshing={isPlaceholderData}
                                     emptyMessage={tCommon('empty')}
                                     page={page}
                                     totalRows={totalRows}

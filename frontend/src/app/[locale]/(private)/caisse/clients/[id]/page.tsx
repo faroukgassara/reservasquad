@@ -164,15 +164,17 @@ export default function PosClientPage() {
         openToast(tCommon('error'), translateError(error), { type: EToastType.ERROR });
 
     const invalidateClients = () => {
-        void queryClient.invalidateQueries({ queryKey: ['credit-client', clientId] });
         void queryClient.invalidateQueries({ queryKey: ['credit-clients'] });
         void queryClient.invalidateQueries({ queryKey: ['credit-summary'] });
+        return queryClient.invalidateQueries({ queryKey: ['credit-client', clientId] });
     };
 
     const onMutationSuccess = (message: string) => {
-        invalidateClients();
+        const refreshed = invalidateClients();
         openToast(tCommon('success'), message, { type: EToastType.SUCCESS });
         closeModal();
+        // Awaited by the newsletter switch, so it never shows the old value.
+        return refreshed;
     };
 
     const updateClientMutation = useMutation({
@@ -676,7 +678,7 @@ export default function PosClientPage() {
                                             id="pos-client-newsletter-opt-out"
                                             label={tClients('receivesNewsletters')}
                                             checked={!client.newsletterOptOut}
-                                            disabled={updateClientMutation.isPending}
+                                            isLoading={updateClientMutation.isPending}
                                             onChange={(checked) => {
                                                 updateClientMutation.mutate({ newsletterOptOut: !checked });
                                             }}

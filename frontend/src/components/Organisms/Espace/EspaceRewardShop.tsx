@@ -54,6 +54,7 @@ function RewardCard({
     onRedeem: () => void;
 }>) {
     const t = useTranslations('espace.classement');
+    const tCommon = useTranslations('common');
     const formatPoints = useFormatPoints();
     const enough = balance >= item.pointsCost;
     const image = getMediaUrl(item.imageUrl);
@@ -109,6 +110,7 @@ function RewardCard({
                         text={t('rewardsRedeem')}
                         className="w-full justify-center"
                         isLoading={redeeming}
+                        loadingText={tCommon('processing')}
                         disabled={busy}
                         onClick={onRedeem}
                     />

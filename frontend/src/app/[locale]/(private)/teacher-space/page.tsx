@@ -277,6 +277,8 @@ export default function TeacherSpacePage() {
                             }}
                             placeholder={tCommon('search')}
                             isLoading={listQuery.isLoading}
+                            isRowBusy={(row) => invitePending && inviteMutation.variables?.id === row.id}
+                            isRefreshing={listQuery.isPlaceholderData}
                             emptyMessage={t('empty')}
                             page={page}
                             totalRows={listQuery.data?.meta.total ?? 0}

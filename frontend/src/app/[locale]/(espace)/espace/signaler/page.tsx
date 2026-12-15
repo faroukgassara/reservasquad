@@ -174,8 +174,9 @@ export default function EspaceSignalerPage() {
                 <Button
                     id="espace-feedback-send"
                     type={EButtonType.primary}
-                    text={sendMutation.isPending ? t('sending') : t('send')}
-                    disabled={sendMutation.isPending}
+                    text={t('send')}
+                    isLoading={sendMutation.isPending}
+                    loadingText={t('sending')}
                     className="mt-5 w-full justify-center tablet:w-auto"
                     onClick={submit}
                 />

@@ -74,7 +74,7 @@ export default function OrganismPosMembershipList() {
             openToast(tCommon('error'), error.message || tDashboard('remindError'), { type: EToastType.ERROR }),
     });
 
-    const { data, isLoading, isError, refetch } = useQuery({
+    const { data, isLoading, isPlaceholderData, isError, refetch } = useQuery({
         queryKey: ['pos-memberships-current', page, debouncedSearch],
         queryFn: () =>
             fetchSubscriptions({ current: true, page, perPage: PER_PAGE, search: debouncedSearch || undefined }),
@@ -313,6 +313,7 @@ export default function OrganismPosMembershipList() {
                     return daysLeft <= SUBSCRIPTION_EXPIRING_DAYS ? 'bg-warning-50/50' : undefined;
                 }}
                 isLoading={isLoading}
+                isRefreshing={isPlaceholderData}
                 emptyMessage={t('empty')}
                 page={page}
                 totalRows={data?.meta?.total ?? 0}

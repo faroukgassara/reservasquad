@@ -71,7 +71,7 @@ export default function UsersAdminPage() {
     }, [isAdmin, router]);
 
     const debouncedSearch = useDebouncedValue(searchValue);
-    const { data, isLoading, isError, refetch } = useQuery({
+    const { data, isLoading, isPlaceholderData, isError, refetch } = useQuery({
         placeholderData: keepPreviousData,
         queryKey: ['users', page, debouncedSearch, sortBy, sortOrder],
         queryFn: () =>
@@ -315,6 +315,7 @@ export default function UsersAdminPage() {
                             placeholder={tCommon('search')}
                             actions={actions}
                             isLoading={isLoading}
+                            isRefreshing={isPlaceholderData}
                             emptyMessage={t('empty')}
                             page={page}
                             totalRows={totalRows}

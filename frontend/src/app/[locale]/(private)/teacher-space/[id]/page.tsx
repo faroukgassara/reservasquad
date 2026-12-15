@@ -135,6 +135,7 @@ export default function TeacherAccountPage() {
                 size={EButtonSize.medium}
                 text={teacher.portalAccess === 'INVITED' ? tProfessors('portalResend') : t('invite')}
                 isLoading={inviteMutation.isPending}
+                loadingText={tCommon('sending')}
                 onClick={() => inviteMutation.mutate()}
             />
         ) : null;

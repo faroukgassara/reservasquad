@@ -156,6 +156,7 @@ const TemplateResetPassword: React.FC<TemplateResetPasswordProps> = ({
                                 className="h-11 w-full justify-center rounded-xl font-medium rtl:[&_svg]:-scale-x-100 sm:w-1/2"
                                 disabled={!isTokenValid || isValidatingToken}
                                 isLoading={isSubmitting || isValidatingToken}
+                                loadingText={t('common.saving')}
                                 text={t('common.save')}
                             />
                         </div>

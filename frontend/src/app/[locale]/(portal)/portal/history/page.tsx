@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import OrganismTable from '@/components/Organisms/OrganismTable/OrganismTable';
 import Badge from '@/components/Primitives/Badge/Badge';
@@ -29,8 +29,9 @@ export default function PortalHistoryPage() {
     const [scope, setScope] = useState<PortalReservationScope>('upcoming');
     const [page, setPage] = useState(1);
 
-    const { data, isLoading, isError, refetch } = useQuery({
+    const { data, isLoading, isPlaceholderData, isError, refetch } = useQuery({
         queryKey: ['portal-reservations', scope, page],
+        placeholderData: keepPreviousData,
         queryFn: () => fetchPortalReservations({ scope, page, perPage: PER_PAGE }),
     });
 
@@ -137,6 +138,7 @@ export default function PortalHistoryPage() {
                     pageSize={PER_PAGE}
                     searchable={false}
                     isLoading={isLoading}
+                    isRefreshing={isPlaceholderData}
                     emptyMessage={tCommon('empty')}
                     page={page}
                     totalRows={data?.meta.total ?? 0}

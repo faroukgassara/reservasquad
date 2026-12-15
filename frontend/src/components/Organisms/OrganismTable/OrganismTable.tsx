@@ -30,6 +30,8 @@ import Div from '@/components/Primitives/Div/Div';
 import Badge from '@/components/Primitives/Badge/Badge';
 import Button from '@/components/Primitives/Button/Button';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
+import Skeleton from '@/components/Primitives/Skeleton/Skeleton';
+import RefreshOverlay from '@/components/Primitives/RefreshOverlay/RefreshOverlay';
 import Input from '@/components/Primitives/Input/Input';
 import { useFailedLoads } from '@/hooks/useFailedLoads';
 
@@ -259,6 +261,7 @@ interface ITableActionMenuProps<TRow> {
     actions: ITable<TRow>['actions'];
     row: TRow;
     rowIndex: number;
+    busy?: boolean;
 }
 
 const actionIconButtonClass = twMerge(
@@ -267,7 +270,7 @@ const actionIconButtonClass = twMerge(
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40',
 );
 
-const TableActionMenu = <TRow,>({ actions = [], row, rowIndex }: ITableActionMenuProps<TRow>) => {
+const TableActionMenu = <TRow,>({ actions = [], row, rowIndex, busy = false }: ITableActionMenuProps<TRow>) => {
     const tCommon = useTranslations('common');
     const triggerRef = useRef<HTMLButtonElement>(null);
     const menuRef = useRef<HTMLDivElement>(null);
@@ -358,6 +361,15 @@ const TableActionMenu = <TRow,>({ actions = [], row, rowIndex }: ITableActionMen
             window.removeEventListener('scroll', onScrollOrResize, true);
         };
     }, [open, visibleActions.length]);
+
+    if (busy) {
+        return (
+            <span role="status" className="inline-flex size-11 items-center justify-center sm:size-8">
+                <Spinner size={ESize.sm} color="text-primary-500" />
+                <span className="sr-only">{tCommon('loading')}</span>
+            </span>
+        );
+    }
 
     if (visibleActions.length === 0) return null;
 
@@ -532,6 +544,28 @@ const TableSearchBar = ({
     );
 };
 
+// ─── First load ───────────────────────────────────────────────────────────────
+
+/** Grey lines in the shape of the rows to come, so the page does not jump when they arrive. */
+const TableSkeleton = ({ rows, columns }: { rows: number; columns: number }) => {
+    const tCommon = useTranslations('common');
+    return (
+        <div role="status">
+            <span className="sr-only">{tCommon('loading')}</span>
+            {Array.from({ length: rows }, (_, row) => (
+                <div key={row} className="flex items-center gap-6 border-b border-gray-100 px-4 py-4 last:border-b-0">
+                    {Array.from({ length: Math.min(columns, 6) }, (_, column) => (
+                        <Skeleton
+                            key={column}
+                            className={twMerge('h-4 flex-1', column === 0 && 'flex-[2]', column > 1 && 'hidden laptop:inline-block')}
+                        />
+                    ))}
+                </div>
+            ))}
+        </div>
+    );
+};
+
 // ─── Pagination ───────────────────────────────────────────────────────────────
 
 type PageItem = number | 'ellipsis';
@@ -681,6 +715,7 @@ const MobileTableRow = <TRow,>({
     rowIndex,
     columns,
     actions,
+    busy,
     onClickRow,
     className,
     collapsible = true,
@@ -690,6 +725,7 @@ const MobileTableRow = <TRow,>({
     rowIndex: number;
     columns: ITableColumnFlat<TRow>[];
     actions?: ITable<TRow>['actions'];
+    busy?: boolean;
     onClickRow?: (row: TRow, index: number) => void;
     className?: string;
     /** Collapse secondary columns behind a "Show details" toggle (default true). */
@@ -827,7 +863,7 @@ const MobileTableRow = <TRow,>({
                             </div>
                         ))}
                         {actions && (
-                            <TableActionMenu actions={actions} row={row} rowIndex={rowIndex} />
+                            <TableActionMenu actions={actions} row={row} rowIndex={rowIndex} busy={busy} />
                         )}
                     </div>
                 )}
@@ -907,6 +943,8 @@ const OrganismTable = <TRow,>({
     footer,
     footerRow,
     isLoading = false,
+    isRefreshing = false,
+    isRowBusy,
     emptyMessage,
     className,
     tableClassName,
@@ -1053,11 +1091,11 @@ const OrganismTable = <TRow,>({
             )}
 
             {isLoading ? (
-                <div className="flex min-h-48 w-full items-center justify-center py-16">
-                    <Spinner color="text-primary-500" size="lg" />
-                </div>
+                <TableSkeleton rows={Math.min(pageSize, 6)} columns={flatColumns.length} />
             ) : (
-                <>
+                <div className="relative" aria-busy={isRefreshing || undefined}>
+                    {/* Only over the rows: the search and the page buttons stay usable. */}
+                    {isRefreshing ? <RefreshOverlay /> : null}
                     <div className="hidden overflow-x-auto laptop:block">
                         <table className={twMerge('min-w-full table-auto border-collapse', tableClassName)}>
                             <thead>
@@ -1102,6 +1140,7 @@ const OrganismTable = <TRow,>({
                                                         actions={actions}
                                                         row={row}
                                                         rowIndex={index}
+                                                        busy={isRowBusy?.(row)}
                                                     />
                                                 ) : undefined
                                             }
@@ -1144,6 +1183,7 @@ const OrganismTable = <TRow,>({
                                     rowIndex={index}
                                     columns={flatColumns}
                                     actions={actions}
+                                    busy={isRowBusy?.(row)}
                                     onClickRow={onClickRow}
                                     className={getRowClassName?.(row, index)}
                                     collapsible={mobileCollapsible}
@@ -1177,19 +1217,19 @@ const OrganismTable = <TRow,>({
                             ))}
                         </div>
                     )}
+                </div>
+            )}
 
-                    {totalPages > 1 && (
-                        <TablePagination
-                            page={currentPage}
-                            totalPages={totalPages}
-                            totalRows={totalRows}
-                            pageSize={pageSize}
-                            onChange={handlePageChange}
-                            labelPrev={labelPrev}
-                            labelNext={labelNext}
-                        />
-                    )}
-                </>
+            {!isLoading && totalPages > 1 && (
+                <TablePagination
+                    page={currentPage}
+                    totalPages={totalPages}
+                    totalRows={totalRows}
+                    pageSize={pageSize}
+                    onChange={handlePageChange}
+                    labelPrev={labelPrev}
+                    labelNext={labelNext}
+                />
             )}
         </div>
     );

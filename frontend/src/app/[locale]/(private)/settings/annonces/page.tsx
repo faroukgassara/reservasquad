@@ -297,10 +297,11 @@ export default function MessagesPage() {
                             ? t('confirmAudienceAll')
                             : t('confirmAudienceSelected', { count: selected.length }),
                 })}
-                submitBtnText={publishMutation.isPending ? t('publishing') : startValue ? t('schedule') : t('publish')}
+                submitBtnText={startValue ? t('schedule') : t('publish')}
                 cancelBtnText={tCommon('cancel')}
                 onSubmit={() => publishMutation.mutate()}
                 isLoading={publishMutation.isPending}
+                loadingText={t('publishing')}
                 icon={IconComponentsEnum.info}
                 iconBgColor="bg-primary-100"
                 iconColor="text-primary-600"

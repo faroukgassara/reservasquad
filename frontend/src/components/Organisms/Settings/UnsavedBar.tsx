@@ -49,6 +49,7 @@ export default function UnsavedBar({
                                 size={EButtonSize.small}
                                 text={tCommon('save')}
                                 isLoading={isSaving}
+                                loadingText={tCommon('saving')}
                                 onClick={onSave}
                                 className="flex-1 justify-center bg-accent-500! hover:bg-accent-600! sm:flex-none"
                             />

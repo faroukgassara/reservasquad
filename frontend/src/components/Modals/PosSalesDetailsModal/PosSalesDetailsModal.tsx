@@ -115,6 +115,7 @@ export default function PosSalesDetailsModal({ session }: Readonly<PosSalesDetai
                         icon={{ name: IconComponentsEnum.printer, size: ESize.sm, color: 'text-white' }}
                         text={t('print')}
                         isLoading={printMutation.isPending}
+                        loadingText={tCommon('preparing')}
                         onClick={() => form.handleSubmit()}
                         className="flex-1"
                     />

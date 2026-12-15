@@ -67,6 +67,7 @@ export default function CreditClientFormModal({
                         size={EButtonSize.medium}
                         text={tCommon('save')}
                         isLoading={isLoading}
+                        loadingText={tCommon('saving')}
                         onClick={() => form.handleSubmit()}
                         className="flex-1"
                     />

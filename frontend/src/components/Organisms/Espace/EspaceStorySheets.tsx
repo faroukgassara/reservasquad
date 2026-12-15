@@ -2,15 +2,18 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import Spinner from '@/components/Primitives/Spinner/Spinner';
 import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Skeleton from '@/components/Primitives/Skeleton/Skeleton';
+import { ESize } from '@/Enum/Enum';
 import { fetchStoryViewers, REACTION_EMOJI, STORY_REASONS, type StoryReason } from '@/lib/story-api';
 import EspaceAvatar from './EspaceAvatar';
 import EspaceSheet, { sheetRowClass } from './EspaceSheet';
 
 interface IReportSheet {
     name: string;
-    busy: boolean;
+    /** What is being sent: a reason or "mute". Null when nothing is. */
+    busy: string | null;
     onReport: (reason: StoryReason) => void;
     onMute: () => void;
     onClose: () => void;
@@ -27,16 +30,18 @@ export function StoryReportSheet({ name, busy, onReport, onMute, onClose }: Read
                         key={reason}
                         type="button"
                         id={`story-report-${reason}`}
-                        disabled={busy}
+                        disabled={busy !== null}
                         onClick={() => onReport(reason)}
                         className={sheetRowClass}
                     >
                         {t(`reason.${reason}`)}
+                        {busy === reason ? <Spinner size={ESize.sm} color="text-primary-500" className="ms-auto" /> : null}
                     </button>
                 ))}
                 <div className="mt-2 border-t border-gray-200 pt-2">
-                    <button type="button" id="story-mute" disabled={busy} onClick={onMute} className={sheetRowClass}>
+                    <button type="button" id="story-mute" disabled={busy !== null} onClick={onMute} className={sheetRowClass}>
                         {t('mute', { name })}
+                        {busy === 'mute' ? <Spinner size={ESize.sm} color="text-primary-500" className="ms-auto" /> : null}
                     </button>
                 </div>
             </div>

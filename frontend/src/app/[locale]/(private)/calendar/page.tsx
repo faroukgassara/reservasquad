@@ -210,13 +210,13 @@ export default function CalendarPage() {
         };
     }, [anchor]);
 
-    const { data: roomsData } = useQuery({
+    const { data: roomsData, isLoading: roomsLoading } = useQuery({
         queryKey: ['rooms-options'],
         queryFn: () => fetchAllPages((page) => fetchRooms({ page, perPage: 100 })),
         staleTime: 5 * 60 * 1000,
     });
 
-    const { data: professorsData } = useQuery({
+    const { data: professorsData, isLoading: professorsLoading } = useQuery({
         queryKey: ['professors-options'],
         queryFn: () => fetchAllPages((page) => fetchProfessors({ page, perPage: 100 })),
         staleTime: 5 * 60 * 1000,
@@ -312,14 +312,15 @@ export default function CalendarPage() {
             previous?: { startAt: string; endAt: string };
         }) => updateReservation(id, body),
         onSuccess: (_result, { id, body, previous }) => {
-            queryClient.invalidateQueries({ queryKey: ['calendar'] });
+            // Returned below: the loader stays until the booking is drawn at its new time.
+            const redrawn = queryClient.invalidateQueries({ queryKey: ['calendar'] });
             queryClient.invalidateQueries({ queryKey: ['reservations'] });
             queryClient.invalidateQueries({ queryKey: ['professor-reservations'] });
             if (!previous) {
                 openToast(tCommon('success'), t('rescheduleUndone'), {
                     type: EToastType.SUCCESS,
                 });
-                return;
+                return redrawn;
             }
             const toastId = `calendar-move-${id}-${body.startAt}`;
             openToast(
@@ -340,6 +341,7 @@ export default function CalendarPage() {
                 { type: EToastType.SUCCESS, duration: 10000 },
                 toastId,
             );
+            return redrawn;
         },
         onError: (error: Error) =>
             openToast(tCommon('error'), mapReservationConflictMessage(error.message, tPay), {
@@ -809,6 +811,8 @@ export default function CalendarPage() {
                         reservation={modalState.mode === 'edit' ? modalState.reservation : null}
                         rooms={rooms}
                         professors={professors}
+                        roomsLoading={roomsLoading}
+                        professorsLoading={professorsLoading}
                         onSubmit={handleFormSubmit}
                         isLoading={createMutation.isPending || updateMutation.isPending || seriesMutation.isPending}
                         onCancelReservation={
@@ -859,7 +863,9 @@ export default function CalendarPage() {
                 subTitle={t('subtitle')}
                 mainSection={
                     <Div className="relative mx-auto space-y-6" onKeyDown={handleShortcutsKeyDown}>
-                        {(isLoading || isPlaceholderData) && fetchStatus !== 'paused' ? <AreaLoader /> : null}
+                        {rescheduleMutation.isPending || ((isLoading || isPlaceholderData) && fetchStatus !== 'paused') ? (
+                            <AreaLoader />
+                        ) : null}
                         <CalendarToolbar
                             labels={{
                                 today: t('today'),
@@ -940,6 +946,8 @@ export default function CalendarPage() {
                             onExport={() => {
                                 void handleExportPdf();
                             }}
+                            roomsLoading={roomsLoading}
+                            professorsLoading={professorsLoading}
                             onFindRoom={
                                 canManage
                                     ? () => {

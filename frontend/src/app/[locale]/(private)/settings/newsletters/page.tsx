@@ -68,7 +68,7 @@ export default function PosNewslettersPage() {
     const debouncedSearch = useDebouncedValue(search.trim());
     const [deletingId, setDeletingId] = useState<string | null>(null);
 
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isPlaceholderData } = useQuery({
         queryKey: ['newsletters', page, debouncedSearch, statusFilter],
         placeholderData: keepPreviousData,
         queryFn: () =>
@@ -305,6 +305,7 @@ export default function PosNewslettersPage() {
                             }}
                             placeholder={t('searchPlaceholder')}
                             isLoading={isLoading}
+                            isRefreshing={isPlaceholderData}
                             emptyMessage={t('empty')}
                             page={page}
                             totalRows={data?.meta?.total ?? 0}

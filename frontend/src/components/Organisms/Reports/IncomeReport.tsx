@@ -59,6 +59,7 @@ export default function IncomeReport({
     onScopeChange,
 }: IIncomeReport) {
     const t = useTranslations('dashboard');
+    const tCommon = useTranslations('common');
     const tReports = useTranslations('reports');
     const tIncome = useTranslations('admin.dailyIncome');
     const locale = useLocale();
@@ -255,6 +256,7 @@ export default function IncomeReport({
                         type={EButtonType.secondary}
                         onClick={handleExportPdf}
                         isLoading={isExporting}
+                        loadingText={tCommon('preparing')}
                         disabled={isLoading}
                     />
                 }

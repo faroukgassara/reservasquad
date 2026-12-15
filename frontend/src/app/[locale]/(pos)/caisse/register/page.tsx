@@ -98,6 +98,7 @@ function PosRegister({
     const [lastOrder, setLastOrder] = useState<PosOrderDetail | null>(null);
     const [creditSale, setCreditSale] = useState<CreditSale | null>(null);
     const [collectClientId, setCollectClientId] = useState<string | null>(null);
+    const [connectingAfficheur, setConnectingAfficheur] = useState(false);
     const [saleOrderLoading, setSaleOrderLoading] = useState(false);
     const [afficheurConnected, setAfficheurConnected] = useState(() => isAfficheurConnected());
 
@@ -349,6 +350,7 @@ function PosRegister({
     }, [afficheurConnected, cart.total]);
 
     const handleConnectAfficheur = async () => {
+        setConnectingAfficheur(true);
         try {
             await connecterAfficheur();
             setAfficheurConnected(true);
@@ -363,6 +365,8 @@ function PosRegister({
             openToast(tCommon('error'), t('afficheurConnectFailed', { message: detail }), {
                 type: EToastType.ERROR,
             });
+        } finally {
+            setConnectingAfficheur(false);
         }
     };
 
@@ -679,6 +683,7 @@ function PosRegister({
                 onCloseSession={() => closeModal.openModal()}
                 onConnectAfficheur={() => void handleConnectAfficheur()}
                 afficheurConnected={afficheurConnected}
+                connectingAfficheur={connectingAfficheur}
                 scanner={screen === 'products' ? (scanBusy ? 'busy' : 'ready') : undefined}
             />
             <Div className="flex min-h-0 flex-1 flex-col">{renderBody()}</Div>

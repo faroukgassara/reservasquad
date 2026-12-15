@@ -85,6 +85,7 @@ const TemplateForgotPassword: React.FC<ITemplateForgotPassword> = ({
                             iconPosition="right"
                             className="h-11 w-full justify-center rounded-xl font-medium rtl:[&_svg]:-scale-x-100"
                             isLoading={isSubmitting}
+                            loadingText={t('common.sending')}
                             text={t('auth.send')}
                         />
                     )}

@@ -6,12 +6,13 @@ import { useSession } from 'next-auth/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
+import { useToast } from '@/contexts/ToastContext';
 import Div from '@/components/Primitives/Div/Div';
 import Tooltip from '@/components/Primitives/Tooltip/Tooltip';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
-import { ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
+import { ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { useNotificationInbox } from '@/hooks/useNotificationInbox';
 import { useNotificationText } from '@/hooks/useNotificationText';
 import {
@@ -56,6 +57,8 @@ export default function NotificationBell() {
     const isStaff = STAFF_ROLES.has(session?.user?.role ?? '');
     const queryClient = useQueryClient();
     const toText = useNotificationText();
+    const tCommon = useTranslations('common');
+    const { openToast } = useToast();
     const [open, setOpen] = useState(false);
     const [panelStyle, setPanelStyle] = useState<CSSProperties>({});
     const buttonRef = useRef<HTMLButtonElement>(null);
@@ -69,9 +72,13 @@ export default function NotificationBell() {
         pollMs: 20_000,
     });
 
-    const refresh = () => void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    const refresh = () => queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     const readOne = useMutation({ mutationFn: markNotificationRead, onSuccess: refresh });
-    const readAll = useMutation({ mutationFn: markAllNotificationsRead, onSuccess: refresh });
+    const readAll = useMutation({
+        mutationFn: markAllNotificationsRead,
+        onSuccess: refresh,
+        onError: (error: Error) => openToast(tCommon('error'), error.message, { type: EToastType.ERROR }),
+    });
 
     const placePanel = () => {
         const button = buttonRef.current;
@@ -181,9 +188,12 @@ export default function NotificationBell() {
                           {unread > 0 ? (
                               <button
                                   type="button"
+                                  disabled={readAll.isPending}
+                                  aria-busy={readAll.isPending || undefined}
                                   onClick={() => readAll.mutate()}
-                                  className="min-h-11 shrink-0 cursor-pointer rounded-md px-2 transition-colors hover:bg-gray-50 sm:min-h-0 sm:py-1"
+                                  className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2 transition-colors hover:bg-gray-50 disabled:cursor-default disabled:opacity-60 sm:min-h-0 sm:py-1"
                               >
+                                  {readAll.isPending ? <Spinner size={ESize.xs} color="text-primary-600" /> : null}
                                   <Label variant={EVariantLabel.caption} color="text-primary-600" className="font-semibold">
                                       {t('markAllRead')}
                                   </Label>

@@ -21,6 +21,7 @@ export interface IReservationsFilter {
     allValue: string;
     onChange: (value: string) => void;
     searchable?: boolean;
+    isLoading?: boolean;
 }
 
 export interface IReservationsOverview {
@@ -109,6 +110,7 @@ export default function ReservationsOverview({
                         options={filter.options}
                         value={filter.value}
                         searchable={filter.searchable}
+                        isLoading={filter.isLoading}
                         onChange={(value) => {
                             if (typeof value === 'string') filter.onChange(value);
                         }}

@@ -87,6 +87,7 @@ export default function ProfessorPasswordModal({
                         size={EButtonSize.medium}
                         text={tCommon('save')}
                         isLoading={isLoading}
+                        loadingText={tCommon('saving')}
                         onClick={handleSubmit}
                         className="flex-1"
                     />

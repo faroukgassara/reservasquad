@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
+import Spinner from '@/components/Primitives/Spinner/Spinner';
 import Button from '@/components/Primitives/Button/Button';
 import IconButton from '@/components/Primitives/IconButton/IconButton';
 import Input from '@/components/Primitives/Input/Input';
@@ -158,6 +159,8 @@ export interface ScheduleDraft extends ScheduleInput {
 interface IOpeningScheduleEditor {
     initial: ScheduleDraft;
     saving: boolean;
+    /** Counting the days that use it, before the delete question. */
+    deleting?: boolean;
     onSave: (draft: ScheduleDraft) => void;
     onCancel: () => void;
     onDelete?: () => void;
@@ -165,7 +168,7 @@ interface IOpeningScheduleEditor {
 }
 
 /** Name, color and weekly hours of one schedule. */
-export default function OpeningScheduleEditor({ initial, saving, onSave, onCancel, onDelete, onDirtyChange }: Readonly<IOpeningScheduleEditor>) {
+export default function OpeningScheduleEditor({ initial, saving, deleting = false, onSave, onCancel, onDelete, onDirtyChange }: Readonly<IOpeningScheduleEditor>) {
     const t = useTranslations('settings.hours');
     const tCommon = useTranslations('common');
     const [draft, setDraft] = useState<ScheduleDraft>(() => ({ ...initial, week: cloneWeek(initial.week) }));
@@ -236,6 +239,7 @@ export default function OpeningScheduleEditor({ initial, saving, onSave, onCance
                     text={tCommon('save')}
                     size={EButtonSize.small}
                     isLoading={saving}
+                    loadingText={tCommon('saving')}
                     disabled={saving}
                 />
                 <Button
@@ -250,9 +254,12 @@ export default function OpeningScheduleEditor({ initial, saving, onSave, onCance
                     <button
                         id={`${idPrefix}-delete`}
                         type="button"
-                        className="ms-auto inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-semibold text-danger-600 hover:bg-danger-25"
+                        className="ms-auto inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-danger-600 hover:bg-danger-25 disabled:opacity-60"
+                        disabled={deleting || saving}
+                        aria-busy={deleting || undefined}
                         onClick={onDelete}
                     >
+                        {deleting ? <Spinner size={ESize.xs} color="text-danger-600" /> : null}
                         {tCommon('delete')}
                     </button>
                 ) : null}

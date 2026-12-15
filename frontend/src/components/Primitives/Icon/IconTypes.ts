@@ -42,6 +42,7 @@ import Scissors from "@/assets/icons/scissors.svg";
 import PenNib from "@/assets/icons/pen-nib.svg";
 import GraduationCap from "@/assets/icons/graduation-cap.svg";
 import Teacher from "@/assets/icons/teacher.svg";
+import QrCode from "@/assets/icons/qr-code.svg";
 import Printer from "@/assets/icons/printer.svg";
 import Gift from "@/assets/icons/gift.svg";
 import Truck from "@/assets/icons/truck.svg";
@@ -121,6 +122,7 @@ export const iconComponents: Record<string, FC<SVGProps<SVGSVGElement>>> = {
     penNib: PenNib,
     graduationCap: GraduationCap,
     teacher: Teacher,
+    qrCode: QrCode,
     printer: Printer,
     gift: Gift,
     truck: Truck,

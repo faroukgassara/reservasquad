@@ -68,7 +68,7 @@ export default function CreditFormModal({
   const tCommon = useTranslations('common')
   const { closeModal } = useCurrentModal()
 
-  const { data: products = [], isError, refetch } = useQuery({
+  const { data: products = [], isLoading: productsLoading, isError, refetch } = useQuery({
     queryKey: ['pos-products-available'],
     queryFn: fetchAvailablePosProducts,
   })
@@ -164,6 +164,7 @@ export default function CreditFormModal({
                 label={t('product')}
                 placeholder={t('pickProduct')}
                 options={productOptions}
+                isLoading={productsLoading}
                 value={state.value}
                 onChange={(value) => handleChange(String(value))}
                 searchable
@@ -242,6 +243,7 @@ export default function CreditFormModal({
             size={EButtonSize.medium}
             text={tCommon('save')}
             isLoading={isLoading}
+            loadingText={tCommon('saving')}
             onClick={() => form.handleSubmit()}
             className="flex-1"
           />

@@ -5,11 +5,12 @@ import { createPortal } from 'react-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
+import { useToast } from '@/contexts/ToastContext';
 import Div from '@/components/Primitives/Div/Div';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
-import { ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
+import { ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { STUDENT_INBOX_QUERY_KEY, useStudentInbox } from '@/hooks/useStudentInbox';
 import { formatDateTimeNumeric } from '@/lib/date-utils';
 import { useRouter } from '@/i18n/navigation';
@@ -42,6 +43,7 @@ export default function EspaceNotificationBell({ tone = 'default' }: Readonly<Es
     const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
     const router = useRouter();
     const queryClient = useQueryClient();
+    const { openToast } = useToast();
     const [open, setOpen] = useState(false);
     const [panelStyle, setPanelStyle] = useState<CSSProperties>({});
     const buttonRef = useRef<HTMLButtonElement>(null);
@@ -50,9 +52,13 @@ export default function EspaceNotificationBell({ tone = 'default' }: Readonly<Es
     const { items, unread, isLoading, isError, refetch, isFetching, isFetchingMore, onScroll } =
         useStudentInbox(open);
 
-    const refresh = () => void queryClient.invalidateQueries({ queryKey: STUDENT_INBOX_QUERY_KEY });
+    const refresh = () => queryClient.invalidateQueries({ queryKey: STUDENT_INBOX_QUERY_KEY });
     const readOne = useMutation({ mutationFn: markStudentNotificationRead, onSuccess: refresh });
-    const readAll = useMutation({ mutationFn: markAllStudentNotificationsRead, onSuccess: refresh });
+    const readAll = useMutation({
+        mutationFn: markAllStudentNotificationsRead,
+        onSuccess: refresh,
+        onError: (error: Error) => openToast(tCommon('error'), error.message, { type: EToastType.ERROR }),
+    });
 
     const placePanel = () => {
         const button = buttonRef.current;
@@ -180,9 +186,12 @@ export default function EspaceNotificationBell({ tone = 'default' }: Readonly<Es
                           {unread > 0 ? (
                               <button
                                   type="button"
+                                  disabled={readAll.isPending}
+                                  aria-busy={readAll.isPending || undefined}
                                   onClick={() => readAll.mutate()}
-                                  className="min-h-11 shrink-0 cursor-pointer rounded-md px-2 transition-colors hover:bg-gray-50 sm:min-h-0 sm:py-1"
+                                  className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2 transition-colors hover:bg-gray-50 disabled:cursor-default disabled:opacity-60 sm:min-h-0 sm:py-1"
                               >
+                                  {readAll.isPending ? <Spinner size={ESize.xs} color="text-primary-600" /> : null}
                                   <Label variant={EVariantLabel.caption} color="text-primary-600" className="font-semibold">
                                       {t('markAllRead')}
                                   </Label>

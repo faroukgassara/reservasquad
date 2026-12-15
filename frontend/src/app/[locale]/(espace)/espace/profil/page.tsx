@@ -90,6 +90,7 @@ export default function EspaceProfilPage() {
         queryFn: fetchStudentMe,
     });
 
+    const [leaving, setLeaving] = useState(false);
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
     const [email, setEmail] = useState('');
@@ -404,6 +405,7 @@ export default function EspaceProfilPage() {
                         text={t('profil.saveInfo')}
                         className="mt-4 w-full justify-center tablet:w-auto"
                         isLoading={profileMutation.isPending}
+                        loadingText={tCommon('saving')}
                     />
                 </form>
 
@@ -480,6 +482,7 @@ export default function EspaceProfilPage() {
                         text={t('profil.savePassword')}
                         className="mt-4 w-full justify-center tablet:w-auto"
                         isLoading={passwordMutation.isPending}
+                        loadingText={tCommon('saving')}
                     />
                     </form>
                 </Div>
@@ -511,7 +514,12 @@ export default function EspaceProfilPage() {
                     type={EButtonType.secondary}
                     text={t('profil.signOut')}
                     className="mt-8 w-full justify-center tablet:w-auto"
-                    onClick={() => void signOutStudent()}
+                    isLoading={leaving}
+                    loadingText={tCommon('signingOut')}
+                    onClick={() => {
+                        setLeaving(true);
+                        void signOutStudent().catch(() => setLeaving(false));
+                    }}
                 />
             </Div>
         </Div>

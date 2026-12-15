@@ -89,6 +89,7 @@ export default function EspaceStoryComposer({ photo, onClose, onPosted }: Readon
                         type={EButtonType.primary}
                         text={t('publish')}
                         isLoading={post.isPending}
+                        loadingText={tCommon('sending')}
                         disabled={post.isPending}
                         onClick={() => post.mutate()}
                         className="min-h-11"

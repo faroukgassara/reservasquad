@@ -352,6 +352,7 @@ export default function ReservationReport({
                         type={EButtonType.secondary}
                         onClick={handleExportPdf}
                         isLoading={isExporting}
+                        loadingText={tCommon('preparing')}
                         disabled={isLoading || !hasTrend}
                     />
                 }

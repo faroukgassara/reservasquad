@@ -21,6 +21,7 @@ function isKnownReason(reason: string): reason is KnownReason {
 
 export default function EspacePointsHistory() {
     const t = useTranslations('espace');
+    const tCommon = useTranslations('common');
     const formatPoints = useFormatPoints();
     const historyQuery = useInfiniteQuery({
         queryKey: ['student-points-history'],
@@ -144,6 +145,7 @@ export default function EspacePointsHistory() {
                     type={EButtonType.secondary}
                     text={t('classement.historyMore')}
                     isLoading={historyQuery.isFetchingNextPage}
+                    loadingText={tCommon('loading')}
                     onClick={() => void historyQuery.fetchNextPage()}
                 />
             </Div>

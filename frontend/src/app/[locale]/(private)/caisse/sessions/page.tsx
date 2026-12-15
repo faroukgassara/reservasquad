@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
 import OrganismTable from '@/components/Organisms/OrganismTable/OrganismTable';
@@ -41,8 +41,9 @@ export default function PosSessionsPage() {
         }
     }, [status, isAdmin, router]);
 
-    const { data, isLoading, isError, refetch } = useQuery({
+    const { data, isLoading, isPlaceholderData, isError, refetch } = useQuery({
         queryKey: ['pos-sessions', page, range, sortOrder],
+        placeholderData: keepPreviousData,
         queryFn: () => fetchPosSessions({ page, perPage: 10, ...timeRangeParams(range), sortOrder }),
         enabled: isAdmin,
     });
@@ -225,6 +226,7 @@ export default function PosSessionsPage() {
                                 pageSize={10}
                                 searchable={false}
                                 isLoading={isLoading}
+                                isRefreshing={isPlaceholderData}
                                 emptyMessage={t('sessions.empty')}
                                 page={page}
                                 totalRows={data?.meta?.total ?? 0}

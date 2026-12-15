@@ -1,13 +1,15 @@
 'use client'
 
 import { useState } from 'react';
+import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { EToggleSize } from '@/Enum/Enum';
 import { IToggle } from '@/interfaces/IPrimitives/IToggle/IToggle';
 
 const Toggle = ({
   checked = false,
   onChange,
-  disabled = false,
+  disabled: isDisabled = false,
+  isLoading = false,
   size = EToggleSize.md,
   variant = 'rounded',
   id,
@@ -20,6 +22,13 @@ const Toggle = ({
     setPrevChecked(checked);
     setIsChecked(checked);
   }
+  const [wasLoading, setWasLoading] = useState(isLoading);
+  if (wasLoading !== isLoading) {
+    setWasLoading(isLoading);
+    // Once saving is over, show the saved value: a failed change goes back.
+    if (!isLoading) setIsChecked(checked);
+  }
+  const disabled = isDisabled || isLoading;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (disabled) return;
@@ -67,6 +76,7 @@ const Toggle = ({
         checked={isChecked}
         onChange={handleChange}
         disabled={disabled}
+        aria-busy={isLoading || undefined}
         className="peer sr-only"
       />
 
@@ -84,7 +94,7 @@ const Toggle = ({
 
         <span
           className={`
-            absolute start-0.5 top-0.5
+            absolute start-0.5 top-0.5 flex items-center justify-center
             bg-on-brand
             transition-transform duration-200 ease-in-out
             shadow-sm
@@ -92,7 +102,9 @@ const Toggle = ({
             ${variant === 'rounded' ? 'rounded-full' : 'rounded'}
             ${isChecked ? sizeConfig.translate : 'translate-x-0'}
           `}
-        />
+        >
+          {isLoading ? <Spinner size="size-3" color="text-primary-600" /> : null}
+        </span>
       </span>
     </label>
   );

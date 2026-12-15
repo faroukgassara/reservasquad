@@ -138,6 +138,7 @@ const TemplateLogin: React.FC<ITemplateLogin & { errorMessage?: string | null }>
                                     size={EButtonSize.medium}
                                     className="h-11 w-full justify-center rounded-xl"
                                     isLoading={isSubmitting}
+                                    loadingText={t('common.signingIn')}
                                     text={t('auth.signIn')}
                                 />
                             )}

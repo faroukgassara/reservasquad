@@ -1,6 +1,7 @@
 import type { MouseEvent } from 'react';
 import { twMerge } from 'tailwind-merge';
 import Icon from '@/components/Primitives/Icon/Icon';
+import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { ESize, IconComponentsEnum } from '@/Enum/Enum';
 import type { ELabelColor } from '@/theme/labelColors';
 
@@ -15,6 +16,7 @@ export interface IIconButtonProps {
     className?: string;
     iconClassName?: string;
     disabled?: boolean;
+    isLoading?: boolean;
 }
 
 /** An icon that does something: a real button, 44px on phones. */
@@ -28,6 +30,7 @@ export default function IconButton({
     className,
     iconClassName,
     disabled,
+    isLoading = false,
 }: Readonly<IIconButtonProps>) {
     return (
         <button
@@ -35,7 +38,8 @@ export default function IconButton({
             id={id}
             aria-label={label}
             title={label}
-            disabled={disabled}
+            disabled={disabled || isLoading}
+            aria-busy={isLoading || undefined}
             onClick={onClick}
             className={twMerge(
                 'inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-gray-100 sm:size-9',
@@ -44,7 +48,11 @@ export default function IconButton({
                 className,
             )}
         >
-            <Icon name={icon} size={size} color={color} className={iconClassName} />
+            {isLoading ? (
+                <Spinner size={size} color={color} />
+            ) : (
+                <Icon name={icon} size={size} color={color} className={iconClassName} />
+            )}
         </button>
     );
 }

@@ -380,6 +380,8 @@ interface ReservationFormModalProps {
     reservation?: ReservationRecord | null;
     rooms: RoomRecord[];
     professors: ProfessorRecord[];
+    roomsLoading?: boolean;
+    professorsLoading?: boolean;
     onSubmit: (values: ReservationFormValues) => Promise<void>;
     isLoading?: boolean;
     /** Prefills the create form (e.g. when created from a calendar day click). Local `YYYY-MM-DDTHH:mm` format. */
@@ -399,6 +401,8 @@ export default function ReservationFormModal({
     reservation,
     rooms,
     professors,
+    roomsLoading,
+    professorsLoading,
     onSubmit,
     isLoading = false,
     defaultStartAt,
@@ -576,6 +580,7 @@ export default function ReservationFormModal({
                                                 required
                                                 searchable
                                                 options={professorOptions}
+                                                isLoading={professorsLoading}
                                                 value={state.value}
                                                 onChange={(value) => {
                                                     if (typeof value === 'string') {
@@ -622,6 +627,7 @@ export default function ReservationFormModal({
                                                 label={t('room')}
                                                 required
                                                 options={roomOptions}
+                                                isLoading={roomsLoading}
                                                 value={state.value}
                                                 onChange={(value) => {
                                                     if (typeof value === 'string') handleChange(value);
@@ -1189,6 +1195,7 @@ export default function ReservationFormModal({
                                     size={EButtonSize.small}
                                     text={t('deleteSeriesFuture')}
                                     isLoading={isDeletingSeries}
+                                    loadingText={tCommon('processing')}
                                     onClick={() => guard(onDeleteSeriesFuture)}
                                 />
                             ) : null}
@@ -1229,6 +1236,7 @@ export default function ReservationFormModal({
                         size={EButtonSize.medium}
                         text={tCommon('save')}
                         isLoading={isLoading}
+                        loadingText={tCommon('saving')}
                         onClick={handleFormSubmit}
                         className="flex-1"
                     />

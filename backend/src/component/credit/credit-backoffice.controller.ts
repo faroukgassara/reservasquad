@@ -58,7 +58,11 @@ const CLIENT_LIST_SORTING_OPTIONS: SortingDecoratorOptions = {
   allowedFields: [...CLIENT_SORTING_OPTIONS.allowedFields, 'remaining'],
 };
 
-const CLIENT_SEARCH_FIELDS = ['firstName', 'lastName', 'phone', 'email', 'cin', 'taxId'];
+// The student account's email can differ from the one on the client's card.
+const CLIENT_SEARCH = {
+  fields: ['firstName', 'lastName', 'phone', 'email', 'cin', 'taxId', 'user.email'],
+  byWords: true,
+};
 
 @swagger.ApiTags('credit-backoffice')
 @Controller('backoffice/credit')
@@ -113,13 +117,13 @@ export class CreditBackofficeController {
   @swagger.ApiOperation({ summary: 'List credit clients with their balance' })
   @ApiPaginationQuery({ defaultPage: 1, defaultPerPage: 10, maxPerPage: 100 })
   @ApiSortingQuery(CLIENT_LIST_SORTING_OPTIONS)
-  @ApiSearchQuery({ fields: CLIENT_SEARCH_FIELDS })
+  @ApiSearchQuery(CLIENT_SEARCH)
   async listClients(
     @Res() res: Response,
     @PaginationQuery({ defaultPage: 1, defaultPerPage: 10, maxPerPage: 100 })
     pagination: PaginationData,
     @SortingQuery(CLIENT_LIST_SORTING_OPTIONS) orderBy: Record<string, unknown>[],
-    @SearchQuery({ fields: CLIENT_SEARCH_FIELDS }) search: object,
+    @SearchQuery(CLIENT_SEARCH) search: object,
     @Query('filter') filter?: string,
   ) {
     try {
@@ -157,13 +161,13 @@ export class CreditBackofficeController {
   @swagger.ApiOperation({ summary: 'List soft-deleted credit clients' })
   @ApiPaginationQuery({ defaultPage: 1, defaultPerPage: 10, maxPerPage: 100 })
   @ApiSortingQuery(CLIENT_SORTING_OPTIONS)
-  @ApiSearchQuery({ fields: CLIENT_SEARCH_FIELDS })
+  @ApiSearchQuery(CLIENT_SEARCH)
   async listDeletedClients(
     @Res() res: Response,
     @PaginationQuery({ defaultPage: 1, defaultPerPage: 10, maxPerPage: 100 })
     pagination: PaginationData,
     @SortingQuery(CLIENT_SORTING_OPTIONS) orderBy: Record<string, unknown>[],
-    @SearchQuery({ fields: CLIENT_SEARCH_FIELDS }) search: object,
+    @SearchQuery(CLIENT_SEARCH) search: object,
   ) {
     try {
       const data = await this.creditService.listDeletedClients(

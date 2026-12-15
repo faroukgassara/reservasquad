@@ -7,6 +7,7 @@ import Label from '../Label/Label';
 import IDropdown, { IDropdownOption } from '@/interfaces/IPrimitives/IDropdown/IDropdown';
 import Badge from '@/components/Primitives/Badge/Badge';
 import Icon from '../Icon/Icon';
+import Spinner from '../Spinner/Spinner';
 import Input from '@/components/Primitives/Input/Input';
 import { useFloatingPopover } from '@/components/Primitives/DatePicker/useFloatingPopover';
 import { INPUT_SIZES, INPUT_STATUS_FIELD, INPUT_STATUS_ICON_COLOR, INPUT_STATUS_HINT_COLOR } from '@/common/Data/Data';
@@ -160,6 +161,7 @@ const Dropdown = ({
     size = EInputSize.medium,
     hintText,
     disabled,
+    isLoading = false,
     className,
     placeholder,
     containerClassName,
@@ -326,6 +328,7 @@ const Dropdown = ({
         id: fieldId,
         disabled,
         'aria-haspopup': 'listbox' as const,
+        'aria-busy': isLoading || undefined,
         'aria-expanded': isOpen,
         'aria-controls': isOpen ? listId : undefined,
         onClick: () => (isOpen ? close(false) : open()),
@@ -341,12 +344,20 @@ const Dropdown = ({
                     size={sizeConfig.iconSize}
                 />
             )}
-            <Icon
-                name={isOpen ? IconComponentsEnum.chevronUp : IconComponentsEnum.chevronDown}
-                color={iconColor}
-                className={twMerge('pointer-events-none absolute top-1/2 -translate-y-1/2', sizeConfig.iconRight)}
-                size={sizeConfig.iconSize}
-            />
+            {isLoading ? (
+                <Spinner
+                    color={iconColor}
+                    className={twMerge('pointer-events-none absolute top-1/2 -translate-y-1/2', sizeConfig.iconRight)}
+                    size={sizeConfig.iconSize}
+                />
+            ) : (
+                <Icon
+                    name={isOpen ? IconComponentsEnum.chevronUp : IconComponentsEnum.chevronDown}
+                    color={iconColor}
+                    className={twMerge('pointer-events-none absolute top-1/2 -translate-y-1/2', sizeConfig.iconRight)}
+                    size={sizeConfig.iconSize}
+                />
+            )}
         </>
     );
     const padding = getTriggerHorizontalPadding(size, Boolean(leftIcon));
@@ -449,11 +460,14 @@ const Dropdown = ({
                                 />
                             ))}
                         </div>
-                        {visibleOptions.length === 0 && (
-                            <div className="px-3 py-3 text-sm text-gray-400">
-                                {search
-                                    ? tCommon('noResults')
-                                    : tCommon(hideSelected && options.length > 0 ? 'allSelected' : 'noOptions')}
+                        {(isLoading || visibleOptions.length === 0) && (
+                            <div role={isLoading ? 'status' : undefined} className="flex items-center gap-2 px-3 py-3 text-sm text-gray-400">
+                                {isLoading ? <Spinner size={ESize.xs} color="text-primary-500" /> : null}
+                                {isLoading
+                                    ? tCommon('loading')
+                                    : search
+                                      ? tCommon('noResults')
+                                      : tCommon(hideSelected && options.length > 0 ? 'allSelected' : 'noOptions')}
                             </div>
                         )}
                     </div>,

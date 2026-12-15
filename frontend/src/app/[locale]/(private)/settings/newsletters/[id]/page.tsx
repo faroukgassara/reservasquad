@@ -494,6 +494,7 @@ export default function PosNewsletterDetailPage() {
                                 text={t('sendTest')}
                                 disabled={!testEmail.trim() || !testEmail.includes('@') || testMutation.isPending}
                                 isLoading={testMutation.isPending}
+                                loadingText={tCommon('sending')}
                                 onClick={async () => {
                                     const draft = await readDraft();
                                     if (draft) testMutation.mutate({ draft, email: testEmail.trim() });
@@ -550,6 +551,7 @@ export default function PosNewsletterDetailPage() {
                                 size={EButtonSize.medium}
                                 text={t('saveDraft')}
                                 isLoading={createMutation.isPending || updateMutation.isPending}
+                                loadingText={tCommon('saving')}
                                 onClick={() => form.handleSubmit()}
                             />
                         </Div>

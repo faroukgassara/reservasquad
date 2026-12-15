@@ -26,6 +26,7 @@ import { navigateHomeForRole, waitForSessionRole } from '@/lib/session-home';
 
 export default function EspaceJoinPage() {
     const t = useTranslations();
+    const tCommon = useTranslations('common');
     const tJoin = useTranslations('espace.join');
     const params = useParams();
     const token = typeof params.token === 'string' ? params.token : '';
@@ -213,6 +214,7 @@ export default function EspaceJoinPage() {
                                     className="mt-6 h-11 w-full justify-center rounded-xl"
                                     text={tJoin('resend')}
                                     isLoading={submitting}
+                                    loadingText={tCommon('sending')}
                                     onClick={() => void handleResend()}
                                 />
                                 <Link href={Routes.Espace.login} className="mt-4 font-semibold text-primary-600">
@@ -304,6 +306,7 @@ export default function EspaceJoinPage() {
                                         className="h-11 w-full justify-center rounded-xl"
                                         text={tJoin('submit')}
                                         isLoading={submitting}
+                                        loadingText={tCommon('processing')}
                                     />
                                 </form>
                             </>

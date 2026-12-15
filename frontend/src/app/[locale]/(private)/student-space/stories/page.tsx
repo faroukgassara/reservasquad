@@ -15,6 +15,7 @@ import CentreStoryForm from '@/components/Organisms/Stories/CentreStoryForm';
 import { storyErrorKey } from '@/components/Organisms/Stories/storyText';
 import Button from '@/components/Primitives/Button/Button';
 import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
+import RefreshOverlay from '@/components/Primitives/RefreshOverlay/RefreshOverlay';
 import Skeleton from '@/components/Primitives/Skeleton/Skeleton';
 import Tabs from '@/components/Primitives/Tabs/Tabs';
 import Toggle from '@/components/Primitives/Toggle/Toggle';
@@ -114,23 +115,25 @@ export default function StoriesAdminPage() {
     const refresh = () => queryClient.invalidateQueries({ queryKey: ADMIN_STORIES_QUERY_KEY });
 
     const act = useMutation({
-        mutationFn: ({ run }: { run: () => Promise<unknown>; done: string }) => run(),
+        mutationFn: ({ run }: { run: () => Promise<unknown>; done: string; target: string }) => run(),
         onSuccess: (_, { done }) => openToast(tCommon('success'), done, { type: EToastType.SUCCESS }),
         onError: (error) => openToast(tCommon('error'), tStories(storyErrorKey(error)), { type: EToastType.ERROR }),
         onSettled: () => {
             setConfirm(null);
-            void refresh();
+            // Awaited: the buttons stay locked until the list is up to date.
+            return refresh();
         },
     });
 
     if (!isAdmin) return null;
 
     const open = summary.data?.studentsCanPost ?? true;
-    const switchStories = (value: boolean) => act.mutate({ run: () => setStoriesOpen(value), done: t('saved') });
-    const block = ({ authorClientId, authorBlocked }: AdminStory) =>
+    const switchStories = (value: boolean) => act.mutate({ run: () => setStoriesOpen(value), done: t('saved'), target: 'open' });
+    const block = ({ id, authorClientId, authorBlocked }: AdminStory) =>
         act.mutate({
             run: () => setStoryAuthorBlocked(authorClientId ?? '', !authorBlocked),
             done: authorBlocked ? t('unblocked') : t('blocked'),
+            target: `block-${id}`,
         });
     const count = (label: string, value?: number) => (value === undefined ? label : `${label} (${value})`);
     const emptyText = { live: t('emptyLive'), reported: t('emptyReported'), ended: t('emptyEnded') }[show];
@@ -175,6 +178,7 @@ export default function StoriesAdminPage() {
                                 label={t('studentsCanPost')}
                                 checked={open}
                                 disabled={!summary.data || act.isPending}
+                                isLoading={act.isPending && act.variables.target === 'open'}
                                 onChange={(value) => (value ? switchStories(true) : setConfirm({ kind: 'close' }))}
                             />
                         </div>
@@ -194,6 +198,8 @@ export default function StoriesAdminPage() {
                             {emptyText}
                         </p>
                     ) : (
+                        <div className="relative">
+                        {list.isPlaceholderData ? <RefreshOverlay /> : null}
                         <ul className="grid gap-4 laptop:grid-cols-2 desktop:grid-cols-3">
                             {list.data.data.map((story) => (
                                 <AdminStoryCard
@@ -201,13 +207,15 @@ export default function StoriesAdminPage() {
                                     story={story}
                                     now={list.dataUpdatedAt}
                                     busy={act.isPending}
+                                    running={act.isPending ? act.variables.target : undefined}
                                     onEnlarge={() => setLarge(story)}
-                                    onKeep={() => act.mutate({ run: () => restoreStory(story.id), done: t('kept') })}
+                                    onKeep={() => act.mutate({ run: () => restoreStory(story.id), done: t('kept'), target: `keep-${story.id}` })}
                                     onRemove={() => setConfirm({ kind: 'remove', story })}
                                     onBlock={() => (story.authorBlocked ? block(story) : setConfirm({ kind: 'block', story }))}
                                 />
                             ))}
                         </ul>
+                        </div>
                     )}
                     {!onMessages && list.data && list.data.meta.total > PER_PAGE ? (
                         <PosPagination
@@ -238,7 +246,7 @@ export default function StoriesAdminPage() {
                             submitBtnText={t('remove')}
                             isLoading={act.isPending}
                             onCancel={() => setConfirm(null)}
-                            onSubmit={() => act.mutate({ run: () => removeStory(confirm.story.id), done: t('removed') })}
+                            onSubmit={() => act.mutate({ run: () => removeStory(confirm.story.id), done: t('removed'), target: `remove-${confirm.story.id}` })}
                         />
                     ) : null}
                     {confirm?.kind === 'block' ? (

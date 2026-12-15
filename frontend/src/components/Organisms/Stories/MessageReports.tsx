@@ -55,21 +55,24 @@ export default function MessageReports() {
         },
     });
     const act = useMutation({
-        mutationFn: ({ run }: { run: () => Promise<unknown>; done: string }) => run(),
+        mutationFn: ({ run }: { run: () => Promise<unknown>; done: string; target: string }) => run(),
         onSuccess: (_, { done }) => openToast(tCommon('success'), done, { type: EToastType.SUCCESS }),
         onError: fail,
         onSettled: () => {
             setConfirm(null);
-            void refresh();
+            // Awaited: the buttons stay locked until the list is up to date.
+            return refresh();
         },
     });
 
     const open = summary.data?.open ?? true;
-    const switchMessages = (value: boolean) => act.mutate({ run: () => setMessagesOpen(value), done: t('saved') });
-    const block = ({ senderClientId, senderBlocked }: MessageReport) =>
+    const switchMessages = (value: boolean) => act.mutate({ run: () => setMessagesOpen(value), done: t('saved'), target: 'open' });
+    const busyWith = (target: string) => act.isPending && act.variables.target === target;
+    const block = ({ id, senderClientId, senderBlocked }: MessageReport) =>
         act.mutate({
             run: () => setMessageAuthorBlocked(senderClientId, !senderBlocked),
             done: senderBlocked ? t('unblocked') : t('blocked'),
+            target: `block-${id}`,
         });
 
     return (
@@ -86,6 +89,7 @@ export default function MessageReports() {
                     label={t('open')}
                     checked={open}
                     disabled={!summary.data || act.isPending}
+                    isLoading={busyWith('open')}
                     onChange={(value) => (value ? switchMessages(true) : setConfirm({ kind: 'close' }))}
                 />
             </div>
@@ -143,6 +147,8 @@ export default function MessageReports() {
                                         size={EButtonSize.small}
                                         text={t('read')}
                                         disabled={openReport.isPending}
+                                        isLoading={openReport.isPending && openReport.variables === report.id}
+                                        loadingText={tCommon('loading')}
                                         onClick={() => openReport.mutate(report.id)}
                                     />
                                 )}
@@ -152,7 +158,14 @@ export default function MessageReports() {
                                     size={EButtonSize.small}
                                     text={t('close')}
                                     disabled={act.isPending}
-                                    onClick={() => act.mutate({ run: () => closeMessageReport(report.id), done: t('closed') })}
+                                    isLoading={busyWith(`close-${report.id}`)}
+                                    onClick={() =>
+                                        act.mutate({
+                                            run: () => closeMessageReport(report.id),
+                                            done: t('closed'),
+                                            target: `close-${report.id}`,
+                                        })
+                                    }
                                 />
                                 <Button
                                     id={`admin-message-block-${report.id}`}
@@ -160,6 +173,7 @@ export default function MessageReports() {
                                     size={EButtonSize.small}
                                     text={report.senderBlocked ? t('unblock') : t('block')}
                                     disabled={act.isPending}
+                                    isLoading={busyWith(`block-${report.id}`)}
                                     onClick={() => (report.senderBlocked ? block(report) : setConfirm({ kind: 'block', report }))}
                                 />
                             </div>

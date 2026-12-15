@@ -127,6 +127,7 @@ export default function NewsletterUnsubscribePage() {
                                     size={EButtonSize.medium}
                                     text={t('confirmAction')}
                                     isLoading={unsubscribeMutation.isPending}
+                                    loadingText={tCommon('processing')}
                                     onClick={() => unsubscribeMutation.mutate()}
                                     className="w-full font-bold"
                                 />

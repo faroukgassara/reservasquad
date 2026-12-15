@@ -11,6 +11,8 @@ export default interface IButton {
   htmlType?: 'button' | 'submit' | 'reset';
   disabled?: boolean;
   isLoading?: boolean;
+  /** Shown beside the spinner while loading ("Saving…"). Its width is always reserved, so the button never resizes. */
+  loadingText?: string;
   onClick?: MouseEventHandler<HTMLButtonElement>,
   className?: string,
   id: string

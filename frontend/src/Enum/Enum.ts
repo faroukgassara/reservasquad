@@ -116,6 +116,7 @@ enum IconComponentsEnum {
     penNib = 'penNib',
     graduationCap = 'graduationCap',
     teacher = 'teacher',
+    qrCode = 'qrCode',
     printer = 'printer',
     gift = 'gift',
     truck = 'truck',

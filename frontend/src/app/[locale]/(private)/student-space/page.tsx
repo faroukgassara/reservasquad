@@ -287,6 +287,7 @@ export default function StudentSpaceAdminPage() {
                         placeholder={tCommon('search')}
                         actions={actions}
                         isLoading={listQuery.isLoading}
+                        isRefreshing={listQuery.isPlaceholderData}
                         emptyMessage={t('empty')}
                         page={page}
                         totalRows={totalRows}

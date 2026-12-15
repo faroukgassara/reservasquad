@@ -264,6 +264,15 @@
     "showPassword": "Afficher le mot de passe",
     "hidePassword": "Masquer le mot de passe",
     "loading": "Chargement...",
+    "saving": "Enregistrement…",
+    "deleting": "Suppression…",
+    "creating": "Création…",
+    "sending": "Envoi…",
+    "preparing": "Préparation…",
+    "searching": "Recherche…",
+    "signingIn": "Connexion…",
+    "signingOut": "Déconnexion…",
+    "processing": "En cours…",
     "error": "Erreur",
     "success": "Succès",
     "cancel": "Annuler",
@@ -1532,6 +1541,13 @@
   "pos": {
     "title": "Caisse",
     "backToApp": "Retour à l'application",
+    "studentQr": {
+      "title": "QR étudiant",
+      "subtitle": "À faire scanner par l’étudiant avec son téléphone",
+      "otherClient": "Choisir un autre client",
+      "searchLabel": "Rechercher un client pour afficher son QR",
+      "searchPlaceholder": "Nom, téléphone, CIN ou e-mail"
+    },
     "memberships": {
       "title": "Abonnements en cours",
       "subtitle": "Les abonnements actifs, ceux qui expirent bientôt en premier",

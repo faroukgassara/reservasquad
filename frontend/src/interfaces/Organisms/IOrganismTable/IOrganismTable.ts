@@ -141,7 +141,12 @@ export interface ITable<TRow = unknown> {
     actions?: ITableAction<TRow>[];
     footer?: ReactNode[];
     footerRow?: Record<string, ReactNode>;
+    /** First load: nothing to show yet. */
     isLoading?: boolean;
+    /** Another page, search or filter is loading while the old rows are still shown. */
+    isRefreshing?: boolean;
+    /** A row whose action is running: its menu becomes a spinner. */
+    isRowBusy?: (row: TRow) => boolean;
     emptyMessage?: string;
     className?: string;
     tableClassName?: string;

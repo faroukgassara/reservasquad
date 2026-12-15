@@ -120,6 +120,7 @@ export default function PosClientPickerModal({ selectedId, onSelect }: Readonly<
                                 size={EButtonSize.medium}
                                 text={t('createAndSelect')}
                                 isLoading={createMutation.isPending}
+                                loadingText={tCommon('creating')}
                                 onClick={() => form.handleSubmit()}
                                 className="flex-1"
                             />

@@ -137,6 +137,7 @@ export default function PosInvoicePage() {
             : null,
     );
     const [dirty, setDirty] = useState(false);
+    const [printing, setPrinting] = useState(false);
     const [showErrors, setShowErrors] = useState(false);
     const discard = useLeaveGuard(dirty);
     const posNote = usePosNote();
@@ -314,11 +315,14 @@ export default function PosInvoicePage() {
 
     const handlePrint = async () => {
         if (!invoice) return;
+        setPrinting(true);
         try {
             const { printInvoicePdf } = await import('@/lib/pos-documents-pdf');
             await printInvoicePdf(invoice, pdfLabels);
         } catch (err) {
             onError(err instanceof Error ? err : new Error(String(err)));
+        } finally {
+            setPrinting(false);
         }
     };
 
@@ -436,6 +440,8 @@ export default function PosInvoicePage() {
                     icon={{ name: IconComponentsEnum.printer, size: ESize.sm, color: 'text-primary-500' }}
                     text={t('print')}
                     disabled={dirty}
+                    isLoading={printing}
+                    loadingText={tCommon('preparing')}
                     onClick={handlePrint}
                 />
             ) : null}

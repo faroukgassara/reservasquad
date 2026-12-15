@@ -105,6 +105,7 @@ export default function PosSaleOrderPage() {
         isNew ? { client: null, validUntil: '', note: '', lines: [newDraftLine()] } : null,
     );
     const [dirty, setDirty] = useState(false);
+    const [printing, setPrinting] = useState(false);
     const [showErrors, setShowErrors] = useState(false);
     const discard = useLeaveGuard(dirty);
 
@@ -263,11 +264,14 @@ export default function PosSaleOrderPage() {
 
     const handlePrint = async () => {
         if (!order) return;
+        setPrinting(true);
         try {
             const { printSaleOrderPdf } = await import('@/lib/pos-documents-pdf');
             await printSaleOrderPdf(order, pdfLabels);
         } catch (err) {
             onError(err instanceof Error ? err : new Error(String(err)));
+        } finally {
+            setPrinting(false);
         }
     };
 
@@ -379,6 +383,7 @@ export default function PosSaleOrderPage() {
                     size={EButtonSize.small}
                     text={order.readyAt ? t('isReady') : t('markReady')}
                     isLoading={readyMutation.isPending}
+                    loadingText={tCommon('processing')}
                     disabled={busy || Boolean(order.readyAt)}
                     onClick={() => readyMutation.mutate()}
                 />
@@ -390,6 +395,7 @@ export default function PosSaleOrderPage() {
                     size={EButtonSize.small}
                     text={t('createInvoice')}
                     isLoading={invoiceMutation.isPending}
+                    loadingText={tCommon('creating')}
                     disabled={busy}
                     onClick={() => open('invoice')}
                 />
@@ -403,6 +409,8 @@ export default function PosSaleOrderPage() {
                     icon={{ name: IconComponentsEnum.printer, size: ESize.sm, color: 'text-primary-500' }}
                     text={t('print')}
                     disabled={dirty}
+                    isLoading={printing}
+                    loadingText={tCommon('preparing')}
                     onClick={handlePrint}
                 />
             ) : null}

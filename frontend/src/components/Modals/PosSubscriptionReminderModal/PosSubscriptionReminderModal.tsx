@@ -163,6 +163,7 @@ export default function PosSubscriptionReminderModal({
                         }
                         disabled={!hasEmail || alreadyReminded || submitting || isLoading}
                         isLoading={submitting || isLoading}
+                        loadingText={tCommon('sending')}
                         onClick={handleConfirm}
                     />
                 </Div>

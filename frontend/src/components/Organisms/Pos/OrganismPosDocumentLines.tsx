@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
 import { twMerge } from 'tailwind-merge';
+import Spinner from '@/components/Primitives/Spinner/Spinner';
 import Div from '@/components/Primitives/Div/Div';
 import Icon from '@/components/Primitives/Icon/Icon';
 import IconButton from '@/components/Primitives/IconButton/IconButton';
@@ -81,6 +82,7 @@ function ProductPicker({
     onPick: (product: PosProduct) => void;
 }>) {
     const t = useTranslations('pos.documents');
+    const tCommon = useTranslations('common');
     const inputRef = useRef<HTMLInputElement>(null);
     const menuRef = useRef<HTMLDivElement>(null);
     const [open, setOpen] = useState(false);
@@ -99,12 +101,14 @@ function ProductPicker({
     // Beyond the first page the search has to be done by the server.
     const searching = !!total && total > products.length && !!query && selected?.name.toLowerCase() !== query;
     const serverQuery = useDebouncedValue(searching ? query : '');
-    const { data: found } = useQuery({
+    const { data: found, isLoading: foundLoading } = useQuery({
         queryKey: ['pos-products', 'document-search', serverQuery],
         queryFn: () => fetchPosProducts({ search: serverQuery, perPage: 30 }),
         enabled: open && !!serverQuery,
     });
     const matches = searching && found ? found.data : localMatches;
+    // Also while the typed text waits to be sent.
+    const searchPending = searching && (foundLoading || serverQuery !== query);
     const showFreeLine = !!query && !line.productId;
 
     const updatePosition = useCallback(() => {
@@ -202,7 +206,14 @@ function ProductPicker({
                                   </Label>
                               </button>
                           ))}
-                          {matches.length === 0 ? (
+                          {searchPending ? (
+                              <div role="status" className="flex items-center gap-2 px-3 py-2">
+                                  <Spinner size={ESize.xs} color="text-primary-500" />
+                                  <Label variant={EVariantLabel.bodySmall} color="text-gray-500">
+                                      {tCommon('searching')}
+                                  </Label>
+                              </div>
+                          ) : matches.length === 0 ? (
                               <Label variant={EVariantLabel.bodySmall} color="text-gray-500" className="block px-3 py-2">
                                   {t('noProductMatch')}
                               </Label>

@@ -25,6 +25,7 @@ const PHONE_PATTERN = /^\+?[\d\s-]{6,40}$/;
 
 export default function StudentRegisterPage() {
     const t = useTranslations();
+    const tCommon = useTranslations('common');
     const tEspace = useTranslations('espace.register');
     const tReferral = useTranslations('espace.referral');
     const router = useRouter();
@@ -289,6 +290,7 @@ export default function StudentRegisterPage() {
                             className="mt-2 h-11 w-full justify-center rounded-xl"
                             text={tEspace('submit')}
                             isLoading={submitting}
+                            loadingText={tCommon('processing')}
                         />
                     </form>
 

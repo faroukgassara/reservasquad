@@ -116,6 +116,7 @@ export default function ActivateAccountPage() {
                         size={EButtonSize.medium}
                         text={t('setPasswordCta')}
                         isLoading={isSubmitting}
+                        loadingText={tCommon('saving')}
                         className="h-11 w-full justify-center rounded-xl"
                     />
                 </form>

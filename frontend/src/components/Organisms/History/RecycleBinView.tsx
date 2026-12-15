@@ -244,6 +244,7 @@ export default function RecycleBinView() {
 
     const invoicesQuery = useQuery({
         queryKey: ['recycle-bin-invoices', page],
+        placeholderData: keepPreviousData,
         queryFn: () =>
             fetchDeletedInvoices({
                 page,
@@ -254,6 +255,7 @@ export default function RecycleBinView() {
 
     const quotesQuery = useQuery({
         queryKey: ['recycle-bin-quotes', page],
+        placeholderData: keepPreviousData,
         queryFn: () =>
             fetchDeletedSaleOrders({
                 page,
@@ -264,6 +266,7 @@ export default function RecycleBinView() {
 
     const subscriptionsQuery = useQuery({
         queryKey: ['recycle-bin-subscriptions', page],
+        placeholderData: keepPreviousData,
         queryFn: () =>
             fetchDeletedSubscriptions({
                 page,
@@ -1114,6 +1117,7 @@ export default function RecycleBinView() {
                                 onPageChange={setPage}
                                 actions={reservationActions}
                                 isLoading={reservationsQuery.isLoading}
+                                isRefreshing={reservationsQuery.isPlaceholderData}
                                 searchValue={searchInput}
                                 onSearchChange={onSearch}
                                 emptyMessage={t('emptyReservations')}
@@ -1129,6 +1133,7 @@ export default function RecycleBinView() {
                                 onPageChange={setPage}
                                 actions={professorActions}
                                 isLoading={professorsQuery.isLoading}
+                                isRefreshing={professorsQuery.isPlaceholderData}
                                 searchValue={searchInput}
                                 onSearchChange={onSearch}
                                 emptyMessage={t('emptyProfessors')}
@@ -1144,6 +1149,7 @@ export default function RecycleBinView() {
                                 onPageChange={setPage}
                                 actions={roomActions}
                                 isLoading={roomsQuery.isLoading}
+                                isRefreshing={roomsQuery.isPlaceholderData}
                                 searchValue={searchInput}
                                 onSearchChange={onSearch}
                                 emptyMessage={t('emptyRooms')}
@@ -1159,6 +1165,7 @@ export default function RecycleBinView() {
                                 onPageChange={setPage}
                                 actions={clientActions}
                                 isLoading={clientsQuery.isLoading}
+                                isRefreshing={clientsQuery.isPlaceholderData}
                                 searchValue={searchInput}
                                 onSearchChange={onSearch}
                                 emptyMessage={t('emptyClients')}
@@ -1174,6 +1181,7 @@ export default function RecycleBinView() {
                                 onPageChange={setPage}
                                 actions={productActions}
                                 isLoading={productsQuery.isLoading}
+                                isRefreshing={productsQuery.isPlaceholderData}
                                 searchValue={searchInput}
                                 onSearchChange={onSearch}
                                 emptyMessage={t('emptyProducts')}
@@ -1189,6 +1197,7 @@ export default function RecycleBinView() {
                                 onPageChange={setPage}
                                 actions={invoiceActions}
                                 isLoading={invoicesQuery.isLoading}
+                                isRefreshing={invoicesQuery.isPlaceholderData}
                                 searchable={false}
                                 emptyMessage={t('emptyInvoices')}
                             />
@@ -1203,6 +1212,7 @@ export default function RecycleBinView() {
                                 onPageChange={setPage}
                                 actions={quoteActions}
                                 isLoading={quotesQuery.isLoading}
+                                isRefreshing={quotesQuery.isPlaceholderData}
                                 searchable={false}
                                 emptyMessage={t('emptyQuotes')}
                             />
@@ -1217,6 +1227,7 @@ export default function RecycleBinView() {
                                 onPageChange={setPage}
                                 actions={subscriptionActions}
                                 isLoading={subscriptionsQuery.isLoading}
+                                isRefreshing={subscriptionsQuery.isPlaceholderData}
                                 searchable={false}
                                 emptyMessage={t('emptySubscriptions')}
                             />
@@ -1231,6 +1242,7 @@ export default function RecycleBinView() {
                                 onPageChange={setPage}
                                 actions={newsletterActions}
                                 isLoading={newslettersQuery.isLoading}
+                                isRefreshing={newslettersQuery.isPlaceholderData}
                                 searchValue={searchInput}
                                 onSearchChange={onSearch}
                                 emptyMessage={t('emptyNewsletters')}

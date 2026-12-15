@@ -138,7 +138,7 @@ export default function ReservationsAdminPage() {
         goToPage(1);
     };
 
-    const { data, isLoading, isError, refetch } = useQuery({
+    const { data, isLoading, isPlaceholderData, isError, refetch } = useQuery({
         queryKey: [
             'reservations',
             page,
@@ -169,12 +169,12 @@ export default function ReservationsAdminPage() {
             }),
     });
 
-    const { data: roomsData } = useQuery({
+    const { data: roomsData, isLoading: roomsLoading } = useQuery({
         queryKey: ['rooms-options'],
         queryFn: () => fetchRooms({ page: 1, perPage: 100 }),
     });
 
-    const { data: professorsData } = useQuery({
+    const { data: professorsData, isLoading: professorsLoading } = useQuery({
         queryKey: ['professors-options'],
         queryFn: () => fetchProfessors({ page: 1, perPage: 100 }),
     });
@@ -660,6 +660,8 @@ export default function ReservationsAdminPage() {
                     reservation={modalState.reservation}
                     rooms={rooms}
                     professors={professors}
+                    roomsLoading={roomsLoading}
+                    professorsLoading={professorsLoading}
                     onSubmit={handleFormSubmit}
                     isLoading={
                         createMutation.isPending ||
@@ -743,6 +745,7 @@ export default function ReservationsAdminPage() {
                                     id: 'reservations-filter-room',
                                     icon: 'home',
                                     options: roomFilterOptions,
+                                    isLoading: roomsLoading,
                                     value: roomFilter,
                                     allValue: 'all',
                                     onChange: (value) => changeFilters({ room: value }),
@@ -751,6 +754,7 @@ export default function ReservationsAdminPage() {
                                     id: 'reservations-filter-professor',
                                     icon: 'user',
                                     options: professorFilterOptions,
+                                    isLoading: professorsLoading,
                                     value: professorFilter,
                                     allValue: 'all',
                                     searchable: true,
@@ -803,6 +807,7 @@ export default function ReservationsAdminPage() {
                             placeholder={tCommon('search')}
                             actions={actions}
                             isLoading={isLoading}
+                            isRefreshing={isPlaceholderData}
                             emptyMessage={tCommon('empty')}
                             page={page}
                             totalRows={totalRows}

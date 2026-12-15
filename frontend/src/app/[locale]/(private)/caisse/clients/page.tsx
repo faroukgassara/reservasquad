@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
 import CreditClientFormModal from '@/components/Modals/CreditClientFormModal/CreditClientFormModal';
@@ -94,8 +94,9 @@ export default function PosClientsPage() {
         return () => clearTimeout(timer);
     }, [search]);
 
-    const { data, isLoading, isError, refetch } = useQuery({
+    const { data, isLoading, isPlaceholderData, isError, refetch } = useQuery({
         queryKey: ['credit-clients', page, debouncedSearch, filter, sortBy, sortOrder],
+        placeholderData: keepPreviousData,
         queryFn: () =>
             fetchCreditClients({
                 page,
@@ -107,7 +108,7 @@ export default function PosClientsPage() {
             }),
     });
 
-    const { data: summary } = useQuery({
+    const { data: summary, isLoading: summaryLoading } = useQuery({
         queryKey: ['credit-summary'],
         queryFn: fetchCreditSummary,
     });
@@ -264,6 +265,7 @@ export default function PosClientsPage() {
                             icon={{ name: IconComponentsEnum.image, size: ESize.sm, color: 'text-primary-600' }}
                             text={t('entranceQr')}
                             isLoading={generatingQr}
+                            loadingText={tCommon('preparing')}
                             onClick={() => void handleEntranceQr()}
                         />
                         <Button
@@ -287,6 +289,7 @@ export default function PosClientsPage() {
                                 iconColor="text-warning-700"
                                 label={tCredits('totalRemaining')}
                                 value={summary ? formatMoney(summary.remaining) : '—'}
+                                isLoading={summaryLoading}
                             />
                             <StatCard
                                 icon={IconComponentsEnum.layers}
@@ -294,6 +297,7 @@ export default function PosClientsPage() {
                                 iconColor="text-primary-600"
                                 label={tCredits('totalCredit')}
                                 value={summary ? formatMoney(summary.totalCredit) : '—'}
+                                isLoading={summaryLoading}
                             />
                             <StatCard
                                 icon={IconComponentsEnum.checkCircle}
@@ -301,6 +305,7 @@ export default function PosClientsPage() {
                                 iconColor="text-success-700"
                                 label={tCredits('totalPaid')}
                                 value={summary ? formatMoney(summary.totalPaid) : '—'}
+                                isLoading={summaryLoading}
                             />
                             <StatCard
                                 icon={IconComponentsEnum.users}
@@ -308,6 +313,7 @@ export default function PosClientsPage() {
                                 iconColor="text-gray-600"
                                 label={tCredits('clientsWithBalance')}
                                 value={summary ? String(summary.clientsWithBalance) : '—'}
+                                isLoading={summaryLoading}
                             />
                         </Div>
 
@@ -464,6 +470,7 @@ export default function PosClientsPage() {
                                     setPage(1);
                                 }}
                                 isLoading={isLoading}
+                                isRefreshing={isPlaceholderData}
                                 emptyMessage={hasActiveFilters ? t('noMatchingClients') : tCredits('emptyClients')}
                                 page={page}
                                 totalRows={totalRows}

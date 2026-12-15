@@ -197,6 +197,7 @@ export default function OrganismPosClosedTill() {
                                 size={EButtonSize.large}
                                 text={t('session.open')}
                                 isLoading={posSettingsLoading || openMutation.isPending}
+                                loadingText={tCommon('processing')}
                                 disabled={!posSettings}
                                 className="w-full font-semibold"
                             />

@@ -259,6 +259,8 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
         },
     });
 
+    const readyingId = readyMutation.isPending ? readyMutation.variables : null;
+
     // Same roles as the backend: cashiers (USER) and admins can cancel unpaid docs at the till.
     const canStaffCancel = isAllowed({ anyRoles: ['ADMIN', 'USER'] });
     const canUndoReward =
@@ -473,6 +475,7 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
                                 text={primaryLabel}
                                 onClick={confirm}
                                 isLoading={busy}
+                                loadingText={tCommon('processing')}
                                 className={twMerge('flex-1', dangerConfirm && 'bg-solid-danger hover:brightness-110')}
                             />
                         </Div>
@@ -581,9 +584,17 @@ export default function PosDocumentPickerModal({ source, onSelect }: Readonly<Po
                                             })}
                                             onClick={() => readyMutation.mutate(document.id)}
                                             disabled={readyMutation.isPending}
-                                            className="shrink-0 cursor-pointer rounded-lg border border-success-200 bg-success-50 px-3 text-sm font-semibold text-success-700 transition-colors hover:bg-success-100 disabled:opacity-50"
+                                            aria-busy={readyingId === document.id || undefined}
+                                            className="relative shrink-0 cursor-pointer rounded-lg border border-success-200 bg-success-50 px-3 text-sm font-semibold text-success-700 transition-colors hover:bg-success-100 disabled:opacity-50"
                                         >
-                                            {t('markReady')}
+                                            {readyingId === document.id ? (
+                                                <span className="absolute inset-0 flex items-center justify-center">
+                                                    <Spinner size={ESize.sm} color="text-success-700" />
+                                                </span>
+                                            ) : null}
+                                            <span className={readyingId === document.id ? 'opacity-0' : undefined}>
+                                                {t('markReady')}
+                                            </span>
                                         </button>
                                     ) : null}
                                 </Div>

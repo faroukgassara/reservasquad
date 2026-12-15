@@ -159,6 +159,7 @@ export default function ChargeCategoriesManageModal({
                         size={EButtonSize.medium}
                         text={t('addCategoryAction')}
                         isLoading={createMutation.isPending}
+                        loadingText={tCommon('processing')}
                         disabled={!newName.trim()}
                         onClick={() => createMutation.mutate()}
                         className="w-full justify-center"
@@ -232,6 +233,7 @@ export default function ChargeCategoriesManageModal({
                                                 size={EButtonSize.small}
                                                 text={tCommon('delete')}
                                                 isLoading={deleteMutation.isPending}
+                                                loadingText={tCommon('deleting')}
                                                 onClick={() => deleteMutation.mutate(category.id)}
                                                 className="bg-danger-600! hover:bg-danger-700!"
                                             />
@@ -269,6 +271,7 @@ export default function ChargeCategoriesManageModal({
                                                 size={EButtonSize.small}
                                                 text={tCommon('save')}
                                                 isLoading={updateMutation.isPending}
+                                                loadingText={tCommon('saving')}
                                                 disabled={!editingName.trim()}
                                                 onClick={() =>
                                                     updateMutation.mutate({

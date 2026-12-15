@@ -113,7 +113,7 @@ export default function AuditLogView() {
         }
     }, [isAdmin, router]);
 
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isPlaceholderData } = useQuery({
         queryKey: ['audit-log', page, entityType, action, userId, from, to, sortBy, sortOrder],
         placeholderData: keepPreviousData,
         queryFn: () =>
@@ -167,7 +167,7 @@ export default function AuditLogView() {
         [t],
     );
 
-    const { data: users } = useQuery({
+    const { data: users, isLoading: usersLoading } = useQuery({
         queryKey: ['audit-log-users'],
         queryFn: () => fetchUsers({ perPage: 100 }),
         enabled: isAdmin,
@@ -285,6 +285,7 @@ export default function AuditLogView() {
                         <Dropdown
                             label={t('columns.user')}
                             options={userOptions}
+                                isLoading={usersLoading}
                             value={userId}
                             onChange={(value) => setFilter({ user: String(value) })}
                             searchable
@@ -312,6 +313,7 @@ export default function AuditLogView() {
                         pageSize={20}
                         searchable={false}
                         isLoading={isLoading}
+                        isRefreshing={isPlaceholderData}
                         emptyMessage={t('empty')}
                         page={page}
                         totalRows={totalRows}

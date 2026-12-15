@@ -75,6 +75,9 @@ const ConfirmationModal = ({ overlay, ...props }: IConfirmationModalProps) => {
                     className={props.danger ? 'flex-1 bg-solid-danger hover:bg-solid-danger hover:brightness-90 active:brightness-90' : 'flex-1'}
                     text={props.submitBtnText ?? t('validate')}
                     isLoading={props.isLoading}
+                    loadingText={
+                        props.loadingText ?? (props.submitBtnText === t('delete') ? t('deleting') : t('processing'))
+                    }
                     onClick={handleSubmit}
                 />
             </Div>

@@ -122,7 +122,7 @@ export default function EspaceStoryViewer({ groups: initial, startKey, startStor
         },
     });
     const act = useMutation({
-        mutationFn: ({ run }: { run: () => Promise<unknown>; done: string; whole: boolean }) => run(),
+        mutationFn: ({ run }: { run: () => Promise<unknown>; done: string; whole: boolean; target: string }) => run(),
         onSuccess: (_, { done, whole }) => {
             openToast(tCommon('success'), done, { type: EToastType.SUCCESS });
             drop(whole);
@@ -362,13 +362,13 @@ export default function EspaceStoryViewer({ groups: initial, startKey, startStor
                 {panel === 'report' ? (
                     <StoryReportSheet
                         name={name}
-                        busy={act.isPending}
+                        busy={act.isPending ? act.variables.target : null}
                         onClose={() => setPanel(null)}
                         onReport={(reason) =>
-                            act.mutate({ run: () => reportStory(story.id, reason), done: t('reported'), whole: false })
+                            act.mutate({ run: () => reportStory(story.id, reason), done: t('reported'), whole: false, target: reason })
                         }
                         onMute={() =>
-                            act.mutate({ run: () => muteStoryAuthor(story.id), done: t('muted', { name }), whole: true })
+                            act.mutate({ run: () => muteStoryAuthor(story.id), done: t('muted', { name }), whole: true, target: 'mute' })
                         }
                     />
                 ) : null}
@@ -388,7 +388,7 @@ export default function EspaceStoryViewer({ groups: initial, startKey, startStor
                     submitBtnText={t('delete')}
                     isLoading={act.isPending}
                     onCancel={() => setPanel(null)}
-                    onSubmit={() => act.mutate({ run: () => deleteMyStory(story.id), done: t('deleted'), whole: false })}
+                    onSubmit={() => act.mutate({ run: () => deleteMyStory(story.id), done: t('deleted'), whole: false, target: 'delete' })}
                 />
             ) : null}
         </div>,

@@ -15,6 +15,8 @@ export default interface IDropdown {
     size?: EInputSize;
     hintText?: string;
     disabled?: boolean;
+    /** The options are still being loaded. */
+    isLoading?: boolean;
     className?: string;
     placeholder?: string;
     containerClassName?: string;

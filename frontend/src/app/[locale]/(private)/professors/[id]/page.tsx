@@ -93,7 +93,7 @@ export default function ProfessorDetailPage() {
         enabled: canManage && !!professorId,
     });
 
-    const { data: reservationsData, isLoading: reservationsLoading, isError: reservationsError, refetch: refetchReservations } = useQuery({
+    const { data: reservationsData, isLoading: reservationsLoading, isPlaceholderData: reservationsRefreshing, isError: reservationsError, refetch: refetchReservations } = useQuery({
         placeholderData: keepPreviousData,
         queryKey: ['professor-reservations', professorId, page, paidFilter, statusFilter],
         queryFn: () =>
@@ -133,12 +133,12 @@ export default function ProfessorDetailPage() {
         },
     });
 
-    const { data: roomsData } = useQuery({
+    const { data: roomsData, isLoading: roomsLoading } = useQuery({
         queryKey: ['rooms-options'],
         queryFn: () => fetchRooms({ page: 1, perPage: 100 }),
         enabled: canManage,
     });
-    const { data: professorsData } = useQuery({
+    const { data: professorsData, isLoading: professorsLoading } = useQuery({
         queryKey: ['professors-options'],
         queryFn: () => fetchProfessors({ page: 1, perPage: 100 }),
         enabled: canManage,
@@ -356,6 +356,7 @@ export default function ProfessorDetailPage() {
                         text={professor.portalAccess === 'INVITED' ? t('portalResend') : t('portalInvite')}
                         disabled={!professor.email}
                         isLoading={inviteMutation.isPending}
+                        loadingText={tCommon('sending')}
                         onClick={() => inviteMutation.mutate()}
                         className="w-full"
                     />
@@ -403,6 +404,8 @@ export default function ProfessorDetailPage() {
                     reservation={selected.reservation}
                     rooms={roomsData?.data ?? []}
                     professors={professorsData?.data ?? []}
+                    roomsLoading={roomsLoading}
+                    professorsLoading={professorsLoading}
                     onSubmit={handleBookingSubmit}
                     isLoading={updateMutation.isPending}
                 />
@@ -485,6 +488,7 @@ export default function ProfessorDetailPage() {
                             pageSize={10}
                             searchable={false}
                             isLoading={reservationsLoading}
+                            isRefreshing={reservationsRefreshing}
                             emptyMessage={tCommon('empty')}
                             page={page}
                             totalRows={totalRows}

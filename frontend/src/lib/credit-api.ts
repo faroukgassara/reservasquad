@@ -29,6 +29,8 @@ export interface CreditClientRecord {
 }
 
 export interface CreditClientListItem extends CreditClientRecord, CreditTotals {
+    /** Sign-in email of the linked student account; can differ from the email on the card. */
+    accountEmail?: string | null;
     creditCount: number;
 }
 

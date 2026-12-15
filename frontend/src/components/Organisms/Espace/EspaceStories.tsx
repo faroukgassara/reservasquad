@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
+import Spinner from '@/components/Primitives/Spinner/Spinner';
 import Icon from '@/components/Primitives/Icon/Icon';
 import { storyErrorKey } from '@/components/Organisms/Stories/storyText';
 import { useToast } from '@/contexts/ToastContext';
@@ -31,6 +32,7 @@ export default function EspaceStories({ firstName, lastName, imageUrl }: Readonl
     const { openToast } = useToast();
     const queryClient = useQueryClient();
     const picker = useRef<HTMLInputElement>(null);
+    const [preparing, setPreparing] = useState(false);
     const [photo, setPhoto] = useState<Blob | null>(null);
     const [viewing, setViewing] = useState<{ groups: StoryGroup[]; key: string; now: number } | null>(null);
 
@@ -40,7 +42,7 @@ export default function EspaceStories({ firstName, lastName, imageUrl }: Readonl
         refetchInterval: 60_000,
         retry: false,
     });
-    const refresh = () => void queryClient.invalidateQueries({ queryKey: STORIES_QUERY_KEY });
+    const refresh = () => queryClient.invalidateQueries({ queryKey: STORIES_QUERY_KEY });
     const fail = (key: ReturnType<typeof storyErrorKey>) =>
         openToast(tCommon('error'), t(key), { type: EToastType.ERROR });
     const unmute = useMutation({
@@ -55,15 +57,19 @@ export default function EspaceStories({ firstName, lastName, imageUrl }: Readonl
     const others = data.groups.filter((group) => group.kind !== 'me');
     const open = (key: string) => setViewing({ groups: data.groups, key, now: dataUpdatedAt });
     const add = () => {
+        if (preparing) return;
         if (data.postsLeft > 0) picker.current?.click();
         else fail('errors.limit');
     };
     const pick = async (file: File | undefined) => {
         if (!file) return;
+        setPreparing(true);
         try {
             setPhoto(await prepareStoryPhoto(file));
         } catch {
             fail('errors.photo');
+        } finally {
+            setPreparing(false);
         }
     };
 
@@ -108,13 +114,19 @@ export default function EspaceStories({ firstName, lastName, imageUrl }: Readonl
                                 type="button"
                                 id="espace-story-add"
                                 aria-label={t('add')}
+                                disabled={preparing}
+                                aria-busy={preparing || undefined}
                                 onClick={add}
                                 className={twMerge(
                                     'absolute end-0 top-11 flex size-6 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-primary-500 before:absolute before:-inset-2 hover:bg-primary-600',
                                     focusRing,
                                 )}
                             >
-                                <Icon name={IconComponentsEnum.plus} size={ESize.xs} color="text-white" />
+                                {preparing ? (
+                                    <Spinner size={ESize.xs} color="text-white" />
+                                ) : (
+                                    <Icon name={IconComponentsEnum.plus} size={ESize.xs} color="text-white" />
+                                )}
                             </button>
                         ) : null}
                     </li>
@@ -141,9 +153,11 @@ export default function EspaceStories({ firstName, lastName, imageUrl }: Readonl
                     type="button"
                     id="espace-story-unmute"
                     disabled={unmute.isPending}
+                    aria-busy={unmute.isPending || undefined}
                     onClick={() => unmute.mutate()}
-                    className={twMerge('min-h-11 cursor-pointer text-xs font-medium text-gray-600 underline', focusRing)}
+                    className={twMerge('inline-flex items-center gap-1.5 disabled:opacity-60 min-h-11 cursor-pointer text-xs font-medium text-gray-600 underline', focusRing)}
                 >
+                    {unmute.isPending ? <Spinner size={ESize.xs} color="text-gray-600" /> : null}
                     {t('unmute', { count: data.mutedCount })}
                 </button>
             ) : null}

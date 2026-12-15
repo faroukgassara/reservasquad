@@ -9,6 +9,8 @@ export default interface IConfirmationModalProps {
     onSubmit?: () => void;
     onCancel?: () => void;
     isLoading?: boolean;
+    /** Confirm button label while loading. Defaults to "Deleting…" for a deletion, else "Working…". */
+    loadingText?: string;
     containerClassName?: string;
     icon?: IconComponentsEnum;
     iconBgColor?: string;

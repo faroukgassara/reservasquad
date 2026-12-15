@@ -61,14 +61,14 @@ export default function RoomsAdminPage() {
     }, [canManage, router]);
 
     const debouncedSearch = useDebouncedValue(searchValue);
-    const { data, isLoading, isError, refetch } = useQuery({
+    const { data, isLoading, isPlaceholderData, isError, refetch } = useQuery({
         queryKey: ['rooms', page, debouncedSearch],
         queryFn: () => fetchRooms({ page, perPage: 10, search: debouncedSearch || undefined }),
         placeholderData: keepPreviousData,
         enabled: canManage,
     });
     // Totals come from the server: the list only holds ten rows.
-    const { data: stats } = useQuery({
+    const { data: stats, isLoading: statsLoading } = useQuery({
         queryKey: ['rooms', 'stats'],
         queryFn: fetchRoomStats,
         enabled: canManage,
@@ -241,7 +241,7 @@ export default function RoomsAdminPage() {
                                 iconColor="text-primary-600"
                                 label={t('totalRooms')}
                                 value={stats ? String(stats.count) : '—'}
-                                isLoading={isLoading}
+                                isLoading={statsLoading}
                             />
                             <StatCard
                                 icon={IconComponentsEnum.users}
@@ -249,7 +249,7 @@ export default function RoomsAdminPage() {
                                 iconColor="text-accent-600"
                                 label={t('totalCapacity')}
                                 value={stats ? String(stats.totalCapacity) : '—'}
-                                isLoading={isLoading}
+                                isLoading={statsLoading}
                             />
                             <StatCard
                                 icon={IconComponentsEnum.star}
@@ -257,7 +257,7 @@ export default function RoomsAdminPage() {
                                 iconColor="text-success-600"
                                 label={t('averageRate')}
                                 value={stats && stats.count > 0 ? formatMoney(stats.averagePricePerHour) : '—'}
-                                isLoading={isLoading}
+                                isLoading={statsLoading}
                             />
                         </div>
                         {isError ? <ErrorState onRetry={() => void refetch()} /> : null}
@@ -274,6 +274,7 @@ export default function RoomsAdminPage() {
                             placeholder={tCommon('search')}
                             actions={actions}
                             isLoading={isLoading}
+                            isRefreshing={isPlaceholderData}
                             emptyMessage={tCommon('empty')}
                             page={page}
                             totalRows={totalRows}

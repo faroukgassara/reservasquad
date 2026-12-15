@@ -87,6 +87,7 @@ export default function EspaceStoryMessageSheet({ storyId, name, onClose }: Read
                         type={EButtonType.primary}
                         text={t('send')}
                         isLoading={send.isPending}
+                        loadingText={tCommon('sending')}
                         disabled={send.isPending || !text.trim()}
                         onClick={() => send.mutate()}
                         className="mt-3 min-h-11 w-full justify-center"

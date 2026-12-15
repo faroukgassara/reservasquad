@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import Skeleton from '@/components/Primitives/Skeleton/Skeleton';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
 import Input from '@/components/Primitives/Input/Input';
@@ -83,6 +84,7 @@ export default function PosClientPasswordModal({
                     submit();
                 }}
             >
+                {accountQuery.isLoading ? <Skeleton className="h-11 w-full rounded-lg" /> : null}
                 {note ? (
                     <Div
                         className={`rounded-lg px-3 py-2.5 ${blocked ? 'bg-warning-50' : 'bg-gray-50'}`}
@@ -138,6 +140,7 @@ export default function PosClientPasswordModal({
                         text={t('save')}
                         className="flex-1"
                         isLoading={mutation.isPending}
+                        loadingText={tCommon('saving')}
                         disabled={blocked}
                         onClick={submit}
                     />

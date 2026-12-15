@@ -17,6 +17,7 @@ import { fetchStoryArchive, STORIES_QUERY_KEY, type StoryGroup } from '@/lib/sto
 /** My own stories, for me alone: the live ones, then those that ended. */
 export default function EspaceStoryArchivePage() {
     const t = useTranslations('espace.stories');
+    const tCommon = useTranslations('common');
     const locale = useLocale();
     const { data: session } = useSession();
     const queryClient = useQueryClient();
@@ -106,6 +107,7 @@ export default function EspaceStoryArchivePage() {
                     type={EButtonType.secondary}
                     text={t('archiveMore')}
                     isLoading={isFetchingNextPage}
+                    loadingText={tCommon('loading')}
                     disabled={isFetchingNextPage}
                     onClick={() => void fetchNextPage()}
                     className="min-h-11 self-center"

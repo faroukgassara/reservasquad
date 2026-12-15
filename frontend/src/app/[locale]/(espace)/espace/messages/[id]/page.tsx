@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
+import Spinner from '@/components/Primitives/Spinner/Spinner';
 import ConfirmationModal from '@/components/Modals/ConfirmationModal/ConfirmationModal';
 import EspaceSheet, { sheetRowClass } from '@/components/Organisms/Espace/EspaceSheet';
 import EspaceStoryAvatar from '@/components/Organisms/Espace/EspaceStoryAvatar';
@@ -107,18 +108,21 @@ function Conversation({ id }: Readonly<{ id: string }>) {
         onError: fail,
     });
     const act = useMutation({
-        mutationFn: ({ run }: { run: () => Promise<unknown>; done?: string; leave: boolean }) => run(),
+        mutationFn: ({ run }: { run: () => Promise<unknown>; done?: string; leave: boolean; target: string }) => run(),
         onSuccess: (_, { done, leave }) => {
             if (done) openToast(tCommon('success'), done, { type: EToastType.SUCCESS });
             setPanel(null);
             if (leave) router.replace(Routes.Espace.messages);
-            void refresh();
+            // Awaited: the buttons stay locked until the conversation is up to date.
+            return refresh();
         },
         onError: (reason) => {
             setPanel(null);
             fail(reason);
         },
     });
+
+    const busyWith = (target: string) => act.isPending && act.variables.target === target;
 
     const submit = () => {
         const value = text.trim();
@@ -225,6 +229,7 @@ function Conversation({ id }: Readonly<{ id: string }>) {
                                         type={EButtonType.tertiary}
                                         text={t('older')}
                                         isLoading={loadOlder.isPending}
+                                        loadingText={tCommon('loading')}
                                         disabled={loadOlder.isPending}
                                         onClick={() => loadOlder.mutate()}
                                         className="min-h-11"
@@ -256,7 +261,9 @@ function Conversation({ id }: Readonly<{ id: string }>) {
                                         type={EButtonType.secondary}
                                         text={t('decline')}
                                         disabled={act.isPending}
-                                        onClick={() => act.mutate({ run: () => declineRequest(id), leave: true })}
+                                        isLoading={busyWith('decline')}
+                                        loadingText={tCommon('processing')}
+                                        onClick={() => act.mutate({ run: () => declineRequest(id), leave: true, target: 'decline' })}
                                         className="min-h-11 justify-center"
                                     />
                                     <Button
@@ -264,7 +271,9 @@ function Conversation({ id }: Readonly<{ id: string }>) {
                                         type={EButtonType.primary}
                                         text={t('accept')}
                                         disabled={act.isPending}
-                                        onClick={() => act.mutate({ run: () => acceptRequest(id), leave: false })}
+                                        isLoading={busyWith('accept')}
+                                        loadingText={tCommon('processing')}
+                                        onClick={() => act.mutate({ run: () => acceptRequest(id), leave: false, target: 'accept' })}
                                         className="min-h-11 justify-center"
                                     />
                                 </div>
@@ -306,9 +315,14 @@ function Conversation({ id }: Readonly<{ id: string }>) {
                                     id="chat-send"
                                     aria-label={t('send')}
                                     disabled={!text.trim() || send.isPending}
+                                    aria-busy={send.isPending || undefined}
                                     className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-primary-500 hover:bg-primary-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-default disabled:opacity-40"
                                 >
-                                    <Icon name={IconComponentsEnum.arrowUp} size={ESize.md} color="text-white" />
+                                    {send.isPending ? (
+                                        <Spinner size={ESize.md} color="text-white" />
+                                    ) : (
+                                        <Icon name={IconComponentsEnum.arrowUp} size={ESize.md} color="text-white" />
+                                    )}
                                 </button>
                             </form>
                         )}
@@ -344,11 +358,13 @@ function Conversation({ id }: Readonly<{ id: string }>) {
                                         run: () => reportMessage(id, panel.messageId, reason),
                                         done: t('reported'),
                                         leave: true,
+                                        target: reason,
                                     })
                                 }
                                 className={sheetRowClass}
                             >
                                 {tStories(`reason.${reason}`)}
+                                {busyWith(reason) ? <Spinner size={ESize.sm} color="text-primary-500" className="ms-auto" /> : null}
                             </button>
                         ))}
                     </div>
@@ -368,6 +384,7 @@ function Conversation({ id }: Readonly<{ id: string }>) {
                             run: () => blockPerson(id),
                             done: t('blocked', { name: data.name }),
                             leave: true,
+                            target: 'block',
                         })
                     }
                 />

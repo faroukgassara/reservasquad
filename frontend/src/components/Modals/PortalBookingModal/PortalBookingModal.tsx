@@ -233,6 +233,7 @@ export default function PortalBookingModal({
                         size={EButtonSize.medium}
                         text={t('confirm')}
                         isLoading={isLoading}
+                        loadingText={tCommon('processing')}
                         disabled={!quote || Boolean(slotError) || Boolean(closedDay)}
                         onClick={() =>
                             onConfirm({

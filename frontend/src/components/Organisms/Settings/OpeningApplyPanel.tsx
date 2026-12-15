@@ -45,7 +45,8 @@ interface IOpeningApplyPanel {
     schedules: ScheduleDef[];
     /** Confirmed bookings per date of the selection; undefined while loading. */
     reservationCounts?: Record<string, number>;
-    applying: boolean;
+    /** Which button is being saved, if any. */
+    applying: 'apply' | 'reset' | null;
     onApply: (scheduleId: string | null, note: string | null) => void;
     onClear: () => void;
 }
@@ -53,6 +54,7 @@ interface IOpeningApplyPanel {
 /** What to do with the selected dates: color them with a schedule (and a note) or put them back to normal. */
 export default function OpeningApplyPanel({ selection, schedules, reservationCounts, applying, onApply, onClear }: Readonly<IOpeningApplyPanel>) {
     const t = useTranslations('settings.hours');
+    const tCommon = useTranslations('common');
     const rangeLabel = useRangeLabel();
     const fallback = schedules.find((s) => s.isDefault);
     const [chosenId, setChosenId] = useState<string | null>(() => schedules.find((s) => !s.isDefault)?.id ?? fallback?.id ?? null);
@@ -123,8 +125,9 @@ export default function OpeningApplyPanel({ selection, schedules, reservationCou
                     type={EButtonType.primary}
                     size={EButtonSize.small}
                     text={t('apply')}
-                    disabled={!chosen || applying}
-                    isLoading={applying}
+                    disabled={!chosen || applying !== null}
+                    isLoading={applying === 'apply'}
+                    loadingText={tCommon('processing')}
                     onClick={() => onApply(chosenId, note.trim() || null)}
                 />
                 <Button
@@ -133,7 +136,9 @@ export default function OpeningApplyPanel({ selection, schedules, reservationCou
                     type={EButtonType.secondary}
                     size={EButtonSize.small}
                     text={t('resetNormal')}
-                    disabled={applying}
+                    disabled={applying !== null}
+                    isLoading={applying === 'reset'}
+                    loadingText={tCommon('processing')}
                     onClick={() => onApply(null, null)}
                 />
             </div>

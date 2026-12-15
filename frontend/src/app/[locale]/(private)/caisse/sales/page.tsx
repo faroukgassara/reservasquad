@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
 import OrganismPosBillingTabs from '@/components/Organisms/Pos/OrganismPosBillingTabs';
@@ -59,8 +59,9 @@ export default function PosSalesPage() {
         }
     }, [authStatus, isAdmin, router]);
 
-    const { data, isLoading, isError, refetch } = useQuery({
+    const { data, isLoading, isPlaceholderData, isError, refetch } = useQuery({
         queryKey: ['sale-orders', page, debouncedSearch, status, range, sort],
+        placeholderData: keepPreviousData,
         queryFn: () =>
             fetchSaleOrders({
                 page,
@@ -237,6 +238,7 @@ export default function PosSalesPage() {
                             }}
                             placeholder={t('searchPlaceholder')}
                             isLoading={isLoading}
+                            isRefreshing={isPlaceholderData}
                             emptyMessage={t('empty')}
                             page={page}
                             totalRows={data?.meta?.total ?? 0}

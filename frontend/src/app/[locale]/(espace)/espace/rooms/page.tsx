@@ -394,6 +394,7 @@ export default function EspaceRoomsPage() {
                                     text={price > 0 ? t('book', { price: formatMoney(price) }) : t('bookEmpty')}
                                     disabled={!valid}
                                     isLoading={bookMutation.isPending}
+                                    loadingText={tCommon('processing')}
                                     onClick={() => {
                                         if (bookMutation.isPending) return;
                                         bookMutation.mutate({

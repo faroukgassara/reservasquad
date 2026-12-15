@@ -180,6 +180,7 @@ function TierStep({
     onClaim: () => void;
 }>) {
     const t = useTranslations('espace.presence');
+    const tCommon = useTranslations('common');
     const tone = TRACK_TONE[track];
     const ready = tier.claimable && !tier.claimed;
     const reached = tier.claimed || ready;
@@ -248,6 +249,7 @@ function TierStep({
                             // The one action this screen exists for: it gets the accent, not the usual navy.
                             className="mt-2 bg-accent-500 hover:bg-accent-600 active:bg-accent-700"
                             isLoading={claiming}
+                            loadingText={tCommon('processing')}
                             disabled={busy}
                             onClick={onClaim}
                         />

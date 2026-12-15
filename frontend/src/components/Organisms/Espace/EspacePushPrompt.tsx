@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import Spinner from '@/components/Primitives/Spinner/Spinner';
 import Icon from '@/components/Primitives/Icon/Icon';
 import { useToast } from '@/contexts/ToastContext';
 import { ESize, EToastType, IconComponentsEnum } from '@/Enum/Enum';
@@ -90,8 +91,9 @@ export default function EspacePushPrompt() {
                         id="espace-push-prompt-enable"
                         disabled={busy}
                         onClick={() => void turnOn()}
-                        className="min-h-11 cursor-pointer rounded-lg bg-primary-500 px-4 text-sm font-semibold text-white hover:bg-primary-600 disabled:cursor-wait disabled:opacity-70"
+                        className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-primary-500 px-4 text-sm font-semibold text-white hover:bg-primary-600 disabled:cursor-wait disabled:opacity-70"
                     >
+                        {busy ? <Spinner size={ESize.xs} color="text-white" /> : null}
                         {busy ? t('working') : t('enable')}
                     </button>
                     <button

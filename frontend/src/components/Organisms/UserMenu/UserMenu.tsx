@@ -5,6 +5,7 @@ import { signOut, useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 import { usePathname } from '@/i18n/navigation';
+import Spinner from '@/components/Primitives/Spinner/Spinner';
 import Avatar from '@/components/Primitives/Avatar/Avatar';
 import Div from '@/components/Primitives/Div/Div';
 import Icon from '@/components/Primitives/Icon/Icon';
@@ -63,6 +64,7 @@ const UserMenu = ({ name }: IUserMenu) => {
     const pathname = usePathname();
     const { data: session } = useSession();
     const menuRef = useRef<HTMLDivElement>(null);
+    const [leaving, setLeaving] = useState(false);
     const [open, setOpen] = useState(false);
     const [prevPathname, setPrevPathname] = useState(pathname);
     if (prevPathname !== pathname) {
@@ -143,12 +145,21 @@ const UserMenu = ({ name }: IUserMenu) => {
                     <button
                         type="button"
                         id="user-menu-logout"
-                        onClick={() => signOut()}
-                        className="flex w-full cursor-pointer items-center gap-3 rounded-lg border-t border-gray-100 px-2 pb-1 pt-2.5 text-start transition-colors hover:bg-gray-100"
+                        disabled={leaving}
+                        aria-busy={leaving || undefined}
+                        onClick={() => {
+                            setLeaving(true);
+                            void signOut().catch(() => setLeaving(false));
+                        }}
+                        className="flex w-full cursor-pointer disabled:cursor-default disabled:opacity-60 items-center gap-3 rounded-lg border-t border-gray-100 px-2 pb-1 pt-2.5 text-start transition-colors hover:bg-gray-100"
                     >
-                        <Icon name={IconComponentsEnum.logOut} size={ESize.sm} color="text-primary-600" />
+                        {leaving ? (
+                            <Spinner size={ESize.sm} color="text-primary-600" />
+                        ) : (
+                            <Icon name={IconComponentsEnum.logOut} size={ESize.sm} color="text-primary-600" />
+                        )}
                         <Label variant={EVariantLabel.bodySmall} color="text-primary-600" className="cursor-pointer font-medium">
-                            {tAuth('logout')}
+                            {leaving ? tCommon('signingOut') : tAuth('logout')}
                         </Label>
                     </button>
                     </Div>

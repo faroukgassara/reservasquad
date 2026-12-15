@@ -1,11 +1,14 @@
-import { memo, type ReactNode } from 'react';
+import { memo, useRef, type MouseEvent, type ReactNode } from 'react';
 import { twMerge } from 'tailwind-merge';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { EButtonSize, EButtonType, ESize } from '@/Enum/Enum';
 import type { ELabelColor } from '@/theme/labelColors';
 import IButton from '@/interfaces/IPrimitives/IButton/IButton';
-import { BUTTON_SIZES, ICON_ONLY_SIZES, TYPE_VARIANT_CLASSES } from '@/common/Data/Data';
+import { BUTTON_SIZES, ICON_ONLY_SIZES, ICON_SIZE_MAP, TYPE_VARIANT_CLASSES } from '@/common/Data/Data';
+
+/** Two clicks closer than this are one: the second can arrive before `isLoading` has locked the button. */
+const DOUBLE_CLICK_MS = 50;
 
 const Button = memo(function Button({
   text,
@@ -16,6 +19,7 @@ const Button = memo(function Button({
   htmlType = 'button',
   disabled = false,
   isLoading = false,
+  loadingText,
   onClick,
   className = '',
   id,
@@ -73,7 +77,42 @@ const Button = memo(function Button({
     );
   }
 
+  if (loadingText && !isIconOnly) {
+    content = (
+      <span className="grid w-full items-center">
+        <span className={twMerge('col-start-1 row-start-1', isLoading && 'invisible')}>{content}</span>
+        <span
+          className={twMerge(
+            'col-start-1 row-start-1 flex items-center justify-center gap-1.5',
+            !isLoading && 'invisible',
+          )}
+        >
+          {isLoading ? (
+            <Spinner size={ESize.xs} color={spinnerColor as ELabelColor} />
+          ) : (
+            <span className={ICON_SIZE_MAP[ESize.xs]} />
+          )}
+          {loadingText}
+        </span>
+      </span>
+    );
+  }
+
   const isDisabled = disabled || isLoading;
+
+  const justClicked = useRef(false);
+  const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
+    if (justClicked.current) {
+      // Also stops a second form submit.
+      event.preventDefault();
+      return;
+    }
+    justClicked.current = true;
+    setTimeout(() => {
+      justClicked.current = false;
+    }, DOUBLE_CLICK_MS);
+    onClick?.(event);
+  };
 
   return (
     <button
@@ -81,13 +120,13 @@ const Button = memo(function Button({
       className={buttonClassName}
       disabled={isDisabled}
       aria-busy={isLoading || undefined}
-      onClick={isDisabled ? undefined : onClick}
+      onClick={isDisabled ? undefined : handleClick}
       id={id}
       aria-label={ariaLabel}
       aria-expanded={ariaExpanded}
     >
       {content}
-      {isLoading && (
+      {isLoading && (!loadingText || isIconOnly) && (
         <span className="absolute inset-0 flex items-center justify-center">
           <Spinner
             size={icon?.size || spinnerSize || ESize.md}

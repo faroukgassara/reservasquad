@@ -4,7 +4,7 @@ import PosDateSortBar, { type ListSort } from '@/components/Organisms/Pos/PosDat
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
@@ -64,8 +64,9 @@ export default function PosInvoicesPage() {
         }
     }, [authStatus, isAdmin, router]);
 
-    const { data, isLoading, isError, refetch } = useQuery({
+    const { data, isLoading, isPlaceholderData, isError, refetch } = useQuery({
         queryKey: ['invoices', page, debouncedSearch, type, status, paymentState, dateFrom, dateTo, sort],
+        placeholderData: keepPreviousData,
         queryFn: () =>
             fetchInvoices({
                 page,
@@ -346,6 +347,7 @@ export default function PosInvoicesPage() {
                             }}
                             placeholder={t('searchPlaceholder')}
                             isLoading={isLoading}
+                            isRefreshing={isPlaceholderData}
                             emptyMessage={t('empty')}
                             page={page}
                             totalRows={data?.meta?.total ?? 0}

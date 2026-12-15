@@ -53,7 +53,7 @@ export default function PosExportInventoryModal({
     const [isExportingCsv, setIsExportingCsv] = useState<boolean>(false);
 
     // Fetch categories if not passed
-    const { data: fetchedCategories = [] } = useQuery({
+    const { data: fetchedCategories = [], isLoading: categoriesLoading } = useQuery({
         queryKey: ['pos-categories'],
         queryFn: fetchPosCategories,
         enabled: !initialCategories || initialCategories.length === 0,
@@ -172,6 +172,7 @@ export default function PosExportInventoryModal({
                             <Dropdown
                                 leftIcon="filter"
                                 options={categoryOptions}
+                        isLoading={categoriesLoading}
                                 value={selectedCategoryId}
                                 onChange={(val) => {
                                     if (typeof val === 'string') setSelectedCategoryId(val);
@@ -229,6 +230,7 @@ export default function PosExportInventoryModal({
                                 size={EButtonSize.medium}
                                 text={t('downloadPdf')}
                                 isLoading={isExportingPdf}
+                                loadingText={tCommon('preparing')}
                                 disabled={isLoading || products.length === 0}
                                 onClick={handleExportPdf}
                                 className="w-full justify-center"
@@ -260,6 +262,7 @@ export default function PosExportInventoryModal({
                                 size={EButtonSize.medium}
                                 text={t('downloadCsv')}
                                 isLoading={isExportingCsv}
+                                loadingText={tCommon('preparing')}
                                 disabled={isLoading || products.length === 0}
                                 onClick={handleExportCsv}
                                 className="w-full justify-center border-success-300 text-success-800 hover:bg-success-50"

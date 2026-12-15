@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import PosStudentQrModal from '@/components/Modals/PosStudentQrModal/PosStudentQrModal';
+import Spinner from '@/components/Primitives/Spinner/Spinner';
 import Div from '@/components/Primitives/Div/Div';
 import Tooltip from '@/components/Primitives/Tooltip/Tooltip';
 import Icon from '@/components/Primitives/Icon/Icon';
@@ -12,6 +14,7 @@ import ModuleSwitcher from '@/components/Organisms/ModuleSwitcher/ModuleSwitcher
 import TopBarFrame from '@/components/Organisms/AppTopBar/TopBarFrame';
 import NotificationBell from '@/components/Organisms/Notifications/NotificationBell';
 import UserMenu from '@/components/Organisms/UserMenu/UserMenu';
+import { useModal } from '@/contexts/ModalContext';
 import { ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { PRESENCE_TODAY_QUERY_KEY } from '@/components/Organisms/Pos/OrganismPosPresenceList';
 import { fetchPresenceToday, fetchSubscriptionSummary } from '@/lib/pos-api';
@@ -29,6 +32,7 @@ interface IOrganismPosRegisterBar {
     afficheurConnected: boolean;
     /** No open session: only the till controls are disabled, navigation and account stay usable. */
     tillDisabled?: boolean;
+    connectingAfficheur?: boolean;
     scanner?: 'ready' | 'busy';
 }
 
@@ -41,6 +45,7 @@ export default function OrganismPosRegisterBar({
     onConnectAfficheur,
     afficheurConnected,
     tillDisabled = false,
+    connectingAfficheur = false,
     scanner,
 }: Readonly<IOrganismPosRegisterBar>) {
     const t = useTranslations('pos.register');
@@ -54,6 +59,8 @@ export default function OrganismPosRegisterBar({
     });
     const presentCount = presence?.count ?? 0;
     const tMemberships = useTranslations('pos.memberships');
+    const tStudentQr = useTranslations('pos.studentQr');
+    const studentQrModal = useModal();
     const { data: memberships } = useQuery({
         queryKey: ['subscriptions-summary'],
         queryFn: fetchSubscriptionSummary,
@@ -73,6 +80,8 @@ export default function OrganismPosRegisterBar({
         : { href: Routes.Calendar, label: t('goToReservations'), icon: IconComponentsEnum.calendar };
 
     return (
+        <>
+        {studentQrModal.modalPortal(<PosStudentQrModal />)}
         <TopBarFrame
             variant="till"
             homeHref={isAdmin ? Routes.Pos.sessions : Routes.Launcher}
@@ -159,6 +168,19 @@ export default function OrganismPosRegisterBar({
                     </button>
                 </Tooltip>
 
+                {/* Signing a student in needs no open session, so this one stays usable on a closed till. */}
+                <Tooltip content={tStudentQr('title')} placement="bottom">
+                    <button
+                        id="pos-register-student-qr"
+                        type="button"
+                        onClick={studentQrModal.openModal}
+                        aria-label={tStudentQr('title')}
+                        className="inline-flex size-11 sm:size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white shadow-2xs transition-all hover:border-gray-300 hover:bg-gray-50"
+                    >
+                        <Icon name={IconComponentsEnum.qrCode} size={ESize.sm} color="text-gray-600" />
+                    </button>
+                </Tooltip>
+
                 <NotificationBell />
 
                 <Div className="hidden h-5 w-px bg-gray-200 md:block" />
@@ -170,7 +192,8 @@ export default function OrganismPosRegisterBar({
                             id="pos-register-connect-afficheur"
                             type="button"
                             onClick={onConnectAfficheur}
-                            disabled={tillDisabled}
+                            disabled={tillDisabled || connectingAfficheur}
+                            aria-busy={connectingAfficheur || undefined}
                             aria-label={afficheurConnected ? t('afficheurConnected') : t('connectAfficheur')}
                             className={
                                 afficheurConnected
@@ -178,11 +201,15 @@ export default function OrganismPosRegisterBar({
                                     : 'inline-flex max-sm:hidden size-11 sm:size-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white shadow-2xs transition-all hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer'
                             }
                         >
-                            <Icon
-                                name={IconComponentsEnum.eye}
-                                size={ESize.sm}
-                                color={afficheurConnected ? 'text-success-600' : 'text-gray-600'}
-                            />
+                            {connectingAfficheur ? (
+                                <Spinner size={ESize.sm} color="text-primary-500" />
+                            ) : (
+                                <Icon
+                                    name={IconComponentsEnum.eye}
+                                    size={ESize.sm}
+                                    color={afficheurConnected ? 'text-success-600' : 'text-gray-600'}
+                                />
+                            )}
                         </button>
                     </Tooltip>
 
@@ -191,7 +218,8 @@ export default function OrganismPosRegisterBar({
                             id="pos-register-link-caisse"
                             href={shortcut.href}
                             aria-label={shortcut.label}
-                            className="inline-flex size-11 sm:size-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white shadow-2xs transition-all hover:border-gray-300 hover:bg-gray-50"
+                            // No room on phones, where the module switcher leads to the same places.
+                            className="inline-flex max-sm:hidden size-11 sm:size-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white shadow-2xs transition-all hover:border-gray-300 hover:bg-gray-50"
                         >
                             <Icon name={shortcut.icon} size={ESize.sm} color="text-gray-600" />
                         </Link>
@@ -216,5 +244,6 @@ export default function OrganismPosRegisterBar({
             }
             account={<UserMenu name={userName} />}
         />
+        </>
     );
 }

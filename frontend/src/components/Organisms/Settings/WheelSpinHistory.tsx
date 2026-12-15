@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import Badge from '@/components/Primitives/Badge/Badge';
 import Div from '@/components/Primitives/Div/Div';
@@ -33,8 +33,9 @@ export default function WheelSpinHistory() {
         spin: (spin || undefined) as WheelHistoryFilters['spin'],
     };
     const hasFilters = Object.values(filters).some(Boolean) || search !== '';
-    const { data, isFetching, isError, refetch } = useQuery({
+    const { data, isLoading, isPlaceholderData, isError, refetch } = useQuery({
         queryKey: ['wheel-history', page, filters],
+        placeholderData: keepPreviousData,
         queryFn: () => fetchWheelHistory({ page, perPage: PER_PAGE, ...filters }),
     });
     // Any filter change starts again from the first page.
@@ -204,7 +205,8 @@ export default function WheelSpinHistory() {
                 rows={data?.data ?? []}
                 pageSize={PER_PAGE}
                 searchable={false}
-                isLoading={isFetching}
+                isLoading={isLoading}
+                isRefreshing={isPlaceholderData}
                 emptyMessage={t('empty')}
                 page={page}
                 totalRows={data?.meta?.total ?? 0}

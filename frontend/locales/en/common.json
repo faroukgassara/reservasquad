@@ -264,6 +264,15 @@
         "showPassword": "Show password",
         "hidePassword": "Hide password",
         "loading": "Loading...",
+        "saving": "Saving…",
+        "deleting": "Deleting…",
+        "creating": "Creating…",
+        "sending": "Sending…",
+        "preparing": "Preparing…",
+        "searching": "Searching…",
+        "signingIn": "Signing in…",
+        "signingOut": "Signing out…",
+        "processing": "Working…",
         "error": "Error",
         "success": "Success",
         "cancel": "Cancel",
@@ -1532,6 +1541,13 @@
   "pos": {
     "title": "Point of Sale",
     "backToApp": "Back to app",
+    "studentQr": {
+      "title": "Student QR",
+      "subtitle": "For the student to scan with their phone",
+      "otherClient": "Choose another client",
+      "searchLabel": "Search for a client to show their QR",
+      "searchPlaceholder": "Name, phone, CIN or email"
+    },
     "memberships": {
       "title": "Memberships",
       "subtitle": "Memberships in progress, the first to end at the top",

@@ -360,16 +360,18 @@ export class CreditService {
     // The photo belongs to the client's student account; a client without one has none.
     const accounts = await this.prismaService.user.findMany({
       where: { creditClientId: { in: clients.map((c) => c.id) } },
-      select: { creditClientId: true, imageUrl: true },
+      select: { creditClientId: true, imageUrl: true, email: true },
     });
-    const photoByClient = new Map(accounts.map((a) => [a.creditClientId, a.imageUrl?.trim() || null]));
+    const accountByClient = new Map(accounts.map((a) => [a.creditClientId, a]));
 
     return {
       ...page,
       data: clients.map((client) => {
         const list = totalsByClient.get(client.id) ?? [];
-        const imageUrl = photoByClient.get(client.id) ?? null;
-        return { ...client, imageUrl, creditCount: list.length, ...this.sumTotals(list) };
+        const account = accountByClient.get(client.id);
+        const imageUrl = account?.imageUrl?.trim() || null;
+        const accountEmail = account?.email ?? null;
+        return { ...client, imageUrl, accountEmail, creditCount: list.length, ...this.sumTotals(list) };
       }),
     };
   }

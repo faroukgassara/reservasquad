@@ -91,6 +91,7 @@ export default function PosRenewSubscriptionModal({
                         size={EButtonSize.medium}
                         text={t('renew')}
                         isLoading={isLoading}
+                        loadingText={tCommon('processing')}
                         onClick={() => form.handleSubmit()}
                         className="flex-1"
                     />

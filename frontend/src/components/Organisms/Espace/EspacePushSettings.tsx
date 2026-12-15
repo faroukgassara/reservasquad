@@ -74,8 +74,9 @@ export default function EspacePushSettings() {
                 <Button
                     id="espace-push-enable"
                     type={EButtonType.primary}
-                    text={busy ? t('working') : t('enable')}
-                    disabled={busy}
+                    text={t('enable')}
+                    isLoading={busy}
+                    loadingText={t('working')}
                     className="w-full justify-center tablet:w-auto"
                     onClick={() => void turnOn()}
                 />
@@ -84,8 +85,9 @@ export default function EspacePushSettings() {
                 <Button
                     id="espace-push-disable"
                     type={EButtonType.secondary}
-                    text={busy ? t('working') : t('disable')}
-                    disabled={busy}
+                    text={t('disable')}
+                    isLoading={busy}
+                    loadingText={t('working')}
                     className="w-full justify-center tablet:w-auto"
                     onClick={() => void turnOff()}
                 />

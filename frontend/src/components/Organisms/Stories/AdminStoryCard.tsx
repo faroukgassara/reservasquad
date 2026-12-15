@@ -14,13 +14,15 @@ interface IAdminStoryCard {
     story: AdminStory;
     now: number;
     busy: boolean;
+    /** The action under way, as "<action>-<story id>". */
+    running?: string;
     onEnlarge: () => void;
     onKeep: () => void;
     onRemove: () => void;
     onBlock: () => void;
 }
 
-export default function AdminStoryCard({ story, now, busy, onEnlarge, onKeep, onRemove, onBlock }: Readonly<IAdminStoryCard>) {
+export default function AdminStoryCard({ story, now, busy, running, onEnlarge, onKeep, onRemove, onBlock }: Readonly<IAdminStoryCard>) {
     const t = useTranslations('admin.stories');
     const tStories = useTranslations('espace.stories');
     const locale = useLocale();
@@ -98,6 +100,7 @@ export default function AdminStoryCard({ story, now, busy, onEnlarge, onKeep, on
                             size={EButtonSize.small}
                             text={t('keep')}
                             disabled={busy}
+                            isLoading={running === `keep-${story.id}`}
                             onClick={onKeep}
                         />
                     ) : null}
@@ -108,6 +111,7 @@ export default function AdminStoryCard({ story, now, busy, onEnlarge, onKeep, on
                             size={EButtonSize.small}
                             text={t('remove')}
                             disabled={busy}
+                            isLoading={running === `remove-${story.id}`}
                             onClick={onRemove}
                         />
                     )}
@@ -118,6 +122,7 @@ export default function AdminStoryCard({ story, now, busy, onEnlarge, onKeep, on
                             size={EButtonSize.small}
                             text={story.authorBlocked ? t('unblock') : t('block')}
                             disabled={busy}
+                            isLoading={running === `block-${story.id}`}
                             onClick={onBlock}
                         />
                     ) : null}

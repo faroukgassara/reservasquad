@@ -41,6 +41,8 @@ export interface ICalendarToolbar {
     professorOptions: IOption[];
     professorId: string;
     onProfessorChange: (id: string) => void;
+    roomsLoading?: boolean;
+    professorsLoading?: boolean;
     isExporting: boolean;
     onExport: () => void;
     onFindRoom?: () => void;
@@ -75,6 +77,8 @@ export default function CalendarToolbar({
     professorOptions,
     professorId,
     onProfessorChange,
+    roomsLoading,
+    professorsLoading,
     isExporting,
     onExport,
     onFindRoom,
@@ -202,6 +206,7 @@ export default function CalendarToolbar({
                     containerClassName="w-[calc(50%-0.25rem)] sm:w-44"
                     className={roomId ? ACTIVE_FILTER : FILTER}
                     options={roomOptions}
+                    isLoading={roomsLoading}
                     value={roomId}
                     onChange={(value) => {
                         if (typeof value === 'string') onRoomChange(value);
@@ -214,6 +219,7 @@ export default function CalendarToolbar({
                     containerClassName="w-[calc(50%-0.25rem)] sm:w-48"
                     className={professorId ? ACTIVE_FILTER : FILTER}
                     options={professorOptions}
+                    isLoading={professorsLoading}
                     value={professorId}
                     searchable
                     onChange={(value) => {

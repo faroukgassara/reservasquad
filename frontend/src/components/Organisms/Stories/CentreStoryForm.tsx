@@ -28,6 +28,7 @@ export default function CentreStoryForm({ onClose, onPosted }: Readonly<{ onClos
     const [action, setAction] = useState<StoryAction | ''>('');
     const [notify, setNotify] = useState(false);
     const [missing, setMissing] = useState(false);
+    const [preparing, setPreparing] = useState(false);
 
     const fail = (key: ReturnType<typeof storyErrorKey>) =>
         openToast(tCommon('error'), tStories(key), { type: EToastType.ERROR });
@@ -45,10 +46,13 @@ export default function CentreStoryForm({ onClose, onPosted }: Readonly<{ onClos
     const dialogRef = useDialog(close);
     const pick = async (file: File | undefined) => {
         if (!file) return;
+        setPreparing(true);
         try {
             setPhoto(await prepareStoryPhoto(file));
         } catch {
             fail('errors.photo');
+        } finally {
+            setPreparing(false);
         }
     };
 
@@ -75,6 +79,8 @@ export default function CentreStoryForm({ onClose, onPosted }: Readonly<{ onClos
                         type={EButtonType.secondary}
                         text={photo ? t('changePhoto') : t('choosePhoto')}
                         disabled={post.isPending}
+                        isLoading={preparing}
+                        loadingText={tCommon('preparing')}
                         onClick={() => picker.current?.click()}
                         className="min-h-11 w-full"
                     />
@@ -148,7 +154,8 @@ export default function CentreStoryForm({ onClose, onPosted }: Readonly<{ onClos
                         type={EButtonType.primary}
                         text={tStories('publish')}
                         isLoading={post.isPending}
-                        disabled={post.isPending}
+                        loadingText={tCommon('sending')}
+                        disabled={post.isPending || preparing}
                         onClick={() => {
                             if (photo) post.mutate(photo);
                             else setMissing(true);

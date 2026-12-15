@@ -247,6 +247,7 @@ export default function FindFreeRoomModal({
                         size={EButtonSize.medium}
                         text={t('findRoomSearch')}
                         isLoading={search.isFetching}
+                        loadingText={tCommon('searching')}
                         onClick={runSearch}
                         className="flex-1"
                     />

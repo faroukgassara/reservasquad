@@ -328,6 +328,7 @@ export default function StudentSpaceDetailPage() {
                                         size={EButtonSize.medium}
                                         text={tCommon('save')}
                                         isLoading={pointsMutation.isPending}
+                                        loadingText={tCommon('saving')}
                                         disabled={!student.clientId}
                                         onClick={savePoints}
                                     />

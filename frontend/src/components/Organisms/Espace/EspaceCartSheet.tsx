@@ -130,6 +130,7 @@ export default function EspaceCartSheet({
                     type={EButtonType.primary}
                     text={t('submit')}
                     isLoading={isSending}
+                    loadingText={tCommon('processing')}
                     className="mt-4 h-11 w-full justify-center rounded-xl"
                     onClick={onConfirm}
                 />

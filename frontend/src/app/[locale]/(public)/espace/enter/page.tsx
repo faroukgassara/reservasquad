@@ -54,6 +54,7 @@ function EnterHeader() {
     const tCommon = useTranslations('common');
     const tNav = useTranslations('espace.nav');
     const tProfil = useTranslations('espace.profil');
+    const [leaving, setLeaving] = useState(false);
 
     return (
         <header className="flex items-center justify-between gap-2">
@@ -83,7 +84,11 @@ function EnterHeader() {
                     id="espace-enter-signout"
                     icon={IconComponentsEnum.logOut}
                     label={tProfil('signOut')}
-                    onClick={() => void signOutStudent()}
+                    isLoading={leaving}
+                    onClick={() => {
+                        setLeaving(true);
+                        void signOutStudent().catch(() => setLeaving(false));
+                    }}
                 />
             </div>
         </header>
@@ -315,6 +320,7 @@ export default function EspaceEnterPage() {
                                             text={pass === samePass ? t('renewApply') : t('apply')}
                                             className="mt-4 w-full justify-center"
                                             isLoading={applyingId === pass.id && applyMutation.isPending}
+                                            loadingText={tCommon('processing')}
                                             disabled={applyMutation.isPending}
                                             onClick={() => setPendingPass(pass)}
                                         />

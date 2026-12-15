@@ -142,6 +142,7 @@ export default function PosSubscriptionPage() {
             : null,
     );
     const [dirty, setDirty] = useState(false);
+    const [printing, setPrinting] = useState(false);
     const [showErrors, setShowErrors] = useState(false);
     const discard = useLeaveGuard(dirty);
     const posNote = usePosNote();
@@ -153,7 +154,7 @@ export default function PosSubscriptionPage() {
     });
 
     const presetClientId = isNew ? searchParams.get('client') : null;
-    const { data: presetClient } = useQuery({
+    const { data: presetClient, isLoading: presetLoading } = useQuery({
         queryKey: ['credit-client', presetClientId],
         queryFn: () => fetchCreditClient(presetClientId!),
         enabled: !!presetClientId,
@@ -165,7 +166,7 @@ export default function PosSubscriptionPage() {
         setForm((current) => (current && !current.client ? { ...current, client: presetClient } : current));
     }
 
-    const { data: products, isError: productsFailed, refetch: refetchProducts } = useQuery({
+    const { data: products, isLoading: productsLoading, isError: productsFailed, refetch: refetchProducts } = useQuery({
         queryKey: ['pos-products', 'subscriptions'],
         // The dropdown has to offer every plan, not only the first page.
         queryFn: async () => {
@@ -344,11 +345,14 @@ export default function PosSubscriptionPage() {
 
     const handlePrint = async () => {
         if (!subscription) return;
+        setPrinting(true);
         try {
             const { printSubscriptionPdf } = await import('@/lib/pos-documents-pdf');
             await printSubscriptionPdf(subscription, pdfLabels);
         } catch (err) {
             onError(err instanceof Error ? err : new Error(String(err)));
+        } finally {
+            setPrinting(false);
         }
     };
 
@@ -442,6 +446,8 @@ export default function PosSubscriptionPage() {
                     icon={{ name: IconComponentsEnum.printer, size: ESize.sm, color: 'text-primary-500' }}
                     text={t('print')}
                     disabled={dirty}
+                    isLoading={printing}
+                    loadingText={tCommon('preparing')}
                     onClick={handlePrint}
                 />
             ) : null}
@@ -465,6 +471,7 @@ export default function PosSubscriptionPage() {
                     icon={{ name: IconComponentsEnum.rotate, size: ESize.sm, color: 'text-primary-500' }}
                     text={t('renew')}
                     isLoading={renewMutation.isPending}
+                    loadingText={tCommon('processing')}
                     disabled={busy}
                     onClick={() => open('renew')}
                 />
@@ -513,7 +520,7 @@ export default function PosSubscriptionPage() {
           ? tProducts('durationValue', { count: subscription.duration, unit: tProducts(`unit${subscription.unit}`) })
           : '—';
     let productHint: string | undefined;
-    if (productList.length === 0 && !productsFailed) productHint = t('noSubscriptionProducts');
+    if (productList.length === 0 && !productsFailed && !productsLoading) productHint = t('noSubscriptionProducts');
     else if (selectedProduct) productHint = t('durationHint', { value: durationLabel });
 
     const loading = !form || (!isNew && (isLoading || !subscription));
@@ -608,6 +615,7 @@ export default function PosSubscriptionPage() {
                                                     color: showErrors && !form.client ? 'text-danger-600' : 'text-primary-500',
                                                 }}
                                                 text={form.client ? personName(form.client) : t('pickClient')}
+                                                isLoading={presetLoading}
                                                 onClick={() => open('client')}
                                                 className="w-full justify-start"
                                             />
@@ -619,6 +627,7 @@ export default function PosSubscriptionPage() {
                                             label={t('product')}
                                             placeholder={t('pickProduct')}
                                             options={productOptions}
+                                            isLoading={productsLoading}
                                             value={form.productId}
                                             onChange={(value) => handleProductChange(String(value))}
                                             searchable

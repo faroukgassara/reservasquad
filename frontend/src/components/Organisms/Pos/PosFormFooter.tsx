@@ -34,6 +34,7 @@ export default function PosFormFooter({ id, onCancel, onSave, isSaving = false, 
                 size={EButtonSize.medium}
                 text={tCommon('save')}
                 isLoading={isSaving}
+                loadingText={tCommon('saving')}
                 disabled={disabled}
                 onClick={onSave}
                 className="flex-1 sm:flex-none"

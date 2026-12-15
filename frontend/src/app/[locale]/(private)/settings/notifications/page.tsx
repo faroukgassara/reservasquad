@@ -176,7 +176,7 @@ export default function AnnouncementsPage() {
         enabled: isAdmin,
     });
 
-    const { data: reach } = useQuery({
+    const { data: reach, isLoading: reachLoading } = useQuery({
         queryKey: ['announcement-reach', audience, selectedIds],
         queryFn: () => fetchAnnouncementReach({ audience, clientIds: audience === 'SELECTED' ? selectedIds : undefined }),
         enabled: isAdmin,
@@ -326,10 +326,11 @@ export default function AnnouncementsPage() {
                         ? t('confirmScheduleBody', { date: wallClockLabel(scheduledFor), count: reachClients })
                         : t('confirmBody', { count: reachClients })
                 }
-                submitBtnText={sendMutation.isPending ? t('sending') : later ? t('schedule') : t('send')}
+                submitBtnText={later ? t('schedule') : t('send')}
                 cancelBtnText={tCommon('cancel')}
                 onSubmit={() => sendMutation.mutate()}
                 isLoading={sendMutation.isPending}
+                loadingText={t('sending')}
                 icon={IconComponentsEnum.bell}
                 iconBgColor="bg-primary-100"
                 iconColor="text-primary-600"
@@ -426,9 +427,13 @@ export default function AnnouncementsPage() {
                                     color={reachClients > 0 ? 'text-gray-900' : 'text-gray-500'}
                                     className="block font-semibold"
                                 >
-                                    {reachClients > 0
-                                        ? t('reach', { clients: reachClients, devices: reach?.devices ?? 0 })
-                                        : t('reachNone')}
+                                    {reachLoading ? (
+                                        <Skeleton className="h-4 w-40" />
+                                    ) : reachClients > 0 ? (
+                                        t('reach', { clients: reachClients, devices: reach?.devices ?? 0 })
+                                    ) : (
+                                        t('reachNone')
+                                    )}
                                 </Label>
                                 <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">
                                     {when === 'LATER' ? t('reachHintLater') : t('reachHint')}
@@ -442,7 +447,9 @@ export default function AnnouncementsPage() {
                                         type={EButtonType.secondary}
                                         icon={{ name: IconComponentsEnum.bell, size: ESize.sm, color: 'text-primary-500' }}
                                         iconPosition="left"
-                                        text={testMutation.isPending ? t('sending') : t('sendTest')}
+                                        text={t('sendTest')}
+                                        isLoading={testMutation.isPending}
+                                        loadingText={t('sending')}
                                         disabled={!hasText || busy}
                                         onClick={() => testMutation.mutate()}
                                     />
@@ -452,7 +459,9 @@ export default function AnnouncementsPage() {
                                         type={EButtonType.secondary}
                                         icon={{ name: IconComponentsEnum.bell, size: ESize.sm, color: 'text-primary-500' }}
                                         iconPosition="left"
-                                        text={enableHereMutation.isPending ? tPush('working') : t('enableHere')}
+                                        text={t('enableHere')}
+                                        isLoading={enableHereMutation.isPending}
+                                        loadingText={tPush('working')}
                                         disabled={busy || myPush === 'denied'}
                                         onClick={() => enableHereMutation.mutate()}
                                     />

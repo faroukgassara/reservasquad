@@ -58,18 +58,25 @@ export function buildOrderBy(
     return [toNestedObject(sortBy, sortOrder)];
 }
 
-export function buildSearchWhere(searchInput: string | undefined, fields: string[]) {
+/** `byWords`: every word must match, each on any field, so "first last" finds a full name. */
+export function buildSearchWhere(
+    searchInput: string | undefined,
+    fields: string[],
+    options?: { byWords?: boolean },
+) {
     const search = typeof searchInput === 'string' ? searchInput.trim() : '';
     if (!search) return undefined;
 
-    return {
+    const matchAnyField = (text: string) => ({
         OR: fields.map((field) =>
             toNestedObject(field, {
-                contains: search,
+                contains: text,
                 mode: 'insensitive',
             }),
         ),
-    };
+    });
+
+    return options?.byWords ? { AND: search.split(/\s+/).map(matchAnyField) } : matchAnyField(search);
 }
 
 export function composeWhere(baseWhere: Record<string, any>, andFilters: Record<string, any>[]) {

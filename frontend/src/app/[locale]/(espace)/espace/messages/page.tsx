@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 import { UnreadBadge } from '@/components/Organisms/Espace/EspaceMessagesLink';
+import Spinner from '@/components/Primitives/Spinner/Spinner';
 import EspacePageHeader from '@/components/Organisms/Espace/EspacePageHeader';
 import EspaceStoryAvatar from '@/components/Organisms/Espace/EspaceStoryAvatar';
 import { storyAge } from '@/components/Organisms/Stories/storyText';
@@ -11,7 +12,7 @@ import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Skeleton from '@/components/Primitives/Skeleton/Skeleton';
 import Toggle from '@/components/Primitives/Toggle/Toggle';
 import { useToast } from '@/contexts/ToastContext';
-import { EToastType } from '@/Enum/Enum';
+import { ESize, EToastType } from '@/Enum/Enum';
 import { Link } from '@/i18n/navigation';
 import {
     fetchMessages,
@@ -35,10 +36,12 @@ export default function EspaceMessagesPage() {
         refetchInterval: 10_000,
     });
     const change = useMutation({
-        mutationFn: (run: () => Promise<unknown>) => run(),
+        mutationFn: ({ run }: { run: () => Promise<unknown>; target: string }) => run(),
         onError: (error) => openToast(tCommon('error'), t(messageErrorKey(error)), { type: EToastType.ERROR }),
         onSettled: () => queryClient.invalidateQueries({ queryKey: MESSAGES_QUERY_KEY }),
     });
+
+    const busyWith = (target: string) => change.isPending && change.variables.target === target;
 
     const row = (conversation: Conversation) => (
         <li key={conversation.id}>
@@ -131,7 +134,8 @@ export default function EspaceMessagesPage() {
                             label={t('accepts')}
                             checked={data.accepts}
                             disabled={change.isPending}
-                            onChange={(value) => change.mutate(() => setAcceptsMessages(value))}
+                            isLoading={busyWith('accepts')}
+                            onChange={(value) => change.mutate({ run: () => setAcceptsMessages(value), target: 'accepts' })}
                         />
                     </div>
                     {data.blocked.length > 0 ? (
@@ -147,9 +151,11 @@ export default function EspaceMessagesPage() {
                                             type="button"
                                             id={`messages-unblock-${id}`}
                                             disabled={change.isPending}
-                                            onClick={() => change.mutate(() => unblockPerson(id))}
-                                            className="min-h-11 shrink-0 cursor-pointer rounded-lg px-2 text-sm font-semibold text-primary-600 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-primary-500"
+                                            aria-busy={busyWith(id) || undefined}
+                                            onClick={() => change.mutate({ run: () => unblockPerson(id), target: id })}
+                                            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 disabled:opacity-60 cursor-pointer rounded-lg px-2 text-sm font-semibold text-primary-600 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-primary-500"
                                         >
+                                            {busyWith(id) ? <Spinner size={ESize.xs} color="text-primary-600" /> : null}
                                             {t('unblock')}
                                         </button>
                                     </li>

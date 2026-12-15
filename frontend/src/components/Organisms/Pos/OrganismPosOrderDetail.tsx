@@ -289,6 +289,7 @@ export default function OrganismPosOrderDetail({ orderId, canRefund, onOpenOrder
                             text={t('confirmRefund')}
                             disabled={refundLines.length === 0}
                             isLoading={refundMutation.isPending}
+                            loadingText={tCommon('processing')}
                             onClick={() =>
                                 refundMutation.mutate({
                                     method,

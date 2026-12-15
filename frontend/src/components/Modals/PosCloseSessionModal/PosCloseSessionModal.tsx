@@ -460,6 +460,7 @@ export default function PosCloseSessionModal({
                     size={EButtonSize.medium}
                     text={t('submit')}
                     isLoading={isLoading}
+                    loadingText={tCommon('processing')}
                     disabled={!summary}
                     onClick={handleSubmit}
                     className="flex-1 font-bold"

@@ -1062,6 +1062,7 @@ export default function OrganismPosProductForm({
           size={EButtonSize.medium}
           text={tCommon('save')}
           isLoading={isLoading}
+          loadingText={tCommon('saving')}
           onClick={() => {
             void form.handleSubmit().then(() => {
               if (form.state.isValid) return

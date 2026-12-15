@@ -6,6 +6,8 @@ type SearchQueryOptions = {
     fields: string[];
     queryParamName?: string;
     description?: string;
+    /** Every word must match, each on any field. */
+    byWords?: boolean;
 };
 
 export const SearchQuery = createParamDecorator(
@@ -14,7 +16,7 @@ export const SearchQuery = createParamDecorator(
         const queryParamName = options?.queryParamName || 'search';
         const search = request.query?.[queryParamName] as string | undefined;
 
-        return buildSearchWhere(search, options.fields);
+        return buildSearchWhere(search, options.fields, { byWords: options.byWords });
     },
 );
 

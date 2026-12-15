@@ -11,6 +11,7 @@ import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
 import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
 import Input from '@/components/Primitives/Input/Input';
+import RefreshOverlay from '@/components/Primitives/RefreshOverlay/RefreshOverlay';
 import Label from '@/components/Primitives/Label/Label';
 import Skeleton from '@/components/Primitives/Skeleton/Skeleton';
 import Tabs from '@/components/Primitives/Tabs/Tabs';
@@ -44,7 +45,8 @@ function FeedbackCard({ item }: Readonly<{ item: AdminFeedback }>) {
         mutationFn: (body: { status?: FeedbackStatus; staffReply?: string }) => updateAdminFeedback(item.id, body),
         onSuccess: (_, body) => {
             if (body.staffReply !== undefined) setReplyOpen(false);
-            void queryClient.invalidateQueries({ queryKey: ['admin-feedback'] });
+            // Awaited: the buttons stay locked until the card shows its new status.
+            return queryClient.invalidateQueries({ queryKey: ['admin-feedback'] });
         },
         onError: () => openToast(tCommon('error'), t('admin.updateFailed'), { type: EToastType.ERROR }),
     });
@@ -106,7 +108,8 @@ function FeedbackCard({ item }: Readonly<{ item: AdminFeedback }>) {
                             id={`feedback-reply-save-${item.id}`}
                             type={EButtonType.primary}
                             text={t('admin.replySave')}
-                            disabled={mutation.isPending}
+                            isLoading={mutation.isPending}
+                            loadingText={tCommon('saving')}
                             onClick={() => mutation.mutate({ staffReply: reply })}
                         />
                         <Button
@@ -129,6 +132,7 @@ function FeedbackCard({ item }: Readonly<{ item: AdminFeedback }>) {
                             type={EButtonType.secondary}
                             text={t('admin.take')}
                             disabled={mutation.isPending}
+                            isLoading={mutation.isPending && mutation.variables.status === 'IN_PROGRESS'}
                             onClick={() => mutation.mutate({ status: 'IN_PROGRESS' })}
                         />
                     ) : null}
@@ -138,6 +142,7 @@ function FeedbackCard({ item }: Readonly<{ item: AdminFeedback }>) {
                             type={EButtonType.primary}
                             text={t('admin.resolve')}
                             disabled={mutation.isPending}
+                            isLoading={mutation.isPending && mutation.variables.status === 'RESOLVED'}
                             onClick={() => mutation.mutate({ status: 'RESOLVED' })}
                         />
                     ) : (
@@ -146,6 +151,7 @@ function FeedbackCard({ item }: Readonly<{ item: AdminFeedback }>) {
                             type={EButtonType.secondary}
                             text={t('admin.reopen')}
                             disabled={mutation.isPending}
+                            isLoading={mutation.isPending && mutation.variables.status === 'IN_PROGRESS'}
                             onClick={() => mutation.mutate({ status: 'IN_PROGRESS' })}
                         />
                     )}
@@ -176,7 +182,7 @@ export default function FeedbackAdminPage() {
         if (!isAdmin) router.replace(Routes.Launcher);
     }, [isAdmin, router]);
 
-    const { data, isLoading, isError, refetch } = useQuery({
+    const { data, isLoading, isPlaceholderData, isError, refetch } = useQuery({
         queryKey: ['admin-feedback', statusTab, category, page],
         placeholderData: keepPreviousData,
         queryFn: () =>
@@ -262,7 +268,8 @@ export default function FeedbackAdminPage() {
                             </Label>
                         </Div>
                     ) : (
-                        <Div className="space-y-3">
+                        <Div className="relative space-y-3">
+                            {isPlaceholderData ? <RefreshOverlay /> : null}
                             {items.map((item) => (
                                 <FeedbackCard key={`${item.id}-${item.updatedAt}`} item={item} />
                             ))}

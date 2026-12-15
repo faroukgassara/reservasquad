@@ -5,7 +5,7 @@ import { FilterBar, FilterSelect, filterFieldClass } from '@/components/Organism
 import DatePickerField from '@/components/Primitives/DatePicker/DatePickerField';
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
 import OrganismTable from '@/components/Organisms/OrganismTable/OrganismTable';
@@ -104,8 +104,9 @@ export default function PosSubscriptionsPage() {
         queryFn: fetchSubscriptionSummary,
     });
 
-    const { data, isLoading, isError, refetch } = useQuery({
+    const { data, isLoading, isPlaceholderData, isError, refetch } = useQuery({
         queryKey: ['subscriptions', page, debouncedSearch, filter, dateFrom, dateTo, sort],
+        placeholderData: keepPreviousData,
         queryFn: () =>
             fetchSubscriptions({
                 page,
@@ -305,6 +306,7 @@ export default function PosSubscriptionsPage() {
                         }}
                         placeholder={t('searchPlaceholder')}
                         isLoading={isLoading}
+                        isRefreshing={isPlaceholderData}
                         emptyMessage={t('empty')}
                         page={page}
                         totalRows={data?.meta?.total ?? 0}
