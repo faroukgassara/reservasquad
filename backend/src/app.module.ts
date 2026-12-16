@@ -27,6 +27,7 @@ import { StudentModule } from './component/student/student.module';
 import { StoryModule } from './component/story/story.module';
 import { MessageModule } from './component/message/message.module';
 import { FeedbackModule } from './component/feedback/feedback.module';
+import { ReviewModule } from './component/review/review.module';
 import { PushModule } from './component/push/push.module';
 import { AnnouncementModule } from './component/announcement/announcement.module';
 import { InAppMessageModule } from './component/in-app-message/in-app-message.module';
@@ -59,6 +60,7 @@ import { InAppMessageModule } from './component/in-app-message/in-app-message.mo
     StoryModule,
     MessageModule,
     FeedbackModule,
+    ReviewModule,
     PushModule,
     AnnouncementModule,
     InAppMessageModule,

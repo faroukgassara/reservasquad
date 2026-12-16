@@ -190,6 +190,14 @@
             "IN_PROGRESS": "In progress",
             "RESOLVED": "Resolved"
         },
+        "google": {
+            "title": "Google reviews",
+            "asked": "{asked, plural, =0 {No student asked yet.} one {# student asked, {opened} opened Google.} other {# students asked, {opened} opened Google.}}",
+            "alone": "{count, plural, one {# more opened it without being asked.} other {# more opened it without being asked.}}",
+            "note": "Google does not say who really posted a review.",
+            "unavailable": "The numbers are not available right now.",
+            "poster": "QR poster for the till"
+        },
         "admin": {
             "title": "Complaints",
             "subtitle": "Complaints members sent from their space.",
@@ -3005,11 +3013,19 @@
         "dontShowAgain": "Don’t show again"
     },
     "reviewPrompt": {
-        "title": "How was your visit?",
-        "body": "A quick rating helps us improve — and happy guests can leave a Google review.",
-        "starsLabel": "Rate from 1 to 5 stars",
-        "starAria": "{count, plural, one {# star} other {# stars}}",
-        "later": "Not now"
+        "title": "{count, plural, one {# visit} other {# visits}} already, thank you!",
+        "body": "Your review helps other students find us. It takes 30 seconds.",
+        "google": "Leave a Google review",
+        "report": "Report a problem privately",
+        "later": "Not now",
+        "homeTitle": "Leave a review",
+        "homeBody": "On Google, in 30 seconds."
+    },
+    "reviewPoster": {
+        "title": "Your opinion matters",
+        "subtitle": "Scan to leave a Google review. It takes 30 seconds.",
+        "qrAlt": "QR code to Biblio Squad’s Google reviews",
+        "print": "Print"
     },
     "messages": {
       "title": "Messages",

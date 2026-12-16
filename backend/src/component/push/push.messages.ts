@@ -182,6 +182,18 @@ export function roomCancelledPush(bookingId: string, when: string, paid: boolean
   };
 }
 
+/** The evening of a visit. The same words for everyone: Google forbids asking only happy customers. */
+export function reviewAskPush(visits: number): PushPayload {
+  return {
+    title: `Déjà ${visits} visites, merci !`,
+    body: 'Votre avis sur Google aide d’autres étudiants à nous trouver. Ça prend 30 secondes.',
+    url: '/espace',
+    tag: 'google-review',
+    replaceUnread: true,
+    inboxType: 'STUDENT_ANNOUNCEMENT',
+  };
+}
+
 const REACTION_EMOJI: Record<EStoryReaction, string> = { HEART: '❤️', FIRE: '🔥', LAUGH: '😂', CLAP: '👏' };
 
 /** To the author of a story. One line for the story, however many people react. */

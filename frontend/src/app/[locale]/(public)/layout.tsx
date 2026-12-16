@@ -12,6 +12,7 @@ export default function PublicLayout({ children, params }: Readonly<{ children: 
                 'espace.referral',
                 'espace.enter',
                 'espace.enterPrint',
+                'espace.reviewPoster',
                 'espace.passes',
                 'espace.profil',
                 'espace.nav',

@@ -86,6 +86,8 @@ export const Routes = {
     Espace: {
         index: '/espace',
         enter: '/espace/enter',
+        /** Poster for the till; under « enter » so it opens without signing in. */
+        reviewPoster: '/espace/enter/print/avis',
         classement: '/espace/classement',
         buvette: '/espace/buvette',
         rooms: '/espace/rooms',

@@ -6,6 +6,7 @@ import { useRouter } from '@/i18n/navigation';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
+import GoogleReviewStats from '@/components/Organisms/Feedback/GoogleReviewStats';
 import FeedbackStatusPill from '@/components/Organisms/Feedback/FeedbackStatusPill';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
@@ -230,6 +231,7 @@ export default function FeedbackAdminPage() {
             subTitle={t('admin.subtitle')}
             mainSection={
                 <Div className="min-h-full space-y-4">
+                    <GoogleReviewStats />
                     <Div className="flex flex-col gap-3 border-b border-gray-100 pb-3 sm:flex-row sm:items-end sm:justify-between">
                         <Tabs
                             variant="pills"

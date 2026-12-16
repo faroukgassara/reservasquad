@@ -11,6 +11,7 @@ import Label from '@/components/Primitives/Label/Label';
 import EspaceGlyph from '@/components/Organisms/Espace/EspaceGlyphs';
 import EspaceInstallBanner, { useInstallBannerVisible } from '@/components/Organisms/Espace/EspaceInstallBanner';
 import EspacePushPrompt from '@/components/Organisms/Espace/EspacePushPrompt';
+import { GOOGLE_REVIEW_URL, saveReviewAnswer } from '@/lib/google-review';
 import EspaceReviewPrompt from '@/components/Organisms/Espace/EspaceReviewPrompt';
 import { EspaceYearEndGreeting } from '@/components/Organisms/Espace/EspaceYearEnd';
 import EspaceNightCard from '@/components/Organisms/Espace/EspaceNightCard';
@@ -193,7 +194,7 @@ export default function EspaceHomePage() {
 
     return (
         <Div className="mx-auto flex w-full max-w-6xl flex-col">
-            <EspaceReviewPrompt eligible />
+            <EspaceReviewPrompt />
             <EspaceYearEndGreeting />
             <motion.div
                 initial={{ opacity: 0, y: 6 }}
@@ -225,9 +226,30 @@ export default function EspaceHomePage() {
 
             <EspaceStories firstName={profile.firstName} lastName={profile.lastName} imageUrl={profile.imageUrl ?? null} />
 
-            {/* Today's hours, rooms, and the install invitation come first, on every screen size. */}
-            <Div className="mt-5 flex flex-col gap-4 empty:hidden">
+            {/* Today's hours, the Google review link, rooms, and the install invitation come first, on every screen size. */}
+            <Div className="mt-5 flex flex-col gap-4">
                 <EspaceOpeningHoursCard />
+                <a
+                    href={GOOGLE_REVIEW_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => void saveReviewAnswer('opened')}
+                    id="espace-home-review"
+                    className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
+                >
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-50">
+                        <Icon name={IconComponentsEnum.star} size={ESize.sm} color="text-primary-600" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                        <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="block font-semibold">
+                            {t('reviewPrompt.homeTitle')}
+                        </Label>
+                        <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">
+                            {t('reviewPrompt.homeBody')}
+                        </Label>
+                    </span>
+                    <Icon name={IconComponentsEnum.chevronRight} size={ESize.sm} color="text-gray-400" className="rtl:rotate-180" />
+                </a>
                 <EspaceRoomsHomeCard />
                 <EspaceInstallBanner visible={showInstall} onDismiss={() => setInstallDismissed(true)} />
             </Div>

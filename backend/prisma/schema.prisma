@@ -513,6 +513,7 @@ model CreditClient {
   messageMember        MessageMember?
   studentBlocks        StudentBlock[]         @relation("StudentBlockBy")
   studentBlockedBy     StudentBlock[]         @relation("StudentBlocked")
+  googleReviewAsk      GoogleReviewAsk?
   user                 User?
   newsletterOptOut     Boolean                @default(false)
   newsletterToken      String?                @unique
@@ -527,6 +528,20 @@ model CreditClient {
   @@index([phone])
   @@index([deletedAt])
   @@index([referredById])
+}
+
+/// When this student was asked for a Google review. Google never tells us who really posted one.
+model GoogleReviewAsk {
+  clientId     String       @id
+  client       CreditClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  /// 1: asked once, 2: reminded. Stays 0 when they opened Google by themselves.
+  askCount     Int          @default(0)
+  firstAskedAt DateTime?
+  lastAskedAt  DateTime?
+  /// They answered "not now" or chose to report a problem instead.
+  dismissedAt  DateTime?
+  /// First time they opened the Google review page from the app. Never asked again after that.
+  openedAt     DateTime?
 }
 
 /// One calendar day of journalier présence (lifetime stamp source).

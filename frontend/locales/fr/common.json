@@ -190,6 +190,14 @@
       "IN_PROGRESS": "En cours",
       "RESOLVED": "Résolu"
     },
+    "google": {
+      "title": "Avis Google",
+      "asked": "{asked, plural, =0 {Aucun étudiant sollicité pour l’instant.} one {# étudiant sollicité. Google ouvert par {opened}.} other {# étudiants sollicités. Google ouvert par {opened}.}}",
+      "alone": "{count, plural, one {# autre l’a ouvert de lui-même.} other {# autres l’ont ouvert d’eux-mêmes.}}",
+      "note": "Google ne dit pas qui a vraiment publié un avis.",
+      "unavailable": "Les chiffres ne sont pas disponibles pour le moment.",
+      "poster": "Affiche QR pour la caisse"
+    },
     "admin": {
       "title": "Réclamations",
       "subtitle": "Les réclamations envoyées par les membres depuis leur espace.",
@@ -3005,11 +3013,19 @@
       "dontShowAgain": "Ne plus afficher"
     },
     "reviewPrompt": {
-      "title": "Comment s’est passée votre visite ?",
-      "body": "Une note rapide nous aide à nous améliorer — et les avis satisfaits peuvent aller sur Google.",
-      "starsLabel": "Noter de 1 à 5 étoiles",
-      "starAria": "{count, plural, one {# étoile} other {# étoiles}}",
-      "later": "Pas maintenant"
+      "title": "Déjà {count, plural, one {# visite} other {# visites}}, merci !",
+      "body": "Votre avis aide d’autres étudiants à nous trouver. Ça prend 30 secondes.",
+      "google": "Laisser un avis sur Google",
+      "report": "Signaler un problème en privé",
+      "later": "Pas maintenant",
+      "homeTitle": "Laisser un avis",
+      "homeBody": "Sur Google, en 30 secondes."
+    },
+    "reviewPoster": {
+      "title": "Votre avis compte",
+      "subtitle": "Scannez pour laisser un avis sur Google. Ça prend 30 secondes.",
+      "qrAlt": "QR code vers les avis Google de Biblio Squad",
+      "print": "Imprimer"
     },
     "messages": {
       "title": "Messages",
