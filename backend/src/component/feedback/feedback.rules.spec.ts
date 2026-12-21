@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { EFeedbackStatus } from 'src/generated/prisma/client';
-import { cleanText, nextResolvedAt, senderForAdmin } from './feedback.rules';
+import { cleanText, nextResolvedAt, senderForAdmin, senderInNotice } from './feedback.rules';
 
 describe('feedback rules', () => {
   const now = new Date('2026-12-02T10:00:00Z');
@@ -34,8 +34,25 @@ describe('feedback rules', () => {
       });
     });
 
-    it('hides everything about the sender of an anonymous report', () => {
-      expect(senderForAdmin({ anonymous: true, createdBy })).toBeNull();
+    it('shows the sender of a report sent as anonymous too', () => {
+      expect(senderForAdmin({ anonymous: true, createdBy })).toEqual({
+        name: 'Sana Ben Ali',
+        email: 'sana@example.test',
+      });
+    });
+
+    it('has nothing to show when the account was deleted', () => {
+      expect(senderForAdmin({ anonymous: false, createdBy: null })).toBeNull();
+    });
+  });
+
+  describe('senderInNotice', () => {
+    it('names the student in the admins\' notification', () => {
+      expect(senderInNotice({ confidential: false, name: 'Sana Ben Ali' })).toBe('Sana Ben Ali');
+    });
+
+    it('keeps the name out of the notification of a confidential report', () => {
+      expect(senderInNotice({ confidential: true, name: 'Sana Ben Ali' })).toBeNull();
     });
   });
 

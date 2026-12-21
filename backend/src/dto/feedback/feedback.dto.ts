@@ -22,6 +22,7 @@ export class CreateFeedbackDto {
   @ApiPropertyOptional({ description: 'Hide the sender from admins', default: false })
   @IsOptional()
   @IsBoolean()
+  /** "Confidential": the sender is kept out of notifications, never hidden from the admin. */
   anonymous?: boolean;
 }
 

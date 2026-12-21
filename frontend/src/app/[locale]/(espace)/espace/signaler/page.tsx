@@ -11,8 +11,8 @@ import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import EspacePageHeader from '@/components/Organisms/Espace/EspacePageHeader';
 import Input from '@/components/Primitives/Input/Input';
 import Label from '@/components/Primitives/Label/Label';
-import Skeleton from '@/components/Primitives/Skeleton/Skeleton';
 import Toggle from '@/components/Primitives/Toggle/Toggle';
+import Skeleton from '@/components/Primitives/Skeleton/Skeleton';
 import FeedbackStatusPill from '@/components/Organisms/Feedback/FeedbackStatusPill';
 import { useToast } from '@/contexts/ToastContext';
 import { EButtonType, EToastType, EVariantLabel } from '@/Enum/Enum';
@@ -42,7 +42,7 @@ export default function EspaceSignalerPage() {
     const [category, setCategory] = useState<FeedbackCategory | null>(null);
     const [location, setLocation] = useState<FeedbackLocation | typeof NO_LOCATION>(NO_LOCATION);
     const [message, setMessage] = useState('');
-    const [anonymous, setAnonymous] = useState(false);
+    const [confidential, setConfidential] = useState(false);
     const [showErrors, setShowErrors] = useState(false);
 
     const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['student-feedback'], queryFn: fetchMyFeedback });
@@ -54,11 +54,11 @@ export default function EspaceSignalerPage() {
     const sendMutation = useMutation({
         mutationFn: createFeedback,
         onSuccess: () => {
-            openToast(t('sentTitle'), anonymous ? t('sentAnonymous') : t('sentBody'), { type: EToastType.SUCCESS });
+            openToast(t('sentTitle'), t('sentBody'), { type: EToastType.SUCCESS });
             setCategory(null);
             setLocation(NO_LOCATION);
             setMessage('');
-            setAnonymous(false);
+            setConfidential(false);
             setShowErrors(false);
             void queryClient.invalidateQueries({ queryKey: ['student-feedback'] });
         },
@@ -76,7 +76,7 @@ export default function EspaceSignalerPage() {
             category,
             message: message.trim() || undefined,
             location: location || undefined,
-            anonymous,
+            anonymous: confidential,
         });
     };
 
@@ -158,14 +158,20 @@ export default function EspaceSignalerPage() {
                         ) : null}
                     </Div>
 
+
                     <Div className="flex items-start gap-3 rounded-xl bg-gray-50 p-3">
-                        <Toggle id="espace-feedback-anonymous" label={t('anonymousLabel')} checked={anonymous} onChange={setAnonymous} />
-                        <label htmlFor="espace-feedback-anonymous" className="min-w-0 cursor-pointer">
+                        <Toggle
+                            id="espace-feedback-confidential"
+                            label={t('confidentialLabel')}
+                            checked={confidential}
+                            onChange={setConfidential}
+                        />
+                        <label htmlFor="espace-feedback-confidential" className="min-w-0 cursor-pointer">
                             <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="block font-medium">
-                                {t('anonymousLabel')}
+                                {t('confidentialLabel')}
                             </Label>
                             <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">
-                                {t('anonymousHint')}
+                                {t('confidentialHint')}
                             </Label>
                         </label>
                     </Div>
@@ -209,7 +215,7 @@ export default function EspaceSignalerPage() {
                             </Div>
                             <Label variant={EVariantLabel.caption} color="text-gray-500" className="mt-0.5 block">
                                 {item.anonymous
-                                    ? `${dateFormat.format(new Date(item.createdAt))} · ${t('sentAnonymouslyTag')}`
+                                    ? `${dateFormat.format(new Date(item.createdAt))} · ${t('confidentialTag')}`
                                     : dateFormat.format(new Date(item.createdAt))}
                             </Label>
                             {item.message ? (

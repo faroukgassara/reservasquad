@@ -52,9 +52,17 @@ interface SenderFields {
   createdBy: { id: string; firstName: string; lastName: string; email: string } | null;
 }
 
-/** What admins may see of the sender: nothing at all for an anonymous report. */
+/**
+ * The name in the admins' notification. A confidential report (stored as `anonymous`) keeps it out:
+ * the student is told their name shows only on the admin's reclamations page.
+ */
+export function senderInNotice(report: { confidential: boolean; name: string | null }): string | null {
+  return report.confidential ? null : report.name;
+}
+
+/** The admin always sees who sent a report, confidential or not: the student is told so. */
 export function senderForAdmin(feedback: SenderFields) {
-  if (feedback.anonymous || !feedback.createdBy) return null;
+  if (!feedback.createdBy) return null;
   const { firstName, lastName, email } = feedback.createdBy;
   return { name: `${firstName} ${lastName}`.trim(), email };
 }

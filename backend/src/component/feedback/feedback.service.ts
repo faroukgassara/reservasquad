@@ -23,6 +23,7 @@ import {
   FEEDBACK_MINE_LIMIT,
   nextResolvedAt,
   senderForAdmin,
+  senderInNotice,
 } from './feedback.rules';
 
 const MINE_SELECT = {
@@ -93,6 +94,7 @@ export class FeedbackService {
       throw new HttpException('Too many reports, try again later', HttpStatus.TOO_MANY_REQUESTS);
     }
 
+    // "Confidential" in the app: the admin still sees the sender, the notifications don't.
     const anonymous = dto.anonymous === true;
     const feedback = await this.prisma.feedback.create({
       data: {
@@ -105,22 +107,25 @@ export class FeedbackService {
       select: MINE_SELECT,
     });
 
-    const sender = anonymous
-      ? null
-      : await this.prisma.user.findUnique({ where: { id: userId }, select: { firstName: true, lastName: true } });
-    const clientName = sender ? `${sender.firstName} ${sender.lastName}`.trim() : null;
+    const sender = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { firstName: true, lastName: true },
+    });
+    const clientName = senderInNotice({
+      confidential: anonymous,
+      name: sender ? `${sender.firstName} ${sender.lastName}`.trim() : null,
+    });
     const label = FEEDBACK_CATEGORY_LABELS_FR[dto.category];
     const place = location ? FEEDBACK_LOCATION_LABELS_FR[location] : null;
 
     await this.notificationService.notifyAdmins({
       type: ENotificationType.STUDENT_FEEDBACK_SUBMITTED,
       title: `Réclamation — ${label}${place ? ` · ${place}` : ''}`,
-      body: [clientName ?? 'Anonyme', message].filter(Boolean).join(' · ').slice(0, 300),
+      body: [clientName ?? (anonymous ? 'Confidentielle' : 'Étudiant'), message].filter(Boolean).join(' · ').slice(0, 300),
       data: {
         feedbackId: feedback.id,
         category: dto.category,
         location,
-        // Never the sender of an anonymous report, not even their id.
         clientName,
         anonymous,
         message: message ? message.slice(0, 200) : null,
@@ -190,7 +195,7 @@ export class FeedbackService {
       });
     }
 
-    // Tell the student who sent it (anonymous only hides them from admins, not from themself).
+    // Tell the student who sent it.
     const push = feedbackUpdatePush(updated, {
       status: status !== current.status,
       reply: staffReply !== current.staffReply,

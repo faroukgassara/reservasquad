@@ -36,7 +36,7 @@ export interface AdminFeedback {
     message: string | null;
     location: FeedbackLocation | null;
     anonymous: boolean;
-    /** Always null for an anonymous report. */
+    /** Null only when the student's account was deleted. */
     sender: { name: string; email: string } | null;
     status: FeedbackStatus;
     staffReply: string | null;
@@ -79,7 +79,8 @@ export async function createFeedback(body: {
     category: FeedbackCategory;
     message?: string;
     location?: FeedbackLocation;
-    anonymous: boolean;
+    /** Confidential: the admin sees the sender, notifications don't. */
+    anonymous?: boolean;
 }): Promise<MyFeedback> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post('/api/student/feedback', body, headers);

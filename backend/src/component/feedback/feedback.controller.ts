@@ -39,7 +39,7 @@ export class StudentFeedbackController {
   }
 
   @Post()
-  @swagger.ApiOperation({ summary: 'Report a problem, optionally anonymously' })
+  @swagger.ApiOperation({ summary: 'Report a problem, optionally confidential' })
   async create(@Req() req: IRequest, @Body() dto: CreateFeedbackDto, @Res() res: Response) {
     try {
       const data = await this.feedbackService.create(req.user.id, dto);

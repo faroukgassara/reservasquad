@@ -53,7 +53,8 @@ function FeedbackCard({ item }: Readonly<{ item: AdminFeedback }>) {
     });
 
     const created = formatDateTimeNumeric(item.createdAt);
-    const who = item.anonymous ? t('admin.anonymous') : (item.sender?.name ?? '—');
+    // Confidential reports show the name too, marked so the admin knows to keep it private.
+    const who = `${item.sender?.name ?? '—'}${item.anonymous ? ` (${t('admin.anonymous')})` : ''}`;
 
     return (
         <Div className="rounded-2xl border border-gray-200 bg-white p-4 tablet:p-5">
