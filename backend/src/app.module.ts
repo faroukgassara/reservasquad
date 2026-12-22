@@ -23,6 +23,7 @@ import { NotificationModule } from './component/notification/notification.module
 import { PortalModule } from './component/portal/portal.module';
 import { OpeningCalendarModule } from './component/opening-calendar/opening-calendar.module';
 import { StudentModule } from './component/student/student.module';
+import { StudentGameModule } from './component/student-game/student-game.module';
 import { StoryModule } from './component/story/story.module';
 import { MessageModule } from './component/message/message.module';
 import { FeedbackModule } from './component/feedback/feedback.module';
@@ -57,6 +58,7 @@ import { InAppMessageModule } from './component/in-app-message/in-app-message.mo
     PortalModule,
     OpeningCalendarModule,
     StudentModule,
+    StudentGameModule,
     StoryModule,
     MessageModule,
     FeedbackModule,

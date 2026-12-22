@@ -5,6 +5,7 @@ import { Link } from '@/i18n/navigation';
 import { useTranslation } from '@/features/espace-games/hooks/useTranslation';
 import { GAMES } from '@/features/espace-games/lib/games';
 import { Routes } from '@/lib/routes';
+import { ArcadePosters } from './arcade/ArcadePosters';
 import { GameIcon } from './GameIcon';
 import { modeLabels } from './ModeTabs';
 
@@ -12,8 +13,13 @@ export function GameHub() {
     const { t } = useTranslation();
 
     return (
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
-            <EspacePageHeader title={t('hubTitle')} subtitle={t('hubTagline')} />
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+            <EspacePageHeader title={t('hubTitle')} />
+            <ArcadePosters />
+            <div className="mt-4">
+                <h2 className="ds-heading font-heading text-xl font-bold">{t('hubClassics')}</h2>
+                <p className="mt-1 text-gray-600">{t('hubTagline')}</p>
+            </div>
             <ul className="grid gap-4 sm:grid-cols-2">
                 {GAMES.map((game) => (
                     <li key={game.slug}>

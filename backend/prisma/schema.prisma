@@ -500,6 +500,7 @@ model CreditClient {
   presenceDays         StudentPresenceDay[]
   presenceClaims       StudentPresenceClaim[]
   wheelSpins           StudentWheelSpin[]
+  gameRuns             StudentGameRun[]
   stories              Story[]
   storyViews           StoryView[]
   storyReports         StoryReport[]
@@ -617,6 +618,34 @@ model StudentWheelSpin {
   createdAt       DateTime     @default(now())
 
   @@index([clientId, createdAt])
+}
+
+/// The ranked games of the student space. DOCTORATE was removed from the app: its old runs stay here, unseen.
+enum EStudentGame {
+  BOOK_TOWER
+  GRAND_ORAL
+  DOCTORATE
+}
+
+/// One ranked game a student played. Its points have nothing to do with the loyalty points.
+model StudentGameRun {
+  id        String       @id @default(uuid())
+  clientId  String
+  client    CreditClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  game      EStudentGame
+  /// Same draws on the phone and on the server, which plays the game again to count the points.
+  seed      Int
+  /// Grand oral only: the question on screen, its clock and the helps used.
+  state     Json?
+  score     Int          @default(0)
+  /// Highest level reached.
+  level     Int          @default(0)
+  /// When the score was reached. Null while the game has none.
+  scoredAt  DateTime?
+  createdAt DateTime     @default(now())
+
+  @@index([game, scoredAt])
+  @@index([clientId, game, createdAt])
 }
 
 /// Admin-configurable présence reward tiers (single row id = "default").

@@ -95,6 +95,14 @@ export function tunisDayRange(at: Date = new Date()): { start: Date; end: Date }
   return { start: tunisMidnight(year, month - 1, day), end: tunisMidnight(year, month - 1, day + 1) };
 }
 
+/** The current Tunis week, Monday to Monday, as [start, end) instants. */
+export function tunisWeekRange(now: Date = new Date()): { start: Date; end: Date } {
+  const [year, month, day] = tunisDayKey(now).split('-').map(Number);
+  const sinceMonday = (new Date(Date.UTC(year, month - 1, day)).getUTCDay() + 6) % 7;
+  const monday = day - sinceMonday;
+  return { start: tunisMidnight(year, month - 1, monday), end: tunisMidnight(year, month - 1, monday + 7) };
+}
+
 /** The current Tunis calendar month as [start, end) instants. */
 export function tunisMonthRange(now: Date = new Date()): { start: Date; end: Date } {
   const [year, month] = tunisDayKey(now).split('-').map(Number);
