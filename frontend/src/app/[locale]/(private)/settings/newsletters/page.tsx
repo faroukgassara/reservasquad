@@ -36,7 +36,7 @@ import {
     IconComponentsEnum,
 } from '@/Enum/Enum';
 import { ITableAction, ITableColumn } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
-import { formatDateTimeNumeric } from '@/lib/date-utils';
+import { formatDateTimeNumeric } from '@/lib/format';
 
 const PER_PAGE = 10;
 

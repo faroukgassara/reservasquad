@@ -12,7 +12,7 @@ import Label from '@/components/Primitives/Label/Label';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { STUDENT_INBOX_QUERY_KEY, useStudentInbox } from '@/hooks/useStudentInbox';
-import { formatDateTimeNumeric } from '@/lib/date-utils';
+import { formatDateTimeNumeric } from '@/lib/format';
 import { useRouter } from '@/i18n/navigation';
 import {
     markAllStudentNotificationsRead,

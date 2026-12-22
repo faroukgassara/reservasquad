@@ -1,18 +1,15 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
 import ConfirmationModal from '@/components/Modals/ConfirmationModal/ConfirmationModal';
 import PosClientPickerModal from '@/components/Modals/PosClientPickerModal/PosClientPickerModal';
 import OrganismPosDocumentLines from '@/components/Organisms/Pos/OrganismPosDocumentLines';
-import PosFormFooter from '@/components/Organisms/Pos/PosFormFooter';
 import PosInfoRow from '@/components/Organisms/Pos/PosInfoRow';
 import PosStatButton from '@/components/Organisms/Pos/PosStatButton';
-import PosStatusPipeline from '@/components/Organisms/Pos/PosStatusPipeline';
 import Badge from '@/components/Primitives/Badge/Badge';
 import DatePickerField from '@/components/Primitives/DatePicker/DatePickerField';
 import Button from '@/components/Primitives/Button/Button';
@@ -20,10 +17,7 @@ import Div from '@/components/Primitives/Div/Div';
 import IconButton from '@/components/Primitives/IconButton/IconButton';
 import Input from '@/components/Primitives/Input/Input';
 import Label from '@/components/Primitives/Label/Label';
-import Spinner from '@/components/Primitives/Spinner/Spinner';
 import Toggle from '@/components/Primitives/Toggle/Toggle';
-import { useModal } from '@/contexts/ModalContext';
-import { useToast } from '@/contexts/ToastContext';
 import { useAuthorization } from '@/hooks/useAuthorization';
 import { usePosPdfLabels } from '@/hooks/usePosPdfLabels';
 import { formatMoney } from '@/lib/daily-income-api';
@@ -34,7 +28,6 @@ import {
     deleteInvoice,
     deleteInvoicePayment,
     fetchInvoice,
-    fetchPosProducts,
     formatInvoiceNumber,
     formatPosDate,
     formatSaleNumber,
@@ -54,7 +47,6 @@ import {
     type PosClientRef,
 } from '@/lib/pos-api';
 import {
-    INVOICE_STATUS_BADGE,
     PAYMENT_STATE_BADGE,
     draftFromLine,
     draftToInput,
@@ -64,18 +56,13 @@ import {
     type DocumentLineDraft,
 } from '@/lib/pos-documents';
 import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
-import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { usePosNote } from '@/hooks/usePosNote';
 import { Routes } from '@/lib/routes';
-import {
-    EBadgeSize,
-    EButtonSize,
-    EButtonType,
-    ESize,
-    EToastType,
-    EVariantLabel,
-    IconComponentsEnum,
-} from '@/Enum/Enum';
+import { EBadgeSize, EButtonSize, EButtonType, ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
+import { usePosDocument, usePosDocumentProducts } from '@/hooks/usePosDocument';
+import PosDocumentLayout from '@/components/Organisms/Pos/PosDocumentLayout';
+import PosClientField from '@/components/Organisms/Pos/PosClientField';
+import { PosDeleteButton, PosPrintButton } from '@/components/Organisms/Pos/PosDocumentActions';
 
 interface InvoiceForm {
     client: PosClientRef | null;
@@ -95,8 +82,7 @@ type ModalState =
     | { type: 'credit-note' }
     | { type: 'cancel' }
     | { type: 'delete' }
-    | { type: 'payment-delete'; payment: InvoicePayment }
-    | null;
+    | { type: 'payment-delete'; payment: InvoicePayment };
 
 function formFromInvoice(invoice: InvoiceDetail): InvoiceForm {
     return {
@@ -118,28 +104,9 @@ export default function PosInvoicePage() {
     const router = useRouter();
     const { status: authStatus } = useSession();
     const queryClient = useQueryClient();
-    const { openToast } = useToast();
     const pdfLabels = usePosPdfLabels();
     const { isAllowed } = useAuthorization();
     const isAdmin = isAllowed({ anyRoles: ['ADMIN'] });
-    const [modalState, setModalState] = useState<ModalState>(null);
-    const { openModal, closeModal, modalPortal } = useModal({ closeCallBack: () => setModalState(null) });
-    const [form, setForm] = useState<InvoiceForm | null>(() =>
-        isNew
-            ? {
-                  client: null,
-                  invoiceDate: todayInput(),
-                  dueDate: '',
-                  note: '',
-                  withStampDuty: true,
-                  lines: [newDraftLine()],
-              }
-            : null,
-    );
-    const [dirty, setDirty] = useState(false);
-    const [printing, setPrinting] = useState(false);
-    const [showErrors, setShowErrors] = useState(false);
-    const discard = useLeaveGuard(dirty);
     const posNote = usePosNote();
 
     useEffect(() => {
@@ -148,46 +115,55 @@ export default function PosInvoicePage() {
         }
     }, [authStatus, isAdmin, router]);
 
-    const { data: invoice, isLoading, isError, refetch } = useQuery({
+    const {
+        data: invoice,
+        isLoading,
+        isError,
+        refetch,
+    } = useQuery({
         queryKey: ['invoice', invoiceId],
         queryFn: () => fetchInvoice(invoiceId),
         enabled: isAdmin && !isNew,
     });
 
-    const { data: products, isError: productsFailed, refetch: refetchProducts } = useQuery({
-        queryKey: ['pos-products', 'documents'],
-        queryFn: () => fetchPosProducts({ page: 1, perPage: 100 }),
-        enabled: isAdmin,
-    });
+    const { data: products, isError: productsFailed, refetch: refetchProducts } = usePosDocumentProducts(isAdmin);
 
-    const [syncedInvoice, setSyncedInvoice] = useState<InvoiceDetail>();
-    if (invoice && invoice !== syncedInvoice) {
-        setSyncedInvoice(invoice);
-        setForm(formFromInvoice(invoice));
-        setDirty(false);
-        setShowErrors(false);
-    }
+    const {
+        form,
+        patchForm,
+        dirty,
+        showErrors,
+        discard,
+        modalState,
+        open,
+        closeModal,
+        modalPortal,
+        onError,
+        refuse,
+        showSuccess,
+        print,
+        printing,
+    } = usePosDocument<InvoiceDetail, InvoiceForm, ModalState>({
+        document: invoice,
+        toForm: formFromInvoice,
+        initialForm: () =>
+            isNew
+                ? {
+                      client: null,
+                      invoiceDate: todayInput(),
+                      dueDate: '',
+                      note: '',
+                      withStampDuty: true,
+                      lines: [newDraftLine()],
+                  }
+                : null,
+    });
 
     const status = invoice?.status ?? 'DRAFT';
     const editable = isNew || status === 'DRAFT';
     const isCreditNote = invoice?.type === 'CREDIT_NOTE';
     const amountPaid = toAmount(invoice?.amountPaid);
     const hasPayments = (invoice?.payments.length ?? 0) > 0;
-
-    const patchForm = (patch: Partial<InvoiceForm>) => {
-        setForm((current) => (current ? { ...current, ...patch } : current));
-        setDirty(true);
-    };
-
-    const open = useCallback(
-        (state: NonNullable<ModalState>) => {
-            setModalState(state);
-            openModal();
-        },
-        [openModal],
-    );
-
-    const onError = (error: Error) => openToast(tCommon('error'), error.message, { type: EToastType.ERROR });
 
     const refresh = () => {
         void queryClient.invalidateQueries({ queryKey: ['invoice', invoiceId] });
@@ -199,10 +175,7 @@ export default function PosInvoicePage() {
         if (!form) return null;
         const valid = !!form.client && !!form.invoiceDate && form.lines.length > 0 && form.lines.every(isDraftValid);
         if (!valid) {
-            setShowErrors(true);
-            openToast(tCommon('error'), form.client ? t('invalidLines') : t('clientRequired'), {
-                type: EToastType.ERROR,
-            });
+            refuse(form.client ? t('invalidLines') : t('clientRequired'));
             return null;
         }
         return {
@@ -219,7 +192,7 @@ export default function PosInvoicePage() {
         mutationFn: (payload: InvoiceInput) => (isNew ? createInvoice(payload) : updateInvoice(invoiceId, payload)),
         onSuccess: (saved) => {
             void queryClient.invalidateQueries({ queryKey: ['invoices'] });
-            openToast(tCommon('success'), t('saved'), { type: EToastType.SUCCESS });
+            showSuccess(t('saved'));
             if (isNew) {
                 router.replace(Routes.Pos.invoice(saved.id));
                 return;
@@ -245,7 +218,7 @@ export default function PosInvoicePage() {
                 return;
             }
             const messages = { post: t('posted'), draft: t('resetDone'), cancel: t('cancelled') };
-            openToast(tCommon('success'), messages[action], { type: EToastType.SUCCESS });
+            showSuccess(messages[action]);
         },
         onError,
     });
@@ -313,17 +286,12 @@ export default function PosInvoicePage() {
         />
     );
 
-    const handlePrint = async () => {
+    const handlePrint = () => {
         if (!invoice) return;
-        setPrinting(true);
-        try {
+        void print(async () => {
             const { printInvoicePdf } = await import('@/lib/pos-documents-pdf');
             await printInvoicePdf(invoice, pdfLabels);
-        } catch (err) {
-            onError(err instanceof Error ? err : new Error(String(err)));
-        } finally {
-            setPrinting(false);
-        }
+        });
     };
 
     const confirmation = (
@@ -388,19 +356,6 @@ export default function PosInvoicePage() {
         }
     };
 
-    const backButton = (
-        <Button
-            id="invoice-back"
-            type={EButtonType.tertiary}
-            size={EButtonSize.medium}
-            iconPosition="only"
-            icon={{ name: IconComponentsEnum.arrowLeft, size: ESize.md, color: 'text-primary-600' }}
-            onClick={() => discard.guard(() => router.push(Routes.Pos.invoices))}
-            aria-label={tCommon('back')}
-            className="mt-0.5 shrink-0 border-none bg-gray-100 hover:bg-gray-100 hover:opacity-70"
-        />
-    );
-
     const busy = saveMutation.isPending || actionMutation.isPending || deletePaymentMutation.isPending;
 
     let title = t('newTitle');
@@ -409,8 +364,8 @@ export default function PosInvoicePage() {
         title = invoice.displayNumber === '/' ? `${prefix} ${t('draftNumber')}` : `${prefix} ${invoice.displayNumber}`;
     }
 
-    const actionButtons = (
-        <Div className="flex flex-wrap gap-2">
+    const actions = (
+        <>
             {!isNew && status === 'DRAFT' ? (
                 <Button
                     id="invoice-post"
@@ -432,56 +387,42 @@ export default function PosInvoicePage() {
                 />
             ) : null}
             {invoice ? (
-                <Button
+                <PosPrintButton
                     id="invoice-print"
-                    type={EButtonType.secondary}
-                    size={EButtonSize.small}
-                    iconPosition="left"
-                    icon={{ name: IconComponentsEnum.printer, size: ESize.sm, color: 'text-primary-500' }}
                     text={t('print')}
                     disabled={dirty}
-                    isLoading={printing}
-                    loadingText={tCommon('preparing')}
+                    printing={printing}
                     onClick={handlePrint}
                 />
             ) : null}
             {invoice && !hasPayments ? (
                 <Div className="flex flex-wrap gap-2 border-gray-200 sm:ms-4 sm:border-s sm:ps-4">
-            {status !== 'DRAFT' ? (
-                <Button
-                    id="invoice-reset"
-                    type={EButtonType.secondary}
-                    size={EButtonSize.small}
-                    text={t('resetToDraft')}
-                    disabled={busy}
-                    onClick={() => requestAction('draft')}
-                />
-            ) : null}
-            {status !== 'CANCELLED' ? (
-                <Button
-                    id="invoice-cancel"
-                    type={EButtonType.secondary}
-                    size={EButtonSize.small}
-                    text={t('cancel')}
-                    disabled={busy}
-                    onClick={() => open({ type: 'cancel' })}
-                />
-            ) : null}
-            {invoice && isAdmin && status !== 'POSTED' && !hasPayments ? (
-                <Button
-                    id="invoice-delete"
-                    type={EButtonType.secondary}
-                    size={EButtonSize.small}
-                    iconPosition="left"
-                    icon={{ name: IconComponentsEnum.trash, size: ESize.sm, color: 'text-danger-600' }}
-                    text={tCommon('delete')}
-                    disabled={busy}
-                    onClick={() => open({ type: 'delete' })}
-                />
-            ) : null}
+                    {status !== 'DRAFT' ? (
+                        <Button
+                            id="invoice-reset"
+                            type={EButtonType.secondary}
+                            size={EButtonSize.small}
+                            text={t('resetToDraft')}
+                            disabled={busy}
+                            onClick={() => requestAction('draft')}
+                        />
+                    ) : null}
+                    {status !== 'CANCELLED' ? (
+                        <Button
+                            id="invoice-cancel"
+                            type={EButtonType.secondary}
+                            size={EButtonSize.small}
+                            text={t('cancel')}
+                            disabled={busy}
+                            onClick={() => open({ type: 'cancel' })}
+                        />
+                    ) : null}
+                    {invoice && isAdmin && status !== 'POSTED' && !hasPayments ? (
+                        <PosDeleteButton id="invoice-delete" disabled={busy} onClick={() => open({ type: 'delete' })} />
+                    ) : null}
                 </Div>
             ) : null}
-        </Div>
+        </>
     );
 
     const pipelineSteps = [
@@ -489,11 +430,7 @@ export default function PosInvoicePage() {
         { key: 'POSTED', label: t('statusPOSTED') },
     ];
 
-    const stampDuty = editable
-        ? form?.withStampDuty
-            ? STAMP_DUTY
-            : 0
-        : toAmount(invoice?.stampDuty);
+    const stampDuty = editable ? (form?.withStampDuty ? STAMP_DUTY : 0) : toAmount(invoice?.stampDuty);
 
     const loading = !form || (!isNew && (isLoading || !invoice));
 
@@ -503,273 +440,259 @@ export default function PosInvoicePage() {
         return null;
     }
 
-    return (
-        <>
-            {discard.dialog}
-            {modalPortal(renderModal())}
-            <LayoutWrapper
-                title={t('title')}
-                subTitle={title}
-                leftActions={backButton}
-                mainSection={
-                    isError && !invoice ? (
-                        <ErrorState onRetry={() => void refetch()} />
-                    ) : loading || !form ? (
-                        <Div className="flex min-h-48 items-center justify-center py-16">
-                            <Spinner color="text-primary-500" size={ESize.lg} />
-                        </Div>
-                    ) : (
-                        <Div className="rounded-2xl border border-gray-100 bg-white shadow-sm">
-                            <Div className="flex flex-col gap-3 border-b border-gray-100 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
-                                {actionButtons}
-                                {status === 'CANCELLED' ? (
-                                    <Badge
-                                        id="invoice-status"
-                                        text={t('statusCANCELLED')}
-                                        type={INVOICE_STATUS_BADGE.CANCELLED}
-                                        size={EBadgeSize.medium}
-                                    />
-                                ) : (
-                                    <PosStatusPipeline steps={pipelineSteps} active={status} />
-                                )}
-                            </Div>
+    const stats =
+        invoice && (invoice.saleOrder || invoice.subscription || invoice.reversedInvoice || creditNote) ? (
+            <>
+                {invoice.subscription ? (
+                    <PosStatButton
+                        icon={IconComponentsEnum.calendar}
+                        value={formatSubscriptionNumber(invoice.subscription.number)}
+                        label={t('subscriptionStat')}
+                        onClick={() =>
+                            discard.guard(() => router.push(Routes.Pos.subscription(invoice.subscription!.id)))
+                        }
+                    />
+                ) : null}
+                {invoice.saleOrder ? (
+                    <PosStatButton
+                        icon={IconComponentsEnum.shoppingCart}
+                        value={formatSaleNumber(invoice.saleOrder.number)}
+                        label={t('saleOrderStat')}
+                        onClick={() => discard.guard(() => router.push(Routes.Pos.sale(invoice.saleOrder!.id)))}
+                    />
+                ) : null}
+                {invoice.reversedInvoice ? (
+                    <PosStatButton
+                        icon={IconComponentsEnum.filetext}
+                        value={formatInvoiceNumber(
+                            invoice.reversedInvoice.type,
+                            invoice.reversedInvoice.year,
+                            invoice.reversedInvoice.sequence,
+                        )}
+                        label={t('originalInvoice')}
+                        onClick={() => router.push(Routes.Pos.invoice(invoice.reversedInvoice!.id))}
+                    />
+                ) : null}
+                {creditNote ? (
+                    <PosStatButton
+                        icon={IconComponentsEnum.rotate}
+                        value={String(invoice.creditNotes.length)}
+                        label={t('creditNotesStat')}
+                        onClick={() => router.push(Routes.Pos.invoice(creditNote.id))}
+                    />
+                ) : null}
+            </>
+        ) : null;
 
-                            {invoice && (invoice.saleOrder || invoice.subscription || invoice.reversedInvoice || creditNote) ? (
-                                <Div className="flex flex-col justify-end border-b border-gray-100 sm:flex-row">
-                                    {invoice.subscription ? (
-                                        <PosStatButton
-                                            icon={IconComponentsEnum.calendar}
-                                            value={formatSubscriptionNumber(invoice.subscription.number)}
-                                            label={t('subscriptionStat')}
-                                            onClick={() => discard.guard(() => router.push(Routes.Pos.subscription(invoice.subscription!.id)))}
-                                        />
-                                    ) : null}
-                                    {invoice.saleOrder ? (
-                                        <PosStatButton
-                                            icon={IconComponentsEnum.shoppingCart}
-                                            value={formatSaleNumber(invoice.saleOrder.number)}
-                                            label={t('saleOrderStat')}
-                                            onClick={() => discard.guard(() => router.push(Routes.Pos.sale(invoice.saleOrder!.id)))}
-                                        />
-                                    ) : null}
-                                    {invoice.reversedInvoice ? (
-                                        <PosStatButton
-                                            icon={IconComponentsEnum.filetext}
-                                            value={formatInvoiceNumber(
-                                                invoice.reversedInvoice.type,
-                                                invoice.reversedInvoice.year,
-                                                invoice.reversedInvoice.sequence,
-                                            )}
-                                            label={t('originalInvoice')}
-                                            onClick={() => router.push(Routes.Pos.invoice(invoice.reversedInvoice!.id))}
-                                        />
-                                    ) : null}
-                                    {creditNote ? (
-                                        <PosStatButton
-                                            icon={IconComponentsEnum.rotate}
-                                            value={String(invoice.creditNotes.length)}
-                                            label={t('creditNotesStat')}
-                                            onClick={() => router.push(Routes.Pos.invoice(creditNote.id))}
-                                        />
-                                    ) : null}
-                                </Div>
-                            ) : null}
-
-                            <Div className="space-y-5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-5">
-                                <Div className="flex flex-wrap items-center gap-3">
-                                    <Label as="h2" variant={EVariantLabel.h3} color="text-gray-900" className="break-all">
-                                        {title}
-                                    </Label>
-                                    {invoice?.status === 'POSTED' ? (
-                                        <Badge
-                                            id="invoice-payment-state"
-                                            text={t(`payment${invoice.paymentState}`)}
-                                            type={PAYMENT_STATE_BADGE[invoice.paymentState]}
-                                            size={EBadgeSize.medium}
-                                        />
-                                    ) : null}
-                                </Div>
-
-                                <Div className="grid gap-x-10 gap-y-3 lg:grid-cols-2">
-                                    <Div className="space-y-3">
-                                        {editable ? (
-                                            <Div className="space-y-1">
-                                                <Label variant={EVariantLabel.bodySmall} color="text-gray-700" className="font-medium">
-                                                    {t('client')}
-                                                </Label>
-                                                <Button
-                                                    id="invoice-client"
-                                                    type={EButtonType.secondary}
-                                                    size={EButtonSize.medium}
-                                                    iconPosition="left"
-                                                    icon={{
-                                                        name: IconComponentsEnum.user,
-                                                        size: ESize.sm,
-                                                        color: showErrors && !form.client ? 'text-danger-600' : 'text-primary-500',
-                                                    }}
-                                                    text={form.client ? personName(form.client) : t('pickClient')}
-                                                    onClick={() => open({ type: 'client' })}
-                                                    className="w-full justify-start"
-                                                />
-                                            </Div>
-                                        ) : (
-                                            <PosInfoRow label={t('client')} value={personName(invoice?.client)} />
-                                        )}
-                                        {invoice?.client.cin ? (
-                                            <PosInfoRow label={t('clientCin')} value={invoice.client.cin} />
-                                        ) : null}
-                                        {invoice?.client.taxId ? (
-                                            <PosInfoRow label={t('clientTaxId')} value={invoice.client.taxId} />
-                                        ) : null}
-                                        {editable ? (
-                                            <Div className="flex items-center justify-between gap-3 pt-1">
-                                                <Div className="flex flex-col">
-                                                    <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="font-medium">
-                                                        {t('withStampDuty')}
-                                                    </Label>
-                                                    <Label variant={EVariantLabel.caption} color="text-gray-500">
-                                                        {t('withStampDutyHint', {
-                                                            value: formatMoney(STAMP_DUTY),
-                                                        })}
-                                                    </Label>
-                                                </Div>
-                                                <Toggle
-                                                    id="invoice-stamp-duty"
-                                                    label={t('withStampDuty')}
-                                                    checked={form.withStampDuty}
-                                                    onChange={(checked) => patchForm({ withStampDuty: checked })}
-                                                />
-                                            </Div>
-                                        ) : null}
-                                    </Div>
-                                    <Div className="space-y-3">
-                                        {editable ? (
-                                            <Div className="grid gap-3 sm:grid-cols-2">
-                                                <DatePickerField
-                                                    id="invoice-date"
-                                                    label={t('date')}
-                                                    value={form.invoiceDate}
-                                                    onChange={(invoiceDate) => patchForm({ invoiceDate })}
-                                                    error={showErrors && !form.invoiceDate}
-                                                    required
-                                                />
-                                                <DatePickerField
-                                                    id="invoice-due-date"
-                                                    label={t('dueDate')}
-                                                    value={form.dueDate}
-                                                    min={form.invoiceDate || undefined}
-                                                    onChange={(dueDate) => patchForm({ dueDate })}
-                                                />
-                                            </Div>
-                                        ) : (
-                                            <>
-                                                <PosInfoRow
-                                                    label={t('date')}
-                                                    value={formatPosDate(invoice?.invoiceDate)}
-                                                />
-                                                <PosInfoRow
-                                                    label={t('dueDate')}
-                                                    value={invoice?.dueDate ? formatPosDate(invoice.dueDate) : '—'}
-                                                />
-                                            </>
-                                        )}
-                                    </Div>
-                                </Div>
-
-                                {editable && productsFailed ? (
-                                    <ErrorState onRetry={() => void refetchProducts()} />
-                                ) : null}
-
-                                <OrganismPosDocumentLines
-                                    lines={form.lines}
-                                    onChange={(lines) => patchForm({ lines })}
-                                    products={products?.data ?? []}
-                                    totalProducts={products?.meta?.total}
-                                    stampDuty={stampDuty}
-                                    amountPaid={invoice ? amountPaid : undefined}
-                                    readOnly={!editable}
-                                    showErrors={showErrors}
-                                />
-
-                                {editable ? (
-                                    <Input
-                                        id="invoice-note"
-                                        label={t('note')}
-                                        isTextArea
-                                        rows={3}
-                                        value={form.note}
-                                        onChange={(e) => patchForm({ note: e.target.value })}
-                                    />
-                                ) : invoice?.note ? (
-                                    <Label variant={EVariantLabel.bodySmall} color="text-gray-600" className="block whitespace-pre-line">
-                                        {posNote(invoice.note)}
-                                    </Label>
-                                ) : null}
-
-                                {invoice && invoice.payments.length > 0 ? (
-                                    <Div className="space-y-2 border-t border-gray-100 pt-4">
-                                        <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="block font-semibold">
-                                            {t('payments')}
-                                        </Label>
-                                        {invoice.payments.map((payment) => (
-                                            <Div
-                                                key={payment.id}
-                                                className="flex items-center justify-between gap-3 rounded-lg bg-gray-50 px-3 py-2"
-                                            >
-                                                <Div className="flex min-w-0 flex-col">
-                                                    <Label variant={EVariantLabel.bodySmall} color="text-gray-900">
-                                                        {t('paidOn', {
-                                                            date: formatPosDate(payment.date),
-                                                            method: t(`method${payment.method}`),
-                                                        })}
-                                                    </Label>
-                                                    {payment.note || payment.createdBy ? (
-                                                        <Label variant={EVariantLabel.caption} color="text-gray-500" className="truncate">
-                                                            {[posNote(payment.note), payment.createdBy ? personName(payment.createdBy) : null]
-                                                                .filter(Boolean)
-                                                                .join(' · ')}
-                                                        </Label>
-                                                    ) : null}
-                                                </Div>
-                                                <Div className="flex shrink-0 items-center gap-3">
-                                                    <Label
-                                                        variant={EVariantLabel.bodySmall}
-                                                        color="text-gray-900"
-                                                        className="font-semibold tabular-nums"
-                                                    >
-                                                        {formatMoney(toAmount(payment.amount))}
-                                                    </Label>
-                                                    {isAdmin && !payment.posOrderLineId ? (
-                                                        <IconButton
-                                                            icon={IconComponentsEnum.trash}
-                                                            label={tCommon('delete')}
-                                                            size={ESize.sm}
-                                                            color="text-gray-500"
-                                                            className="-my-2"
-                                                            onClick={() => open({ type: 'payment-delete', payment })}
-                                                        />
-                                                    ) : null}
-                                                </Div>
-                                            </Div>
-                                        ))}
-                                    </Div>
-                                ) : null}
-                            </Div>
-
-                            {editable ? (
-                                <PosFormFooter
-                                    id="invoice"
-                                    onCancel={() => discard.guard(() => router.push(Routes.Pos.invoices))}
-                                    dirty={dirty}
-                                    onSave={handleSave}
-                                    isSaving={saveMutation.isPending}
-                                    disabled={busy || !(isNew || dirty)}
-                                />
-                            ) : null}
-                        </Div>
-                    )
-                }
+    const badge =
+        invoice?.status === 'POSTED' ? (
+            <Badge
+                id="invoice-payment-state"
+                text={t(`payment${invoice.paymentState}`)}
+                type={PAYMENT_STATE_BADGE[invoice.paymentState]}
+                size={EBadgeSize.medium}
             />
-        </>
+        ) : null;
+
+    return (
+        <PosDocumentLayout
+            id="invoice"
+            section={t('title')}
+            title={title}
+            listHref={Routes.Pos.invoices}
+            discard={discard}
+            modal={modalPortal(renderModal())}
+            failed={isError && !invoice}
+            onRetry={() => void refetch()}
+            loading={loading}
+            actions={actions}
+            steps={pipelineSteps}
+            activeStep={status}
+            cancelledLabel={status === 'CANCELLED' ? t('statusCANCELLED') : undefined}
+            stats={stats}
+            badge={badge}
+            footer={
+                editable
+                    ? {
+                          dirty,
+                          onSave: handleSave,
+                          isSaving: saveMutation.isPending,
+                          disabled: busy || !(isNew || dirty),
+                      }
+                    : undefined
+            }
+        >
+            {form ? (
+                <>
+                    <Div className="grid gap-x-10 gap-y-3 lg:grid-cols-2">
+                        <Div className="space-y-3">
+                            {editable ? (
+                                <PosClientField
+                                    id="invoice-client"
+                                    label={t('client')}
+                                    placeholder={t('pickClient')}
+                                    client={form.client}
+                                    error={showErrors && !form.client}
+                                    onClick={() => open({ type: 'client' })}
+                                />
+                            ) : (
+                                <PosInfoRow label={t('client')} value={personName(invoice?.client)} />
+                            )}
+                            {invoice?.client.cin ? (
+                                <PosInfoRow label={t('clientCin')} value={invoice.client.cin} />
+                            ) : null}
+                            {invoice?.client.taxId ? (
+                                <PosInfoRow label={t('clientTaxId')} value={invoice.client.taxId} />
+                            ) : null}
+                            {editable ? (
+                                <Div className="flex items-center justify-between gap-3 pt-1">
+                                    <Div className="flex flex-col">
+                                        <Label
+                                            variant={EVariantLabel.bodySmall}
+                                            color="text-gray-900"
+                                            className="font-medium"
+                                        >
+                                            {t('withStampDuty')}
+                                        </Label>
+                                        <Label variant={EVariantLabel.caption} color="text-gray-500">
+                                            {t('withStampDutyHint', {
+                                                value: formatMoney(STAMP_DUTY),
+                                            })}
+                                        </Label>
+                                    </Div>
+                                    <Toggle
+                                        id="invoice-stamp-duty"
+                                        label={t('withStampDuty')}
+                                        checked={form.withStampDuty}
+                                        onChange={(checked) => patchForm({ withStampDuty: checked })}
+                                    />
+                                </Div>
+                            ) : null}
+                        </Div>
+                        <Div className="space-y-3">
+                            {editable ? (
+                                <Div className="grid gap-3 sm:grid-cols-2">
+                                    <DatePickerField
+                                        id="invoice-date"
+                                        label={t('date')}
+                                        value={form.invoiceDate}
+                                        onChange={(invoiceDate) => patchForm({ invoiceDate })}
+                                        error={showErrors && !form.invoiceDate}
+                                        required
+                                    />
+                                    <DatePickerField
+                                        id="invoice-due-date"
+                                        label={t('dueDate')}
+                                        value={form.dueDate}
+                                        min={form.invoiceDate || undefined}
+                                        onChange={(dueDate) => patchForm({ dueDate })}
+                                    />
+                                </Div>
+                            ) : (
+                                <>
+                                    <PosInfoRow label={t('date')} value={formatPosDate(invoice?.invoiceDate)} />
+                                    <PosInfoRow
+                                        label={t('dueDate')}
+                                        value={invoice?.dueDate ? formatPosDate(invoice.dueDate) : '—'}
+                                    />
+                                </>
+                            )}
+                        </Div>
+                    </Div>
+
+                    {editable && productsFailed ? <ErrorState onRetry={() => void refetchProducts()} /> : null}
+
+                    <OrganismPosDocumentLines
+                        lines={form.lines}
+                        onChange={(lines) => patchForm({ lines })}
+                        products={products?.data ?? []}
+                        totalProducts={products?.meta?.total}
+                        stampDuty={stampDuty}
+                        amountPaid={invoice ? amountPaid : undefined}
+                        readOnly={!editable}
+                        showErrors={showErrors}
+                    />
+
+                    {editable ? (
+                        <Input
+                            id="invoice-note"
+                            label={t('note')}
+                            isTextArea
+                            rows={3}
+                            value={form.note}
+                            onChange={(e) => patchForm({ note: e.target.value })}
+                        />
+                    ) : invoice?.note ? (
+                        <Label
+                            variant={EVariantLabel.bodySmall}
+                            color="text-gray-600"
+                            className="block whitespace-pre-line"
+                        >
+                            {posNote(invoice.note)}
+                        </Label>
+                    ) : null}
+
+                    {invoice && invoice.payments.length > 0 ? (
+                        <Div className="space-y-2 border-t border-gray-100 pt-4">
+                            <Label
+                                variant={EVariantLabel.bodySmall}
+                                color="text-gray-900"
+                                className="block font-semibold"
+                            >
+                                {t('payments')}
+                            </Label>
+                            {invoice.payments.map((payment) => (
+                                <Div
+                                    key={payment.id}
+                                    className="flex items-center justify-between gap-3 rounded-lg bg-gray-50 px-3 py-2"
+                                >
+                                    <Div className="flex min-w-0 flex-col">
+                                        <Label variant={EVariantLabel.bodySmall} color="text-gray-900">
+                                            {t('paidOn', {
+                                                date: formatPosDate(payment.date),
+                                                method: t(`method${payment.method}`),
+                                            })}
+                                        </Label>
+                                        {payment.note || payment.createdBy ? (
+                                            <Label
+                                                variant={EVariantLabel.caption}
+                                                color="text-gray-500"
+                                                className="truncate"
+                                            >
+                                                {[
+                                                    posNote(payment.note),
+                                                    payment.createdBy ? personName(payment.createdBy) : null,
+                                                ]
+                                                    .filter(Boolean)
+                                                    .join(' · ')}
+                                            </Label>
+                                        ) : null}
+                                    </Div>
+                                    <Div className="flex shrink-0 items-center gap-3">
+                                        <Label
+                                            variant={EVariantLabel.bodySmall}
+                                            color="text-gray-900"
+                                            className="font-semibold tabular-nums"
+                                        >
+                                            {formatMoney(toAmount(payment.amount))}
+                                        </Label>
+                                        {isAdmin && !payment.posOrderLineId ? (
+                                            <IconButton
+                                                icon={IconComponentsEnum.trash}
+                                                label={tCommon('delete')}
+                                                size={ESize.sm}
+                                                color="text-gray-500"
+                                                className="-my-2"
+                                                onClick={() => open({ type: 'payment-delete', payment })}
+                                            />
+                                        ) : null}
+                                    </Div>
+                                </Div>
+                            ))}
+                        </Div>
+                    ) : null}
+                </>
+            ) : null}
+        </PosDocumentLayout>
     );
 }

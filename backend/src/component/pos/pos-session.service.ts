@@ -60,7 +60,8 @@ export class PosSessionService {
 
   async list(pagination: PaginationData, query: FetchPosSessionsDto = {}) {
     const proxied = ProxyPrismaModel(this.prismaService.posSession as any);
-    const result = await proxied.findManyPaginated(
+    // Every trip to the database costs far more than the query itself: ask for everything at once.
+    const pageRequest = proxied.findManyPaginated(
       {
         ...((query.from || query.to) && {
           where: {
@@ -76,39 +77,24 @@ export class PosSessionService {
       pagination,
     );
 
-    const [closedSessions, openSession] = await Promise.all([
-      this.prismaService.posSession.findMany({
-        where: { status: 'CLOSED' },
-        select: { expectedCash: true, openingCash: true },
+    const [result, closed, openSession] = await Promise.all([
+      pageRequest,
+      this.prismaService.posSession.aggregate({
+        where: { status: 'CLOSED', expectedCash: { not: null } },
+        _sum: { expectedCash: true, openingCash: true },
       }),
-      this.prismaService.posSession.findFirst({
-        where: { status: 'OPEN' },
-        select: { id: true },
-      }),
+      this.prismaService.posSession
+        .findFirst({ where: { status: 'OPEN' }, select: { id: true } })
+        .then(async (open) => open && { id: open.id, cash: (await this.getSummary(open.id)).cashPayments }),
     ]);
 
-    const openCashMap = new Map<string, number>();
-    let openSessionCash = 0;
-    if (openSession) {
-      const summary = await this.getSummary(openSession.id);
-      openCashMap.set(openSession.id, summary.cashPayments);
-      openSessionCash = summary.cashPayments;
-    }
-
-    const totalClosedCash = closedSessions.reduce(
-      (sum, s) =>
-        sum +
-        (s.expectedCash !== null
-          ? Number(s.expectedCash) - Number(s.openingCash)
-          : 0),
-      0,
-    );
-    const totalCashCollected = round3(totalClosedCash + openSessionCash);
+    const totalClosedCash = Number(closed._sum.expectedCash ?? 0) - Number(closed._sum.openingCash ?? 0);
+    const totalCashCollected = round3(totalClosedCash + (openSession?.cash ?? 0));
 
     const data = (result.data as any[]).map((s) => {
       const cashPayments =
         s.status === 'OPEN'
-          ? (openCashMap.get(s.id) ?? 0)
+          ? (s.id === openSession?.id ? openSession.cash : 0)
           : s.expectedCash !== null
             ? round3(Number(s.expectedCash) - Number(s.openingCash))
             : 0;

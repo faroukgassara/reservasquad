@@ -20,12 +20,11 @@
     "prisma:reset": "prisma migrate reset",
     "backup": "node scripts/backup.mjs",
     "restore": "node scripts/restore.mjs",
-    "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
+    "lint": "eslint \"src/**/*.ts\" \"scripts/**/*.ts\"",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json",
     "seed": "ts-node -r tsconfig-paths/register src/seed.ts",
     "seed:build": "nest build",
     "seed:prod": "node dist/seed.js",
@@ -48,7 +47,7 @@
     "@nestjs/websockets": "^11.2.7",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
-    "bcrypt": "^5.1.1",
+    "bcrypt": "^6.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
     "consolidate": "^1.0.4",
@@ -118,5 +117,12 @@
     ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node"
+  },
+  "overrides": {
+    "effect": "^3.22.6",
+    "mysql2": "^3.27.0",
+    "@nestjs/cli": {
+      "glob": "^14.0.8"
+    }
   }
 }

@@ -5,7 +5,7 @@ import Div from '@/components/Primitives/Div/Div';
 import Label from '@/components/Primitives/Label/Label';
 import { EVariantLabel } from '@/Enum/Enum';
 import { formatMoney } from '@/lib/daily-income-api';
-import { formatTime } from '@/lib/date-utils';
+import { formatTime } from '@/lib/format';
 import { getEventAccent, type CalendarColorBy } from '@/lib/calendar-event-colors';
 import { bookerName, type ReservationRecord } from '@/lib/reservation-api';
 
@@ -31,7 +31,6 @@ export interface EventCardProps<T extends CalendarEventBase = CalendarEventBase>
     colorBy?: CalendarColorBy;
     noProfessorLabel?: string;
     busyLabel?: string;
-    locale: string;
     draggable?: boolean;
     onEdit?: (event: T) => void;
     onDragStart?: (event: T, e: DragEvent) => void;
@@ -45,7 +44,6 @@ function EventCardInner<T extends CalendarEventBase = CalendarEventBase>({
     colorBy,
     noProfessorLabel,
     busyLabel = 'Occupé',
-    locale,
     draggable,
     onEdit,
     onDragStart,
@@ -57,7 +55,7 @@ function EventCardInner<T extends CalendarEventBase = CalendarEventBase>({
         return (
             <Div className="ds-hatch rounded-xl border border-gray-200 p-2.5">
                 <Label variant={EVariantLabel.caption} color="text-gray-600" className="block font-medium tabular-nums">
-                    {`${formatTime(event.startAt, locale)} – ${formatTime(event.endAt, locale)}`}
+                    {`${formatTime(event.startAt)} – ${formatTime(event.endAt)}`}
                 </Label>
                 <Label variant={EVariantLabel.caption} color="text-gray-500" className="block truncate">
                     {roomTitle ? `${roomTitle} · ${busyLabel}` : busyLabel}
@@ -108,7 +106,7 @@ function EventCardInner<T extends CalendarEventBase = CalendarEventBase>({
         >
             <Div className="flex items-center justify-between gap-2">
                 <Label variant={EVariantLabel.caption} color="text-gray-600" className="truncate font-medium tabular-nums">
-                    {`${formatTime(event.startAt, locale)} – ${formatTime(event.endAt, locale)}`}
+                    {`${formatTime(event.startAt)} – ${formatTime(event.endAt)}`}
                 </Label>
                 <span aria-hidden className={`size-2 shrink-0 rounded-full ${accent.dotClass}`} />
             </Div>

@@ -7,7 +7,7 @@ import Icon from '@/components/Primitives/Icon/Icon';
 import IconButton from '@/components/Primitives/IconButton/IconButton';
 import { useDialog } from '@/hooks/useDialog';
 import { EButtonType, ESize, IconComponentsEnum } from '@/Enum/Enum';
-import { formatMoney } from '@/lib/money';
+import { formatMoney } from '@/lib/format';
 
 export type CartLine = {
     productId: string;

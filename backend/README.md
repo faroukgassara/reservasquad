@@ -16,12 +16,14 @@ Create `backend/.env` (never commit secrets). Important keys:
 | :--- | :--- |
 | `DATABASE_URL` | PostgreSQL connection string |
 | `PORT` / `HOST` | HTTP listen (default `4000` / `0.0.0.0`) |
-| `FRONT_URL` | Frontend origin (CORS / links) |
+| `FRONT_URL` | Public address of the web app: links in e-mails, and the only website allowed to call the API |
 | `JWT_*` | Access, refresh, and reset-password secrets & TTLs |
 | `SMTP_*` / `MAIL_SECURE` | Transactional email |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` / … | Seeded super-admin |
-| `ENVIRONMENT` | e.g. `development` |
-| `SCHEDULED_JOBS` | `on` to run reminders and scheduled sends. Off if unset, except on Render |
+| `ENVIRONMENT` | `development` on your machine, `production` on a server. The API documentation (`/api`) exists only in development with a local `FRONT_URL` |
+| `SCHEDULED_JOBS` | `on` to run reminders, scheduled sends and the nightly backup. Off if unset, except on Render |
+| `BACKUP_DIR` | Folder outside the project for the nightly backup (see [Backups](#backups)) |
+| `PG_BIN` | Folder of `pg_dump`, only if it is not on the PATH |
 | `DEV_DATABASE_HOST` | Host of your own development database (see below) |
 
 Typed loading: `src/common/env/env.ts`.
@@ -87,7 +89,6 @@ npm run prisma:reset      # destructive
 # Quality
 npm run lint
 npm run test
-npm run test:e2e
 ```
 
 ## Deploy on Render (Neon)
@@ -98,6 +99,7 @@ npm run test:e2e
 | Start command | `npm run start:deploy` |
 
 Scheduled jobs run on Render automatically; on any other host set `SCHEDULED_JOBS=on`.
+Admins see a warning on their home page while the jobs are off, or while the last backup is missing or late.
 
 Set `DATABASE_URL` to your Neon **pooled** connection string. Migrations auto-use a **direct** connection by stripping `-pooler` from the hostname (or set `DIRECT_URL` explicitly).
 
@@ -110,7 +112,8 @@ Nothing is backed up unless this is set up. Three things to cover:
 1. **Database history at the provider.** In the Neon console, open the project's settings and
    check how far back a restore can go. Raise it if it is shorter than the time it could take
    to notice a mistake.
-2. **A copy outside the provider**, every night:
+2. **A copy outside the provider.** With `BACKUP_DIR` and `SCHEDULED_JOBS=on` in `backend/.env`, the API
+   makes one every night at 3:20 (Tunis) and tries again every hour if it failed. To make one now:
    ```bash
    BACKUP_DIR=/mnt/backups/bibliosquad npm run backup
    ```
@@ -132,6 +135,20 @@ RESTORE_DATABASE_URL=postgresql://user:password@host:5432/restore_test npm run r
 ```
 
 It refuses a database that already has tables.
+
+## Is it running?
+
+- `GET /health` answers 200 only when the database answers too, 503 otherwise.
+- The web app's `GET /api/health` checks the web app, the API and the database in one address: give
+  that one to an uptime monitor.
+- `.github/workflows/uptime.yml` calls it about every 30 minutes once the repository variable
+  `HEALTH_URL` is set. GitHub e-mails you when it fails.
+
+## Checks
+
+`.github/workflows/checks.yml` runs lint, types, all tests (database tests included, on an empty
+database), the build and `npm audit` for both apps at every push. Locally: `npm run lint`, `npm test`.
+The database tests are skipped unless `TEST_DATABASE_URL` points to a **local**, disposable database.
 
 ## Main modules
 

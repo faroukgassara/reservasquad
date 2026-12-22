@@ -23,6 +23,7 @@ import { EBadgeSize, EBadgeType, ESize, EVariantLabel } from '@/Enum/Enum';
 import { formatMoney } from '@/lib/daily-income-api';
 import colors from '@/theme/colors';
 import type { MonthlySalesTrendItem } from '@/lib/analytics-api';
+import { monthName } from '@/lib/format';
 
 export type ComparisonMetric = 'revenue' | 'units' | 'orders';
 export type ComparisonChartType = 'lines' | 'bars';
@@ -74,14 +75,11 @@ export default function AnnualComparisonView({
     const isDark = resolvedTheme === 'dark';
 
     const { monthNamesFull, monthNamesShort } = useMemo(() => {
-        const fullFormatter = new Intl.DateTimeFormat(locale, { month: 'long' });
-        const shortFormatter = new Intl.DateTimeFormat(locale, { month: 'short' });
         const full: string[] = [];
         const short: string[] = [];
-        for (let m = 0; m < 12; m++) {
-            const d = new Date(2024, m, 15);
-            const f = fullFormatter.format(d);
-            const s = shortFormatter.format(d);
+        for (let m = 1; m <= 12; m++) {
+            const f = monthName(m, locale);
+            const s = monthName(m, locale, 'short');
             full.push(f.charAt(0).toUpperCase() + f.slice(1));
             short.push(s.charAt(0).toUpperCase() + s.slice(1));
         }

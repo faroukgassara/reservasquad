@@ -48,13 +48,17 @@ import {
   round3,
   todayDateOnly,
   dateRange,
+  EPSILON,
   toDateOnly,
   isReservedNote,
   staffNote,
 } from './pos.utils';
-import { linkAppRenewals } from './renewal-link';
+import { passDebtsWhere, RemovedDebt, takeOffAccount } from './account-debts';
+import { activatePasses } from './pass-status';
+import { lockDocuments } from './row-locks';
 import { allocateSubscriptionNumber } from './subscription-number';
 import { formatAuditDate, formatAuditMoney } from 'src/common/utils/audit-format.util';
+import { sumMoney } from 'src/common/utils/money';
 
 const EXPIRING_DAYS = 7;
 
@@ -692,8 +696,8 @@ export class PosSubscriptionService {
     }
     const activatedAt = new Date();
     await this.prismaService.$transaction(async (tx) => {
-      await tx.subscription.update({ where: { id }, data: { status: 'ACTIVE', activatedAt } });
-      await linkAppRenewals(tx, [id]);
+      await lockDocuments(tx, { subscriptionIds: [id] });
+      await activatePasses(tx, [id], activatedAt);
     });
     await this.presenceService.recordFromActivatedSubscription({
       id: subscription.id,
@@ -714,23 +718,44 @@ export class PosSubscriptionService {
     if (subscription.invoices.some((inv) => inv.type === 'INVOICE' && inv.status === 'POSTED')) {
       throw new BadRequestException('This subscription has a posted invoice');
     }
-    if (Number(subscription.amountPaid) > 0 && !isPointsSettledDocument(subscription.note)) {
-      throw new BadRequestException('This subscription has payments from the register');
-    }
     const isReward = isPointsSettledDocument(subscription.note);
     if (isReward && subscription.status !== 'DRAFT') {
       throw new BadRequestException('This reward pass is already activated');
     }
     let undone = { pointsReturned: 0, claimReleased: false };
+    let removed: RemovedDebt[] = [];
     await this.prismaService.$transaction(async (tx) => {
+      await lockDocuments(tx, { subscriptionIds: [id] });
+      // Money counted as paid may only be a debt on the account: that one is taken off, the rest is refunded first.
+      const paid = !isReward && Number(subscription.amountPaid) > 0;
+      if (paid) {
+        removed = await takeOffAccount(tx, subscription, 'subscription', passDebtsWhere(subscription));
+        if (sumMoney([subscription.amountPaid, ...removed.map((debt) => -debt.amount)]) > EPSILON) {
+          throw new BadRequestException('This subscription has payments from the register');
+        }
+      }
       // A reward pass made by mistake (not activated yet): give the points back / re-open the reward.
       if (isReward) undone = await this.studentPointsService.undoReward(tx, 'Subscription', id);
       await tx.invoice.updateMany({
         where: { subscriptionId: id, status: 'DRAFT' },
         data: { status: 'CANCELLED' },
       });
-      await tx.subscription.update({ where: { id }, data: { status: 'CANCELLED' } });
+      // Cancel only what was checked above: same status, nothing paid meanwhile.
+      const claimed = await tx.subscription.updateMany({
+        where: { id, status: subscription.status, amountPaid: subscription.amountPaid },
+        data: { status: 'CANCELLED', ...(paid && { amountPaid: 0 }) },
+      });
+      if (claimed.count !== 1) throw new ConflictException('This subscription changed meanwhile: reload it');
     });
+    for (const debt of removed) {
+      await this.auditService.log({
+        entityType: 'CREDIT',
+        entityId: debt.id,
+        action: 'DELETE',
+        userId: actorId,
+        summary: `Crédit supprimé avec l'abonnement annulé : ${formatSubscriptionNumber(subscription.number)} · Montant : ${formatAuditMoney(debt.amount)}`,
+      });
+    }
     const undoneNote = undone.pointsReturned > 0
       ? ` · ${undone.pointsReturned} pts rendus`
       : undone.claimReleased

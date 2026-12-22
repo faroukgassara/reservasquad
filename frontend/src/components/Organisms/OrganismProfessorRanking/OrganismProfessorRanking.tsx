@@ -18,6 +18,7 @@ import type {
     ITableSortConfig,
     TTableSortDirection,
 } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
+import { formatNumber } from '@/lib/format';
 
 type RankedRow = ProfessorRankingRow & { name: string; rank: number };
 
@@ -51,7 +52,7 @@ const OrganismProfessorRanking = () => {
     );
 
     const numberFormat = useMemo(
-        () => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }),
+        () => ({ format: (value: number) => formatNumber(value, { maximumFractionDigits: 1 }, locale) }),
         [locale],
     );
 

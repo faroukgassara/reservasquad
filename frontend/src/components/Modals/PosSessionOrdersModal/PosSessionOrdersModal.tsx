@@ -54,7 +54,7 @@ export default function PosSessionOrdersModal({ sessionId }: Readonly<PosSession
                             icon={{ name: IconComponentsEnum.arrowLeft, size: ESize.sm, color: 'text-primary-500' }}
                             text={t('backToList')}
                             onClick={() => setSelectedId(null)}
-                            className="self-start"
+                            className="self-start rtl:[&_svg]:-scale-x-100"
                         />
                         <OrganismPosOrderDetail orderId={selectedId} canRefund onOpenOrder={setSelectedId} />
                     </>

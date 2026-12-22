@@ -7,6 +7,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useTranslations } from 'next-intl';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
 import OrganismTable from '@/components/Organisms/OrganismTable/OrganismTable';
+import BackButton from '@/components/Primitives/BackButton/BackButton';
 import Button from '@/components/Primitives/Button/Button';
 import Badge from '@/components/Primitives/Badge/Badge';
 import Div from '@/components/Primitives/Div/Div';
@@ -21,7 +22,7 @@ import ReservationFormModal, { type ReservationFormValues } from '@/components/M
 import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import { fetchRooms } from '@/lib/room-api';
 import { mapReservationConflictMessage } from '@/lib/reservation-conflicts';
-import { formatDateNumeric } from '@/lib/date-utils';
+import { formatDateNumeric, formatTime, fromTunisInput } from '@/lib/format';
 import { Routes } from '@/lib/routes';
 import { fetchProfessorById, fetchProfessors, inviteProfessorToPortal, setProfessorPortalPassword } from '@/lib/professor-api';
 import {
@@ -44,18 +45,6 @@ import {
 import { ITableColumn } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
 import Skeleton from '@/components/Primitives/Skeleton/Skeleton';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
-
-function formatDate(value: string): string {
-    return formatDateNumeric(value);
-}
-
-function formatTime(value: string): string {
-    return new Date(value).toLocaleTimeString('fr-FR', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-    });
-}
 
 type PaidFilter = 'all' | 'paid' | 'unpaid';
 
@@ -180,8 +169,8 @@ export default function ProfessorDetailPage() {
                 title: values.title.trim() || undefined,
                 roomId: values.roomId,
                 professorId: values.professorId || null,
-                startAt: new Date(values.startAt).toISOString(),
-                endAt: new Date(values.endAt).toISOString(),
+                startAt: fromTunisInput(values.startAt).toISOString(),
+                endAt: fromTunisInput(values.endAt).toISOString(),
                 notes: values.notes.trim() || undefined,
                 status: values.status,
                 isPaid: values.isPaid,
@@ -233,7 +222,7 @@ export default function ProfessorDetailPage() {
                     mobile: 'primary',
                     render: (_: unknown, row: ReservationRecord) => (
                         <OrganismTable.Cell
-                            mainText={formatDate(row.startAt)}
+                            mainText={formatDateNumeric(row.startAt)}
                             supportingText={`${formatTime(row.startAt)} – ${formatTime(row.endAt)}`}
                         />
                     ),
@@ -319,20 +308,7 @@ export default function ProfessorDetailPage() {
     }
 
     const backButton = (
-        <Button
-            id="professor-back"
-            type={EButtonType.tertiary}
-            size={EButtonSize.medium}
-            iconPosition="only"
-            icon={{
-                name: IconComponentsEnum.arrowLeft,
-                size: ESize.md,
-                color: 'text-primary-600',
-            }}
-            onClick={() => router.push(Routes.Professors.index)}
-            aria-label={tCommon('back')}
-            className="mt-0.5 shrink-0 border-none bg-gray-100 hover:bg-gray-100 hover:opacity-70 rtl:-scale-x-100"
-        />
+        <BackButton id="professor-back" onClick={() => router.push(Routes.Professors.index)} />
     );
 
     let portalAction: ReactNode = null;

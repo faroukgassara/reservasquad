@@ -116,3 +116,33 @@ export async function reverseUnlinkedPayments(
     await tx.invoice.update({ where: { id: invoice.id }, data: { amountPaid: { decrement: removed } } });
   }
 }
+
+/** What a debt put on the document's invoice: paid on the account, or copied when the invoice was made later. */
+export async function reverseAccountPayments(
+  tx: Prisma.TransactionClient,
+  document: { invoiceId?: string | null; saleOrderId?: string | null; subscriptionId?: string | null },
+  documentNumber: string | null,
+  amount: number,
+) {
+  let origin: Prisma.InvoiceWhereInput = { subscriptionId: document.subscriptionId! };
+  if (document.saleOrderId) origin = { saleOrderId: document.saleOrderId };
+  if (document.invoiceId) origin = { id: document.invoiceId };
+  const invoice = await tx.invoice.findFirst({
+    where: { ...origin, type: 'INVOICE', status: { not: 'CANCELLED' }, deletedAt: null },
+    select: { id: true },
+  });
+  if (!invoice) return;
+  const payments = await tx.invoicePayment.findMany({
+    where: {
+      invoiceId: invoice.id,
+      posOrderLineId: null,
+      OR: [{ method: 'CLIENT_ACCOUNT' }, ...(documentNumber ? [{ note: `Caisse - ${documentNumber}` }] : [])],
+    },
+    orderBy: { createdAt: 'desc' },
+    select: { id: true, amount: true },
+  });
+  const removed = await takeBack(tx, payments, amount);
+  if (removed > 0) {
+    await tx.invoice.update({ where: { id: invoice.id }, data: { amountPaid: { decrement: removed } } });
+  }
+}

@@ -27,7 +27,7 @@ import {
 import { useAuthorization } from '@/hooks/useAuthorization';
 import { useRouter } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/daily-income-api';
-import { formatDateNumeric, formatDateTimeNumeric } from '@/lib/date-utils';
+import { formatDateNumeric, formatDateTimeNumeric, formatTime } from '@/lib/format';
 import {
     fetchTeacherPortalAccount,
     inviteProfessorToPortal,
@@ -43,10 +43,6 @@ const ACCESS_BADGE: Record<ProfessorPortalAccess, EBadgeType> = {
     NONE: EBadgeType.primary,
 };
 
-function timeOf(iso: string): string {
-    return new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-}
-
 function BookingRow({ booking }: Readonly<{ booking: TeacherPortalBooking }>) {
     const t = useTranslations('teacherSpace.detail');
     const cancelled = booking.status === 'CANCELLED';
@@ -54,7 +50,7 @@ function BookingRow({ booking }: Readonly<{ booking: TeacherPortalBooking }>) {
         <Div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3">
             <Div className="min-w-0">
                 <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="block font-semibold">
-                    {formatDateNumeric(booking.startAt)} · {timeOf(booking.startAt)} – {timeOf(booking.endAt)}
+                    {formatDateNumeric(booking.startAt)} · {formatTime(booking.startAt)} – {formatTime(booking.endAt)}
                 </Label>
                 <Label variant={EVariantLabel.caption} color="text-gray-500" className="block break-words">
                     {[booking.roomName, booking.title].filter(Boolean).join(' · ')}

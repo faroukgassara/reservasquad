@@ -166,4 +166,26 @@ suite('till session under concurrent requests', () => {
     expect(await prisma.dailyIncome.count()).toBe(1);
     await expectTotalsToMatch(session.id);
   });
+
+  it('lists the sessions with the cash of the closed ones and of the open one', async () => {
+    const first = await sessions.open({ openingCash: 50 });
+    await sell();
+    await sell();
+    await sessions.close(first.id, { countedFloat: 50 });
+    // Closed before totals were stored: it must not count as minus its opening cash.
+    await prisma.posSession.create({ data: { status: 'CLOSED', openingCash: 30, closedAt: new Date(), openedAt: new Date(2026, 0, 1) } });
+    const open = await sessions.open({ openingCash: 5 });
+    await sell();
+
+    const list = (await sessions.list({ page: 1, perPage: 10 })) as unknown as {
+      data: { id: string; cashPayments: number }[];
+      summary: unknown;
+      meta: { total: number };
+    };
+
+    expect(list.summary).toEqual({ totalCashCollected: 30, openSessionsCount: 1 });
+    expect(list.meta.total).toBe(3);
+    expect(list.data.find((s) => s.id === first.id)?.cashPayments).toBe(20);
+    expect(list.data.find((s) => s.id === open.id)?.cashPayments).toBe(10);
+  });
 });

@@ -139,7 +139,7 @@ export async function fetchUnpaidSummary(
     return unwrapData<PaymentSummary>(res.data as { data?: PaymentSummary });
 }
 
-export { formatMoney } from '@/lib/money';
+export { formatMoney } from '@/lib/format';
 
 export function calculateRoomReservationPrice(
     pricePerHour: number | string | undefined,

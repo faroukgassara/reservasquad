@@ -17,7 +17,7 @@ import { ProgressBar } from '@/components/Organisms/Espace/EspaceProgress';
 import { useToast } from '@/contexts/ToastContext';
 import { EButtonSize, EButtonType, ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { getMediaUrl } from '@/lib/media-url';
-import { formatMoney } from '@/lib/money';
+import { formatMoney } from '@/lib/format';
 import { fetchStudentRewards, redeemStudentReward } from '@/lib/student-api';
 import { useFormatPoints } from '@/components/Organisms/Espace/espacePoints';
 

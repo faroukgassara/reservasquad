@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useLocale } from 'next-intl';
-import { dayFirstLocale } from '@/lib/date-utils';
+import { formatDate } from '@/lib/format';
 
 const SERVER_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const SESSION_LABEL = /^(#\d+ · )(\d{1,2}) ([A-Z][a-z]{2})$/;
@@ -14,9 +14,7 @@ export function useTrendLabel(): (key: string, label: string) => string {
 
     return useCallback(
         (key: string, label: string) => {
-            const target = locale === 'ar' ? 'ar-TN-u-nu-latn' : dayFirstLocale(locale);
-            const format = (date: Date, options: Intl.DateTimeFormatOptions) =>
-                new Intl.DateTimeFormat(target, { ...options, timeZone: 'UTC' }).format(date);
+            const format = (date: Date, options: Intl.DateTimeFormatOptions) => formatDate(date, locale, options);
 
             const period = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(key);
             if (period) {

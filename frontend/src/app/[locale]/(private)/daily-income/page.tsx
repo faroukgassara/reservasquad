@@ -57,7 +57,7 @@ import {
 import { formatMonthLabel } from '@/components/Organisms/Reports/ReportPanels';
 import DailyIncomePeriodControl from '@/components/Organisms/DailyIncome/DailyIncomePeriodControl';
 import { ITableAction, ITableColumn } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
-import { formatDateNumeric } from '@/lib/date-utils';
+import { formatDateNumeric } from '@/lib/format';
 
 type ModalState =
     | { type: 'day-form'; entry: DailyIncomeRecord | null }
@@ -617,14 +617,14 @@ export default function DailyIncomePage() {
                 />
             );
         }
-        if (modalState?.type === 'previous-month-rest') {
+        if (modalState?.type === 'previous-month-rest' && summary) {
             return (
                 <PreviousMonthRestFormModal
                     periodLabel={t('exportPeriod', {
                         month: t(`months.${month}` as 'months.1'),
                         year,
                     })}
-                    amount={summary?.previousMonthRest ?? 0}
+                    amount={summary.previousMonthRest}
                     onSubmit={async (amount) => {
                         await previousMonthRestMutation.mutateAsync({ year, month, amount });
                     }}
@@ -662,7 +662,8 @@ export default function DailyIncomePage() {
                       iconColor: 'text-gray-600',
                       label: t('previousMonthRest'),
                       value: money(summary?.previousMonthRest),
-                      action: (
+                      // Only once the saved amount is known: editing from an empty field would overwrite it.
+                      action: summary ? (
                           <IconButton
                               icon={IconComponentsEnum.edit}
                               label={tCommon('edit')}
@@ -674,7 +675,7 @@ export default function DailyIncomePage() {
                                   openModal();
                               }}
                           />
-                      ),
+                      ) : undefined,
                   } satisfies SummaryCard,
               ]),
         {

@@ -4,7 +4,8 @@ import type { DragEvent, ReactNode } from 'react';
 import Div from '@/components/Primitives/Div/Div';
 import Label from '@/components/Primitives/Label/Label';
 import { EVariantLabel } from '@/Enum/Enum';
-import { formatDayLabel, formatMonthShort, formatWeekdayShort, isSameDay } from '@/lib/date-utils';
+import { isSameDay } from '@/lib/date-utils';
+import { formatDayLabel, formatMonthShort, formatWeekdayShort } from '@/lib/format';
 import { AddDayButton, EmptySlot, SkeletonSlot } from './CalendarSlots';
 import EventCard, { type CalendarEventBase } from './EventCard';
 import type { CalendarColorBy } from '@/lib/calendar-event-colors';
@@ -184,7 +185,6 @@ export default function WeekView<T extends CalendarEventBase = CalendarEventBase
                                                 colorBy={colorBy}
                                                 noProfessorLabel={noProfessorLabel}
                                                 busyLabel={busyLabel}
-                                                locale={locale}
                                                 draggable={
                                                     dayManageable && Boolean(onEventDragStart)
                                                 }

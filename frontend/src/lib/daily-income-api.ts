@@ -89,7 +89,7 @@ function unwrapData<T>(raw: { data?: T } | T): T {
     return raw as T;
 }
 
-export { formatMoney } from '@/lib/money';
+export { formatMoney } from '@/lib/format';
 
 export function toDateInputValue(isoOrDate: string): string {
     if (!isoOrDate) return '';

@@ -15,7 +15,7 @@ import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import FilterChips, { type IFilterChip } from '@/components/Organisms/FilterChips/FilterChips';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useUrlFilters } from '@/hooks/useUrlFilters';
-import { formatDateNumeric } from '@/lib/date-utils';
+import { formatDateNumeric, formatTime, fromTunisInput, tunisDayStart } from '@/lib/format';
 import Label from '@/components/Primitives/Label/Label';
 import ConfirmationModal from '@/components/Modals/ConfirmationModal/ConfirmationModal';
 import ReservationFormModal, { type ReservationFormValues } from '@/components/Modals/ReservationFormModal/ReservationFormModal';
@@ -76,18 +76,6 @@ type ModalState =
 type PaidFilter = 'all' | 'paid' | 'unpaid';
 type StatusFilter = 'all' | ReservationStatus;
 
-function formatDate(value: string): string {
-    return formatDateNumeric(value);
-}
-
-function formatTime(value: string): string {
-    return new Date(value).toLocaleTimeString('fr-FR', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-    });
-}
-
 export default function ReservationsAdminPage() {
     const t = useTranslations('admin.reservations');
     const tProf = useTranslations('admin.professors');
@@ -119,9 +107,9 @@ export default function ReservationsAdminPage() {
         closeCallBack: () => setModalState(null),
     });
 
-    const fromIso = fromDate ? new Date(`${fromDate}T00:00:00`).toISOString() : undefined;
+    const fromIso = fromDate ? tunisDayStart(fromDate).toISOString() : undefined;
     const toExclusiveIso = toDate
-        ? new Date(new Date(`${toDate}T00:00:00`).getTime() + 24 * 60 * 60 * 1000).toISOString()
+        ? new Date(tunisDayStart(toDate).getTime() + 24 * 60 * 60 * 1000).toISOString()
         : undefined;
 
     // A selection never outlives the rows it was made on: hidden bookings cannot be deleted.
@@ -379,8 +367,8 @@ export default function ReservationsAdminPage() {
                 title: values.title.trim() || undefined,
                 roomId: values.roomId,
                 professorId: values.professorId || undefined,
-                startAt: new Date(values.startAt).toISOString(),
-                endAt: new Date(values.endAt).toISOString(),
+                startAt: fromTunisInput(values.startAt).toISOString(),
+                endAt: fromTunisInput(values.endAt).toISOString(),
                 notes: values.notes.trim() || undefined,
                 status: values.status,
                 isPaid: values.isPaid,
@@ -470,7 +458,7 @@ export default function ReservationsAdminPage() {
                     mobile: 'primary',
                     render: (_: unknown, row: ReservationRecord) => (
                         <OrganismTable.Cell
-                            mainText={formatDate(row.startAt)}
+                            mainText={formatDateNumeric(row.startAt)}
                             supportingText={`${formatTime(row.startAt)} – ${formatTime(row.endAt)}`}
                         />
                     ),
@@ -600,7 +588,7 @@ export default function ReservationsAdminPage() {
                     onSubmit={() => deleteSeriesMutation.mutate(modalState.reservation.id)}
                     isLoading={deleteSeriesMutation.isPending}
                     danger
-                    itemName={[modalState.reservation.title || modalState.reservation.room?.name, `${formatDate(modalState.reservation.startAt)} ${formatTime(modalState.reservation.startAt)}`].filter(Boolean).join(' · ')}
+                    itemName={[modalState.reservation.title || modalState.reservation.room?.name, `${formatDateNumeric(modalState.reservation.startAt)} ${formatTime(modalState.reservation.startAt)}`].filter(Boolean).join(' · ')}
                 />
             );
         }
@@ -614,7 +602,7 @@ export default function ReservationsAdminPage() {
                     onSubmit={() => deleteMutation.mutate(modalState.reservation.id)}
                     isLoading={deleteMutation.isPending}
                     danger
-                    itemName={[modalState.reservation.title || modalState.reservation.room?.name, `${formatDate(modalState.reservation.startAt)} ${formatTime(modalState.reservation.startAt)}`].filter(Boolean).join(' · ')}
+                    itemName={[modalState.reservation.title || modalState.reservation.room?.name, `${formatDateNumeric(modalState.reservation.startAt)} ${formatTime(modalState.reservation.startAt)}`].filter(Boolean).join(' · ')}
                 />
             );
         }
@@ -627,7 +615,7 @@ export default function ReservationsAdminPage() {
                     cancelBtnText={tCommon('return')}
                     danger
                     icon={IconComponentsEnum.alert}
-                    itemName={[modalState.reservation.title || modalState.reservation.room?.name, `${formatDate(modalState.reservation.startAt)} ${formatTime(modalState.reservation.startAt)}`].filter(Boolean).join(' · ')}
+                    itemName={[modalState.reservation.title || modalState.reservation.room?.name, `${formatDateNumeric(modalState.reservation.startAt)} ${formatTime(modalState.reservation.startAt)}`].filter(Boolean).join(' · ')}
                     onSubmit={() => cancelMutation.mutate(modalState.reservation.id)}
                     isLoading={cancelMutation.isPending}
                 />

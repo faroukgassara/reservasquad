@@ -14,7 +14,7 @@ import PosInfoRow from '@/components/Organisms/Pos/PosInfoRow';
 import PosStatButton from '@/components/Organisms/Pos/PosStatButton';
 import PosStatusPipeline from '@/components/Organisms/Pos/PosStatusPipeline';
 import Badge from '@/components/Primitives/Badge/Badge';
-import Button from '@/components/Primitives/Button/Button';
+import BackButton from '@/components/Primitives/BackButton/BackButton';
 import Div from '@/components/Primitives/Div/Div';
 import Dropdown from '@/components/Primitives/Dropdown/Dropdown';
 import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
@@ -39,8 +39,6 @@ import {
 import {
     EBadgeSize,
     EBadgeType,
-    EButtonSize,
-    EButtonType,
     ESize,
     EVariantLabel,
     IconComponentsEnum,
@@ -54,7 +52,6 @@ const PER_PAGE = 10;
 export default function PosSessionDetailPage() {
     const t = useTranslations('pos');
     const tOrders = useTranslations('pos.orders');
-    const tCommon = useTranslations('common');
     const params = useParams<{ id: string }>();
     const sessionId = params.id;
     const router = useRouter();
@@ -190,16 +187,7 @@ export default function PosSessionDetailPage() {
     const scrollToOrders = () => document.getElementById('pos-session-orders')?.scrollIntoView({ behavior: 'smooth' });
 
     const backButton = (
-        <Button
-            id="pos-session-back"
-            type={EButtonType.tertiary}
-            size={EButtonSize.medium}
-            iconPosition="only"
-            icon={{ name: IconComponentsEnum.arrowLeft, size: ESize.md, color: 'text-primary-600' }}
-            onClick={() => router.push(Routes.Pos.sessions)}
-            aria-label={tCommon('back')}
-            className="mt-0.5 shrink-0 border-none bg-gray-100 hover:bg-gray-100 hover:opacity-70"
-        />
+        <BackButton id="pos-session-back" onClick={() => router.push(Routes.Pos.sessions)} />
     );
 
     if (authStatus === 'loading' || !isAdmin) {

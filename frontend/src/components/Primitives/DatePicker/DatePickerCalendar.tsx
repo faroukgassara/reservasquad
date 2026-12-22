@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 import { ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
-import { buildCalendarDays, formatDateValue, intlLocale, isSameDay, parseDateValue, weekdayLabels } from './datePicker.utils';
+import { buildCalendarDays, formatDateValue, isSameDay, parseDateValue, weekdayLabels } from './datePicker.utils';
 import IconButton from '@/components/Primitives/IconButton/IconButton';
 import Label from '../Label/Label';
+import { formatMonthLabel, formatGridDay } from '@/lib/format';
 
 interface IDatePickerCalendar {
     value?: string;
@@ -48,14 +49,12 @@ const DatePickerCalendar = ({ value, min, max, onChange, onClose }: IDatePickerC
         return () => document.removeEventListener('keydown', handleKeyDown);
     }, [onClose]);
 
-    const monthLabel = new Intl.DateTimeFormat(intlLocale(locale), {
-        month: 'long',
-        year: 'numeric',
-    }).format(viewDate);
+    const monthLabel = formatMonthLabel(viewDate, locale);
 
     const days = buildCalendarDays(viewDate);
 
-    const dayLabel = new Intl.DateTimeFormat(intlLocale(locale), { dateStyle: 'full' });
+    const dayLabel = (date: Date) =>
+        formatGridDay(date, locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     // The day that takes focus when the calendar opens.
     const focusDay =
         days.find(({ date }) => selectedDate && isSameDay(date, selectedDate) && !isDateDisabled(date, min, max))
@@ -131,7 +130,7 @@ const DatePickerCalendar = ({ value, min, max, onChange, onClose }: IDatePickerC
                             type="button"
                             disabled={disabled}
                             data-autofocus={date === focusDay?.date || undefined}
-                            aria-label={dayLabel.format(date)}
+                            aria-label={dayLabel(date)}
                             aria-pressed={isSelected}
                             onClick={() => handleSelect(date)}
                             className={twMerge(

@@ -8,6 +8,7 @@ import { ESize, EToastType } from '@/Enum/Enum';
 import { uploadNewsletterMedia } from '@/lib/newsletter-api';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { useDialog } from '@/hooks/useDialog';
+import { formatNumber } from '@/lib/format';
 
 interface NewsletterBodyEditorProps {
     value: string;
@@ -556,7 +557,7 @@ export default function NewsletterBodyEditor({
                         )}
                     </div>
                     <div className="font-mono text-gray-400">
-                        {value ? value.length.toLocaleString() : 0} / 500 000 {t('characters')}
+                        {formatNumber(value ? value.length : 0)} / 500 000 {t('characters')}
                     </div>
                 </div>
             </div>

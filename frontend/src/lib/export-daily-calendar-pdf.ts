@@ -3,6 +3,7 @@ import autoTable from 'jspdf-autotable';
 import { bookerName, type ReservationRecord } from '@/lib/reservation-api';
 import type { RoomRecord } from '@/lib/room-api';
 import { startOfDay } from '@/lib/date-utils';
+import { toTunisClock } from '@/lib/format';
 
 export interface DailyCalendarPdfLabels {
     title: string;
@@ -60,8 +61,8 @@ function overlapsHourSlot(event: ReservationRecord, day: Date, hour: number): bo
     slotStart.setHours(hour, 0, 0, 0);
     const slotEnd = new Date(day);
     slotEnd.setHours(hour + 1, 0, 0, 0);
-    const start = new Date(event.startAt);
-    const end = new Date(event.endAt);
+    const start = toTunisClock(event.startAt);
+    const end = toTunisClock(event.endAt);
     return start < slotEnd && end > slotStart;
 }
 

@@ -8,8 +8,6 @@ import {
 import {
   ENotificationType,
   EPresenceTrack,
-  ESaleOrderStatus,
-  ESubscriptionStatus,
   ESubscriptionUnit,
   Prisma,
 } from 'src/generated/prisma/client';
@@ -18,16 +16,13 @@ import { NotificationService } from '../notification/notification.service';
 import { rewardReadyPush } from '../push/push.messages';
 import { PushService } from '../push/push.service';
 import {
-  buildDocumentLines,
   ESPACE_PRESENCE_REWARD_NOTE,
   formatSaleNumber,
   formatSubscriptionNumber,
   isNonEarningPresenceNote,
-  periodEnd,
   round3,
   toDateOnly,
 } from 'src/component/pos/pos.utils';
-import { allocateSubscriptionNumber } from 'src/component/pos/subscription-number';
 import { formatAuditMoney } from 'src/common/utils/audit-format.util';
 import {
   currentStreakRun,

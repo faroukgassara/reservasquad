@@ -18,7 +18,7 @@ import { useToast } from '@/contexts/ToastContext';
 import { EButtonSize, EButtonType, ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { addDays } from '@/lib/date-utils';
 import { getMediaUrl } from '@/lib/media-url';
-import { formatMoney } from '@/lib/money';
+import { formatMoney } from '@/lib/format';
 import { dateFromKey, keyFromDate } from '@/lib/opening-calendar-api';
 import {
     bookStudentRoom,

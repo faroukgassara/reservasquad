@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import Icon from '@/components/Primitives/Icon/Icon';
 import { ESize, IconComponentsEnum } from '@/Enum/Enum';
 import { Link } from '@/i18n/navigation';
-import { formatMoney } from '@/lib/money';
+import { formatMoney } from '@/lib/format';
 import { Routes } from '@/lib/routes';
 import { fetchStudentEnter } from '@/lib/student-api';
 

@@ -7,13 +7,12 @@ import Div from '@/components/Primitives/Div/Div';
 import Label from '@/components/Primitives/Label/Label';
 import { ProgressBar } from '@/components/Organisms/Espace/EspaceProgress';
 import { EspaceYearEndSnowCap } from '@/components/Organisms/Espace/EspaceYearEnd';
-import { passClosingTime } from '@/components/Organisms/Espace/espacePasses';
 import { EVariantLabel } from '@/Enum/Enum';
 import { Link } from '@/i18n/navigation';
 import { saveOfflinePass } from '@/lib/espace-device';
 import type { StudentMe } from '@/lib/student-api';
 import { Routes } from '@/lib/routes';
-import { dayFirstLocale } from '@/lib/date-utils';
+import { formatDate, formatTime } from '@/lib/format';
 
 const DAY_MS = 86_400_000;
 
@@ -68,8 +67,8 @@ export default function EspacePassTicket({
     const totalDays = Math.max(1, Math.round((end - start) / DAY_MS));
     const daysLeft = Math.max(0, Math.ceil((end - now) / DAY_MS));
     const dateOptions = { day: 'numeric', month: 'short' } as const;
-    const startLabel = new Date(subscription.startDate).toLocaleDateString(dayFirstLocale(locale), dateOptions);
-    const endLabel = new Date(subscription.endDate).toLocaleDateString(dayFirstLocale(locale), dateOptions);
+    const startLabel = formatDate(subscription.startDate, locale, dateOptions);
+    const endLabel = formatDate(subscription.endDate, locale, dateOptions);
 
     const lengthOf = (pass: { duration: number; unit: 'DAY' | 'WEEK' | 'MONTH' | 'YEAR' }) =>
         pass.duration && pass.unit
@@ -160,7 +159,7 @@ export default function EspacePassTicket({
                         <Div className="flex flex-wrap items-baseline justify-between gap-x-3">
                             <Label as="p" variant={EVariantLabel.h5} color="text-white" className="whitespace-nowrap tabular-nums">
                                 {subscription.closesAt
-                                    ? t('home.endsAt', { time: passClosingTime(subscription.closesAt) })
+                                    ? t('home.endsAt', { time: formatTime(subscription.closesAt) })
                                     : t('home.daysLeft', { count: daysLeft })}
                             </Label>
                             <Label
@@ -200,7 +199,7 @@ export default function EspacePassTicket({
                             <Label variant={EVariantLabel.bodySmall} color="text-white" className="mt-4 block">
                                 {t('home.nextPass', {
                                     duration: lengthOf(nextPass),
-                                    date: new Date(nextPass.startDate).toLocaleDateString(dayFirstLocale(locale), dateOptions),
+                                    date: formatDate(nextPass.startDate, locale, dateOptions),
                                 })}
                             </Label>
                         ) : null}

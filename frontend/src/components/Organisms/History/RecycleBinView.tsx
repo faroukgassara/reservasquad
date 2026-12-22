@@ -71,7 +71,7 @@ import { EBadgeSize, EBadgeType, EToastType, IconComponentsEnum } from '@/Enum/E
 import Badge from '@/components/Primitives/Badge/Badge';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { INVOICE_STATUS_BADGE, SALE_STATUS_BADGE, SUBSCRIPTION_STATUS_BADGE } from '@/lib/pos-documents';
-import { formatDateNumeric, formatDateTimeNumeric } from '@/lib/date-utils';
+import { formatDateNumeric, formatDateTimeNumeric } from '@/lib/format';
 
 type BinTab =
     | 'reservations'
@@ -112,7 +112,7 @@ function recordName(row: object): string {
     // A booking is told by its room and day; a subscription by its number and client.
     const room = record.room as { name?: string } | undefined;
     if (room?.name && typeof record.startAt === 'string') {
-        return `${room.name} · ${new Date(record.startAt).toLocaleDateString()}`;
+        return `${room.name} · ${formatDateNumeric(record.startAt)}`;
     }
     const client = record.client as { name?: string; firstName?: string; lastName?: string } | undefined;
     if (client && record.number) {

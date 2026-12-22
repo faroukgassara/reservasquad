@@ -622,10 +622,11 @@ function PresenceSettingsForm({
     const { openToast } = useToast();
     const queryClient = useQueryClient();
     const [draft, setDraft] = useState<PresenceRewardSettings>(settings);
-
-    useEffect(() => {
+    const [shownSettings, setShownSettings] = useState(settings);
+    if (settings !== shownSettings) {
+        setShownSettings(settings);
         setDraft(settings);
-    }, [settings]);
+    }
 
     const mutation = useMutation({
         mutationFn: updatePresenceRewardSettings,

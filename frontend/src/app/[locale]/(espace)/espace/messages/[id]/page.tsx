@@ -32,6 +32,7 @@ import {
 } from '@/lib/message-api';
 import { pollEvery } from '@/lib/notification-socket';
 import { Routes } from '@/lib/routes';
+import { formatDate, formatTime } from '@/lib/format';
 
 /** New messages come with the live connection; without it they show within 4 seconds. */
 const refetchInterval = pollEvery(30_000, 4_000);
@@ -129,9 +130,7 @@ function Conversation({ id }: Readonly<{ id: string }>) {
         const value = text.trim();
         if (value && !send.isPending) send.mutate(value);
     };
-    const tag = locale === 'ar' ? 'ar-u-nu-latn' : locale;
-    const day = (value: string) => new Intl.DateTimeFormat(tag, { dateStyle: 'medium' }).format(new Date(value));
-    const time = (value: string) => new Intl.DateTimeFormat(tag, { timeStyle: 'short' }).format(new Date(value));
+    const day = (value: string) => formatDate(value, locale);
     const gone = messageErrorKey(error) === 'errors.gone';
 
     const bubble = (message: ChatMessage) => {
@@ -152,7 +151,7 @@ function Conversation({ id }: Readonly<{ id: string }>) {
                 <span dir="auto" className="block whitespace-pre-wrap [overflow-wrap:anywhere]">
                     {message.text}
                 </span>
-                <span className={twMerge('mt-0.5 block text-end text-xs', quiet)}>{time(message.sentAt)}</span>
+                <span className={twMerge('mt-0.5 block text-end text-xs', quiet)}>{formatTime(message.sentAt)}</span>
             </>
         );
         if (message.mine) return <div className={className}>{body}</div>;

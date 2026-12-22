@@ -7,7 +7,7 @@ import Div from '@/components/Primitives/Div/Div';
 import Label from '@/components/Primitives/Label/Label';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { EButtonType, ESize, EVariantLabel } from '@/Enum/Enum';
-import { formatMoney } from '@/lib/money';
+import { formatMoney } from '@/lib/format';
 
 interface EspacePassClaimQrProps {
     productName: string;
@@ -28,13 +28,14 @@ export default function EspacePassClaimQr({
     onCancel,
 }: Readonly<EspacePassClaimQrProps>) {
     const t = useTranslations('espace.enter');
-    const [dataUrl, setDataUrl] = useState<string | null>(null);
-    const [failed, setFailed] = useState(false);
+    /** The code drawn for one payload: an older one is never shown for a new payload. */
+    const [drawn, setDrawn] = useState<{ payload: string; url: string | null } | null>(null);
+    const current = drawn?.payload === qrPayload ? drawn : null;
+    const dataUrl = current?.url ?? null;
+    const failed = current !== null && current.url === null;
 
     useEffect(() => {
         let cancelled = false;
-        setDataUrl(null);
-        setFailed(false);
         void import('qrcode')
             .then((mod) => {
                 const QRCode = mod.default || mod;
@@ -45,10 +46,10 @@ export default function EspacePassClaimQr({
                 });
             })
             .then((url) => {
-                if (!cancelled) setDataUrl(url);
+                if (!cancelled) setDrawn({ payload: qrPayload, url });
             })
             .catch(() => {
-                if (!cancelled) setFailed(true);
+                if (!cancelled) setDrawn({ payload: qrPayload, url: null });
             });
         return () => {
             cancelled = true;

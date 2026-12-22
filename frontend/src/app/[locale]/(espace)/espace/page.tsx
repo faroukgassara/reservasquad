@@ -29,7 +29,7 @@ import { claimableCount, rivalFor, shortName } from '@/components/Organisms/Espa
 import { ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { Link } from '@/i18n/navigation';
 import { clearOfflinePass } from '@/lib/espace-device';
-import { formatMoney } from '@/lib/money';
+import { formatMoney, formatDateNumeric } from '@/lib/format';
 import { Routes } from '@/lib/routes';
 import { storiesQuery } from '@/lib/story-api';
 import {
@@ -40,7 +40,6 @@ import {
     fetchStudentReferral,
     STUDENT_CREDIT_QUERY_KEY,
 } from '@/lib/student-api';
-import { formatDateNumeric } from '@/lib/date-utils';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const rewardsHref = (tab: 'challenges' | 'shop' | 'ranking') => `${Routes.Espace.classement}?tab=${tab}`;
@@ -224,46 +223,10 @@ export default function EspaceHomePage() {
                 </Div>
             </motion.div>
 
-            <EspaceStories firstName={profile.firstName} lastName={profile.lastName} imageUrl={profile.imageUrl ?? null} />
-
-            {/* Today's hours, the Google review link, rooms, and the install invitation come first, on every screen size. */}
-            <Div className="mt-5 flex flex-col gap-4">
-                <EspaceOpeningHoursCard />
-                <a
-                    href={GOOGLE_REVIEW_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => void saveReviewAnswer('opened')}
-                    id="espace-home-review"
-                    className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
-                >
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-50">
-                        <Icon name={IconComponentsEnum.star} size={ESize.sm} color="text-primary-600" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                        <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="block font-semibold">
-                            {t('reviewPrompt.homeTitle')}
-                        </Label>
-                        <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">
-                            {t('reviewPrompt.homeBody')}
-                        </Label>
-                    </span>
-                    <Icon name={IconComponentsEnum.chevronRight} size={ESize.sm} color="text-gray-400" className="rtl:rotate-180" />
-                </a>
-                <EspaceRoomsHomeCard />
-                <EspaceInstallBanner visible={showInstall} onDismiss={() => setInstallDismissed(true)} />
-            </Div>
-
-            {/* Phone: one column, the access card first. Tablet/laptop: ticket on top, challenge beside the
-                tiles. Wide: banners above, ticket beside both. */}
-            <Div className="mt-5 grid gap-4 tablet:grid-cols-12 lg:gap-5">
-                <Div
-                    className={
-                        presence
-                            ? 'tablet:col-span-12 lg:col-span-7 lg:row-span-2'
-                            : 'tablet:col-span-12 lg:col-span-8'
-                    }
-                >
+            {/* The pass first: it is what opens the door. Wide screens: today's hours, the Google review
+                link and the rooms beside it, stories below. Phone: stories right after the pass. */}
+            <Div className="mt-5 grid gap-4 lg:grid-cols-12 lg:gap-5">
+                <Div className="min-w-0 lg:col-span-7">
                     {hasActivePass && subscription ? (
                         <EspacePassTicket
                             profile={profile}
@@ -326,7 +289,40 @@ export default function EspaceHomePage() {
                     )}
                 </Div>
 
-                <Div className="flex flex-col gap-4 empty:hidden tablet:col-span-12 lg:-order-1">
+                <Div className="min-w-0 empty:hidden lg:order-last lg:col-span-12">
+                    <EspaceStories firstName={profile.firstName} lastName={profile.lastName} imageUrl={profile.imageUrl ?? null} />
+                </Div>
+
+                <Div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
+                    <EspaceOpeningHoursCard />
+                    <a
+                        href={GOOGLE_REVIEW_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => void saveReviewAnswer('opened')}
+                        id="espace-home-review"
+                        className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
+                    >
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-50">
+                            <Icon name={IconComponentsEnum.star} size={ESize.sm} color="text-primary-600" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                            <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="block font-semibold">
+                                {t('reviewPrompt.homeTitle')}
+                            </Label>
+                            <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">
+                                {t('reviewPrompt.homeBody')}
+                            </Label>
+                        </span>
+                        <Icon name={IconComponentsEnum.chevronRight} size={ESize.sm} color="text-gray-400" className="rtl:rotate-180" />
+                    </a>
+                    <EspaceRoomsHomeCard />
+                    <EspaceInstallBanner visible={showInstall} onDismiss={() => setInstallDismissed(true)} />
+                </Div>
+            </Div>
+
+            <Div className="mt-4 grid gap-4 tablet:grid-cols-12 lg:mt-5 lg:gap-5">
+                <Div className="flex flex-col gap-4 empty:hidden tablet:col-span-12">
                     {ready > 0 ? (
                         <motion.div
                             initial={{ opacity: 0, y: 8, scale: 0.98 }}
@@ -370,7 +366,7 @@ export default function EspaceHomePage() {
                 </Div>
 
                 {presence ? (
-                    <Div className="tablet:col-span-7 lg:col-span-5">
+                    <Div className="tablet:col-span-7">
                         <EspaceNextChallenge summary={presence} />
                     </Div>
                 ) : null}
@@ -379,7 +375,7 @@ export default function EspaceHomePage() {
                     className={`grid grid-cols-2 gap-4 lg:gap-5 ${
                         presence
                             ? 'tablet:col-span-5 tablet:grid-cols-1 lg:grid-cols-2'
-                            : 'tablet:col-span-12 lg:col-span-4 lg:grid-cols-1'
+                            : 'tablet:col-span-12'
                     }`}
                 >
                     <StatTile
@@ -414,71 +410,74 @@ export default function EspaceHomePage() {
                     />
                 </Div>
 
-                {credit ? (
+                {/* One card for the rest: three separate ones made the page much longer on a phone. */}
+                <Div className="divide-y divide-gray-200 overflow-hidden rounded-2xl border border-gray-200 bg-white tablet:col-span-12">
+                    {credit ? (
+                        <Link
+                            href={Routes.Espace.credit}
+                            id="espace-home-credit"
+                            className="flex items-center gap-3 p-4 transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500"
+                        >
+                            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-25">
+                                <Icon name={IconComponentsEnum.wallet} size={ESize.sm} color="text-primary-600" />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                                <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="block font-semibold">
+                                    {t('credit.title')}
+                                </Label>
+                                <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">
+                                    {t('credit.remaining')}
+                                </Label>
+                            </span>
+                            <span
+                                className={`text-sm font-bold tabular-nums ${credit.remaining > 0 ? 'text-danger-600' : 'text-success-700'}`}
+                            >
+                                {formatMoney(credit.remaining)}
+                            </span>
+                            <Icon name={IconComponentsEnum.chevronRight} size={ESize.sm} color="text-gray-400" className="rtl:rotate-180" />
+                        </Link>
+                    ) : null}
+
                     <Link
-                        href={Routes.Espace.credit}
-                        id="espace-home-credit"
-                        className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 tablet:col-span-12"
+                        href={Routes.Espace.parrainage}
+                        id="espace-home-referral"
+                        className="flex items-center gap-3 p-4 transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500"
                     >
-                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-25">
-                            <Icon name={IconComponentsEnum.wallet} size={ESize.sm} color="text-primary-600" />
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-success-50">
+                            <Icon name={IconComponentsEnum.gift} size={ESize.sm} color="text-success-700" />
                         </span>
                         <span className="min-w-0 flex-1">
                             <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="block font-semibold">
-                                {t('credit.title')}
+                                {t('referral.homeTitle')}
                             </Label>
-                            <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">
-                                {t('credit.remaining')}
-                            </Label>
-                        </span>
-                        <span
-                            className={`text-sm font-bold tabular-nums ${credit.remaining > 0 ? 'text-danger-600' : 'text-success-700'}`}
-                        >
-                            {formatMoney(credit.remaining)}
+                            {referral ? (
+                                <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">
+                                    {t('referral.homeBody', { points: referral.rewardPoints, limit: referral.inviteLimit })}
+                                </Label>
+                            ) : null}
                         </span>
                         <Icon name={IconComponentsEnum.chevronRight} size={ESize.sm} color="text-gray-400" className="rtl:rotate-180" />
                     </Link>
-                ) : null}
 
-                <Link
-                    href={Routes.Espace.parrainage}
-                    id="espace-home-referral"
-                    className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 tablet:col-span-6"
-                >
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-success-50">
-                        <Icon name={IconComponentsEnum.gift} size={ESize.sm} color="text-success-700" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                        <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="block font-semibold">
-                            {t('referral.homeTitle')}
-                        </Label>
-                        {referral ? (
-                            <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">
-                                {t('referral.homeBody', { points: referral.rewardPoints, limit: referral.inviteLimit })}
+                    <Link
+                        href={Routes.Espace.signaler}
+                        id="espace-home-report"
+                        className="flex items-center gap-3 p-4 transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500"
+                    >
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-danger-50">
+                            <Icon name={IconComponentsEnum.message} size={ESize.sm} color="text-danger-600" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                            <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="block font-semibold">
+                                {t('feedback.homeTitle')}
                             </Label>
-                        ) : null}
-                    </span>
-                    <Icon name={IconComponentsEnum.chevronRight} size={ESize.sm} color="text-gray-400" className="rtl:rotate-180" />
-                </Link>
-
-                <Link
-                    href={Routes.Espace.signaler}
-                    id="espace-home-report"
-                    className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 tablet:col-span-6"
-                >
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-danger-50">
-                        <Icon name={IconComponentsEnum.message} size={ESize.sm} color="text-danger-600" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                        <Label variant={EVariantLabel.bodySmall} color="text-gray-900" className="block font-semibold">
-                            {t('feedback.homeTitle')}
-                        </Label>
-                        <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">
-                            {t('feedback.homeBody')}
-                        </Label>
-                    </span>
-                    <Icon name={IconComponentsEnum.chevronRight} size={ESize.sm} color="text-gray-400" className="rtl:rotate-180" />
-                </Link>
+                            <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">
+                                {t('feedback.homeBody')}
+                            </Label>
+                        </span>
+                        <Icon name={IconComponentsEnum.chevronRight} size={ESize.sm} color="text-gray-400" className="rtl:rotate-180" />
+                    </Link>
+                </Div>
             </Div>
         </Div>
     );

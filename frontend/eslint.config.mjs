@@ -17,7 +17,7 @@ const eslintConfig = [
             'react/react-in-jsx-scope': 'off',
             'no-unused-vars': 'off',
             'no-undef': 'off',
-            '@typescript-eslint/no-unused-vars': 'error',
+            '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
             'import/order': 'off',
             'no-useless-escape': 'off',
             'no-case-declarations': 'off',

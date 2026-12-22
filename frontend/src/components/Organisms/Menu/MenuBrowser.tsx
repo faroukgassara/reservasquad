@@ -13,7 +13,7 @@ import LanguageSwitcher from '@/components/Primitives/LanguageSwitcher/LanguageS
 import ThemeToggle from '@/components/Primitives/ThemeToggle/ThemeToggle';
 import { ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { getMediaUrl } from '@/lib/media-url';
-import { formatMoney } from '@/lib/money';
+import { formatMoney } from '@/lib/format';
 import type { ELabelColor } from '@/theme/labelColors';
 
 export interface MenuItem {

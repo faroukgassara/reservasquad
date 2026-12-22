@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { DailyIncomeScope } from '@/lib/daily-income-api';
+import { monthName } from '@/lib/format';
 
 interface IDailyIncomePeriodControl {
     scope: DailyIncomeScope;
@@ -36,7 +37,6 @@ export default function DailyIncomePeriodControl({
 }: Readonly<IDailyIncomePeriodControl>) {
     const t = useTranslations('admin.dailyIncome');
     const locale = useLocale();
-    const intlLocale = locale === 'ar' ? 'ar-TN' : locale === 'en' ? 'en-US' : 'fr-FR';
     const rtl = locale === 'ar';
     const [open, setOpen] = useState(false);
     const [gridYear, setGridYear] = useState(year);
@@ -60,8 +60,8 @@ export default function DailyIncomePeriodControl({
         };
     }, [open]);
 
-    const monthName = (m: number, style: 'long' | 'short' = 'long') => {
-        const label = new Date(2000, m - 1, 1).toLocaleDateString(intlLocale, { month: style });
+    const monthLabel = (m: number, style: 'long' | 'short' = 'long') => {
+        const label = monthName(m, locale, style);
         return label.charAt(0).toUpperCase() + label.slice(1);
     };
 
@@ -115,7 +115,7 @@ export default function DailyIncomePeriodControl({
                         }}
                         className="h-8 min-w-32 cursor-pointer px-1 text-sm font-semibold tabular-nums text-gray-900"
                     >
-                        {monthName(month)} {year}
+                        {monthLabel(month)} {year}
                     </button>
                     <button type="button" aria-label={t('nextMonth')} className={ARROW} disabled={atEnd} onClick={() => step(1)}>
                         <span aria-hidden>{nextGlyph}</span>
@@ -166,7 +166,7 @@ export default function DailyIncomePeriodControl({
                                         selected ? 'bg-primary-500 text-white' : 'text-gray-700 hover:bg-gray-100'
                                     }`}
                                 >
-                                    {monthName(m, 'short')}
+                                    {monthLabel(m, 'short')}
                                 </button>
                             );
                         })}

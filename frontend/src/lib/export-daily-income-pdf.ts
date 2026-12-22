@@ -5,7 +5,7 @@ import type {
     DailyIncomeSummary,
     IncomeLineRecord,
 } from '@/lib/daily-income-api';
-import { formatMoney } from '@/lib/money';
+import { formatMoney, formatDateNumeric } from '@/lib/format';
 
 export interface DailyIncomePdfLabels {
     title: string;
@@ -56,10 +56,7 @@ const HEADER_HEIGHT = 32;
 type DocWithAutoTable = jsPDF & { lastAutoTable?: { finalY: number } };
 
 function formatDateDdMmYyyy(iso: string): string {
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
+    return formatDateNumeric(iso) || iso.slice(0, 10);
 }
 
 function formatAmount(value: number | string): string {

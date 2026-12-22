@@ -1,0 +1,21 @@
+name: Site is up
+
+# Set the repository variable HEALTH_URL (Settings > Secrets and variables > Actions > Variables)
+# to https://<your site>/api/health. GitHub e-mails you when this fails.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health:
+    if: vars.HEALTH_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the site if the app, the API and the database answer
+        env:
+          HEALTH_URL: ${{ vars.HEALTH_URL }}
+        run: curl --fail --silent --show-error --max-time 20 --retry 4 --retry-delay 20 --retry-all-errors "$HEALTH_URL"

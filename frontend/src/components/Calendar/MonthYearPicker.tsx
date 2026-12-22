@@ -5,7 +5,7 @@ import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
 import Label from '@/components/Primitives/Label/Label';
 import { EButtonSize, EButtonType, ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
-import { monthNames } from '@/lib/date-utils';
+import { monthNames } from '@/lib/format';
 
 export interface MonthYearPickerProps {
     locale: string;

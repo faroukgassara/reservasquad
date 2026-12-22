@@ -16,6 +16,7 @@ import PosClientPasswordModal from '@/components/Modals/PosClientPasswordModal/P
 import PosOrderDetailModal from '@/components/Modals/PosOrderDetailModal/PosOrderDetailModal';
 import PosStatButton from '@/components/Organisms/Pos/PosStatButton';
 import Badge from '@/components/Primitives/Badge/Badge';
+import BackButton from '@/components/Primitives/BackButton/BackButton';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
 import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
@@ -30,6 +31,8 @@ import { useToast } from '@/contexts/ToastContext';
 import { useAuthorization } from '@/hooks/useAuthorization';
 import { getMediaUrl } from '@/lib/media-url';
 import {
+    CREDIT_ERROR_DEBT_FROM_SALE,
+    CREDIT_ERROR_DEBT_REPAID,
     CREDIT_ERROR_PAYMENT_EXCEEDS,
     CREDIT_ERROR_REGISTER_PAYMENT,
     createCredit,
@@ -67,10 +70,7 @@ import {
     IconComponentsEnum,
 } from '@/Enum/Enum';
 import { ITableAction, ITableColumn } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
-
-function formatDate(value: string): string {
-    return new Date(value).toLocaleDateString('fr-FR', { dateStyle: 'short', timeZone: 'UTC' });
-}
+import { formatDateNumeric } from '@/lib/format';
 
 type PaymentRow = CreditPaymentRecord & { creditLabel: string };
 
@@ -155,6 +155,8 @@ export default function PosClientPage() {
         (error: Error) => {
             if (error.message === CREDIT_ERROR_PAYMENT_EXCEEDS) return t('paymentExceeds');
             if (error.message === CREDIT_ERROR_REGISTER_PAYMENT) return t('registerPaymentLocked');
+            if (error.message === CREDIT_ERROR_DEBT_REPAID) return t('debtRepaid');
+            if (error.message === CREDIT_ERROR_DEBT_FROM_SALE) return t('debtFromSale');
             return error.message;
         },
         [t],
@@ -225,6 +227,13 @@ export default function PosClientPage() {
         mutationFn: deleteCredit,
         onSuccess: () => {
             invalidateProducts();
+            // The pass, order or invoice behind this debt is unpaid again.
+            for (const key of [
+                'subscriptions', 'subscription', 'subscriptions-summary', 'sale-orders', 'sale-order', 'invoices', 'invoice',
+                'pos-memberships-current', 'pos-memberships-ended',
+            ]) {
+                void queryClient.invalidateQueries({ queryKey: [key] });
+            }
             onMutationSuccess(tCommon('delete'));
         },
         onError: onMutationError,
@@ -240,7 +249,7 @@ export default function PosClientPage() {
     const clientName = client ? `${client.firstName} ${client.lastName}` : '';
 
     const creditLabel = useCallback(
-        (credit: CreditRecord) => credit.description?.trim() || t('creditOf', { date: formatDate(credit.date) }),
+        (credit: CreditRecord) => credit.description?.trim() || t('creditOf', { date: formatDateNumeric(credit.date) }),
         [t],
     );
 
@@ -277,7 +286,7 @@ export default function PosClientPage() {
                     mobile: 'primary',
                     render: (_: unknown, row: CreditRecord) => (
                         <OrganismTable.Cell
-                            mainText={formatDate(row.date)}
+                            mainText={formatDateNumeric(row.date)}
                             supportingText={row.description ?? undefined}
                         />
                     ),
@@ -341,7 +350,7 @@ export default function PosClientPage() {
                     value: 'date',
                     label: t('date'),
                     mobile: 'primary',
-                    render: (_: unknown, row: PaymentRow) => <OrganismTable.Cell mainText={formatDate(row.date)} />,
+                    render: (_: unknown, row: PaymentRow) => <OrganismTable.Cell mainText={formatDateNumeric(row.date)} />,
                 },
             },
             {
@@ -506,16 +515,7 @@ export default function PosClientPage() {
     };
 
     const backButton = (
-        <Button
-            id="pos-client-back"
-            type={EButtonType.tertiary}
-            size={EButtonSize.medium}
-            iconPosition="only"
-            icon={{ name: IconComponentsEnum.arrowLeft, size: ESize.md, color: 'text-primary-600' }}
-            onClick={() => router.push(Routes.Pos.clients)}
-            aria-label={tCommon('back')}
-            className="mt-0.5 shrink-0 border-none bg-gray-100 hover:bg-gray-100 hover:opacity-70"
-        />
+        <BackButton id="pos-client-back" onClick={() => router.push(Routes.Pos.clients)} />
     );
 
     const headerActions = (

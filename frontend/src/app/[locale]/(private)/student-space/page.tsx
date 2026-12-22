@@ -15,7 +15,7 @@ import { useAuthorization } from '@/hooks/useAuthorization';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useRouter } from '@/i18n/navigation';
 import { ITableAction, ITableColumn } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
-import { formatMoney } from '@/lib/money';
+import { formatMoney, formatDate } from '@/lib/format';
 import { Routes } from '@/lib/routes';
 import {
     fetchStudentSpaceStudents,
@@ -33,10 +33,6 @@ const SORTS = [
     { key: 'totalSpent', value: 'totalSpent:desc' },
     { key: 'visits', value: 'visits:desc' },
 ] as const;
-
-function formatJoined(value: string, locale: string): string {
-    return new Date(value).toLocaleDateString(locale === 'ar' ? 'ar-u-nu-latn' : locale, { dateStyle: 'medium' });
-}
 
 export default function StudentSpaceAdminPage() {
     const t = useTranslations('admin.studentSpace');
@@ -195,7 +191,7 @@ export default function StudentSpaceAdminPage() {
                     width: '150px',
                     mobile: 'secondary',
                     render: (_: unknown, row: StudentSpaceListRow) => (
-                        <OrganismTable.Cell mainText={formatJoined(row.createdAt, locale)} />
+                        <OrganismTable.Cell mainText={formatDate(row.createdAt, locale)} />
                     ),
                 },
             },

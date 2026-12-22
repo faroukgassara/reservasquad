@@ -19,7 +19,7 @@ import {
     markNotificationRead,
     type AppNotification,
 } from '@/lib/notification-api';
-import { formatDateTimeNumeric } from '@/lib/date-utils';
+import { formatDateTimeNumeric } from '@/lib/format';
 import { useRouter } from '@/i18n/navigation';
 import { Routes } from '@/lib/routes';
 

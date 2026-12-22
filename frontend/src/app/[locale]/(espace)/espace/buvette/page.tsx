@@ -19,7 +19,7 @@ import { useToast } from '@/contexts/ToastContext';
 import { EButtonType, ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { BUVETTE_CART_KEY } from '@/lib/espace-device';
 import { getMediaUrl } from '@/lib/media-url';
-import { formatMoney } from '@/lib/money';
+import { formatMoney } from '@/lib/format';
 import { formatSaleNumber } from '@/lib/pos-api';
 import {
     createStudentBuvetteOrder,

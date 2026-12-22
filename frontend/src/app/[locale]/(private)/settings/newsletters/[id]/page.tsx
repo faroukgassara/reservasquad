@@ -13,6 +13,7 @@ import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
 import OrganismTable from '@/components/Organisms/OrganismTable/OrganismTable';
 import ConfirmationModal from '@/components/Modals/ConfirmationModal/ConfirmationModal';
 import Modal from '@/components/Primitives/Modal/Modal';
+import BackButton from '@/components/Primitives/BackButton/BackButton';
 import Button from '@/components/Primitives/Button/Button';
 import Badge from '@/components/Primitives/Badge/Badge';
 import Div from '@/components/Primitives/Div/Div';
@@ -55,7 +56,7 @@ import {
     IconComponentsEnum,
 } from '@/Enum/Enum';
 import { ITableColumn } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
-import { formatDateTimeNumeric } from '@/lib/date-utils';
+import { formatDateTimeNumeric } from '@/lib/format';
 
 const AUDIENCES = [
     { value: 'ALL_CLIENTS', labelKey: 'audience_ALL_CLIENTS' },
@@ -386,16 +387,7 @@ export default function PosNewsletterDetailPage() {
     );
 
     const backButton = (
-        <Button
-            id="newsletter-back"
-            type={EButtonType.tertiary}
-            size={EButtonSize.medium}
-            iconPosition="only"
-            icon={{ name: IconComponentsEnum.arrowLeft, size: ESize.md, color: 'text-primary-600' }}
-            onClick={() => guard(() => router.push(Routes.Settings.newsletters))}
-            aria-label={tCommon('back')}
-            className="mt-0.5 shrink-0 border-none bg-gray-100 hover:bg-gray-100 hover:opacity-70 rtl:-scale-x-100"
-        />
+        <BackButton id="newsletter-back" onClick={() => guard(() => router.push(Routes.Settings.newsletters))} />
     );
 
     if (sessionStatus === 'loading' || !isAdmin) {

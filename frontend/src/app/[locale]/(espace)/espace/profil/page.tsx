@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import Button from '@/components/Primitives/Button/Button';
@@ -31,7 +31,7 @@ import {
     updateStudentProfile,
     uploadStudentAvatar,
 } from '@/lib/student-api';
-import { formatDateNumeric } from '@/lib/date-utils';
+import { formatDateNumeric } from '@/lib/format';
 
 const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp,image/gif';
 
@@ -104,14 +104,16 @@ export default function EspaceProfilPage() {
     const [passwordErrors, setPasswordErrors] = useState<Record<string, string>>({});
     const [isPasswordOpen, setPasswordOpen] = useState(false);
 
-    useEffect(() => {
-        if (!data?.profile) return;
+    // Filled during render when new data arrives, so the old values never flash.
+    const [shownProfile, setShownProfile] = useState<NonNullable<typeof data>['profile']>();
+    if (data?.profile && data.profile !== shownProfile) {
+        setShownProfile(data.profile);
         setFirstName(data.profile.firstName);
         setLastName(data.profile.lastName);
         setEmail(data.profile.email);
         setPhone(data.profile.phone ?? '');
         setCin(data.profile.cin ?? '');
-    }, [data?.profile]);
+    }
 
     const profileMutation = useMutation({
         mutationFn: updateStudentProfile,

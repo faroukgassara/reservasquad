@@ -6,15 +6,8 @@ import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
 import Label from '@/components/Primitives/Label/Label';
 import { EButtonSize, EButtonType, EVariantLabel } from '@/Enum/Enum';
-import {
-    addDays,
-    formatDayLabel,
-    formatTime,
-    formatWeekdayShort,
-    isSameDay,
-    startOfWeek,
-    toIsoDateKey,
-} from '@/lib/date-utils';
+import { addDays, isSameDay, startOfWeek, toIsoDateKey } from '@/lib/date-utils';
+import { formatDayLabel, formatTime, formatWeekdayShort } from '@/lib/format';
 import { AddDayButton, SkeletonSlot } from './CalendarSlots';
 import type { CalendarEventBase } from './EventCard';
 import { getEventAccent, type CalendarColorBy } from '@/lib/calendar-event-colors';
@@ -317,8 +310,8 @@ export default function MonthView<T extends CalendarEventBase = CalendarEventBas
                                                         }
                                                         className="block truncate"
                                                     >
-                                                        {formatTime(event.startAt, locale)} –{' '}
-                                                        {formatTime(event.endAt, locale)}{' '}
+                                                        {formatTime(event.startAt)} –{' '}
+                                                        {formatTime(event.endAt)}{' '}
                                                         {roomTitle}
                                                     </Label>
                                                 </Div>

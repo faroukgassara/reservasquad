@@ -36,6 +36,7 @@ import {
     setStudentSpaceStatus,
     type StudentPointEvent,
 } from '@/lib/student-admin-api';
+import { formatDate, formatDateTimeNumeric } from '@/lib/format';
 
 const REASON_KEY = {
     POS_PURCHASE: 'reasons.POS_PURCHASE',
@@ -50,13 +51,6 @@ type ReasonMessageKey =
     | 'reasons.REFUND'
     | 'reasons.REWARD_CANCELLED'
     | (typeof REASON_KEY)[keyof typeof REASON_KEY];
-
-function formatWhen(value: string, locale: string): string {
-    return new Date(value).toLocaleString(locale === 'ar' ? 'ar-u-nu-latn' : locale, {
-        dateStyle: 'short',
-        timeStyle: 'short',
-    });
-}
 
 export default function StudentSpaceDetailPage() {
     const t = useTranslations('admin.studentSpace');
@@ -89,9 +83,12 @@ export default function StudentSpaceDetailPage() {
 
     const student = studentQuery.data;
 
-    useEffect(() => {
-        if (student) setBalance(String(student.points));
-    }, [student]);
+    // Filled during render when new data arrives, so the old values never flash.
+    const [shownStudent, setShownStudent] = useState<typeof student>();
+    if (student && student !== shownStudent) {
+        setShownStudent(student);
+        setBalance(String(student.points));
+    }
 
     const statusMutation = useMutation({
         mutationFn: (status: 'ACTIVE' | 'INACTIVE') => setStudentSpaceStatus(studentId, status),
@@ -275,10 +272,7 @@ export default function StudentSpaceDetailPage() {
                                         {t('subscriptionLine', {
                                             name: student.subscription.name,
                                             number: student.subscription.number,
-                                            date: new Date(student.subscription.endDate).toLocaleDateString(
-                                                locale === 'ar' ? 'ar-u-nu-latn' : locale,
-                                                { dateStyle: 'medium' },
-                                            ),
+                                            date: formatDate(student.subscription.endDate, locale),
                                         })}
                                     </Label>
                                 ) : (
@@ -356,7 +350,7 @@ export default function StudentSpaceDetailPage() {
                                                     reason={name ? reason : null}
                                                     points={formatPoints(row.delta)}
                                                     balance={t('balanceAfter', { count: formatPoints(row.balanceAfter) })}
-                                                    when={formatWhen(row.createdAt, locale)}
+                                                    when={formatDateTimeNumeric(row.createdAt)}
                                                 />
                                             );
                                         })}

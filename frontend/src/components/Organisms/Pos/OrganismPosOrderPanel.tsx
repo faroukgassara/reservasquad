@@ -13,6 +13,7 @@ import { useToast } from '@/contexts/ToastContext';
 import { EButtonType, ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { formatMoney } from '@/lib/daily-income-api';
 import { round3 } from '@/lib/pos-api';
+import { payBlockedReason } from '@/lib/pos-pay-blocked';
 import {
     applyNumpadKey,
     NUMPAD_BACKSPACE,
@@ -161,8 +162,8 @@ export default function OrganismPosOrderPanel({
         }
     };
 
-    const hasInvalidLine = cart.lines.some((l) => l.quantity === 0);
-    const canPay = cart.lines.length > 0 && !hasInvalidLine && cart.total >= 0;
+    const payBlocked = payBlockedReason(cart);
+    const canPay = cart.lines.length > 0 && !payBlocked;
 
     const clearOrder = () => {
         const { lines, selectedLineId, client, note, requestId, restore } = cart;
@@ -304,7 +305,17 @@ export default function OrganismPosOrderPanel({
             </Div>
 
             {/* Bottom Pay CTA */}
-            <Div className="flex shrink-0 items-center gap-3 border-t border-gray-200 bg-white p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_6px_-1px_rgb(0,0,0,0.05)] tablet:border-t-0 tablet:pt-1 tablet:shadow-none">
+            {payBlocked ? (
+                <p id="pos-order-pay-reason" className="shrink-0 border-t border-gray-200 bg-white px-3 pt-2 text-center text-xs font-medium text-gray-600 tablet:border-t-0 tablet:pt-1">
+                    {t(payBlocked)}
+                </p>
+            ) : null}
+            <Div
+                className={twMerge(
+                    'flex shrink-0 items-center gap-3 border-t border-gray-200 bg-white p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_6px_-1px_rgb(0,0,0,0.05)] tablet:border-t-0 tablet:pt-1 tablet:shadow-none',
+                    payBlocked && 'border-t-0 shadow-none',
+                )}
+            >
                 <Div className="flex min-w-0 flex-col tablet:hidden">
                     <Label variant={EVariantLabel.caption} color="text-gray-500">
                         {t('total')}
@@ -326,7 +337,7 @@ export default function OrganismPosOrderPanel({
                                 {formatMoney(cart.total)}
                             </span>
                             <div className="flex size-6 sm:size-7 items-center justify-center rounded-full bg-white/20 transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1">
-                                <Icon name={IconComponentsEnum.arrowRight} size={ESize.xs} color="text-white" />
+                                <Icon name={IconComponentsEnum.arrowRight} size={ESize.xs} color="text-white" className="rtl:-scale-x-100" />
                             </div>
                         </div>
                     </button>
@@ -335,10 +346,11 @@ export default function OrganismPosOrderPanel({
                         id="pos-order-pay"
                         type="button"
                         disabled
+                        aria-describedby={payBlocked ? 'pos-order-pay-reason' : undefined}
                         className="flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl sm:rounded-2xl border border-gray-200 bg-gray-100 px-4 text-sm font-semibold text-gray-400 cursor-not-allowed"
                     >
                         <span>{t('payment')}</span>
-                        <Icon name={IconComponentsEnum.arrowRight} size={ESize.xs} color="text-gray-400" />
+                        <Icon name={IconComponentsEnum.arrowRight} size={ESize.xs} color="text-gray-400" className="rtl:-scale-x-100" />
                     </button>
                 )}
             </Div>

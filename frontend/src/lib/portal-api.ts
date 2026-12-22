@@ -2,7 +2,7 @@ import { ApiError } from '@/lib/api-error';
 import { Api } from '@/common/StandardApi/api';
 import { CommonFunction } from '@/common/Function/Function';
 import { HttpStatus } from '@/common/StandardApi/interfaces/EHttpStatus';
-import { dayFirstLocale } from '@/lib/date-utils';
+import { fromTunisInput, formatDateLong, formatTime } from '@/lib/format';
 
 const api = new Api();
 
@@ -165,9 +165,9 @@ export async function bookPortalReservation(body: {
     return unwrap<PortalReservation>(res.data);
 }
 
-/** `YYYY-MM-DD` + `HH:mm` in the browser's time zone → ISO string. */
+/** `YYYY-MM-DD` + `HH:mm` in Tunis → ISO string. */
 export function toIsoDateTime(date: string, time: string): string {
-    return new Date(`${date}T${time}:00`).toISOString();
+    return fromTunisInput(`${date}T${time}`).toISOString();
 }
 
 export function toDateInput(date: Date): string {
@@ -176,10 +176,9 @@ export function toDateInput(date: Date): string {
 }
 
 export function formatPortalDate(iso: string, locale: string): string {
-    return new Intl.DateTimeFormat(dayFirstLocale(locale), { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(iso));
+    return formatDateLong(iso, locale);
 }
 
-export function formatPortalTimeRange(startIso: string, endIso: string, locale: string): string {
-    const format = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hour12: false });
-    return `${format.format(new Date(startIso))} – ${format.format(new Date(endIso))}`;
+export function formatPortalTimeRange(startIso: string, endIso: string): string {
+    return `${formatTime(startIso)} – ${formatTime(endIso)}`;
 }

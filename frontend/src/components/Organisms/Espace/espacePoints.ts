@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { useLocale } from 'next-intl';
+import { formatNumber } from '@/lib/format';
 
 /**
  * Points are fractional (1 DT paid → 1 pt, so 1.7 DT → 1.7 pts) with millime precision.
@@ -10,10 +11,7 @@ import { useLocale } from 'next-intl';
  * Arabic keeps Latin digits like every other figure in the app.
  */
 export function pointsFormatter(locale: string) {
-    const format = new Intl.NumberFormat(locale === 'ar' ? 'ar-u-nu-latn' : locale, {
-        maximumFractionDigits: 3,
-    });
-    return (value: number) => format.format(Math.round(value * 1000) / 1000);
+    return (value: number) => formatNumber(Math.round(value * 1000) / 1000, { maximumFractionDigits: 3 }, locale);
 }
 
 export function useFormatPoints() {

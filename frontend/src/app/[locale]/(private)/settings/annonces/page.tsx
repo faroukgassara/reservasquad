@@ -22,7 +22,8 @@ import { useModal } from '@/contexts/ModalContext';
 import { useToast } from '@/contexts/ToastContext';
 import { EButtonType, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { useAuthorization } from '@/hooks/useAuthorization';
-import { formatDateTimeNumeric, toIsoDateKey } from '@/lib/date-utils';
+import { toIsoDateKey, addDays } from '@/lib/date-utils';
+import { formatDateTimeNumeric, fromTunisInput, toTunisInput, tunisToday } from '@/lib/format';
 import {
     createInAppMessage,
     fetchInAppMessages,
@@ -48,37 +49,22 @@ const DAY_MS = 24 * 3_600_000;
 type Start = 'NOW' | 'LATER';
 type ModalState = { type: 'publish' } | { type: 'withdraw'; item: InAppMessage } | null;
 
-/** Date → the date picker's "YYYY-MM-DDTHH:mm" (admin's clock, Tunis time in Tunisia). */
-function toWallClock(date: Date): string {
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${toIsoDateKey(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-function wallClockLabel(value: string): string {
-    const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})$/.exec(value);
-    return match ? `${match[3]}/${match[2]}/${match[1]} ${match[4]}` : value;
-}
-
+/** Tomorrow 08:00 in Tunis, as the date picker's "YYYY-MM-DDTHH:mm". */
 function tomorrowAt8(): string {
-    const date = new Date();
-    date.setDate(date.getDate() + 1);
-    date.setHours(8, 0, 0, 0);
-    return toWallClock(date);
+    return `${toIsoDateKey(addDays(tunisToday(), 1))}T08:00`;
 }
 
 /** Default end: start + 14 days, on the hour. */
 function defaultEnd(start: string | null): string {
-    const base = start ? new Date(start) : new Date();
-    base.setDate(base.getDate() + IN_APP_DEFAULT_DAYS);
-    base.setMinutes(0, 0, 0);
-    return toWallClock(base);
+    const base = start ? fromTunisInput(start) : new Date();
+    return `${toTunisInput(base.getTime() + IN_APP_DEFAULT_DAYS * DAY_MS).slice(0, 13)}:00`;
 }
 
-/** Rough check with the admin's clock; the server has the final say. */
+/** Rough check with the device's clock; the server has the final say. */
 function windowIsValid(start: string | null, end: string): boolean {
     const now = Date.now();
-    const startMs = start ? new Date(start).getTime() : now;
-    const endMs = new Date(end).getTime();
+    const startMs = start ? fromTunisInput(start).getTime() : now;
+    const endMs = fromTunisInput(end).getTime();
     if (Number.isNaN(startMs) || Number.isNaN(endMs)) return false;
     if (start && startMs - now < MIN_START_AHEAD_MS) return false;
     return endMs - startMs >= MIN_DURATION_MS && endMs - startMs <= IN_APP_MAX_DAYS * DAY_MS;
@@ -285,13 +271,13 @@ export default function MessagesPage() {
                 />
             );
         }
-        const startLabel = startValue ? wallClockLabel(startValue) : formatDateTimeNumeric(new Date());
+        const startLabel = startValue ? formatDateTimeNumeric(startValue) : formatDateTimeNumeric(new Date());
         return (
             <ConfirmationModal
                 title={t('confirmTitle')}
                 description={t('confirmBody', {
                     start: startLabel,
-                    end: wallClockLabel(endsFor),
+                    end: formatDateTimeNumeric(endsFor),
                     audience:
                         audience === 'ALL'
                             ? t('confirmAudienceAll')

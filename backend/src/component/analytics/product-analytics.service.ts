@@ -111,7 +111,7 @@ function formatMonthLabelFromKey(monthKey: string): string {
 }
 
 function formatDayLabelFromKey(dateKey: string): string {
-  const [yearStr, monthStr, dayStr] = dateKey.split('-');
+  const [, monthStr, dayStr] = dateKey.split('-');
   const monthIdx = Number(monthStr) - 1;
   const day = Number(dayStr);
   if (!Number.isNaN(day) && monthIdx >= 0 && monthIdx < 12) {

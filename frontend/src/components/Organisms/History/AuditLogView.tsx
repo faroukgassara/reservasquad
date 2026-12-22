@@ -16,7 +16,7 @@ import { fetchAuditLogs, type AuditLogRecord } from '@/lib/audit-log-api';
 import { useAuthorization } from '@/hooks/useAuthorization';
 import { Routes } from '@/lib/routes';
 import { ITableColumn } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
-import { formatDateNumeric, formatDateTimeNumeric } from '@/lib/date-utils';
+import { formatDateNumeric, formatDateTimeNumeric, tunisDayStart, tunisDayEnd } from '@/lib/format';
 
 function formatDate(value: string): string {
     return formatDateTimeNumeric(value);
@@ -34,12 +34,6 @@ const ACTIONS = [
     'HARD_DELETE',
     'READ',
 ] as const;
-
-// A day picked in the filter covers that whole day on this device.
-const dayBound = (day: string, time: string) => {
-    const date = new Date(`${day}T${time}`);
-    return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
-};
 
 function actionLabel(
     t: ReturnType<typeof useTranslations<'admin.auditLog'>>,
@@ -123,8 +117,8 @@ export default function AuditLogView() {
                 entityType: entityType || undefined,
                 action: action || undefined,
                 userId: userId || undefined,
-                from: from ? dayBound(from, '00:00:00') : undefined,
-                to: to ? dayBound(to, '23:59:59.999') : undefined,
+                from: from ? tunisDayStart(from).toISOString() : undefined,
+                to: to ? tunisDayEnd(to).toISOString() : undefined,
                 sortBy,
                 sortOrder,
             }),

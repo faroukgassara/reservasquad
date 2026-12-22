@@ -2,6 +2,7 @@ import { ApiError } from '@/lib/api-error';
 import { Api } from '@/common/StandardApi/api';
 import { CommonFunction } from '@/common/Function/Function';
 import { HttpStatus } from '@/common/StandardApi/interfaces/EHttpStatus';
+import { formatDateNumeric, formatDateTimeNumeric, tunisTodayKey } from '@/lib/format';
 const api = new Api();
 
 type Money = number | string;
@@ -272,8 +273,7 @@ export function formatSaleNumber(value: number): string {
 }
 
 export function formatPosDate(value: string | null | undefined): string {
-    if (!value) return '—';
-    return new Date(value).toLocaleDateString('fr-FR', { dateStyle: 'short', timeZone: 'UTC' });
+    return formatDateNumeric(value) || '—';
 }
 
 export function toDateInput(value: string | Date | null | undefined): string {
@@ -289,8 +289,7 @@ export function daysUntil(endDate: string): number {
 }
 
 export function formatPosDateTime(value: string | null | undefined): string {
-    if (!value) return '—';
-    return new Date(value).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+    return formatDateTimeNumeric(value) || '—';
 }
 
 export function personName(person: { firstName: string; lastName: string } | null | undefined): string {
@@ -713,9 +712,7 @@ export interface DocumentLineInput {
 }
 
 export function todayInput(): string {
-    const now = new Date();
-    const pad = (value: number) => String(value).padStart(2, '0');
-    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    return tunisTodayKey();
 }
 
 // Sale orders

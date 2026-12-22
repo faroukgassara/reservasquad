@@ -9,6 +9,7 @@ import StatCard from '@/components/Primitives/StatCard/StatCard';
 import { Link } from '@/i18n/navigation';
 import { ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import type { ELabelColor } from '@/theme/labelColors';
+import { formatGridDay } from '@/lib/format';
 
 export interface IReportStatCard {
     key: string;
@@ -20,15 +21,7 @@ export interface IReportStatCard {
 }
 
 export function formatMonthLabel(year: number, month: number, locale = 'fr'): string {
-    const localeMap: Record<string, string> = {
-        fr: 'fr-FR',
-        en: 'en-US',
-        ar: 'ar-TN',
-    };
-    return new Date(year, month - 1, 1).toLocaleDateString(localeMap[locale] || 'fr-FR', {
-        month: 'short',
-        year: 'numeric',
-    });
+    return formatGridDay(new Date(year, month - 1, 1), locale, { month: 'short', year: 'numeric' });
 }
 
 export function exportToCsv(filename: string, headers: string[], rows: (string | number)[][]) {

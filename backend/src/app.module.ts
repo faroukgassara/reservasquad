@@ -1,7 +1,6 @@
 import { Logger, Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
 import { scheduledJobsEnabled } from './common/env/scheduled-jobs';
-import { AppController } from './app.controller';
 import { ConfigModule } from '@nestjs/config';
 import { PrismaModule } from './prisma/prisma.module';
 import { env } from './common/env/env';
@@ -28,6 +27,7 @@ import { StoryModule } from './component/story/story.module';
 import { MessageModule } from './component/message/message.module';
 import { FeedbackModule } from './component/feedback/feedback.module';
 import { ReviewModule } from './component/review/review.module';
+import { SystemModule } from './component/system/system.module';
 import { PushModule } from './component/push/push.module';
 import { AnnouncementModule } from './component/announcement/announcement.module';
 import { InAppMessageModule } from './component/in-app-message/in-app-message.module';
@@ -61,11 +61,11 @@ import { InAppMessageModule } from './component/in-app-message/in-app-message.mo
     MessageModule,
     FeedbackModule,
     ReviewModule,
+    SystemModule,
     PushModule,
     AnnouncementModule,
     InAppMessageModule,
   ],
-  controllers: [AppController],
   providers: [
     AppService,
     {

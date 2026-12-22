@@ -13,7 +13,7 @@ import { useToast } from '@/contexts/ToastContext';
 import { EButtonType, EToastType, EVariantLabel } from '@/Enum/Enum';
 import { Routes } from '@/lib/routes';
 import { fetchStudentReferral } from '@/lib/student-api';
-import { formatDateNumeric } from '@/lib/date-utils';
+import { formatDateNumeric } from '@/lib/format';
 
 const subscribeNoop = () => () => undefined;
 const canNativeShare = () => typeof navigator !== 'undefined' && typeof navigator.share === 'function';

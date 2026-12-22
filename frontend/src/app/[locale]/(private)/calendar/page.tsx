@@ -33,22 +33,8 @@ import { mapReservationConflictMessage } from '@/lib/reservation-conflicts';
 import { moveReservationToDay, type CalendarColorBy } from '@/lib/calendar-event-colors';
 import { fetchRooms } from '@/lib/room-api';
 import { fetchProfessors } from '@/lib/professor-api';
-import {
-    addDays,
-    addMonths,
-    endOfDay,
-    formatDayLabel,
-    formatDayMonth,
-    formatDateTimeNumeric,
-    formatMonthLabel,
-    formatTime,
-    formatWeekdayShort,
-    isSameDay,
-    startOfDay,
-    startOfMonth,
-    startOfWeek,
-    toIsoDateKey,
-} from '@/lib/date-utils';
+import { addDays, addMonths, endOfDay, isSameDay, startOfDay, startOfMonth, startOfWeek, toIsoDateKey } from '@/lib/date-utils';
+import { formatDayLabel, formatDayMonth, formatDateTimeNumeric, formatMonthLabel, formatTime, formatWeekdayShort, toTunisClock, tunisToday, fromTunisInput, tunisDayStart, tunisDayEnd } from '@/lib/format';
 import {
     AddDayButton,
     EmptySlot,
@@ -95,7 +81,7 @@ function toLocalDateTimeInput(date: Date, hours: number, minutes = 0): string {
 
 // Prefill "now-friendly" defaults: next full hour when booking for today (8h–20h), otherwise 9h.
 function defaultCreateTimes(day: Date): { startAt: string; endAt: string } {
-    const now = new Date();
+    const now = toTunisClock(new Date());
     const nextHour = isSameDay(day, now) ? now.getHours() + 1 : 9;
     const startHour = nextHour >= 8 && nextHour <= 20 ? nextHour : 9;
     return {
@@ -131,7 +117,7 @@ export default function CalendarPage() {
     const canManage = isAllowed({ anyRoles: ['ADMIN', 'USER'] });
     const queryClient = useQueryClient();
     const [view, setView] = useState<CalendarView>('week');
-    const [anchor, setAnchor] = useState(() => startOfDay(new Date()));
+    const [anchor, setAnchor] = useState(() => tunisToday());
     const [roomId, setRoomId] = useState('');
     const [professorId, setProfessorId] = useState('');
     const colorBy: CalendarColorBy = 'payment';
@@ -142,7 +128,7 @@ export default function CalendarPage() {
     const [navDirection, setNavDirection] = useState<'prev' | 'next' | 'none'>('none');
     // Wrapped in an object so re-targeting the same day still re-runs the focus effect.
     const [pendingFocus, setPendingFocus] = useState<{ key: string } | null>(null);
-    const [today, setToday] = useState(() => startOfDay(new Date()));
+    const [today, setToday] = useState(() => tunisToday());
     const dragEventRef = useRef<ReservationRecord | null>(null);
     const [dragGhost, setDragGhost] = useState<{
         label: string;
@@ -162,7 +148,7 @@ export default function CalendarPage() {
     // Keep the "today" highlight accurate when the app stays open across midnight.
     useEffect(() => {
         const timer = window.setInterval(() => {
-            const next = startOfDay(new Date());
+            const next = tunisToday();
             setToday((current) => (current.getTime() === next.getTime() ? current : next));
         }, 60_000);
         return () => window.clearInterval(timer);
@@ -230,11 +216,11 @@ export default function CalendarPage() {
         isError,
         refetch,
     } = useQuery({
-        queryKey: ['calendar', range.from.toISOString(), range.to.toISOString(), roomId, professorId],
+        queryKey: ['calendar', tunisDayStart(range.from).toISOString(), tunisDayEnd(range.to).toISOString(), roomId, professorId],
         queryFn: () =>
             fetchCalendar({
-                from: range.from.toISOString(),
-                to: range.to.toISOString(),
+                from: tunisDayStart(range.from).toISOString(),
+                to: tunisDayEnd(range.to).toISOString(),
                 roomId: roomId || undefined,
                 professorId: professorId || undefined,
             }),
@@ -392,8 +378,8 @@ export default function CalendarPage() {
                 title: values.title.trim() || undefined,
                 roomId: values.roomId,
                 professorId: values.professorId || null,
-                startAt: new Date(values.startAt).toISOString(),
-                endAt: new Date(values.endAt).toISOString(),
+                startAt: fromTunisInput(values.startAt).toISOString(),
+                endAt: fromTunisInput(values.endAt).toISOString(),
                 notes: values.notes.trim() || undefined,
                 status: values.status,
                 isPaid: values.isPaid,
@@ -461,13 +447,13 @@ export default function CalendarPage() {
             if (!canManage) return;
             dragEventRef.current = event;
             setDragGhost({
-                label: `${formatTime(event.startAt, locale)} – ${formatTime(event.endAt, locale)}`,
-                originKey: new Date(event.startAt).toDateString(),
+                label: `${formatTime(event.startAt)} – ${formatTime(event.endAt)}`,
+                originKey: toTunisClock(event.startAt).toDateString(),
             });
             e.dataTransfer.setData('text/plain', event.id);
             e.dataTransfer.effectAllowed = 'move';
         },
-        [canManage, locale],
+        [canManage],
     );
 
     const handleDayDrop = useCallback(
@@ -565,7 +551,7 @@ export default function CalendarPage() {
             map.set(day.toDateString(), []);
         }
         for (const event of events) {
-            const key = new Date(event.startAt).toDateString();
+            const key = toTunisClock(event.startAt).toDateString();
             const list = map.get(key);
             if (list) list.push(event);
         }
@@ -597,7 +583,7 @@ export default function CalendarPage() {
 
     const goToday = () => {
         setNavDirection('none');
-        setAnchor(startOfDay(new Date()));
+        setAnchor(tunisToday());
     };
 
     const goToDay = (day: Date) => {
@@ -669,9 +655,7 @@ export default function CalendarPage() {
     const weekdayHeaders = useMemo(
         () =>
             Array.from({ length: 7 }, (_, i) =>
-                addDays(startOfWeek(new Date()), i).toLocaleDateString(locale, {
-                    weekday: 'short',
-                }),
+                formatWeekdayShort(addDays(startOfWeek(new Date()), i), locale),
             ),
         [locale],
     );
@@ -690,8 +674,8 @@ export default function CalendarPage() {
             if (view === 'day') {
                 const day = startOfDay(anchor);
                 const dayEvents = await fetchCalendar({
-                    from: day.toISOString(),
-                    to: endOfDay(day).toISOString(),
+                    from: tunisDayStart(day).toISOString(),
+                    to: tunisDayEnd(day).toISOString(),
                     roomId: roomId || undefined,
                     professorId: professorId || undefined,
                 });
@@ -713,8 +697,8 @@ export default function CalendarPage() {
                 });
             } else {
                 const weekEvents = await fetchCalendar({
-                    from: exportWeek.from.toISOString(),
-                    to: exportWeek.to.toISOString(),
+                    from: tunisDayStart(exportWeek.from).toISOString(),
+                    to: tunisDayEnd(exportWeek.to).toISOString(),
                     roomId: roomId || undefined,
                     professorId: professorId || undefined,
                 });
@@ -1031,7 +1015,6 @@ export default function CalendarPage() {
                                                         unpaidLabel={tPay('unpaid')}
                                                         colorBy={colorBy}
                                                         noProfessorLabel={tPay('noProfessor')}
-                                                        locale={locale}
                                                         draggable={canManage}
                                                         onDragStart={handleEventDragStart}
                                                         onDragEnd={clearDragOver}
@@ -1123,7 +1106,6 @@ export default function CalendarPage() {
                                                     <EventCard
                                                         key={event.id}
                                                         event={event}
-                                                        locale={locale}
                                                         paidLabel={tPay('paid')}
                                                         unpaidLabel={tPay('unpaid')}
                                                         colorBy={colorBy}

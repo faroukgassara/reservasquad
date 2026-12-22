@@ -1,5 +1,5 @@
 import type { useTranslations } from 'next-intl';
-import { formatDateTimeNumeric } from '@/lib/date-utils';
+import { formatDateTimeNumeric } from '@/lib/format';
 
 type ReservationsT = ReturnType<typeof useTranslations<'admin.reservations'>>;
 

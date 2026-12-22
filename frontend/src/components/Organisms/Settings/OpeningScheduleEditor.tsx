@@ -16,6 +16,8 @@ import {
     type TimeRange,
     type WeekHours,
 } from '@/lib/opening-calendar-api';
+import { formatGridDay } from '@/lib/format';
+import { addDays } from '@/lib/date-utils';
 
 const MAX_RANGES = 4;
 const DEFAULT_RANGE: TimeRange = { opens: '08:00', closes: '20:00' };
@@ -60,9 +62,7 @@ export const cloneWeek = (week: WeekHours): WeekHours => week.map((day) => day.m
 export function useWeekdayName() {
     const locale = useLocale();
     return (weekday: number) =>
-        new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(
-            new Date(MONDAY.getFullYear(), MONDAY.getMonth(), MONDAY.getDate() + weekday),
-        );
+        formatGridDay(addDays(MONDAY, weekday), locale, { weekday: 'long' });
 }
 
 /** One block per weekday: open/closed switch, then its time ranges. Built to fit a narrow column. */

@@ -7,7 +7,6 @@ import {
   IsEmail,
   IsIn,
   IsInt,
-  IsNumber,
   IsOptional,
   IsString,
   IsUUID,
@@ -84,7 +83,7 @@ export class StudentLeaderboardQueryDto {
   @ApiPropertyOptional({ enum: ['month'], default: 'month' })
   @IsOptional()
   @IsIn(['month'])
-  period?: 'month' = 'month';
+  period? = 'month' as const;
 
   @ApiPropertyOptional({ enum: ['me'], description: 'Only the student and their nearest rival' })
   @IsOptional()

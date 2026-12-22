@@ -26,7 +26,7 @@ import {
     type FeedbackCategory,
     type FeedbackLocation,
 } from '@/lib/feedback-api';
-import { dayFirstLocale } from '@/lib/date-utils';
+import { formatDate } from '@/lib/format';
 
 const NO_LOCATION = '';
 
@@ -85,12 +85,8 @@ export default function EspaceSignalerPage() {
         ...FEEDBACK_LOCATIONS.map((value) => ({ value, label: tLocation(value) })),
     ];
 
-    const dateFormat = new Intl.DateTimeFormat(dayFirstLocale(locale), {
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
+    const sentAt = (value: string) =>
+        formatDate(value, locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
     return (
         <Div className="mx-auto w-full max-w-3xl">
@@ -215,8 +211,8 @@ export default function EspaceSignalerPage() {
                             </Div>
                             <Label variant={EVariantLabel.caption} color="text-gray-500" className="mt-0.5 block">
                                 {item.anonymous
-                                    ? `${dateFormat.format(new Date(item.createdAt))} · ${t('confidentialTag')}`
-                                    : dateFormat.format(new Date(item.createdAt))}
+                                    ? `${sentAt(item.createdAt)} · ${t('confidentialTag')}`
+                                    : sentAt(item.createdAt)}
                             </Label>
                             {item.message ? (
                                 <Label

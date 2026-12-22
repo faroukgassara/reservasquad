@@ -350,20 +350,21 @@ export class DailyIncomeService {
   async listDailyIncomes(query: FetchDailyIncomeDto) {
     const { dateFilter, year, month } = this.resolvePeriod(query);
 
-    const days = await this.prismaService.dailyIncome.findMany({
-      where: { deletedAt: null, date: dateFilter },
-      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
-      include: { posSession: { select: { number: true } } },
-    });
-
-    const lines = await this.prismaService.incomeLine.findMany({
-      where: {
-        deletedAt: null,
-        date: dateFilter,
-        type: { in: [EIncomeLineType.CHARGE, EIncomeLineType.INVESTMENT] },
-      },
-      select: { date: true, amount: true, type: true },
-    });
+    const [days, lines] = await Promise.all([
+      this.prismaService.dailyIncome.findMany({
+        where: { deletedAt: null, date: dateFilter },
+        orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+        include: { posSession: { select: { number: true } } },
+      }),
+      this.prismaService.incomeLine.findMany({
+        where: {
+          deletedAt: null,
+          date: dateFilter,
+          type: { in: [EIncomeLineType.CHARGE, EIncomeLineType.INVESTMENT] },
+        },
+        select: { date: true, amount: true, type: true },
+      }),
+    ]);
 
     const linesByDay = new Map<string, { charges: number; investments: number }>();
     for (const line of lines) {

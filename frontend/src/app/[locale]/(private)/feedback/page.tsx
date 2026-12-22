@@ -29,7 +29,7 @@ import {
     type FeedbackStatus,
 } from '@/lib/feedback-api';
 import { Routes } from '@/lib/routes';
-import { formatDateTimeNumeric } from '@/lib/date-utils';
+import { formatDateTimeNumeric } from '@/lib/format';
 
 const PER_PAGE = 20;
 type StatusTab = FeedbackStatus | 'ALL';

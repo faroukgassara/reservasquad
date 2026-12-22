@@ -1,26 +1,17 @@
 import { useMemo } from 'react';
 import { useLocale } from 'next-intl';
-import { dayFirstLocale } from '@/lib/date-utils';
+import { formatTime, formatDateLong, formatWeekdayShort, formatDayMonth } from '@/lib/format';
 import type { StudentRoomSlot } from '@/lib/student-api';
-
-/** Rooms are in Tunis: their hours read the same on a phone set to another time zone. */
-const timeZone = 'Africa/Tunis';
 
 export function useRoomFormat() {
     const locale = useLocale();
     return useMemo(() => {
-        const dates = dayFirstLocale(locale);
-        const clock = new Intl.DateTimeFormat('fr-FR', { timeZone, hour: '2-digit', minute: '2-digit' });
-        const long = new Intl.DateTimeFormat(dates, { timeZone, weekday: 'long', day: 'numeric', month: 'long' });
-        const weekday = new Intl.DateTimeFormat(dates, { weekday: 'short' });
-        const dayMonth = new Intl.DateTimeFormat(dates, { day: 'numeric', month: 'short' });
-        const time = (iso: string) => clock.format(new Date(iso));
         return {
-            time,
+            time: (iso: string) => formatTime(iso),
             // Kept left to right, so Arabic does not swap the two hours.
-            range: (startAt: string, endAt: string) => `\u2066${time(startAt)} – ${time(endAt)}\u2069`,
-            day: (iso: string) => long.format(new Date(iso)),
-            shortDay: (date: Date) => ({ weekday: weekday.format(date), day: dayMonth.format(date) }),
+            range: (startAt: string, endAt: string) => `\u2066${formatTime(startAt)} – ${formatTime(endAt)}\u2069`,
+            day: (iso: string) => formatDateLong(iso, locale),
+            shortDay: (date: Date) => ({ weekday: formatWeekdayShort(date, locale), day: formatDayMonth(date, locale) }),
         };
     }, [locale]);
 }

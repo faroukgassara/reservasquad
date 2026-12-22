@@ -1,5 +1,4 @@
 import * as fs from 'fs';
-import * as path from 'path';
 import { EPosProductType, ESubscriptionUnit, PrismaClient } from 'src/generated/prisma/client';
 import { resolveCsvPath } from './resolveCsvPath';
 

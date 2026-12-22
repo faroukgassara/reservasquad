@@ -1,4 +1,6 @@
 import { bookerName, type ReservationRecord } from '@/lib/reservation-api';
+import { toTunisClock, fromTunisInput, formatTime } from '@/lib/format';
+import { toIsoDateKey } from '@/lib/date-utils';
 
 export type CalendarColorBy = 'payment' | 'room' | 'professor';
 
@@ -122,16 +124,11 @@ export function moveReservationToDay(
     const end = new Date(event.endAt);
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null;
 
-    if (start.toDateString() === targetDay.toDateString()) return null;
+    if (toTunisClock(start).toDateString() === targetDay.toDateString()) return null;
 
     const durationMs = end.getTime() - start.getTime();
-    const nextStart = new Date(targetDay);
-    nextStart.setHours(
-        start.getHours(),
-        start.getMinutes(),
-        start.getSeconds(),
-        start.getMilliseconds(),
-    );
+    // Same Tunis hour, on the day it was dropped on.
+    const nextStart = fromTunisInput(`${toIsoDateKey(targetDay)}T${formatTime(start)}`);
     const nextEnd = new Date(nextStart.getTime() + durationMs);
     return {
         startAt: nextStart.toISOString(),

@@ -18,6 +18,7 @@ import {
     type SubscriptionDetail,
 } from '@/lib/pos-api';
 import { taxesByRate } from '@/lib/pos-documents';
+import { formatNumber, formatDate, formatDateNumeric, toTunisInput } from '@/lib/format';
 
 export interface PosPdfLabels {
     quotation: string;
@@ -117,13 +118,11 @@ const QR_CANVAS_SIZE = 600;
 const QR_QUIET_ZONE = 2;
 
 function decimal(value: number, digits: number): string {
-    return new Intl.NumberFormat('fr-FR', { minimumFractionDigits: digits, maximumFractionDigits: digits })
-        .format(value)
-        .replace(/\s/g, ' ');
+    return formatNumber(value, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace(/\s/g, ' ');
 }
 
 function quantity(value: number): string {
-    return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 }).format(value);
+    return formatNumber(value);
 }
 
 function subText(doc: jsPDF, color: Rgb, size = SUB_FONT, weight: 'bold' | 'normal' | 'italic' = 'bold'): void {
@@ -910,13 +909,8 @@ interface SalesTable {
     rows: string[][];
 }
 
-function pad2(value: number): string {
-    return String(value).padStart(2, '0');
-}
-
 function reportDateTime(value: string): string {
-    const date = new Date(value);
-    return `${pad2(date.getDate())}/${pad2(date.getMonth() + 1)}/${date.getFullYear()} ${pad2(date.getHours())}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())}`;
+    return `${formatDateNumeric(value)} ${formatDate(value, 'fr', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
 }
 
 function shortDecimal(value: number): string {
@@ -1058,8 +1052,7 @@ export async function printSalesDetailsPdf(
     salesText(doc);
     doc.text(`${labels.total} : ${decimal(report.total, 3)}`, SALES_LEFT, totalY);
 
-    const printedAt = new Date();
-    const printedLabel = `${printedAt.getFullYear()}-${pad2(printedAt.getMonth() + 1)}-${pad2(printedAt.getDate())} ${pad2(printedAt.getHours())}:${pad2(printedAt.getMinutes())}`;
+    const printedLabel = toTunisInput(new Date()).replace('T', ' ');
     const totalPages = doc.getNumberOfPages();
     for (let page = 1; page <= totalPages; page += 1) {
         doc.setPage(page);

@@ -7,6 +7,7 @@ import IconButton from '@/components/Primitives/IconButton/IconButton';
 import Input from '@/components/Primitives/Input/Input';
 import { EButtonSize, EButtonType, EInputSize } from '@/Enum/Enum';
 import { dateFromKey, keyFromDate, SCHEDULE_COLOR_CLASSES, type ScheduleDef } from '@/lib/opening-calendar-api';
+import { formatGridDay, formatGridRange } from '@/lib/format';
 
 export interface DateSelection {
     from: string;
@@ -31,12 +32,9 @@ export function useRangeLabel() {
     const locale = useLocale();
     return (selection: DateSelection) => {
         if (selection.from === selection.to) {
-            return new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(dateFromKey(selection.from));
+            return formatGridDay(dateFromKey(selection.from), locale, { weekday: 'long', day: 'numeric', month: 'long' });
         }
-        return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }).formatRange(
-            dateFromKey(selection.from),
-            dateFromKey(selection.to),
-        );
+        return formatGridRange(dateFromKey(selection.from), dateFromKey(selection.to), locale);
     };
 }
 

@@ -57,6 +57,7 @@ import {
     type PosPaymentMethod,
     type PosSession,
 } from '@/lib/pos-api';
+import { payBlockedReason } from '@/lib/pos-pay-blocked';
 import {
     afficherTotal,
     connecterAfficheur,
@@ -557,7 +558,8 @@ function PosRegister({
                 />
             );
         }
-        const canPay = cart.lines.length > 0 && cart.lines.every((l) => l.quantity !== 0) && cart.total >= 0;
+        const payBlocked = payBlockedReason(cart);
+        const canPay = cart.lines.length > 0 && !payBlocked;
         return (
             <Div className="flex min-h-0 flex-1 flex-col">
                 {/* Visually hidden: Digipos needs a focused text field; feedback is via toasts only. */}
@@ -648,30 +650,38 @@ function PosRegister({
                     </Div>
                 </Div>
                 {mobileView === 'products' ? (
-                    <Div className="flex shrink-0 items-center gap-2 border-t border-gray-200 bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] tablet:hidden">
-                        <button
-                            type="button"
-                            onClick={() => setMobileView('order')}
-                            className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-lg bg-gray-100 px-3 text-start"
-                        >
-                            <Icon name={IconComponentsEnum.shoppingCart} size={ESize.sm} color="text-primary-600" />
-                            <Label
-                                variant={EVariantLabel.bodySmall}
-                                color="text-gray-900"
-                                className="truncate font-medium tabular-nums"
+                    <Div className="shrink-0 border-t border-gray-200 bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] tablet:hidden">
+                        {payBlocked ? (
+                            <p id="pos-mobile-pay-reason" className="pb-2 text-center text-xs font-medium text-gray-600">
+                                {t(payBlocked)}
+                            </p>
+                        ) : null}
+                        <Div className="flex items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setMobileView('order')}
+                                className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-lg bg-gray-100 px-3 text-start"
                             >
-                                {t('mobileOrder', { count: cart.itemsCount, total: formatMoney(cart.total) })}
-                            </Label>
-                        </button>
-                        <Button
-                            id="pos-mobile-pay"
-                            type={EButtonType.primary}
-                            size={EButtonSize.large}
-                            text={t('payment')}
-                            disabled={!canPay}
-                            onClick={() => setScreen('payment')}
-                            className="h-12 shrink-0 rounded-lg px-5"
-                        />
+                                <Icon name={IconComponentsEnum.shoppingCart} size={ESize.sm} color="text-primary-600" />
+                                <Label
+                                    variant={EVariantLabel.bodySmall}
+                                    color="text-gray-900"
+                                    className="truncate font-medium tabular-nums"
+                                >
+                                    {t('mobileOrder', { count: cart.itemsCount, total: formatMoney(cart.total) })}
+                                </Label>
+                            </button>
+                            <Button
+                                id="pos-mobile-pay"
+                                type={EButtonType.primary}
+                                size={EButtonSize.large}
+                                text={t('payment')}
+                                disabled={!canPay}
+                                aria-describedby={payBlocked ? 'pos-mobile-pay-reason' : undefined}
+                                onClick={() => setScreen('payment')}
+                                className="h-12 shrink-0 rounded-lg px-5"
+                            />
+                        </Div>
                     </Div>
                 ) : null}
                 </Div>

@@ -4,6 +4,8 @@ import { useLocale } from 'next-intl';
 import { useMemo } from 'react';
 import { twMerge } from 'tailwind-merge';
 import { dateFromKey, keyFromDate, SCHEDULE_COLOR_CLASSES, type ScheduleColor } from '@/lib/opening-calendar-api';
+import { formatWeekdayShort, formatGridDay } from '@/lib/format';
+import { addDays } from '@/lib/date-utils';
 
 export interface OpeningDayInfo {
     /** null for days on the default schedule (left plain). */
@@ -42,10 +44,7 @@ export default function OpeningMonthGrid({
 }: Readonly<IOpeningMonthGrid>) {
     const locale = useLocale();
     const headers = useMemo(() => {
-        const format = new Intl.DateTimeFormat(locale, { weekday: 'short' });
-        return Array.from({ length: 7 }, (_, i) =>
-            format.format(new Date(MONDAY.getFullYear(), MONDAY.getMonth(), MONDAY.getDate() + i)),
-        );
+        return Array.from({ length: 7 }, (_, i) => formatWeekdayShort(addDays(MONDAY, i), locale));
     }, [locale]);
     const cells = useMemo(() => {
         const first = new Date(month.getFullYear(), month.getMonth(), 1);
@@ -57,7 +56,7 @@ export default function OpeningMonthGrid({
         return list;
     }, [month]);
     const interactive = Boolean(onDayClick || onDayPointerDown);
-    const fullDate = useMemo(() => new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }), [locale]);
+    const fullDate = (day: Date) => formatGridDay(day, locale, { weekday: 'long', day: 'numeric', month: 'long' });
 
     return (
         <div className="select-none">
@@ -75,7 +74,7 @@ export default function OpeningMonthGrid({
                     const isToday = key === todayKey;
                     const isSelected = Boolean(selected && key >= selected.from && key <= selected.to);
                     const disabled = isDisabled?.(key) ?? false;
-                    const label = [fullDate.format(dateFromKey(key)), info.note].filter(Boolean).join(' · ');
+                    const label = [fullDate(dateFromKey(key)), info.note].filter(Boolean).join(' · ');
                     const className = twMerge(
                         'relative flex min-h-11 flex-col items-start justify-between rounded-lg border border-transparent p-1 text-start tablet:min-h-16 tablet:p-1.5',
                         info.color ? SCHEDULE_COLOR_CLASSES[info.color].cell : 'bg-white border-gray-100',

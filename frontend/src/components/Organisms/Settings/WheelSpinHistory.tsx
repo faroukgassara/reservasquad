@@ -12,7 +12,7 @@ import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Input from '@/components/Primitives/Input/Input';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { EBadgeSize, EBadgeType, EInputSize, EVariantLabel } from '@/Enum/Enum';
-import { formatDateTimeNumeric } from '@/lib/date-utils';
+import { formatDateTimeNumeric } from '@/lib/format';
 import { fetchWheelHistory, type WheelHistoryFilters, type WheelSpinRecord } from '@/lib/wheel-api';
 import type { ITableColumn } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
 

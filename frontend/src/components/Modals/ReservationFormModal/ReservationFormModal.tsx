@@ -37,6 +37,7 @@ import { addDays, toIsoDateKey } from '@/lib/date-utils';
 import { formatSaleNumber } from '@/lib/pos-api';
 import type { RoomRecord } from '@/lib/room-api';
 import type { ProfessorRecord } from '@/lib/professor-api';
+import { toTunisInput, fromTunisInput } from '@/lib/format';
 
 export interface ReservationFormValues {
     title: string;
@@ -167,10 +168,7 @@ function autoSelectPriceMode(form: ReservationFormPriceHelpers, professors: Prof
 
 function toLocalInputValue(iso?: string | null): string {
     if (!iso) return '';
-    const date = new Date(iso);
-    if (Number.isNaN(date.getTime())) return '';
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    return toTunisInput(iso);
 }
 
 function dateFromLocal(value?: string): string {
@@ -249,7 +247,7 @@ function FormSection({ title, children }: Readonly<{ title: string; children: Re
 }
 
 function localInputToIso(value: string): string | null {
-    const date = new Date(value);
+    const date = fromTunisInput(value);
     if (Number.isNaN(date.getTime())) return null;
     return date.toISOString();
 }

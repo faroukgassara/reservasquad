@@ -17,6 +17,7 @@ import { useCurrentModal } from '@/contexts/ModalContext';
 import { EButtonSize, EButtonType, ESize, EVariantLabel } from '@/Enum/Enum';
 import { formatMoney } from '@/lib/daily-income-api';
 import { fetchPortalAvailability, fetchPortalSchedule, toDateInput, toIsoDateTime } from '@/lib/portal-api';
+import { tunisDayStart, tunisDayEnd } from '@/lib/format';
 
 const TITLE_MAX = 120;
 const NOTES_MAX = 500;
@@ -75,8 +76,8 @@ export default function PortalBookingModal({
     });
     const quote = availability.data?.rooms.find((room) => room.id === roomId);
 
-    const dayFrom = date ? new Date(`${date}T00:00:00`).toISOString() : '';
-    const dayTo = date ? new Date(`${date}T23:59:59.999`).toISOString() : '';
+    const dayFrom = date ? tunisDayStart(date).toISOString() : '';
+    const dayTo = date ? tunisDayEnd(date).toISOString() : '';
     const daySchedule = useQuery({
         queryKey: ['portal-schedule', dayFrom, dayTo],
         queryFn: () => fetchPortalSchedule(dayFrom, dayTo),

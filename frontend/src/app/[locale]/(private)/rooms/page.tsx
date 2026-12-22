@@ -15,7 +15,7 @@ import RoomFormModal, { type RoomFormValues } from '@/components/Modals/RoomForm
 import { useModal } from '@/contexts/ModalContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useAuthorization } from '@/hooks/useAuthorization';
-import { formatMoney } from '@/lib/money';
+import { formatMoney } from '@/lib/format';
 import { Routes } from '@/lib/routes';
 import {
     createRoom,

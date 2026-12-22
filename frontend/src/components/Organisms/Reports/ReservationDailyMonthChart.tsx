@@ -22,6 +22,7 @@ import { EBadgeSize, EBadgeType, ESize, EVariantLabel } from '@/Enum/Enum';
 import { formatMoney, type DashboardMonthDayPoint } from '@/lib/reservation-api';
 import colors from '@/theme/colors';
 import { formatMonthLabel } from './ReportPanels';
+import { formatGridDay } from '@/lib/format';
 
 interface ReservationDailyMonthChartProps {
     year: number;
@@ -64,16 +65,6 @@ export default function ReservationDailyMonthChart({
         [year, month, locale],
     );
 
-    const fullDateFormatter = useMemo(() => {
-        const localeTag = locale === 'ar' ? 'ar-TN' : locale === 'en' ? 'en-GB' : 'fr-FR';
-        return new Intl.DateTimeFormat(localeTag, {
-            weekday: 'long',
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
-        });
-    }, [locale]);
-
     const daysInMonth = useMemo(() => new Date(year, month, 0).getDate(), [year, month]);
 
     const chartData = useMemo(() => {
@@ -87,7 +78,12 @@ export default function ReservationDailyMonthChart({
             const dayNum = i + 1;
             const existing = dayMap.get(dayNum);
             const dateObj = new Date(year, month - 1, dayNum);
-            const formattedDate = fullDateFormatter.format(dateObj);
+            const formattedDate = formatGridDay(dateObj, locale, {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+            });
             const capitalizedDate =
                 formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1);
 
@@ -101,7 +97,7 @@ export default function ReservationDailyMonthChart({
                 unpaidRevenue: Math.max(0, (existing?.revenue ?? 0) - (existing?.paidRevenue ?? 0)),
             };
         });
-    }, [days, daysInMonth, year, month, fullDateFormatter]);
+    }, [days, daysInMonth, year, month, locale]);
 
     const { totalCount, peakDay } = useMemo(() => {
         let count = 0;

@@ -7,6 +7,7 @@ import {
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { SOCKET_EVENTS, SOCKET_ROOMS } from 'src/common/constants/socket-events';
+import { corsOptions } from 'src/common/http/api-protection';
 import { EStatus } from 'src/generated/prisma/client';
 import { IJwtUserPayload } from 'src/interface/request/request.interface';
 import { PrismaService } from 'src/prisma/prisma.service';
@@ -21,7 +22,7 @@ function extractToken(client: Socket): string | null {
   return null;
 }
 
-@WebSocketGateway({ cors: { origin: true, credentials: true } })
+@WebSocketGateway({ cors: { ...corsOptions, credentials: true } })
 export class NotificationGateway implements OnGatewayConnection {
   private readonly logger = new Logger(NotificationGateway.name);
 

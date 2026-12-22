@@ -206,7 +206,7 @@ export class AuthController {
         @Res() res: Response,
         @Query() query: LangDto,
         @Body() body: RequestResetPasswordDto,
-        @Req() req: IRequest
+        @Req() _req: IRequest
     ) {
         try {
             const { email } = body;
@@ -239,7 +239,7 @@ export class AuthController {
         @Res() res: Response,
         @Query() query: LangDto,
         @Body() body: ValidateResetPasswordTokenDto,
-        @Req() req: IRequest
+        @Req() _req: IRequest
     ) {
         try {
             const { token } = body;
@@ -271,7 +271,7 @@ export class AuthController {
         @Res() res: Response,
         @Query() query: LangDto,
         @Body() body: ResetPasswordDto,
-        @Req() req: IRequest
+        @Req() _req: IRequest
     ) {
         try {
             const { token, newPassword } = body;

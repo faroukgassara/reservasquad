@@ -68,7 +68,7 @@ export const SUITS: readonly Suit[] = ["denari", "coppe", "spade", "bastoni"];
 export const RANKS: readonly Rank[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 export const MATCH_TARGET = 21;
 
-export function teamOf(seat: number, playerCount: PlayerCount): TeamIndex {
+export function teamOf(seat: number, _playerCount: PlayerCount): TeamIndex {
   return (seat % 2) as TeamIndex;
 }
 
@@ -162,7 +162,7 @@ export function legalMoves(state: ChkobbaState, seat = state.turn): ChkobbaMove[
 
 function dealToHands(deck: Card[], playerCount: PlayerCount, each: number): { deck: Card[]; hands: Card[][] } {
   const hands: Card[][] = Array.from({ length: playerCount }, () => []);
-  let rest = [...deck];
+  const rest = [...deck];
   for (let round = 0; round < each; round += 1) {
     for (let seat = 0; seat < playerCount; seat += 1) {
       const card = rest.shift();
@@ -197,7 +197,7 @@ export function createMatch(playerCount: PlayerCount, seed = Date.now(), matchTa
 
 export function startRound(state: ChkobbaState, seed = state.seed + state.round + 1): ChkobbaState {
   const random = mulberry32(seed);
-  let deck = shuffleDeck(createDeck(), random);
+  const deck = shuffleDeck(createDeck(), random);
   const table = deck.splice(0, 4);
   const dealt = dealToHands(deck, state.playerCount, 3);
   return {
@@ -272,7 +272,7 @@ export function scoreRound(state: ChkobbaState): RoundBreakdown {
 }
 
 function finishRound(state: ChkobbaState): ChkobbaState {
-  let next = { ...state, captures: state.captures.map((pile) => [...pile]), table: [...state.table] };
+  const next = { ...state, captures: state.captures.map((pile) => [...pile]), table: [...state.table] };
   if (next.table.length > 0 && next.lastCaptureSeat >= 0) {
     next.captures[next.lastCaptureSeat] = [...next.captures[next.lastCaptureSeat], ...next.table];
     next.table = [];

@@ -9,9 +9,8 @@ import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
 import Skeleton from '@/components/Primitives/Skeleton/Skeleton';
 import { ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
-import { formatMoney } from '@/lib/money';
+import { formatMoney, formatDateNumeric } from '@/lib/format';
 import { fetchStudentCredit, STUDENT_CREDIT_QUERY_KEY, type StudentCredit } from '@/lib/student-api';
-import { formatDateNumeric } from '@/lib/date-utils';
 
 type CreditLine = StudentCredit['credits'][number];
 

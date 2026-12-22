@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 import ConfirmationModal from '@/components/Modals/ConfirmationModal/ConfirmationModal';
 import EspaceClosedTodayNotice from '@/components/Organisms/Espace/EspaceClosedTodayNotice';
 import EspacePassClaimQr from '@/components/Organisms/Espace/EspacePassClaimQr';
-import { isDemiJourName, morningPassError, passClosingTime } from '@/components/Organisms/Espace/espacePasses';
+import { isDemiJourName, morningPassError } from '@/components/Organisms/Espace/espacePasses';
 import BrandLogo from '@/components/Primitives/BrandLogo/BrandLogo';
 import Button from '@/components/Primitives/Button/Button';
 import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
@@ -23,7 +23,7 @@ import { EButtonType, ESize, EToastType, EVariantLabel, IconComponentsEnum } fro
 import { Link } from '@/i18n/navigation';
 import { signOutStudent } from '@/lib/espace-device';
 import { ApiError } from '@/lib/api-error';
-import { formatMoney } from '@/lib/money';
+import { formatMoney, formatDateNumeric, formatTime } from '@/lib/format';
 import { Routes } from '@/lib/routes';
 import {
     applyStudentPass,
@@ -31,7 +31,6 @@ import {
     fetchStudentEnter,
     type StudentPass,
 } from '@/lib/student-api';
-import { formatDateNumeric } from '@/lib/date-utils';
 
 /** Demi-journée (JOUR): 08:00–15:00 — needs an explicit hours warning before applying. */
 function isDemiJourPass(pass: StudentPass): boolean {
@@ -207,7 +206,7 @@ export default function EspaceEnterPage() {
                         </Label>
                         <Label variant={EVariantLabel.bodySmall} color="text-primary-100" className="mt-3 block">
                             {subscription.closesAt
-                                ? t('activeUntilTime', { time: passClosingTime(subscription.closesAt) })
+                                ? t('activeUntilTime', { time: formatTime(subscription.closesAt) })
                                 : t('activeUntil', { date: formatDateNumeric(subscription.endDate) })}
                         </Label>
                         {nightSupplement.paid ? (

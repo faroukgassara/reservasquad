@@ -12,6 +12,7 @@ import {
 } from '@/lib/pos-api';
 import fr from '../../locales/fr/common.json';
 import en from '../../locales/en/common.json';
+import { formatDateTimeNumeric } from '@/lib/format';
 
 type CardLocale = 'fr' | 'en';
 
@@ -109,11 +110,7 @@ export async function subscriptionCardImage(card: SubscriptionCard | null, local
     let stateDetail = '';
     if (card.state === 'UPCOMING') stateDetail = t('startsOn', { date: formatPosDate(card.startDate) });
     else if (card.state === 'EXPIRED') stateDetail = t('expiredOn', { date: formatPosDate(card.endDate) });
-    const generatedAt = new Intl.DateTimeFormat(locale === 'fr' ? 'fr-FR' : 'en-GB', {
-        dateStyle: 'short',
-        timeStyle: 'short',
-        timeZone: 'Africa/Tunis',
-    }).format(new Date());
+    const generatedAt = formatDateTimeNumeric(new Date());
     const duration = tProducts('durationValue', { count: card.duration, unit: tProducts(`unit${card.unit}`) });
 
     return new ImageResponse(

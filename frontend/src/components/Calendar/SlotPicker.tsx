@@ -6,6 +6,7 @@ import Div from '@/components/Primitives/Div/Div';
 import Label from '@/components/Primitives/Label/Label';
 import { EVariantLabel } from '@/Enum/Enum';
 import { SkeletonSlot } from './CalendarSlots';
+import { fromTunisInput } from '@/lib/format';
 
 type SlotState = 'free' | 'selected' | 'busy' | 'past';
 
@@ -61,7 +62,7 @@ export default function SlotPicker({
 
     const hours = Array.from({ length: lastHour - firstHour + 1 }, (_, i) => firstHour + i);
     const stateOf = (hour: number): SlotState => {
-        const from = new Date(`${date}T${toTime(hour)}:00`).getTime();
+        const from = fromTunisInput(`${date}T${toTime(hour)}`).getTime();
         const to = from + 60 * 60 * 1000;
         if (from < now) return 'past';
         if (busyRanges.some(([busyFrom, busyTo]) => busyFrom < to && busyTo > from)) return 'busy';

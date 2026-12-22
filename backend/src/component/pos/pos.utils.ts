@@ -171,6 +171,11 @@ export function formatSubscriptionNumber(value: number): string {
   return `S${String(value).padStart(5, '0')}`;
 }
 
+/** How the debt of a pass put on the client account is written. Read back to find that pass. */
+export function passDebtLabel(number: number, productName: string): string {
+  return `Abonnement ${formatSubscriptionNumber(number)} - ${productName}`;
+}
+
 /** Inverse of `formatSubscriptionNumber` for list / till search (`S00347`, `P00012`, `347`). */
 export function parseSubscriptionNumberSearch(search: string): number | undefined {
   const trimmed = search.trim();

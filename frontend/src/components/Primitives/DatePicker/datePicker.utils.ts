@@ -1,4 +1,5 @@
 import { EInputStatus } from '@/Enum/Enum';
+import { formatGridDay } from '@/lib/format';
 
 export function resolveInputStatus(error?: boolean, status?: EInputStatus): EInputStatus {
     if (error) return EInputStatus.error;
@@ -26,11 +27,7 @@ export function formatDateValue(date: Date): string {
 export function formatDateDisplay(value?: string): string {
     const date = parseDateValue(value);
     if (!date) return '';
-    return new Intl.DateTimeFormat('fr-FR', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-    }).format(date);
+    return formatGridDay(date, 'fr', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
 export function isSameDay(a: Date, b: Date): boolean {
@@ -45,20 +42,13 @@ export function isSameMonth(date: Date, month: Date): boolean {
     return date.getFullYear() === month.getFullYear() && date.getMonth() === month.getMonth();
 }
 
-const INTL_LOCALES: Record<string, string> = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-TN' };
-
-export function intlLocale(locale: string): string {
-    return INTL_LOCALES[locale] ?? INTL_LOCALES.fr;
-}
-
 /** Short weekday names, Monday first. */
 export function weekdayLabels(locale: string): string[] {
     // Arabic short names are whole words; the narrow form is the usual one letter.
     const narrow = locale === 'ar';
-    const format = new Intl.DateTimeFormat(intlLocale(locale), { weekday: narrow ? 'narrow' : 'short' });
     // 1 January 2024 was a Monday.
     return Array.from({ length: 7 }, (_, index) => {
-        const name = format.format(new Date(2024, 0, 1 + index));
+        const name = formatGridDay(new Date(2024, 0, 1 + index), locale, { weekday: narrow ? 'narrow' : 'short' });
         return narrow ? name : name.slice(0, 2);
     });
 }

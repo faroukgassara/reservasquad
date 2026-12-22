@@ -31,6 +31,7 @@ import {
     type IReportStatCard
 } from './ReportPanels';
 import ReportPeriodToolbar from './ReportPeriodToolbar';
+import { monthName } from '@/lib/format';
 
 const ReservationDailyMonthChart = dynamic(
     () => import('./ReservationDailyMonthChart'),
@@ -181,10 +182,7 @@ export default function ReservationReport({
 
     const monthOptions = Array.from({ length: 12 }, (_, i) => {
         const m = i + 1;
-        const label = new Date(2000, i, 1).toLocaleDateString(
-            locale === 'ar' ? 'ar-TN' : locale === 'en' ? 'en-US' : 'fr-FR',
-            { month: 'long' },
-        );
+        const label = monthName(m, locale);
         return {
             value: String(m),
             label: label.charAt(0).toUpperCase() + label.slice(1),

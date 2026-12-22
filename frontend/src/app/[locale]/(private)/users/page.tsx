@@ -20,7 +20,7 @@ import ConfirmationModal from '@/components/Modals/ConfirmationModal/Confirmatio
 import UserFormModal, { type UserFormValues } from '@/components/Modals/UserFormModal/UserFormModal';
 import Badge from '@/components/Primitives/Badge/Badge';
 import { ITableAction, ITableColumn } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
-import { formatDateTimeNumeric } from '@/lib/date-utils';
+import { formatDateTimeNumeric } from '@/lib/format';
 
 type ModalState =
     | { type: 'form'; user: UserRecord | null }

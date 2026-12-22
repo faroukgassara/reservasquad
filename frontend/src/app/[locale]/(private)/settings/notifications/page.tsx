@@ -41,7 +41,8 @@ import {
     type AnnouncementClient,
     type AnnouncementPage,
 } from '@/lib/announcement-api';
-import { formatDateTimeNumeric, toIsoDateKey } from '@/lib/date-utils';
+import { toIsoDateKey, addDays } from '@/lib/date-utils';
+import { formatDateTimeNumeric, fromTunisInput, tunisToday } from '@/lib/format';
 import { enablePush, getPushStatus, PushSetupError, type PushStatus } from '@/lib/push-notifications';
 import { Routes } from '@/lib/routes';
 
@@ -57,20 +58,12 @@ type ModalState = { type: 'send' } | { type: 'cancel'; item: Announcement } | nu
 
 /** Tomorrow 08:00, as the date picker's "YYYY-MM-DDTHH:mm". */
 function defaultScheduledFor(): string {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    return `${toIsoDateKey(tomorrow)}T08:00`;
+    return `${toIsoDateKey(addDays(tunisToday(), 1))}T08:00`;
 }
 
-/** "2026-12-03T08:00" → "03/12/2026 08:00", without any time-zone conversion. */
-function wallClockLabel(value: string): string {
-    const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})$/.exec(value);
-    return match ? `${match[3]}/${match[2]}/${match[1]} ${match[4]}` : value;
-}
-
-/** Rough check with the admin's clock (in Tunisia, the same as Tunis time); the server has the final say. */
+/** Rough check with the device's clock; the server has the final say. */
 function isWithinWindow(value: string): boolean {
-    const at = new Date(value).getTime();
+    const at = fromTunisInput(value).getTime();
     if (Number.isNaN(at)) return false;
     const ahead = at - Date.now();
     return ahead >= MIN_AHEAD_MS && ahead <= MAX_AHEAD_MS;
@@ -323,7 +316,7 @@ export default function AnnouncementsPage() {
                 title={later ? t('confirmScheduleTitle') : t('confirmTitle')}
                 description={
                     later
-                        ? t('confirmScheduleBody', { date: wallClockLabel(scheduledFor), count: reachClients })
+                        ? t('confirmScheduleBody', { date: formatDateTimeNumeric(scheduledFor), count: reachClients })
                         : t('confirmBody', { count: reachClients })
                 }
                 submitBtnText={later ? t('schedule') : t('send')}

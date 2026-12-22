@@ -251,7 +251,7 @@ async function main() {
                 const orderTotal = unitPrice * qty;
                 const orderCreatedAt = new Date(Date.UTC(yr, m - 1, sDay, 10 + oIdx * 2, 15, 0));
 
-                const order = await prisma.posOrder.create({
+                await prisma.posOrder.create({
                   data: {
                     sessionId: session.id,
                     cashierId: user ? user.id : null,

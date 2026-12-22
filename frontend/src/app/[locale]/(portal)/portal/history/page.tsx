@@ -45,7 +45,7 @@ export default function PortalHistoryPage() {
                     render: (_: unknown, row: PortalReservation) => (
                         <OrganismTable.Cell
                             mainText={formatPortalDate(row.startAt, locale)}
-                            supportingText={formatPortalTimeRange(row.startAt, row.endAt, locale)}
+                            supportingText={formatPortalTimeRange(row.startAt, row.endAt)}
                         />
                     ),
                 },

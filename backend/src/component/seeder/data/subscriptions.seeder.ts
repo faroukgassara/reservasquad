@@ -1,5 +1,4 @@
 import * as fs from 'fs';
-import * as path from 'path';
 import { randomUUID } from 'crypto';
 import { EDiscountType, ESubscriptionStatus, ESubscriptionUnit, PrismaClient } from 'src/generated/prisma/client';
 import { resolveCsvPath } from './resolveCsvPath';
@@ -78,8 +77,8 @@ function parseDates(desc: string | null): { startDate: string; endDate: string }
   if (!match) return null;
 
   function toDate(d: string, m: string, y: string): string {
-    let day = parseInt(d, 10);
-    let month = parseInt(m, 10);
+    const day = parseInt(d, 10);
+    const month = parseInt(m, 10);
     let year = parseInt(y, 10);
     if (year < 100) year += 2000;
     if (year === 203) year = 2026; // Fix legacy typo "DU 08/03/203 AU 14/03/2026"

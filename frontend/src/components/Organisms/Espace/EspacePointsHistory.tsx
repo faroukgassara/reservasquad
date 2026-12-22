@@ -10,7 +10,7 @@ import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { EButtonType, ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { fetchStudentPointsHistory, type StudentPointEvent } from '@/lib/student-api';
 import { useFormatPoints } from '@/components/Organisms/Espace/espacePoints';
-import { formatDateNumeric } from '@/lib/date-utils';
+import { formatDateNumeric } from '@/lib/format';
 
 const KNOWN_REASONS = ['POS_PURCHASE', 'REDEMPTION', 'ADJUSTMENT', 'REFERRAL', 'WHEEL_SPIN', 'WHEEL_PRIZE'] as const;
 type KnownReason = (typeof KNOWN_REASONS)[number];

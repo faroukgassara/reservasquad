@@ -12,7 +12,7 @@ import UnpaidStatCard from '@/components/Primitives/UnpaidStatCard/UnpaidStatCar
 import PortalReservationCard from '@/components/Organisms/Portal/PortalReservationCard';
 import { EButtonSize, EButtonType, ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { formatMoney } from '@/lib/daily-income-api';
-import { formatDateNumeric } from '@/lib/date-utils';
+import { formatDateNumeric } from '@/lib/format';
 import { fetchPortalMe } from '@/lib/portal-api';
 import { Routes } from '@/lib/routes';
 

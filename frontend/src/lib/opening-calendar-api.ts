@@ -149,8 +149,4 @@ export const monthRange = (month: Date) => ({
     to: keyFromDate(new Date(month.getFullYear(), month.getMonth() + 1, 0)),
 });
 
-/** Today in Tunis as "YYYY-MM-DD", whatever the device's time zone. */
-export const tunisTodayKey = () =>
-    new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Tunis', year: 'numeric', month: '2-digit', day: '2-digit' }).format(
-        new Date(),
-    );
+export { tunisTodayKey } from './format';

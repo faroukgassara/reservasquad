@@ -18,6 +18,7 @@ import {
   formatOrderNumber,
   formatSaleNumber,
   formatSubscriptionNumber,
+  passDebtLabel,
   POS_AUDIT,
   round3,
   sumBy,
@@ -28,7 +29,7 @@ import { formatAuditMoney } from 'src/common/utils/audit-format.util';
 import { StudentPointsService } from '../student/student-points.service';
 import { StudentPresenceService } from '../student/student-presence.service';
 import { syncRoomPayment } from '../reservation/room-order';
-import { linkAppRenewals } from './renewal-link';
+import { activatePasses, closeUnpaidPasses } from './pass-status';
 import { lockDocuments, lockPosOrder } from './row-locks';
 import { sumMoney } from 'src/common/utils/money';
 import { reduceDebts, refundPortion, reverseLinePayments, reverseUnlinkedPayments } from './refund-reversal';
@@ -801,11 +802,7 @@ export class PosOrderService {
             where: { id: invoice.subscriptionId },
             data: { amountPaid: { increment: paid } },
           });
-          const activated = await tx.subscription.updateMany({
-            where: { id: invoice.subscriptionId, status: 'DRAFT' },
-            data: { status: 'ACTIVE', activatedAt: new Date() },
-          });
-          if (activated.count > 0) presenceSubscriptionIds.push(invoice.subscriptionId);
+          presenceSubscriptionIds.push(...(await activatePasses(tx, [invoice.subscriptionId])));
         }
       }
 
@@ -828,12 +825,9 @@ export class PosOrderService {
         const rest = creditRestBySubscription.get(subscriptionId) ?? 0;
         await tx.subscription.update({
           where: { id: subscriptionId },
-          data: {
-            amountPaid: { increment: round3(amount + rest) },
-            ...(subscription.status === 'DRAFT' && { status: 'ACTIVE', activatedAt: new Date() }),
-          },
+          data: { amountPaid: { increment: round3(amount + rest) } },
         });
-        if (subscription.status === 'DRAFT') presenceSubscriptionIds.push(subscriptionId);
+        presenceSubscriptionIds.push(...(await activatePasses(tx, [subscriptionId])));
         const lineId = await payDocumentLines('subscriptionId', subscriptionId, rest);
         await creditRest(
           formatSubscriptionNumber(subscription.number),
@@ -851,7 +845,6 @@ export class PosOrderService {
       });
 
       await syncRoomPayment(tx, dto.lines);
-      await linkAppRenewals(tx, presenceSubscriptionIds);
       await recordSaleResult(tx, request, { orderId: created.id, orderNumber: created.number });
 
       return { created, presenceSubscriptionIds, pointsAward };
@@ -995,12 +988,9 @@ export class PosOrderService {
           take(subscription.id, subscription.total, subscription.amountPaid, amount, 'subscription');
           await tx.subscription.update({
             where: { id: subscription.id },
-            data: {
-              amountPaid: { increment: amount },
-              ...(subscription.status === 'DRAFT' && { status: 'ACTIVE', activatedAt: new Date() }),
-            },
+            data: { amountPaid: { increment: amount } },
           });
-          if (subscription.status === 'DRAFT') presenceSubscriptionIds.push(subscription.id);
+          presenceSubscriptionIds.push(...(await activatePasses(tx, [subscription.id])));
           await payLinkedInvoice({ subscriptionId: subscription.id }, amount);
           credits.push(
             await tx.credit.create({
@@ -1008,7 +998,7 @@ export class PosOrderService {
                 clientId: client.id,
                 date: today,
                 amount: amount.toFixed(3),
-                description: `Abonnement ${formatSubscriptionNumber(subscription.number)} - ${subscription.productName}`,
+                description: passDebtLabel(subscription.number, subscription.productName),
                 pointsShare: productShare(subscription.product),
               },
               select: { id: true, amount: true },
@@ -1134,12 +1124,7 @@ export class PosOrderService {
               where: { id: invoice.subscriptionId },
               data: { amountPaid: { increment: amount } },
             });
-            // Only a draft becomes active; a cancelled subscription stays cancelled.
-            const activated = await tx.subscription.updateMany({
-              where: { id: invoice.subscriptionId, status: 'DRAFT' },
-              data: { status: 'ACTIVE', activatedAt: new Date() },
-            });
-            if (activated.count > 0) presenceSubscriptionIds.push(invoice.subscriptionId);
+            presenceSubscriptionIds.push(...(await activatePasses(tx, [invoice.subscriptionId])));
           }
           credits.push(
             await tx.credit.create({
@@ -1197,7 +1182,6 @@ export class PosOrderService {
       }
 
       await syncRoomPayment(tx, dto.lines);
-      await linkAppRenewals(tx, presenceSubscriptionIds);
       await recordSaleResult(tx, request, {
         onCredit: true,
         clientId: client.id,
@@ -1369,9 +1353,11 @@ export class PosOrderService {
               where: { id: invoice.subscriptionId },
               data: { amountPaid: { decrement: settled } },
             });
+            await closeUnpaidPasses(tx, [invoice.subscriptionId]);
           }
         }
       }
+      await closeUnpaidPasses(tx, refundLines.map((line) => line.subscriptionId));
       await reduceDebts(tx, debtReductions);
       await syncRoomPayment(tx, refundLines);
       // Same transaction as the refund: the points the refunded part earned are taken back.

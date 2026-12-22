@@ -112,7 +112,7 @@ export default function EspaceStories({ firstName, lastName, imageUrl }: Readonl
     const label = 'mt-1 block w-full truncate text-center text-xs text-gray-700';
 
     return (
-        <section aria-label={t('title')} className="mt-4">
+        <section aria-label={t('title')}>
             <div className="flex min-h-11 items-center justify-between gap-3">
                 <h2 className="text-base font-semibold text-gray-900">{t('title')}</h2>
                 <Link

@@ -26,7 +26,7 @@ export class UserService {
     this.config = this.configService.get<IEnv>('env');
   }
 
-  async createUser(user: CreateUserDto, inviterName = 'Biblio Squad'): Promise<User> {
+  async createUser(user: CreateUserDto, _inviterName = 'Biblio Squad'): Promise<User> {
     if (user.role === ERole.PROFESSOR) {
       throw new BadRequestException('Professor accounts are created by inviting a professor to the portal');
     }

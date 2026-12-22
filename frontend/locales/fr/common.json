@@ -701,6 +701,13 @@
     }
   },
   "launcher": {
+    "system": {
+      "title": "À corriger sur le serveur",
+      "jobsOff": "Les tâches automatiques sont arrêtées : aucun rappel ni message programmé n’est envoyé. Ajoutez SCHEDULED_JOBS=on dans backend/.env, puis redémarrez.",
+      "backupOff": "Aucune sauvegarde n’est configurée. Ajoutez BACKUP_DIR (un dossier hors du projet) dans backend/.env, puis redémarrez.",
+      "backupLate": "Aucune sauvegarde n’a encore réussi. Vérifiez BACKUP_DIR et pg_dump sur le serveur.",
+      "backupLateSince": "Dernière sauvegarde réussie : {date}. Les suivantes ont échoué ou n’ont pas été lancées."
+    },
     "greeting": "Bonjour {name}",
     "greetingFallback": "Bonjour",
     "subtitle": "Que voulez-vous gérer aujourd'hui ?",
@@ -1352,7 +1359,9 @@
       "paymentExceeds": "Le paiement dépasse le reste à payer",
       "paymentRecorded": "Paiement enregistré",
       "note": "Note",
-      "deleteCreditConfirm": "Supprimer ce crédit et ses paiements ?",
+      "deleteCreditConfirm": "Supprimer ce crédit et ses paiements ? S’il vient d’un abonnement, d’une commande ou d’une facture, la somme redevient à encaisser, et un abonnement sans autre paiement n’est plus actif.",
+      "debtRepaid": "Une partie de ce crédit a déjà été remboursée : annulez d’abord ce paiement.",
+      "debtFromSale": "Ce crédit est le reste d’une vente payée en partie à la caisse : remboursez cette vente depuis la caisse.",
       "deletePaymentConfirm": "Supprimer ce paiement ?",
       "emptyCredits": "Aucun crédit pour ce client",
       "emptyPayments": "Aucun paiement pour le moment",
@@ -1879,6 +1888,8 @@
       "modeQuantity": "Qté",
       "modeDiscount": "% Rem.",
       "modePrice": "Prix",
+      "payBlockedQuantity": "Un article est à la quantité 0 : corrigez-la ou retirez l’article.",
+      "payBlockedTotal": "Le total est négatif : ajoutez un article ou corrigez les quantités.",
       "emptyOrder": "Commencez à ajouter des produits",
       "lineDetail": "{quantity} x {price}",
       "lineDiscount": "Avec une remise de {value} %",
@@ -2456,7 +2467,7 @@
       "renewed": "Renouvellement créé",
       "cancel": "Annuler l'abonnement",
       "cancelled": "Abonnement annulé",
-      "cancelConfirm": "Annuler cet abonnement ? Les factures brouillon liées seront annulées.",
+      "cancelConfirm": "Annuler cet abonnement ? Les factures brouillon liées seront annulées. S’il a été mis sur le compte client, sa dette sera retirée.",
       "deleteConfirm": "Supprimer cet abonnement ?",
       "renewalStat": "Renouvellement",
       "renewedFromStat": "Renouvelé depuis",

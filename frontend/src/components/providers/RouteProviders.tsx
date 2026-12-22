@@ -16,6 +16,7 @@ import AuthSessionListener from '@/components/providers/AuthSessionListener';
 import PwaInit from '@/components/providers/PwaInit';
 import WithChildren from '@/types/WithChildren';
 import 'react-toastify/dist/ReactToastify.css';
+import { TIME_ZONE } from '@/lib/format';
 
 // The theme script only has to run from the server HTML; on the client React 19 warns about any executable <script>.
 const themeScriptProps = typeof window === 'undefined' ? undefined : ({ type: 'application/json', suppressHydrationWarning: true } as const);
@@ -28,7 +29,7 @@ interface RouteProvidersProps extends WithChildren {
 
 export default function RouteProviders({ children, session, locale, messages }: Readonly<RouteProvidersProps>) {
     return (
-        <NextIntlClientProvider locale={locale} messages={messages} timeZone='Europe/Paris'>
+        <NextIntlClientProvider locale={locale} messages={messages} timeZone={TIME_ZONE}>
             <ThemeProvider
                 attribute='class'
                 defaultTheme='system'

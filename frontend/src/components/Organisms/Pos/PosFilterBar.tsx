@@ -6,6 +6,7 @@ import Button from '@/components/Primitives/Button/Button';
 import DatePickerField from '@/components/Primitives/DatePicker/DatePickerField';
 import Div from '@/components/Primitives/Div/Div';
 import { EButtonSize, EButtonType } from '@/Enum/Enum';
+import { tunisDayStart } from '@/lib/format';
 
 export interface PosDateRange {
     /** "YYYY-MM-DD", empty when open on that side. Both ends are included. */
@@ -27,11 +28,11 @@ export function dateRangeParams({ from, to }: PosDateRange) {
     return { from: from || undefined, to: to ? nextDay(to) : undefined };
 }
 
-/** For timestamps: whole days of this device's time zone. */
+/** For timestamps: whole days in Tunis. */
 export function timeRangeParams({ from, to }: PosDateRange) {
     return {
-        from: from ? new Date(`${from}T00:00:00`).toISOString() : undefined,
-        to: to ? new Date(`${nextDay(to)}T00:00:00`).toISOString() : undefined,
+        from: from ? tunisDayStart(from).toISOString() : undefined,
+        to: to ? tunisDayStart(nextDay(to)).toISOString() : undefined,
     };
 }
 

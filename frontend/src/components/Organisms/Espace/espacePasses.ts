@@ -16,11 +16,6 @@ export function morningPassError(message: string): 'jourEnded' | 'jourNotOpen' |
     return null;
 }
 
-const tunisClock = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Africa/Tunis', hour: '2-digit', minute: '2-digit' });
-
-/** Tunis time of day, whatever the phone's own time zone. */
-export const passClosingTime = (closesAt: string) => tunisClock.format(new Date(closesAt));
-
 /** Asks the server again when a pass reaches its closing time, so an open screen does not keep it alive. */
 export function usePassClosing(closesAt: string | null | undefined, refresh: () => void) {
     const latest = useRef<() => void>(refresh) as { current: () => void };

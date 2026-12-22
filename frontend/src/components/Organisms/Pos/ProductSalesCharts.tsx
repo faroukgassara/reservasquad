@@ -21,6 +21,7 @@ import { formatMoney } from '@/lib/daily-income-api';
 import colors from '@/theme/colors';
 import { useTrendLabel } from '@/hooks/useTrendLabel';
 import type { MonthlySalesTrendItem } from '@/lib/analytics-api';
+import { formatDate } from '@/lib/format';
 
 const LIGHT_CHART_COLORS = {
     grid: colors.gray[100],
@@ -48,7 +49,7 @@ function useChartColors() {
 }
 
 const formatSessionTime = (iso: string) =>
-    new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    formatDate(iso, 'fr', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 function AnalyticsChartTooltip({
     active,

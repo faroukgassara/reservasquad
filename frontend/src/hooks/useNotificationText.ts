@@ -8,7 +8,7 @@ import {
     type FeedbackCategory,
     type FeedbackLocation,
 } from '@/lib/feedback-api';
-import { formatMoney } from '@/lib/money';
+import { formatMoney } from '@/lib/format';
 import type { AppNotification } from '@/lib/notification-api';
 import { formatPortalDate, formatPortalTimeRange } from '@/lib/portal-api';
 import { formatSaleNumber, formatSubscriptionNumber } from '@/lib/pos-api';
@@ -28,7 +28,7 @@ export function useNotificationText() {
                     body: t('professorBookedBody', {
                         room: data.roomName ?? '',
                         date: formatPortalDate(data.startAt, locale),
-                        time: formatPortalTimeRange(data.startAt, data.endAt, locale),
+                        time: formatPortalTimeRange(data.startAt, data.endAt),
                     }),
                 };
             }
@@ -36,7 +36,7 @@ export function useNotificationText() {
                 const when = {
                     room: data.roomName ?? '',
                     date: formatPortalDate(data.startAt, locale),
-                    time: formatPortalTimeRange(data.startAt, data.endAt, locale),
+                    time: formatPortalTimeRange(data.startAt, data.endAt),
                 };
                 return data.cancelled
                     ? {

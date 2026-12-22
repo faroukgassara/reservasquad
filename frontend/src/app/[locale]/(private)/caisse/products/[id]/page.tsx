@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
 import OrganismPosProductForm, { type PosProductFormValues } from '@/components/Organisms/Pos/OrganismPosProductForm';
 import ConfirmationModal from '@/components/Modals/ConfirmationModal/ConfirmationModal';
+import BackButton from '@/components/Primitives/BackButton/BackButton';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
 import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
@@ -122,16 +123,7 @@ export default function PosProductPage() {
     });
 
     const backButton = (
-        <Button
-            id="pos-product-back"
-            type={EButtonType.tertiary}
-            size={EButtonSize.medium}
-            iconPosition="only"
-            icon={{ name: IconComponentsEnum.arrowLeft, size: ESize.md, color: 'text-primary-600' }}
-            onClick={leave}
-            aria-label={tCommon('back')}
-            className="mt-0.5 shrink-0 border-none bg-gray-100 hover:bg-gray-100 hover:opacity-70"
-        />
+        <BackButton id="pos-product-back" onClick={leave} />
     );
 
     const deleteButton =

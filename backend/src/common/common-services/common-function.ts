@@ -107,7 +107,7 @@ export class CommonFunctionService {
             return this.jwtService.verify(token, {
                 secret: this.config.JWT_RESET_SECRET,
             });
-        } catch (_) {
+        } catch {
             return null;
         }
     }

@@ -25,6 +25,7 @@ import {
 } from '@/lib/opening-calendar-api';
 import { useNoticeText } from './EspaceOpeningHoursCard';
 import { useOpeningHoursFormat } from './espaceOpeningHours';
+import { formatMonthLabel } from '@/lib/format';
 
 /** Students may look from the current month up to this many months ahead. */
 const MONTHS_AHEAD = 3;
@@ -90,7 +91,7 @@ export function EspaceOpeningHoursInfoView({
 
     const byKey = useMemo(() => new Map(view.days.map((day) => [day.date, day])), [view.days]);
     const scheduleOf = useMemo(() => new Map(view.schedules.map((s) => [s.id, s])), [view.schedules]);
-    const monthLabel = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(month);
+    const monthLabel = formatMonthLabel(month, locale);
     // The tapped day, else today when it is in the shown month, else the 1st.
     const selectedKey = picked && byKey.has(picked) ? picked : byKey.has(todayKey) ? todayKey : (view.days[0]?.date ?? null);
     const selected = selectedKey ? byKey.get(selectedKey) : undefined;

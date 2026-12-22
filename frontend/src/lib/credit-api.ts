@@ -80,6 +80,8 @@ export interface PaginatedCreditClients {
 
 export const CREDIT_ERROR_PAYMENT_EXCEEDS = 'Payment exceeds the remaining amount';
 export const CREDIT_ERROR_REGISTER_PAYMENT = 'Register payments must be refunded from the register';
+export const CREDIT_ERROR_DEBT_REPAID = 'Part of this debt was repaid: undo that repayment first';
+export const CREDIT_ERROR_DEBT_FROM_SALE = 'This debt is the rest of a till sale: refund that sale instead';
 
 export function todayDateInputValue(): string {
     const now = new Date();

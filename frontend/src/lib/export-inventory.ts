@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
 import { getMediaUrl } from '@/lib/media-url';
 import { toAmount, type PosProduct } from '@/lib/pos-api';
+import { formatDateTimeNumeric, tunisTodayKey } from '@/lib/format';
 
 export interface InventoryExportLabels {
     title: string;
@@ -59,15 +60,11 @@ const ROWS_PER_PAGE = 12;
 const CARDS_PER_PAGE = COLS * ROWS_PER_PAGE; // 36 cards per page
 
 function nowFormatted(): string {
-    const d = new Date();
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    return formatDateTimeNumeric(new Date());
 }
 
 function dateFileStamp(): string {
-    const d = new Date();
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    return tunisTodayKey();
 }
 
 /**

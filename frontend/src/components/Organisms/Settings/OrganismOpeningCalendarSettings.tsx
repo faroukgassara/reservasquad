@@ -32,6 +32,7 @@ import {
 } from '@/lib/opening-calendar-api';
 import OpeningApplyPanel, { type DateSelection } from './OpeningApplyPanel';
 import OpeningScheduleEditor, { cloneWeek, scheduleProblem, useWeekdayName, type ScheduleDraft } from './OpeningScheduleEditor';
+import { formatMonthLabel } from '@/lib/format';
 
 type DirtyReport = (dirty: boolean) => void;
 type MonthStep = -1 | 1 | 'today';
@@ -116,7 +117,7 @@ export function OpeningCalendarSettingsView({
     const fallback = schedules.find((s) => s.isDefault) ?? schedules[0];
     const scheduleOf = useMemo(() => new Map(schedules.map((s) => [s.id, s])), [schedules]);
     const rowOf = useMemo(() => new Map(days.map((row) => [row.date, row])), [days]);
-    const monthLabel = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(month);
+    const monthLabel = formatMonthLabel(month, locale);
 
     const fail = (error: unknown) =>
         openToast(tCommon('error'), error instanceof Error && error.message ? error.message : tCommon('error'), { type: EToastType.ERROR });

@@ -95,8 +95,11 @@ export function useHidScanner(
     const lastKeyAtRef = useRef(0);
     const onScanRef = useRef(onScan);
     const onIgnoredRef = useRef(onIgnoredScan);
-    onScanRef.current = onScan;
-    onIgnoredRef.current = onIgnoredScan;
+    // The latest callbacks, without listening again at every render.
+    useEffect(() => {
+        onScanRef.current = onScan;
+        onIgnoredRef.current = onIgnoredScan;
+    });
 
     useEffect(() => {
         if (!enabled) return;

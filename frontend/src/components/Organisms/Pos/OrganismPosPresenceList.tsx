@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 import OrganismTable from '@/components/Organisms/OrganismTable/OrganismTable';
 import PosPhotoCell from '@/components/Organisms/Pos/PosPhotoCell';
@@ -15,6 +15,7 @@ import { EBadgeSize, EBadgeType, EVariantLabel, IconComponentsEnum } from '@/Enu
 import type { ELabelColor } from '@/theme/labelColors';
 import { ITableColumn } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
 import { fetchPresenceToday, type PresenceEntry, type PresenceKind } from '@/lib/pos-api';
+import { formatTime } from '@/lib/format';
 
 export const PRESENCE_TODAY_QUERY_KEY = ['pos-presence-today'] as const;
 
@@ -31,17 +32,9 @@ type KindFilter = 'ALL' | PresenceKind;
 /** Long names and pass titles wrap instead of widening the table into a sideways scroll. */
 const WRAP_CELL = '[&_*]:whitespace-normal!';
 
-function formatTime(value: string, locale: string): string {
-    return new Date(value).toLocaleTimeString(locale === 'ar' ? 'ar-u-nu-latn' : locale, {
-        hour: '2-digit',
-        minute: '2-digit',
-    });
-}
-
 export default function OrganismPosPresenceList() {
     const t = useTranslations('pos.presence');
     const tCommon = useTranslations('common');
-    const locale = useLocale();
     const [tab, setTab] = useState<PresenceTab>('present');
     const [kind, setKind] = useState<KindFilter>('ALL');
 
@@ -152,12 +145,12 @@ export default function OrganismPosPresenceList() {
                     sortable: true,
                     mobile: 'primary',
                     render: (_: unknown, row: PresenceEntry) => (
-                        <OrganismTable.Cell mainText={formatTime(row.arrivedAt, locale)} />
+                        <OrganismTable.Cell mainText={formatTime(row.arrivedAt)} />
                     ),
                 },
             },
         ],
-        [locale, t, tCommon],
+        [t, tCommon],
     );
 
     const emptyMessage = tab === 'halfDay' ? t('emptyHalfDay') : tab === 'expected' ? t('emptyExpected') : t('empty');
@@ -245,7 +238,7 @@ export default function OrganismPosPresenceList() {
                 {/* The list refreshes by itself: show it, so nobody wonders whether it is current. */}
                 <Label variant={EVariantLabel.caption} color="text-gray-500" className="tabular-nums">
                     {data?.afterHalfDay ? `${t('afterCutoff')} · ` : ''}
-                    {dataUpdatedAt ? t('updatedAt', { time: formatTime(new Date(dataUpdatedAt).toISOString(), locale) }) : ''}
+                    {dataUpdatedAt ? t('updatedAt', { time: formatTime(dataUpdatedAt) }) : ''}
                 </Label>
             </Div>
             <OrganismTable<PresenceEntry>

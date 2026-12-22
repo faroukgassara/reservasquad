@@ -701,6 +701,13 @@
     }
   },
   "launcher": {
+    "system": {
+      "title": "To fix on the server",
+      "jobsOff": "Automatic jobs are off: no reminder or scheduled message is sent. Add SCHEDULED_JOBS=on to backend/.env, then restart.",
+      "backupOff": "No backup is set up. Add BACKUP_DIR (a folder outside the project) to backend/.env, then restart.",
+      "backupLate": "No backup has succeeded yet. Check BACKUP_DIR and pg_dump on the server.",
+      "backupLateSince": "Last successful backup: {date}. The next ones failed or did not run."
+    },
     "greeting": "Hello {name}",
     "greetingFallback": "Hello",
     "subtitle": "What would you like to manage today?",
@@ -1352,7 +1359,9 @@
       "paymentExceeds": "The payment is higher than the remaining amount",
       "paymentRecorded": "Payment recorded",
       "note": "Note",
-      "deleteCreditConfirm": "Delete this credit and its payments?",
+      "deleteCreditConfirm": "Delete this credit and its payments? If it comes from a subscription, an order or an invoice, the amount is due again, and a subscription with no other payment is no longer active.",
+      "debtRepaid": "Part of this credit was already repaid: undo that payment first.",
+      "debtFromSale": "This credit is the rest of a sale partly paid at the register: refund that sale from the register.",
       "deletePaymentConfirm": "Delete this payment?",
       "emptyCredits": "No credits for this client",
       "emptyPayments": "No payments yet",
@@ -1879,6 +1888,8 @@
       "modeQuantity": "Qty",
       "modeDiscount": "% Disc",
       "modePrice": "Price",
+      "payBlockedQuantity": "An item has quantity 0: change it or remove the item.",
+      "payBlockedTotal": "The total is negative: add an item or correct the quantities.",
       "emptyOrder": "Start adding products",
       "lineDetail": "{quantity} x {price}",
       "lineDiscount": "With a {value}% discount",
@@ -2456,7 +2467,7 @@
       "renewed": "Renewal created",
       "cancel": "Cancel subscription",
       "cancelled": "Subscription cancelled",
-      "cancelConfirm": "Cancel this subscription? Its draft invoices will be cancelled.",
+      "cancelConfirm": "Cancel this subscription? Its draft invoices will be cancelled. If it was put on the client account, its debt is removed.",
       "deleteConfirm": "Delete this subscription?",
       "renewalStat": "Renewal",
       "renewedFromStat": "Renewed from",

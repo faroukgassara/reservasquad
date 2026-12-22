@@ -28,6 +28,7 @@ npm run dev      # http://localhost:3000
 npm run build
 npm run start    # production (after build)
 npm run lint
+npm test
 ```
 
 ## Structure (high level)

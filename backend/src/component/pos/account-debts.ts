@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from 'src/generated/prisma/client';
-import { invoiceDebtLabel, orderDebtLabel } from './pos.utils';
+import { invoiceDebtLabel, orderDebtLabel, passDebtLabel } from './pos.utils';
 import { lockDocuments } from './row-locks';
 
 /**
@@ -25,14 +25,31 @@ export function accountDebtsWhere(order: OrderOnAccount): Prisma.CreditWhereInpu
   };
 }
 
+/** The same, for a pass: its debts also carry the product's name after the number. */
+export function passDebtsWhere(pass: OrderOnAccount): Prisma.CreditWhereInput {
+  return {
+    clientId: pass.clientId,
+    OR: [
+      { description: { startsWith: passDebtLabel(pass.number, '') } },
+      { description: { in: (pass.invoices ?? []).map((invoice) => invoiceDebtLabel(invoice as never)) } },
+    ],
+    deletedAt: null,
+    accountCharges: { none: {} },
+  };
+}
+
 export interface RemovedDebt {
   id: string;
   amount: number;
 }
 
 /** Takes the debts off the account, unless some of it was repaid (`what` names it in that message). */
-export async function takeOffAccount(tx: Prisma.TransactionClient, order: OrderOnAccount, what: string): Promise<RemovedDebt[]> {
-  const where = accountDebtsWhere(order);
+export async function takeOffAccount(
+  tx: Prisma.TransactionClient,
+  order: OrderOnAccount,
+  what: string,
+  where: Prisma.CreditWhereInput = accountDebtsWhere(order),
+): Promise<RemovedDebt[]> {
   const found = await tx.credit.findMany({ where, select: { id: true } });
   if (found.length === 0) return [];
   // Read again once locked: a repayment may have been under way.

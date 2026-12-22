@@ -23,7 +23,7 @@ import {
 import { useToast } from '@/contexts/ToastContext';
 import { EButtonSize, EButtonType, ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { getMediaUrl } from '@/lib/media-url';
-import { formatMoney } from '@/lib/money';
+import { formatMoney } from '@/lib/format';
 import { claimStudentPresenceReward, fetchStudentPresence, type PresenceRewardTierView } from '@/lib/student-api';
 import type { ELabelColor } from '@/theme/labelColors';
 

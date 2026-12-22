@@ -77,8 +77,6 @@ async function lockedOrder(tx: Tx, saleOrderId: string) {
   return order && { ...order, live: order.invoices.filter((row) => row.status !== 'CANCELLED' && !row.deletedAt) };
 }
 
-type LockedOrder = NonNullable<Awaited<ReturnType<typeof lockedOrder>>>;
-
 /** After a payment or refund: the bookings behind these sale lines are paid, or not any more. */
 export async function syncRoomPayment(
   tx: Tx,

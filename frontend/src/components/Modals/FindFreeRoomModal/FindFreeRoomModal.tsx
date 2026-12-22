@@ -16,7 +16,7 @@ import {
     formatMoney,
     type AvailabilityRoom,
 } from '@/lib/reservation-api';
-import { formatDateTimeNumeric } from '@/lib/date-utils';
+import { formatDateTimeNumeric, toTunisInput, fromTunisInput } from '@/lib/format';
 
 export type FindFreeRoomSelection = {
     roomId: string;
@@ -31,25 +31,17 @@ interface FindFreeRoomModalProps {
     defaultEndAt?: string;
 }
 
-function pad(n: number): string {
-    return String(n).padStart(2, '0');
-}
-
-function toLocalInputValue(date: Date): string {
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
 function defaultRange(): { startAt: string; endAt: string } {
     const start = new Date();
     start.setMinutes(0, 0, 0);
     start.setHours(start.getHours() + 1);
     const end = new Date(start);
     end.setHours(end.getHours() + 1);
-    return { startAt: toLocalInputValue(start), endAt: toLocalInputValue(end) };
+    return { startAt: toTunisInput(start), endAt: toTunisInput(end) };
 }
 
 function localInputToIso(value: string): string {
-    const date = new Date(value);
+    const date = fromTunisInput(value);
     if (Number.isNaN(date.getTime())) {
         throw new TypeError('Invalid date');
     }
@@ -143,8 +135,8 @@ export default function FindFreeRoomModal({
     // Searching starts on demand (or at once with a prefilled range); the results then follow the fields.
     const [searched, setSearched] = useState(Boolean(defaultStartAt && defaultEndAt));
 
-    const start = new Date(startAt);
-    const end = new Date(endAt);
+    const start = fromTunisInput(startAt);
+    const end = fromTunisInput(endAt);
     const isComplete = !Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime());
     const isValidRange = isComplete && end > start;
 
@@ -170,9 +162,9 @@ export default function FindFreeRoomModal({
 
     /** Moving the start keeps the length of the slot. */
     const changeStart = (value: string) => {
-        const nextStart = new Date(value);
+        const nextStart = fromTunisInput(value);
         if (isValidRange && !Number.isNaN(nextStart.getTime())) {
-            setEndAt(toLocalInputValue(new Date(nextStart.getTime() + (end.getTime() - start.getTime()))));
+            setEndAt(toTunisInput(new Date(nextStart.getTime() + (end.getTime() - start.getTime()))));
         }
         setStartAt(value);
     };

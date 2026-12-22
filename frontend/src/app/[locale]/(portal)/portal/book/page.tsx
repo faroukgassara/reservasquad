@@ -31,20 +31,8 @@ import {
     EVariantLabel,
     IconComponentsEnum,
 } from '@/Enum/Enum';
-import {
-    addDays,
-    addMonths,
-    endOfDay,
-    formatDayLabel,
-    formatDayMonth,
-    formatMonthLabel,
-    formatTime,
-    formatWeekdayShort,
-    isSameDay,
-    startOfDay,
-    startOfWeek,
-    toIsoDateKey,
-} from '@/lib/date-utils';
+import { addDays, addMonths, endOfDay, isSameDay, startOfDay, startOfWeek, toIsoDateKey } from '@/lib/date-utils';
+import { formatDayLabel, formatDayMonth, formatMonthLabel, formatTime, formatWeekdayShort, toTunisClock, tunisToday, tunisDayStart, tunisDayEnd } from '@/lib/format';
 import { bookPortalReservation, fetchPortalSchedule, PortalApiError, toDateInput } from '@/lib/portal-api';
 
 type CalendarView = 'day' | 'week' | 'month';
@@ -65,7 +53,7 @@ const pad = (value: number) => String(value).padStart(2, '0');
 
 /** Next full hour when booking for today (from 08:00), otherwise 09:00–10:00. */
 function defaultTimes(day: Date): { start: string; end: string } {
-    const now = new Date();
+    const now = toTunisClock(new Date());
     let hour = isSameDay(day, now) ? Math.max(8, now.getHours() + 1) : 9;
     if (hour > 22) hour = 22;
     return { start: `${pad(hour)}:00`, end: `${pad(hour + 1)}:00` };
@@ -82,12 +70,12 @@ export default function PortalBookPage() {
     const [chosenView, setView] = useState<CalendarView | null>(null);
     const isPhone = useMediaQuery('(max-width: 639px)');
     const view: CalendarView = chosenView ?? (isPhone ? 'day' : 'week');
-    const [anchor, setAnchor] = useState(() => startOfDay(new Date()));
+    const [anchor, setAnchor] = useState(() => tunisToday());
     const [roomFilter, setRoomFilter] = useState('');
     const [isDatePickerOpen, setDatePickerOpen] = useState(false);
     const [bookingDay, setBookingDay] = useState<Date | null>(null);
     const { openModal, closeModal, modalPortal } = useModal({ closeCallBack: () => setBookingDay(null) });
-    const today = startOfDay(new Date());
+    const today = tunisToday();
 
     const range = useMemo(() => {
         if (view === 'day') {
@@ -110,8 +98,8 @@ export default function PortalBookPage() {
     }, [anchor, view]);
 
     const { data, isLoading, isPlaceholderData, fetchStatus, isError, refetch } = useQuery({
-        queryKey: ['portal-schedule', range.from.toISOString(), range.to.toISOString()],
-        queryFn: () => fetchPortalSchedule(range.from.toISOString(), range.to.toISOString()),
+        queryKey: ['portal-schedule', tunisDayStart(range.from).toISOString(), tunisDayEnd(range.to).toISOString()],
+        queryFn: () => fetchPortalSchedule(tunisDayStart(range.from).toISOString(), tunisDayEnd(range.to).toISOString()),
         placeholderData: keepPreviousData,
     });
 
@@ -123,7 +111,7 @@ export default function PortalBookPage() {
         for (const room of rooms) {
             if (roomFilter && room.id !== roomFilter) continue;
             for (const slot of room.busy) {
-                const list = map.get(new Date(slot.startAt).toDateString());
+                const list = map.get(toTunisClock(slot.startAt).toDateString());
                 list?.push({
                     key: slot.id ?? `${room.id}-${slot.startAt}`,
                     roomId: room.id,
@@ -222,7 +210,6 @@ export default function PortalBookPage() {
                         paidLabel={tPortal('status.paid')}
                         unpaidLabel={tPortal('status.unpaid')}
                         busyLabel={t('legendBusy')}
-                        locale={locale}
                     />
                 ))}
             </Div>
@@ -276,7 +263,7 @@ export default function PortalBookPage() {
                                 type={EButtonType.tertiary}
                                 size={EButtonSize.small}
                                 text={t('today')}
-                                onClick={() => setAnchor(startOfDay(new Date()))}
+                                onClick={() => setAnchor(tunisToday())}
                             />
                             <Button
                                 id="portal-cal-next"
@@ -480,7 +467,7 @@ export default function PortalBookPage() {
                                             color={event.mine ? 'text-gray-800' : 'text-gray-500'}
                                             className="block truncate"
                                         >
-                                            {`${formatTime(event.startAt, locale)} ${event.roomName}`}
+                                            {`${formatTime(event.startAt)} ${event.roomName}`}
                                         </Label>
                                     </Div>
                                 )}

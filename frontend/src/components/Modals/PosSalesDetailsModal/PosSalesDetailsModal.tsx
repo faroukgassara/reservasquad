@@ -13,20 +13,11 @@ import { useToast } from '@/contexts/ToastContext';
 import { usePosPdfLabels } from '@/hooks/usePosPdfLabels';
 import { fetchSalesDetails } from '@/lib/pos-api';
 import { EButtonSize, EButtonType, ESize, EToastType, IconComponentsEnum } from '@/Enum/Enum';
+import { toTunisInput, fromTunisInput, tunisDayStart, tunisTodayKey } from '@/lib/format';
 
 interface PosSalesDetailsModalProps {
     /** Pre-fills the period with this session; the report then covers exactly its orders. */
     session?: { id: string; openedAt: string; closedAt: string | null };
-}
-
-function toLocalInput(date: Date): string {
-    const pad = (value: number) => String(value).padStart(2, '0');
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-function startOfToday(): Date {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
 export default function PosSalesDetailsModal({ session }: Readonly<PosSalesDetailsModalProps>) {
@@ -37,8 +28,8 @@ export default function PosSalesDetailsModal({ session }: Readonly<PosSalesDetai
     const pdfLabels = usePosPdfLabels();
 
     const [{ defaultFrom, defaultTo }] = useState(() => ({
-        defaultFrom: toLocalInput(session ? new Date(session.openedAt) : startOfToday()),
-        defaultTo: toLocalInput(session?.closedAt ? new Date(session.closedAt) : new Date()),
+        defaultFrom: toTunisInput(session ? session.openedAt : tunisDayStart(tunisTodayKey())),
+        defaultTo: toTunisInput(session?.closedAt ?? new Date()),
     }));
 
     const printMutation = useMutation({
@@ -47,7 +38,7 @@ export default function PosSalesDetailsModal({ session }: Readonly<PosSalesDetai
             const report = await fetchSalesDetails(
                 bySession
                     ? { sessionId: session.id }
-                    : { from: new Date(from).toISOString(), to: new Date(to).toISOString() },
+                    : { from: fromTunisInput(from).toISOString(), to: fromTunisInput(to).toISOString() },
             );
             const { printSalesDetailsPdf } = await import('@/lib/pos-documents-pdf');
             await printSalesDetailsPdf(report, pdfLabels);

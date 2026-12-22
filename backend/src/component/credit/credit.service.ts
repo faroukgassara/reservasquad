@@ -19,6 +19,7 @@ import { formatAuditDate, formatAuditMoney } from 'src/common/utils/audit-format
 import { IEnv } from 'src/common/env/env';
 import { randomUUID } from 'node:crypto';
 import { lockDocuments } from '../pos/row-locks';
+import { undoAccountSale } from '../pos/undo-account-sale';
 
 const ENTITY_TYPE = 'CREDIT';
 const CREDIT_ERROR_REGISTER_PAYMENT = 'Register payments must be refunded from the register';
@@ -187,7 +188,7 @@ export class CreditService {
   }
 
   async restoreClient(id: string, actorId?: string) {
-    const existing = await this.getDeletedClientById(id);
+    await this.getDeletedClientById(id);
     const restored = await this.prismaService.creditClient.update({
       where: { id },
       data: { deletedAt: null },
@@ -605,7 +606,9 @@ export class CreditService {
 
   async deleteCredit(id: string, actorId?: string) {
     await this.getCreditWithPayments(id);
-    const credit = await this.prismaService.$transaction(async (tx) => {
+    const { credit, undone } = await this.prismaService.$transaction(async (tx) => {
+      // A pass or order put on the account counts as paid: without its debt, it is unpaid again.
+      const undone = await undoAccountSale(tx, id);
       const claimed = await tx.credit.updateMany({
         where: { id, deletedAt: null },
         data: { deletedAt: new Date() },
@@ -618,12 +621,13 @@ export class CreditService {
           data: { stockQty: { increment: deleted.quantity } },
         });
       }
-      return deleted;
+      return { credit: deleted, undone };
     });
+    const undonePart = undone ? ` · ${undone.document} de nouveau à encaisser` : '';
     await this.log(
       credit.id,
       'DELETE',
-      `Crédit supprimé · Montant : ${formatAuditMoney(credit.amount)}`,
+      `Crédit supprimé · Montant : ${formatAuditMoney(credit.amount)}${undonePart}`,
       actorId,
       { creditId: credit.id, amount: Number(credit.amount) },
     );

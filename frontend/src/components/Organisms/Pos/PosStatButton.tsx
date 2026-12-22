@@ -18,7 +18,12 @@ export default function PosStatButton({ icon, value, label, onClick }: Readonly<
             disabled={!onClick}
             className="flex min-h-11 min-w-0 items-center gap-2 border-gray-100 px-4 py-3 text-start transition-colors enabled:hover:bg-gray-50 sm:min-w-36 sm:border-s"
         >
-            <Icon name={icon} size={ESize.md} color="text-gray-600" className="shrink-0" />
+            <Icon
+                name={icon}
+                size={ESize.md}
+                color="text-gray-600"
+                className={icon === IconComponentsEnum.arrowLeft ? 'shrink-0 rtl:-scale-x-100' : 'shrink-0'}
+            />
             <Div className="flex min-w-0 flex-col">
                 <Label variant={EVariantLabel.bodySmall} color="text-primary-600" className="font-semibold tabular-nums">
                     {value}

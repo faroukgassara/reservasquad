@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from '@/i18n/navigation';
 import Div from '@/components/Primitives/Div/Div';
 import Label from '@/components/Primitives/Label/Label';
+import SystemProblems from '@/components/Organisms/Launcher/SystemProblems';
 import ModuleCard, { IModuleCardStat } from '@/components/Organisms/Launcher/ModuleCard';
 import { EVariantLabel } from '@/Enum/Enum';
 import { ModuleId, moduleItemsForRole, modulesForRole } from '@/lib/navigation';
@@ -15,7 +16,7 @@ import { fetchCurrentPosSession, fetchPosLowStockProducts } from '@/lib/pos-api'
 import { fetchDailyIncomeSummary, formatMoney } from '@/lib/daily-income-api';
 import { fetchStudentSpaceSummary } from '@/lib/student-admin-api';
 import { fetchTeacherPortalSummary } from '@/lib/professor-api';
-import { dayFirstLocale } from '@/lib/date-utils';
+import { formatDate } from '@/lib/format';
 
 export default function LauncherPage() {
     const t = useTranslations('launcher');
@@ -129,12 +130,7 @@ export default function LauncherPage() {
         admin: { isLoading: false, stats: [] },
     };
 
-    const todayLabel = new Intl.DateTimeFormat(dayFirstLocale(locale), {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-    }).format(now);
+    const todayLabel = formatDate(now, locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
     return (
         <Div className="flex flex-col gap-6 laptop:h-full laptop:gap-5">
@@ -151,6 +147,8 @@ export default function LauncherPage() {
                     {todayLabel}
                 </Label>
             </Div>
+
+            {role === 'ADMIN' ? <SystemProblems /> : null}
 
             {/* Three per row at most: six narrow cards cut titles and figures off on wide screens. */}
             <Div className="grid grid-cols-1 gap-4 sm:grid-cols-2 laptop:grid-cols-3 laptop:gap-5">

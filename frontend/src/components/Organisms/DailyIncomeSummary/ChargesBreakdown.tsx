@@ -23,7 +23,7 @@ import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { formatMoney, type IncomeLineRecord } from '@/lib/daily-income-api';
 import colors from '@/theme/colors';
 import { EButtonSize, EButtonType, ESize, EVariantLabel } from '@/Enum/Enum';
-import { dayFirstLocale } from '@/lib/date-utils';
+import { formatNumber, formatGridDay, formatMonthLabel } from '@/lib/format';
 
 interface ICategoryRow {
     key: string;
@@ -59,13 +59,7 @@ const DARK_CHART_COLORS = {
 };
 
 const compactAmount = (value: number) =>
-    new Intl.NumberFormat('fr-TN', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
-
-const localeTag = (locale: string) => {
-    if (locale === 'ar') return 'ar-TN';
-    if (locale === 'en') return 'en-US';
-    return 'fr-FR';
-};
+    formatNumber(value, { notation: 'compact', maximumFractionDigits: 1 });
 
 const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
@@ -372,10 +366,6 @@ export default function ChargesBreakdown({
     const locale = useLocale();
 
     const { categories, investments, chargesTotal, timeBuckets } = useMemo(() => {
-        const tag = localeTag(locale);
-        const dayFormatter = new Intl.DateTimeFormat(dayFirstLocale(tag), { weekday: 'long', day: 'numeric', month: 'long' });
-        const monthShortFormatter = new Intl.DateTimeFormat(tag, { month: 'short', year: '2-digit' });
-        const monthLongFormatter = new Intl.DateTimeFormat(tag, { month: 'long', year: 'numeric' });
 
         const byCategory = new Map<string, ICategoryRow>();
         const investmentRow: ICategoryRow = { key: 'investments', name: t('investment'), amount: 0, count: 0 };
@@ -388,7 +378,7 @@ export default function ChargesBreakdown({
                 byTime.set(key, {
                     key,
                     label: String(day),
-                    fullLabel: capitalize(dayFormatter.format(new Date(year, month - 1, day))),
+                    fullLabel: capitalize(formatGridDay(new Date(year, month - 1, day), locale, { weekday: 'long', day: 'numeric', month: 'long' })),
                     charges: 0,
                     investments: 0,
                 });
@@ -421,8 +411,8 @@ export default function ChargesBreakdown({
                 const monthDate = new Date(Number(line.date.slice(0, 4)), Number(line.date.slice(5, 7)) - 1, 1);
                 bucket = {
                     key: timeKey,
-                    label: monthShortFormatter.format(monthDate),
-                    fullLabel: capitalize(monthLongFormatter.format(monthDate)),
+                    label: formatGridDay(monthDate, locale, { month: 'short', year: '2-digit' }),
+                    fullLabel: capitalize(formatMonthLabel(monthDate, locale)),
                     charges: 0,
                     investments: 0,
                 };
