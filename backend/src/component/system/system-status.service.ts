@@ -5,7 +5,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { isLocalDevelopment } from 'src/common/http/api-protection';
 import { scheduledJobsEnabled } from 'src/common/env/scheduled-jobs';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { tunisHour } from '../student/tunis-time';
+import { tunisDayRange } from '../student/tunis-time';
 
 const HOUR_MS = 60 * 60 * 1000;
 /** One a day, with two hours of slack before the admin is told. */
@@ -23,11 +23,11 @@ export interface SystemStatus {
   lastBackupAt: string | null;
 }
 
-/** Every night at 3, and as soon as possible when one was missed or failed. */
+/** Every night at 3 in Tunis, whatever the hour of the last one; a missed or failed one at the next check. */
 export function backupDue(last: Date | null, now = new Date()): boolean {
-  if (!last) return true;
-  const age = now.getTime() - last.getTime();
-  return age > LATE_AFTER_MS || (tunisHour(now) === BACKUP_HOUR && age > 12 * HOUR_MS);
+  const toThree = BACKUP_HOUR * HOUR_MS;
+  const lastThree = tunisDayRange(new Date(now.getTime() - toThree)).start.getTime() + toThree;
+  return !last || last.getTime() < lastThree;
 }
 
 @Injectable()

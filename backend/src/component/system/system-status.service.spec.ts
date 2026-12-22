@@ -51,13 +51,34 @@ describe('SystemStatusService', () => {
     expect((await service().status(local, NOW)).problems).toEqual([]);
   });
 
-  it('is due at 3 in Tunis, or when one is missing or late', () => {
-    const night = new Date('2026-12-22T02:20:00Z');
+  it('is due once a night at 3 in Tunis, whatever the hour of the last one', () => {
+    const night = new Date('2026-12-22T02:20:00Z'); // 3:20 in Tunis
+    const before = (hours: number) => new Date(night.getTime() - hours * 3_600_000);
     expect(backupDue(null, NOW)).toBe(true);
-    expect(backupDue(hoursAgo(7), NOW)).toBe(false);
-    expect(backupDue(hoursAgo(27), NOW)).toBe(true);
-    expect(backupDue(new Date(night.getTime() - 24 * 3_600_000), night)).toBe(true);
-    expect(backupDue(new Date(night.getTime() - 3_600_000), night)).toBe(false);
+    for (const hours of [1, 11.5, 24]) expect(backupDue(before(hours), night)).toBe(true);
+    // Done tonight: not again before the next night.
+    expect(backupDue(night, new Date('2026-12-22T03:20:00Z'))).toBe(false);
+    expect(backupDue(night, new Date('2026-12-23T01:20:00Z'))).toBe(false);
+    // Missed tonight: made up at the next check of the day.
+    expect(backupDue(before(24), NOW)).toBe(true);
+  });
+
+  it('runs at 3:20 every night after a backup made by hand, without a false warning', async () => {
+    const system = service();
+    const made: string[] = [];
+    let clock = new Date('2026-12-22T14:50:00Z'); // 15:50 in Tunis
+    const save = () => mkdirSync(join(dir, stamp(clock)));
+    jest.spyOn(system as never as { runBackup: () => Promise<string> }, 'runBackup').mockImplementation(async () => {
+      save();
+      made.push(clock.toISOString());
+      return 'done';
+    });
+    save();
+    for (clock = new Date('2026-12-22T15:20:00Z'); clock < new Date('2026-12-26T00:00:00Z'); clock = new Date(clock.getTime() + 3_600_000)) {
+      expect({ at: clock, problems: (await system.status(env, clock)).problems }).toEqual({ at: clock, problems: [] });
+      await system.backupIfDue(env, clock);
+    }
+    expect(made).toEqual(['2026-12-23T02:20:00.000Z', '2026-12-24T02:20:00.000Z', '2026-12-25T02:20:00.000Z']);
   });
 
   it('runs one backup at a time, and a failure does not stop the next', async () => {
