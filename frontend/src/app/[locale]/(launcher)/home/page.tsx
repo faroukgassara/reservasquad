@@ -13,10 +13,15 @@ import { EVariantLabel } from '@/Enum/Enum';
 import { ModuleId, moduleItemsForRole, modulesForRole } from '@/lib/navigation';
 import { fetchTodaySnapshot } from '@/lib/reservation-api';
 import { fetchCurrentPosSession, fetchPosLowStockProducts } from '@/lib/pos-api';
-import { fetchDailyIncomeSummary, formatMoney } from '@/lib/daily-income-api';
+import { fetchDailyIncomeSummary, fetchMonthComparison, formatMoney } from '@/lib/daily-income-api';
 import { fetchStudentSpaceSummary } from '@/lib/student-admin-api';
 import { fetchTeacherPortalSummary } from '@/lib/professor-api';
 import { formatDate } from '@/lib/format';
+import { monthComparison } from '@/lib/month-comparison';
+
+/** A figure that could not be read: never a zero, which would be a false answer. */
+const UNKNOWN = '—';
+const figure = (value: number | undefined) => (value === undefined ? UNKNOWN : String(value));
 
 export default function LauncherPage() {
     const t = useTranslations('launcher');
@@ -64,6 +69,14 @@ export default function LauncherPage() {
         enabled: hasModule('recettes'),
     });
 
+    // The same key family as the summary: a new income refreshes both.
+    const { data: earlierMonth, isLoading: comparisonLoading } = useQuery({
+        queryKey: ['daily-income-summary', 'month-comparison'],
+        queryFn: fetchMonthComparison,
+        enabled: hasModule('recettes'),
+    });
+    const comparison = monthComparison(earlierMonth, locale);
+
     const { data: studentSummary, isLoading: studentLoading } = useQuery({
         queryKey: ['student-space-summary'],
         queryFn: fetchStudentSpaceSummary,
@@ -79,53 +92,56 @@ export default function LauncherPage() {
     const cardContent: Record<ModuleId, { stats: IModuleCardStat[]; isLoading: boolean }> = {
         reservations: {
             isLoading: todayLoading,
-            stats: today
-                ? [
-                      { label: t('stats.reservationsToday'), value: String(today.counts.confirmedToday) },
-                      {
-                          label: t('stats.roomsOccupied'),
-                          value: `${today.counts.roomsOccupied} / ${today.counts.roomsOccupied + today.counts.roomsFree}`,
-                      },
-                      { label: t('stats.unpaidToday'), value: String(today.counts.unpaidToday) },
-                  ]
-                : [],
+            stats: [
+                { label: t('stats.reservationsToday'), value: figure(today?.counts.confirmedToday) },
+                {
+                    label: t('stats.roomsOccupied'),
+                    // Kept left to right: Arabic would write "2 / 0".
+                    value: today
+                        ? `\u2066${today.counts.roomsOccupied} / ${today.counts.roomsOccupied + today.counts.roomsFree}\u2069`
+                        : UNKNOWN,
+                },
+                { label: t('stats.unpaidToday'), value: figure(today?.counts.unpaidToday) },
+            ],
         },
         caisse: {
             isLoading: sessionLoading || lowStockLoading,
             stats: [
                 {
                     label: t('stats.session'),
-                    value: currentSession ? t('stats.sessionOpen') : t('stats.sessionClosed'),
+                    value:
+                        currentSession === undefined
+                            ? UNKNOWN
+                            : currentSession
+                              ? t('stats.sessionOpen')
+                              : t('stats.sessionClosed'),
                 },
-                { label: t('stats.lowStock'), value: String(lowStock?.total ?? 0) },
+                { label: t('stats.lowStock'), value: figure(lowStock?.total) },
             ],
         },
         recettes: {
-            isLoading: incomeLoading,
-            stats: incomeSummary
-                ? [
-                      { label: t('stats.incomeMonth'), value: formatMoney(incomeSummary.totalIncome) },
-                      { label: t('stats.netBalance'), value: formatMoney(incomeSummary.netBalance) },
-                  ]
-                : [],
+            isLoading: incomeLoading || comparisonLoading,
+            stats: [
+                { label: t('stats.incomeMonth'), value: incomeSummary ? formatMoney(incomeSummary.totalIncome) : UNKNOWN },
+                ...(comparison
+                    ? [{ label: t('stats.comparedWith', { days: comparison.days }), value: comparison.change }]
+                    : []),
+                { label: t('stats.netBalance'), value: incomeSummary ? formatMoney(incomeSummary.netBalance) : UNKNOWN },
+            ],
         },
         espace: {
             isLoading: studentLoading,
-            stats: studentSummary
-                ? [
-                      { label: t('stats.studentAccounts'), value: String(studentSummary.accounts) },
-                      { label: t('stats.studentActive'), value: String(studentSummary.active) },
-                  ]
-                : [],
+            stats: [
+                { label: t('stats.studentAccounts'), value: figure(studentSummary?.accounts) },
+                { label: t('stats.studentActive'), value: figure(studentSummary?.active) },
+            ],
         },
         teachers: {
             isLoading: teachersLoading,
-            stats: teachers
-                ? [
-                      { label: t('stats.teacherActive'), value: String(teachers.active) },
-                      { label: t('stats.teacherPending'), value: String(teachers.invited) },
-                  ]
-                : [],
+            stats: [
+                { label: t('stats.teacherActive'), value: figure(teachers?.active) },
+                { label: t('stats.teacherPending'), value: figure(teachers?.invited) },
+            ],
         },
         admin: { isLoading: false, stats: [] },
     };

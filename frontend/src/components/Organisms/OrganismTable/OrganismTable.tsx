@@ -736,15 +736,17 @@ const MobileTableRow = <TRow,>({
     const tCommon = useTranslations('common');
     const [expanded, setExpanded] = useState(defaultExpanded);
 
-    // Primary columns that carry a column header (label). The first one becomes the
-    // card's main title, the remaining ones are rendered as labeled mini-fields so the
-    // attribute headings stay visible next to their values on mobile.
+    // Primary columns that carry a column header (label). The `title` column, or else the
+    // first of them, becomes the card's main title. The remaining ones are rendered as labeled
+    // mini-fields so the attribute headings stay visible next to their values on mobile.
     const primaryLabeled = useMemo(
         () => columns.filter((col) => col.mobile === 'primary' && col.label.trim().length > 0),
         [columns],
     );
 
     const titleColumn = useMemo(() => {
+        const named = columns.find((col) => col.mobile === 'title');
+        if (named) return named;
         if (primaryLabeled.length > 0) return primaryLabeled[0];
         return columns.find((col) => col.mobile === 'primary') ?? columns[0];
     }, [columns, primaryLabeled]);
@@ -762,17 +764,18 @@ const MobileTableRow = <TRow,>({
         [columns, titleColumn],
     );
 
-    const miniFields = useMemo(() => primaryLabeled.slice(1), [primaryLabeled]);
+    const miniFields = useMemo(
+        () => primaryLabeled.filter((col) => col.key !== titleColumn?.key),
+        [primaryLabeled, titleColumn],
+    );
 
     const secondaryColumns = useMemo(() => {
         const primaryKeys = new Set(
             columns.filter((col) => col.mobile === 'primary').map((col) => col.key),
         );
-        if (primaryLabeled.length === 0 && titleColumn) {
-            primaryKeys.add(titleColumn.key);
-        }
+        if (titleColumn) primaryKeys.add(titleColumn.key);
         return columns.filter((col) => !primaryKeys.has(col.key) && col.mobile !== 'hidden');
-    }, [columns, primaryLabeled, titleColumn]);
+    }, [columns, titleColumn]);
 
     const renderValue = (col: ITableColumnFlat<TRow>) => {
         const rawValue = (row as Record<string, unknown>)[col.key];

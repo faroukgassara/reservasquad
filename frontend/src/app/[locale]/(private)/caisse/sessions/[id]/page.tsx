@@ -123,7 +123,7 @@ export default function PosSessionDetailPage() {
                 headerElement: {
                     value: 'createdAt',
                     label: t('sessions.date'),
-                    mobile: 'secondary',
+                    mobile: 'primary',
                     render: (_: unknown, row: PosOrder) => (
                         <OrganismTable.Cell mainText={formatPosDateTime(row.createdAt)} />
                     ),
@@ -159,6 +159,7 @@ export default function PosSessionDetailPage() {
                 headerElement: {
                     value: 'status',
                     label: tOrders('status'),
+                    mobile: 'primary',
                     render: (_: unknown, row: PosOrder) => (
                         <Badge
                             id={`pos-order-row-status-${row.id}`}

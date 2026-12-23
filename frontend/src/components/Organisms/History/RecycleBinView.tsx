@@ -444,6 +444,7 @@ export default function RecycleBinView() {
                 headerElement: {
                     value: 'professor',
                     label: tPay('professor'),
+                    mobile: 'primary',
                     render: (_: unknown, row: DeletedReservation) => (
                         <OrganismTable.Cell
                             mainText={
@@ -457,6 +458,7 @@ export default function RecycleBinView() {
                 headerElement: {
                     value: 'startAt',
                     label: tPay('startAt'),
+                    mobile: 'primary',
                     render: (_: unknown, row: DeletedReservation) => (
                         <OrganismTable.Cell mainText={formatDateTime(row.startAt)} />
                     ),
@@ -696,6 +698,7 @@ export default function RecycleBinView() {
                 headerElement: {
                     value: 'client',
                     label: t('columns.client'),
+                    mobile: 'title',
                     render: (_: unknown, row: Invoice) => (
                         <OrganismTable.Cell
                             mainText={row.client ? `${row.client.firstName} ${row.client.lastName}` : '—'}
@@ -755,6 +758,7 @@ export default function RecycleBinView() {
                 headerElement: {
                     value: 'client',
                     label: t('columns.client'),
+                    mobile: 'title',
                     render: (_: unknown, row: SaleOrder) => (
                         <OrganismTable.Cell
                             mainText={row.client ? `${row.client.firstName} ${row.client.lastName}` : '—'}
@@ -823,6 +827,7 @@ export default function RecycleBinView() {
                 headerElement: {
                     value: 'client',
                     label: t('columns.client'),
+                    mobile: 'title',
                     render: (_: unknown, row: Subscription) => (
                         <OrganismTable.Cell
                             mainText={row.client ? `${row.client.firstName} ${row.client.lastName}` : '—'}

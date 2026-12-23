@@ -1,4 +1,5 @@
-import { formatDate } from '@/lib/format';
+import { formatAgo, formatDate } from '@/lib/format';
+
 /** Server refusals shown in the reader's language; the rest gets a general message. */
 const REFUSALS: [start: string, key: 'limit' | 'closed' | 'blocked' | 'photo' | 'gone' | 'reports'][] = [
     ['You can post', 'limit'],
@@ -16,12 +17,6 @@ export function storyErrorKey(error: unknown) {
 
 /** "il y a 3 h", counted from the last refresh; the date once a day has passed. */
 export function storyAge(createdAt: string, now: number, locale: string): string {
-    const minutes = Math.max(1, Math.round((now - new Date(createdAt).getTime()) / 60_000));
-    const tag = locale === 'ar' ? 'ar-u-nu-latn' : locale;
-    if (minutes >= 24 * 60) return formatDate(createdAt, locale);
-    const format = new Intl.RelativeTimeFormat(tag, {
-        style: 'short',
-        numeric: 'auto',
-    });
-    return minutes < 60 ? format.format(-minutes, 'minute') : format.format(-Math.floor(minutes / 60), 'hour');
+    const minutes = Math.round((now - new Date(createdAt).getTime()) / 60_000);
+    return (minutes < 24 * 60 && formatAgo(createdAt, now, locale)) || formatDate(createdAt, locale);
 }

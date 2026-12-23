@@ -55,8 +55,19 @@ export interface CreditRecord extends CreditTotals {
     createdAt: string;
 }
 
+/** Days are "2026-12-22" in Tunis. */
+export interface ClientHistory {
+    spent: number;
+    firstDay: string | null;
+    /** The last purchase or scan at the door. */
+    lastDay: string | null;
+    /** The last day of the last pass: today or later while one is running. */
+    passUntil: string | null;
+}
+
 export interface CreditClientDetail extends CreditClientRecord, CreditTotals {
     credits: CreditRecord[];
+    history?: ClientHistory;
     /** The client has a student account, which is where the photo is kept. */
     canSetPhoto?: boolean;
 }

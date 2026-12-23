@@ -130,6 +130,38 @@ export async function fetchDailyIncomeSummary(
     return unwrapData<DailyIncomeSummary>(res.data as { data?: DailyIncomeSummary });
 }
 
+/** What one till session already wrote in the daily income, or will write when it closes (no amount yet). */
+export interface TillIncome {
+    number: number;
+    /** Days in Tunis, "2026-12-23". */
+    from: string;
+    to: string | null;
+    amount: number | null;
+}
+
+export async function fetchTillIncome(date: string): Promise<TillIncome[]> {
+    const headers = await CommonFunction.createHeaders({ withToken: true });
+    const res = await api.get(`/api/daily-income/till?${new URLSearchParams({ date })}`, headers);
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to fetch the till income', res.status);
+    return unwrapData<TillIncome[]>(res.data as { data?: TillIncome[] });
+}
+
+/** The month up to its last income, and the same days of an earlier one. Days such as "2026-12-20". */
+export interface MonthComparison {
+    until: string;
+    income: number;
+    /** The same days last year, or of the month before. Null when there is nothing to compare with. */
+    before: { from: string; until: string; income: number } | null;
+}
+
+/** Null before the first income of the month. */
+export async function fetchMonthComparison(): Promise<MonthComparison | null> {
+    const headers = await CommonFunction.createHeaders({ withToken: true });
+    const res = await api.get('/api/daily-income/month-comparison', headers);
+    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to compare the month', res.status);
+    return unwrapData<MonthComparison | null>(res.data as { data?: MonthComparison | null });
+}
+
 export async function fetchIncomeTrend(params: { months?: number }): Promise<DailyIncomeSummary[]> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const sp = new URLSearchParams();

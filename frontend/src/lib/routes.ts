@@ -77,6 +77,8 @@ export const Routes = {
         announcements: '/settings/annonces',
         newsletters: '/settings/newsletters',
         newsletter: (id: string) => `/settings/newsletters/${id}`,
+        /** People who asked to come, from the public page. */
+        visits: '/settings/visits',
     },
     Portal: {
         index: '/portal',
@@ -109,6 +111,11 @@ export const Routes = {
     },
     /** Public café menu, opened from the QR code — no login needed. */
     Menu: '/menu',
+    /** Public first-visit page: the place, the prices and a visit request — no login needed. */
+    Visit: {
+        index: '/visite',
+        profile: (slug: string) => `/visite/${slug}`,
+    },
 } as const;
 
 /** Staff land on the module launcher; professors / students land on their spaces. */
@@ -116,6 +123,21 @@ export function homePathForRole(role?: string | null): string {
     if (role === 'PROFESSOR') return Routes.Portal.index;
     if (role === 'STUDENT') return Routes.Espace.index;
     return Routes.Launcher;
+}
+
+/** Says which login this browser uses, so "/" can bring a signed-out person back to it. */
+export const SPACE_COOKIE = 'bs_space';
+type Space = 'student' | 'team';
+
+export function spaceOfRole(role?: string | null): Space | null {
+    if (!role) return null;
+    return role === 'STUDENT' ? 'student' : 'team';
+}
+
+/** "/" for a signed-out browser: its own login if it already had an account, otherwise who we are. */
+export function signedOutHome(space: string | undefined): string {
+    if (space === 'student') return Routes.Espace.login;
+    return space === 'team' ? Routes.Login : Routes.Visit.index;
 }
 
 export const PublicRoutes = [

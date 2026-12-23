@@ -12,7 +12,7 @@ import Label from '@/components/Primitives/Label/Label';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { formatMoney } from '@/lib/daily-income-api';
-import { getMediaUrl } from '@/lib/media-url';
+import { getMediaUrl, isOwnMedia } from '@/lib/media-url';
 import {
     posProductBarcodes,
     posProductMatchesCode,
@@ -89,7 +89,7 @@ function TileImage({ imageUrl, alt, fallbackLetter }: Readonly<{ imageUrl: strin
             alt={alt}
             fill
             sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 20vw"
-            unoptimized={src.startsWith('data:') || src.startsWith('blob:')}
+            unoptimized={!isOwnMedia(src)}
             className="object-cover"
         />
     );

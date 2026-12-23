@@ -17,7 +17,7 @@ import Skeleton from '@/components/Primitives/Skeleton/Skeleton';
 import { useToast } from '@/contexts/ToastContext';
 import { EButtonSize, EButtonType, ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { addDays } from '@/lib/date-utils';
-import { getMediaUrl } from '@/lib/media-url';
+import { getMediaUrl, isOwnMedia } from '@/lib/media-url';
 import { formatMoney } from '@/lib/format';
 import { dateFromKey, keyFromDate } from '@/lib/opening-calendar-api';
 import {
@@ -77,7 +77,7 @@ function RoomOption({
         >
             <span className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary-25">
                 {src ? (
-                    <Image src={src} alt="" fill sizes="56px" className="object-cover" />
+                    <Image src={src} alt="" fill sizes="56px" className="object-cover" unoptimized={!isOwnMedia(src)} />
                 ) : (
                     <Icon name={IconComponentsEnum.users} size={ESize.md} color="text-primary-600" />
                 )}

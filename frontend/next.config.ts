@@ -3,30 +3,22 @@ import createNextIntlPlugin from 'next-intl/plugin';
 
 const withNextIntl = createNextIntlPlugin();
 
+/** The only places the web server may fetch a picture from: the backend here, and the media address of this installation. */
+const pictureServers = ['http://localhost:4000', 'http://127.0.0.1:4000', process.env.NEXT_PUBLIC_MEDIA_URL]
+    .filter((address): address is string => !!address && URL.canParse(address))
+    .map((address) => {
+        const { protocol, hostname, port, pathname } = new URL(address);
+        return {
+            protocol: protocol === 'https:' ? ('https' as const) : ('http' as const),
+            hostname,
+            port,
+            pathname: `${pathname.replace(/\/$/, '')}/**`,
+        };
+    });
+
 const config: NextConfig = {
     images: {
-        remotePatterns: [
-            {
-                protocol: 'http',
-                hostname: 'localhost',
-                port: '4000',
-                pathname: '/**',
-            },
-            {
-                protocol: 'http',
-                hostname: '127.0.0.1',
-                port: '4000',
-                pathname: '/**',
-            },
-            {
-                protocol: 'https',
-                hostname: '**',
-            },
-            {
-                protocol: 'http',
-                hostname: '**',
-            },
-        ],
+        remotePatterns: pictureServers,
     },
     async redirects() {
         // The newsletter moved from Caisse to Paramètres: keep old bookmarks working.
@@ -46,6 +38,16 @@ const config: NextConfig = {
     },
     async headers() {
         return [
+            {
+                source: '/:path*',
+                headers: [
+                    // A file is only what its type says, no other site may show the app in a frame,
+                    // and a link going out does not carry the page it came from.
+                    { key: 'X-Content-Type-Options', value: 'nosniff' },
+                    { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+                    { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+                ],
+            },
             {
                 source: '/sw.js',
                 headers: [

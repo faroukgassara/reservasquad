@@ -75,6 +75,25 @@ export function formatDateLong(value: Stored, locale: string): string {
     return formatDate(value, locale, { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
+/** "1–20 novembre", from two stored days such as "2026-11-01". */
+export function formatDayRange(from: string, until: string, locale: string, options: Intl.DateTimeFormatOptions): string {
+    return formatter(dateTag(locale), { ...options, timeZone: TIME_ZONE }).formatRange(new Date(from), new Date(until));
+}
+
+const DAYS_IN_WORDS = 14;
+
+/** "il y a 3 h", "avant-hier", "il y a 5 j". Null once two weeks have passed: a date then says more. */
+export function formatAgo(value: string | number | Date, now: number, locale: string): string | null {
+    const minutes = Math.max(1, Math.round((now - new Date(value).getTime()) / 60_000));
+    const hours = Math.floor(minutes / 60);
+    const format = new Intl.RelativeTimeFormat(NUMBER_TAGS[locale] ?? NUMBER_TAGS.fr, { style: 'short', numeric: 'auto' });
+    if (hours < 24) return hours > 0 ? format.format(-hours, 'hour') : format.format(-minutes, 'minute');
+    // "Yesterday" is a day of the calendar, not 24 hours.
+    const day = (moment: string | number | Date) => Date.parse(toTunisInput(moment).slice(0, 10)) / 86_400_000;
+    const days = day(now) - day(value);
+    return days < DAYS_IN_WORDS ? format.format(-days, 'day') : null;
+}
+
 // Calendar cells
 
 export function formatGridDay(date: Date, locale: string, options: Intl.DateTimeFormatOptions): string {
@@ -203,4 +222,11 @@ export function formatNumber(
 /** "12,5 %" */
 export function formatPercent(value: number): string {
     return `${formatNumber(value, { maximumFractionDigits: 2 })} %`;
+}
+
+/** A change beside an earlier figure, from a ratio: "+8 %", "−25 %". Always left to right: Arabic would move the sign. */
+export function formatChange(ratio: number): string {
+    const percent = Math.round(ratio * 100);
+    const sign = percent > 0 ? '+' : percent < 0 ? '−' : '';
+    return `\u2066${sign}${formatNumber(Math.abs(percent))}\u00A0%\u2069`;
 }

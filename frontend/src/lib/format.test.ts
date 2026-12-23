@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+    formatAgo,
     formatDate,
     formatDateNumeric,
     formatDateTimeNumeric,
@@ -77,6 +78,18 @@ describe('format', () => {
         expect(formatDateNumeric(null)).toBe('');
         expect(formatDateTimeNumeric('')).toBe('');
         expect(formatDate('not a date', 'fr')).toBe('');
+    });
+
+    it('says how long ago something happened, until a date says more', () => {
+        const now = Date.parse('2026-12-23T12:00:00.000Z');
+        const before = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
+        const said = [0, 45, 60, 23 * 60 + 59, 24 * 60, 3 * 24 * 60].map((minutes) => formatAgo(before(minutes), now, 'en'));
+        expect(said).toEqual(['1 min ago', '45 min ago', '1 hr ago', '23 hr ago', 'yesterday', '3 days ago']);
+        expect(formatAgo(before(14 * 24 * 60), now, 'en')).toBeNull();
+        // Monday afternoon, read on Wednesday at midday: less than 48 hours, but not "yesterday".
+        expect(formatAgo(before(47 * 60), now, 'en')).toBe('2 days ago');
+        expect(formatAgo(before(180), now, 'fr')).toMatch(/^il y a 3\sh$/);
+        expect(formatAgo(before(180), now, 'ar')).toMatch(/3/);
     });
 
     it('writes amounts to the millime', () => {

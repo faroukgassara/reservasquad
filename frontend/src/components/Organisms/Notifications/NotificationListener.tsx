@@ -5,6 +5,7 @@ import { useSession } from 'next-auth/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/contexts/ToastContext';
 import { EToastType } from '@/Enum/Enum';
+import VisitRequestAlert from '@/components/Organisms/Notifications/VisitRequestAlert';
 import { useNotificationText } from '@/hooks/useNotificationText';
 import { STAFF_INBOX_QUERY_KEY, useStaffInbox } from '@/hooks/useStaffInbox';
 import type { AppNotification } from '@/lib/notification-api';
@@ -17,7 +18,7 @@ const POS_PAYABLE_QUERY_KEYS = [
     ['sale-orders', 'payable'],
 ] as const;
 
-/** Keeps a Socket.IO connection open for staff and surfaces new notifications as toasts. Renders nothing. */
+/** Keeps a Socket.IO connection open for staff and surfaces new notifications as toasts. Shows nothing itself. */
 export default function NotificationListener() {
     const { data: session } = useSession();
     const queryClient = useQueryClient();
@@ -92,5 +93,5 @@ export default function NotificationListener() {
         };
     }, [signedIn, isStaff, queryClient, toast]);
 
-    return null;
+    return <VisitRequestAlert />;
 }

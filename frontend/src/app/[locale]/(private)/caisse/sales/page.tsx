@@ -81,7 +81,7 @@ export default function PosSalesPage() {
                 headerElement: {
                     value: 'number',
                     label: t('number'),
-                    mobile: 'primary',
+                    mobile: 'secondary',
                     render: (_: unknown, row: SaleOrder) => (
                         <OrganismTable.Cell mainText={formatSaleNumber(row.number)} />
                     ),
@@ -100,7 +100,7 @@ export default function PosSalesPage() {
                 headerElement: {
                     value: 'client',
                     label: t('client'),
-                    mobile: 'secondary',
+                    mobile: 'title',
                     render: (_: unknown, row: SaleOrder) => <OrganismTable.Cell mainText={personName(row.client)} />,
                 },
             },
@@ -138,6 +138,7 @@ export default function PosSalesPage() {
                 headerElement: {
                     value: 'status',
                     label: t('status'),
+                    mobile: 'primary',
                     render: (_: unknown, row: SaleOrder) => (
                         <Badge
                             id={`sale-status-${row.id}`}

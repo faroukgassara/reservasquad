@@ -62,6 +62,8 @@ export async function generateMetadata({
     appleWebApp: { capable: true, title: 'Biblio Squad', statusBarStyle: 'default' },
     icons: { apple: '/icons/apple-touch-icon.png' },
     formatDetection: { telephone: false },
+    // Logins and private pages have nothing to do in a search result. The pages made for newcomers say otherwise.
+    robots: { index: false, follow: true },
   };
 }
 

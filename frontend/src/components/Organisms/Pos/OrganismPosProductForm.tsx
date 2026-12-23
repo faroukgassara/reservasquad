@@ -408,7 +408,7 @@ function PosProductPurchases({
         />
       ) : null}
       {statsFailed ? <ErrorState onRetry={() => void refetchStats()} /> : null}
-      <Div className={statsFailed ? 'hidden' : 'grid gap-3 sm:grid-cols-2'}>
+      <Div className={statsFailed ? 'hidden' : 'grid grid-cols-1 gap-3 sm:grid-cols-2'}>
         <StatCard
           icon={IconComponentsEnum.archive}
           iconBg="bg-success-50"
@@ -436,7 +436,7 @@ function PosProductPurchases({
           iconBg="bg-primary-50"
           iconColor="text-primary-600"
           label={t('sold')}
-          value={t('units', { count: stats?.sold ?? 0 })}
+          value={stats ? t('units', { count: stats.sold }) : '—'}
           isLoading={statsLoading}
           action={
             stats?.soldOrdersCount && stats.soldOrdersCount > 0 ? (
@@ -451,7 +451,7 @@ function PosProductPurchases({
         />
       </Div>
 
-      <Div className="grid items-start gap-4 lg:grid-cols-5">
+      <Div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-5">
         <Div className="space-y-4 lg:col-span-2">
         {product.type === 'STOCKABLE' ? (
           <FormSection title={t('adjustStock')}>
@@ -755,7 +755,7 @@ export default function OrganismPosProductForm({
         />
 
         <Div
-          className={tab === 'general' ? 'grid gap-4 lg:grid-cols-2' : 'hidden'}
+          className={tab === 'general' ? 'grid grid-cols-1 gap-4 lg:grid-cols-2' : 'hidden'}
         >
           <FormSection title={t('sectionPricing')}>
             <Div className="grid grid-cols-2 gap-3">
@@ -846,7 +846,7 @@ export default function OrganismPosProductForm({
             </form.Field>
           </FormSection>
           <FormSection title={t('sectionDetails')}>
-            <Div className="grid items-start gap-3 sm:grid-cols-2">
+            <Div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
               <form.Field name="type">
                 {({ state, handleChange }) => (
                   <Dropdown
@@ -929,7 +929,7 @@ export default function OrganismPosProductForm({
           </FormSection>
         </Div>
 
-        <Div className={tab === 'sale' ? 'grid items-start gap-4 lg:grid-cols-2' : 'hidden'}>
+        <Div className={tab === 'sale' ? 'grid grid-cols-1 items-start gap-4 lg:grid-cols-2' : 'hidden'}>
           <form.Subscribe selector={(state) => state.values.isSubscription}>
             {(isSubscription) =>
               isSubscription ? null : (
@@ -987,7 +987,7 @@ export default function OrganismPosProductForm({
                 title={t('sectionSubscription')}
                 className={isSubscription ? 'lg:col-span-2' : ''}
               >
-                <Div className={isSubscription ? 'grid items-start gap-4 md:grid-cols-2' : ''}>
+                <Div className={isSubscription ? 'grid grid-cols-1 items-start gap-4 md:grid-cols-2' : ''}>
                   <form.Field name="isSubscription">
                     {({ state, handleChange }) => (
                       <ToggleRow

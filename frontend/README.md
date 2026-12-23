@@ -15,6 +15,7 @@ Typical variables (`.env` / `.env.local`):
 | :--- | :--- |
 | `NEXT_PUBLIC_API_URL` | Backend base URL used by **server** API route proxies (e.g. `http://127.0.0.1:4000`) |
 | `NEXT_PUBLIC_FRONT_URL` | Public frontend URL |
+| `NEXT_PUBLIC_MEDIA_URL` | Where the uploaded pictures are served. Pictures from any other address are shown as they are, not resized by this server |
 | `NEXTAUTH_URL` | Same origin as the frontend (e.g. `http://localhost:3000`) |
 | `NEXTAUTH_SECRET` | NextAuth secret (strong value in production) |
 
@@ -67,6 +68,8 @@ Architecture conventions for agents: [../.cursor/rules/FRONTEND_ARCHITECTURE.mdc
 | Professors | `/professors`, `/professors/[id]` |
 | Daily Income | `/daily-income` (ADMIN) |
 | Users | `/users` (ADMIN) |
+| Visit requests | `/settings/visits` (ADMIN) |
+| Public page | `/visite`, `/visite/[profile]`: no account, three languages, in `sitemap.xml` |
 
 Roles: **ADMIN** (full manage), **USER** (limited read).
 

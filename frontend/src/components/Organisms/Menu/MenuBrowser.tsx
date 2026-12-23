@@ -12,7 +12,7 @@ import Label from '@/components/Primitives/Label/Label';
 import LanguageSwitcher from '@/components/Primitives/LanguageSwitcher/LanguageSwitcher';
 import ThemeToggle from '@/components/Primitives/ThemeToggle/ThemeToggle';
 import { ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
-import { getMediaUrl } from '@/lib/media-url';
+import { getMediaUrl, isOwnMedia } from '@/lib/media-url';
 import { formatMoney } from '@/lib/format';
 import type { ELabelColor } from '@/theme/labelColors';
 
@@ -104,7 +104,7 @@ function Thumbnail({
                     alt={name}
                     fill
                     sizes="64px"
-                    unoptimized={src.startsWith('data:') || src.startsWith('blob:')}
+                    unoptimized={!isOwnMedia(src)}
                     className="object-cover"
                 />
             ) : (

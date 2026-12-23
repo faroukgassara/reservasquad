@@ -31,4 +31,8 @@ describe('rate limit counters', () => {
     expect(key({ body: {} } as Request)).toBeNull();
     expect(key({ body: { email: 42 } } as unknown as Request)).toBeNull();
   });
+
+  it('keeps only the start of a very long value: a counter stays in memory for an hour', () => {
+    expect(bodyField('phone')({ body: { phone: '2'.repeat(500_000) } } as Request)).toHaveLength(200);
+  });
 });

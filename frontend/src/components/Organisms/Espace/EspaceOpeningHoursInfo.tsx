@@ -9,7 +9,7 @@ import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Skeleton from '@/components/Primitives/Skeleton/Skeleton';
 import OpeningMonthGrid, { type OpeningDayInfo } from '@/components/Organisms/OpeningCalendar/OpeningMonthGrid';
 import { ESize, IconComponentsEnum } from '@/Enum/Enum';
-import { COMPANY } from '@/lib/pos-api';
+import { COMPANY } from '@/lib/company';
 import {
     dateFromKey,
     fetchStudentCalendar,

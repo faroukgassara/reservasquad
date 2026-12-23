@@ -3,7 +3,7 @@ import { twMerge } from 'tailwind-merge';
 import Div from '@/components/Primitives/Div/Div';
 import Icon from '@/components/Primitives/Icon/Icon';
 import { ESize, IconComponentsEnum } from '@/Enum/Enum';
-import { getMediaUrl } from '@/lib/media-url';
+import { getMediaUrl, isOwnMedia } from '@/lib/media-url';
 
 interface IPosThumbnail {
     imageUrl: string | null | undefined;
@@ -29,7 +29,7 @@ export default function PosThumbnail({ imageUrl, alt, className, fallbackLetter 
                     alt={alt}
                     fill
                     sizes="(max-width: 768px) 40px, 40px"
-                    unoptimized={src.startsWith('data:') || src.startsWith('blob:')}
+                    unoptimized={!isOwnMedia(src)}
                     className="object-cover"
                 />
             ) : letter ? (

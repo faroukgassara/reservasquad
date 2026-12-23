@@ -144,6 +144,8 @@ enum IconComponentsEnum {
     instagram = "instagram",
     facebook = "facebook",
     xTwitter = "xTwitter",
+    whatsapp = "whatsapp",
+    phone = "phone",
     sun = "sun",
     moon = "moon",
 }

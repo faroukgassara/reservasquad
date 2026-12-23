@@ -19,4 +19,10 @@ describe('translations', () => {
         expect(french.filter((key) => !other.includes(key))).toEqual([]);
         expect(other.filter((key) => !french.includes(key))).toEqual([]);
     });
+
+    it('keeps the groups of a phone number in order in Arabic, which would write the last one first', () => {
+        const numbers = JSON.stringify(ar).match(/.?\+?\d+(?: \d+){2,}.?/g) ?? [];
+        expect(numbers.length).toBeGreaterThan(0);
+        expect(numbers.filter((number) => !/^\u2066.*\u2069$/.test(number))).toEqual([]);
+    });
 });

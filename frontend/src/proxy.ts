@@ -2,16 +2,29 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from 'next-auth/middleware';
 import createMiddleware from 'next-intl/middleware';
 import { routing } from './i18n/routing';
-import { homePathForRole, PublicRoutes, Routes } from './lib/routes';
+import { homePathForRole, PublicRoutes, Routes, signedOutHome, SPACE_COOKIE, spaceOfRole } from './lib/routes';
 import { getToken } from 'next-auth/jwt';
 import { isRouteAllowed } from './lib/route-access';
+import { cardLanguage } from './lib/visit-seo';
 
 const intlMiddleware = createMiddleware(routing);
 
-function localizedLoginUrl(req: NextRequest, locale: string): URL {
-  const path =
-    locale === routing.defaultLocale ? Routes.Login : `/${locale}${Routes.Login}`;
-  return new URL(path, req.url);
+const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
+
+/** The same request, with a language when it comes from a robot that draws the card of a shared link. */
+function withCardLanguage(req: NextRequest): NextRequest {
+  const language = cardLanguage(req.headers);
+  if (!language) return req;
+  const headers = new Headers(req.headers);
+  headers.set('accept-language', language);
+  return new NextRequest(req, { headers });
+}
+
+/** Where "/" leads a signed-out browser. The link's own parameters (?src=instagram) are kept. */
+function localizedStartUrl(req: NextRequest, locale: string): URL {
+  const start = signedOutHome(req.cookies.get(SPACE_COOKIE)?.value);
+  const path = locale === routing.defaultLocale ? start : `/${locale}${start}`;
+  return new URL(`${path}${req.nextUrl.search}`, req.url);
 }
 
 /** The student space has its own login; signed-out visitors of /espace/* must land there, not on the staff login. */
@@ -44,7 +57,7 @@ const authMiddleware = withAuth(
   },
 );
 
-export default async function proxy(req: NextRequest) {
+async function route(req: NextRequest, signedIn: boolean, role?: string) {
   const { pathname } = req.nextUrl;
 
   const localeMatch = pathname.match(`^/(${routing.locales.join('|')})(/.*)?$`);
@@ -62,6 +75,8 @@ export default async function proxy(req: NextRequest) {
     pathWithoutLocale === '/newsletter/unsubscribe' ||
     pathWithoutLocale.startsWith('/newsletter/unsubscribe/');
   const isMenuPath = pathWithoutLocale === Routes.Menu || pathWithoutLocale.startsWith(`${Routes.Menu}/`);
+  const isVisitPath =
+    pathWithoutLocale === Routes.Visit.index || pathWithoutLocale.startsWith(`${Routes.Visit.index}/`);
   const isEspaceJoinPath =
     pathWithoutLocale === '/espace/join' || pathWithoutLocale.startsWith('/espace/join/');
   const isEspaceEnterPath =
@@ -72,6 +87,7 @@ export default async function proxy(req: NextRequest) {
     isActivatePath ||
     isUnsubscribePath ||
     isMenuPath ||
+    isVisitPath ||
     isEspaceJoinPath ||
     isEspaceEnterPath ||
     PublicRoutes.some(
@@ -79,44 +95,38 @@ export default async function proxy(req: NextRequest) {
         pathWithoutLocale === route || pathWithoutLocale.startsWith(route + '/'),
     );
 
-  const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
-  const tokenUser = (token as { user?: { role?: string }; role?: string } | null) ?? null;
-  const role = tokenUser?.user?.role ?? tokenUser?.role;
-
   if (isHomePage) {
-    if (token) {
-      return NextResponse.redirect(localizedHomeUrl(req, locale, role));
-    }
-    return NextResponse.redirect(localizedLoginUrl(req, locale));
+    return NextResponse.redirect(signedIn ? localizedHomeUrl(req, locale, role) : localizedStartUrl(req, locale));
   }
 
   if (isPublicPage) {
-    // Menu / join / enter stay reachable while signed in (QR reception flow).
+    // Menu / visit / join / enter stay reachable while signed in (QR reception flow).
     if (
-      token &&
+      signedIn &&
       !isActivatePath &&
       !isUnsubscribePath &&
       !isMenuPath &&
+      !isVisitPath &&
       !isEspaceJoinPath &&
       !isEspaceEnterPath
     ) {
       return NextResponse.redirect(localizedHomeUrl(req, locale, role));
     }
-    return intlMiddleware(req);
+    return intlMiddleware(withCardLanguage(req));
   }
 
   // Includes the installed app's start URL (/espace): after a logout it reopens on the student login.
-  if (!token && isEspacePath(pathWithoutLocale)) {
+  if (!signedIn && isEspacePath(pathWithoutLocale)) {
     return NextResponse.redirect(localizedEspaceLoginUrl(req, locale));
   }
 
-  if (token && (pathWithoutLocale === '/dashboard' || pathWithoutLocale.startsWith('/dashboard/'))) {
+  if (signedIn && (pathWithoutLocale === '/dashboard' || pathWithoutLocale.startsWith('/dashboard/'))) {
     return NextResponse.redirect(localizedHomeUrl(req, locale, role));
   }
 
   const authContext = { role };
 
-  if (token && !isRouteAllowed(pathWithoutLocale, authContext)) {
+  if (signedIn && !isRouteAllowed(pathWithoutLocale, authContext)) {
     if (
       pathWithoutLocale.startsWith('/caisse') &&
       role !== 'PROFESSOR' &&
@@ -131,6 +141,21 @@ export default async function proxy(req: NextRequest) {
 
   // withAuth's type requires a fetch event; it is only forwarded to our wrapped middleware, which ignores it.
   return (authMiddleware as unknown as (request: NextRequest) => ReturnType<typeof authMiddleware>)(req);
+}
+
+export default async function proxy(req: NextRequest) {
+  const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+  const tokenUser = (token as { user?: { role?: string }; role?: string } | null) ?? null;
+  const role = tokenUser?.user?.role ?? tokenUser?.role;
+
+  const response = await route(req, token != null, role);
+
+  // Once someone has signed in here, "/" brings this browser back to its login instead of the visit page.
+  const space = spaceOfRole(role);
+  if (space && response instanceof NextResponse && req.cookies.get(SPACE_COOKIE)?.value !== space) {
+    response.cookies.set(SPACE_COOKIE, space, { path: '/', maxAge: ONE_YEAR_SECONDS, sameSite: 'lax' });
+  }
+  return response;
 }
 
 export const config = {

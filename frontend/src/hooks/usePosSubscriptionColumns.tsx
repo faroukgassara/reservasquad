@@ -28,7 +28,7 @@ export function usePosSubscriptionColumns({ withClient }: { withClient: boolean 
                       headerElement: {
                           value: 'client',
                           label: t('client'),
-                          mobile: 'secondary',
+                          mobile: 'title',
                           render: (_: unknown, row: Subscription) => (
                               <OrganismTable.Cell
                                   mainText={personName(row.client)}
@@ -63,7 +63,7 @@ export function usePosSubscriptionColumns({ withClient }: { withClient: boolean 
                 headerElement: {
                     value: 'number',
                     label: t('number'),
-                    mobile: 'primary',
+                    mobile: 'secondary',
                     render: (_: unknown, row: Subscription) => (
                         <OrganismTable.Cell mainText={formatSubscriptionNumber(row.number)} />
                     ),
@@ -74,6 +74,7 @@ export function usePosSubscriptionColumns({ withClient }: { withClient: boolean 
                 headerElement: {
                     value: 'productName',
                     label: t('product'),
+                    mobile: withClient ? 'secondary' : 'title',
                     render: (_: unknown, row: Subscription) => <OrganismTable.Cell mainText={row.productName} />,
                 },
             },
@@ -87,6 +88,7 @@ export function usePosSubscriptionColumns({ withClient }: { withClient: boolean 
                                 start: formatPosDate(row.startDate),
                                 end: formatPosDate(row.endDate),
                             })}
+                            wrap
                         />
                     ),
                 },
@@ -105,6 +107,7 @@ export function usePosSubscriptionColumns({ withClient }: { withClient: boolean 
                 headerElement: {
                     value: 'status',
                     label: t('status'),
+                    mobile: 'primary',
                     render: (_: unknown, row: Subscription) => {
                         const status = subscriptionDisplayStatus(row);
                         return (

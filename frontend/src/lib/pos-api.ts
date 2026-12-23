@@ -1289,23 +1289,6 @@ export function membershipCardQrPayload(cardToken: string): string {
     return `${MEMBERSHIP_CARD_QR_PREFIX}${cardToken}`;
 }
 
-// Company info printed on documents
-
-export const COMPANY = {
-    name: 'Biblio Squad',
-    addressLine: 'Route mahdia km 5.5 sakiet eddaier',
-    city: 'SFAX 3011',
-    country: 'Tunisie',
-    phone: '90606616',
-    email: 'contact@bibliosquad.com',
-    website: 'https://bibliosquad.com',
-    taxId: null as string | null,
-    logoUrl: '/company-logo.png',
-    instagramUrl: 'https://www.instagram.com/squadbiblio/?hl=en' as string | null,
-    facebookUrl: 'https://www.facebook.com/profile.php?id=61561194826952' as string | null,
-    footerNote: null as string | null,
-};
-
 /** Must match `STAMP_DUTY` in the backend `pos.utils.ts`. */
 export const STAMP_DUTY = 1;
 

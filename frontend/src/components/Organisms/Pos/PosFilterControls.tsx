@@ -15,6 +15,7 @@ export function filterFieldClass(active: boolean): string {
 
 interface IFilterSelect {
     id: string;
+    ariaLabel?: string;
     icon?: keyof typeof IconComponentsEnum;
     options: { value: string; label: string }[];
     value: string;
@@ -26,10 +27,11 @@ interface IFilterSelect {
 }
 
 /** A label-less filter dropdown: its current option says what it filters. */
-export function FilterSelect({ id, icon, options, value, allValue, onChange, searchable, className }: Readonly<IFilterSelect>) {
+export function FilterSelect({ id, ariaLabel, icon, options, value, allValue, onChange, searchable, className }: Readonly<IFilterSelect>) {
     return (
         <Dropdown
             id={id}
+            ariaLabel={ariaLabel}
             size={EInputSize.small}
             leftIcon={icon}
             containerClassName={twMerge('w-full sm:w-48', className)}
@@ -58,7 +60,7 @@ export function Segmented<T extends string>({ label, options, value, onChange, c
         <div
             role="radiogroup"
             aria-label={label}
-            className={twMerge('inline-flex h-8 shrink-0 items-center rounded-lg bg-gray-100 p-0.5', className)}
+            className={twMerge('inline-flex min-h-8 max-w-full shrink-0 items-stretch rounded-lg bg-gray-100 p-0.5', className)}
         >
             {options.map((option) => {
                 const active = option.value === value;
@@ -70,7 +72,8 @@ export function Segmented<T extends string>({ label, options, value, onChange, c
                         aria-checked={active}
                         onClick={() => onChange(option.value)}
                         className={twMerge(
-                            'h-7 flex-1 cursor-pointer whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors',
+                            // On a phone, a long name takes two lines instead of leaving the screen.
+                            'min-h-7 flex-auto cursor-pointer rounded-md px-3 text-sm leading-tight font-medium transition-colors sm:flex-1 sm:whitespace-nowrap',
                             active ? 'bg-white font-semibold text-gray-900 shadow-xs' : 'text-gray-500 hover:text-gray-900',
                             FOCUS,
                         )}

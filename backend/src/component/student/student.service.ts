@@ -60,6 +60,7 @@ import { FileUploadService } from 'src/common/common-services/file-upload.servic
 import { NotificationService } from '../notification/notification.service';
 import { lockClientRow, StudentPointsService } from './student-points.service';
 import { tunisDayKey, tunisMonthRange } from './tunis-time';
+import { publicPassesWhere } from './public-passes';
 import {
   classifyTimedDayPass,
   hoursLabelForWindow,
@@ -654,24 +655,6 @@ export class StudentService {
     };
   }
 
-  private passesWhere(): Prisma.PosProductWhereInput {
-    return {
-      deletedAt: null,
-      availableInPos: true,
-      visibleToClients: true,
-      NOT: { name: { startsWith: 'Pack', mode: 'insensitive' } },
-      OR: [
-        {
-          subscriptionDuration: { not: null },
-          subscriptionUnit: { not: null },
-        },
-        {
-          name: { startsWith: 'Abonnement', mode: 'insensitive' },
-        },
-      ],
-    };
-  }
-
   /**
    * Membership / pass products for the student espace.
    * Only products visible on the till (`availableInPos: true`) — the admin
@@ -680,7 +663,7 @@ export class StudentService {
    */
   async listPasses() {
     const products = await this.prisma.posProduct.findMany({
-      where: this.passesWhere(),
+      where: publicPassesWhere(),
       orderBy: [{ price: 'asc' }, { name: 'asc' }],
       select: {
         id: true,
@@ -1107,7 +1090,7 @@ export class StudentService {
     const product = isNight
       ? night
       : await this.prisma.posProduct.findFirst({
-          where: { AND: [{ id: dto.productId }, this.passesWhere()] },
+          where: { AND: [{ id: dto.productId }, publicPassesWhere()] },
         });
     if (!product || (!isNight && isRenewal && !isRenewable(product.subscriptionDuration, product.subscriptionUnit))) {
       throw new BadRequestException('This pass is not available');
@@ -1583,7 +1566,7 @@ export class StudentService {
       }
 
       const product = await this.prisma.posProduct.findFirst({
-        where: { AND: [{ id: dto.productId }, this.passesWhere()] },
+        where: { AND: [{ id: dto.productId }, publicPassesWhere()] },
       });
       if (!product) {
         throw new BadRequestException('This pass is not available');

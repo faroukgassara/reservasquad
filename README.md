@@ -83,6 +83,9 @@ Protected under `/[locale]/(private)/` (sidebar). Roles: **ADMIN** (full manage)
 | Professors | `/professors`, `/professors/[id]` |
 | Daily Income | `/daily-income` (ADMIN) |
 | Users | `/users` (ADMIN) |
+| Visit requests | `/settings/visits` (ADMIN): what visitors send from the public page |
+
+Public page, no account needed: `/visite` and one page per audience (`/visite/etudiants`, …) with live prices, rooms, hours and a visit request. A browser that never signed in is sent there from `/`; the team signs in at `/login`.
 
 Reservation price is computed from duration × room `pricePerHour`. Daily income tracks day totals with auto savings/benefits (20% each) plus charge/investment lines.
 
@@ -112,4 +115,5 @@ Reservation price is computed from duration × room `pricePerHour`. Daily income
 
 - [frontend/README.md](frontend/README.md)
 - [backend/README.md](backend/README.md)
+- [Strategic audit and roadmap](docs/RESERVA_SQUAD_STRATEGIC_AUDIT.md): how the app can bring more people, what is built, what comes next
 - Cursor frontend conventions: [.cursor/rules/FRONTEND_ARCHITECTURE.mdc](.cursor/rules/FRONTEND_ARCHITECTURE.mdc)

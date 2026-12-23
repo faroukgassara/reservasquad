@@ -30,6 +30,9 @@ const RATE_LIMIT_RULES = 'rateLimitRules';
 
 export const RateLimit = (...rules: RateLimitRule[]) => SetMetadata(RATE_LIMIT_RULES, rules);
 
+/** Longer than any email, phone or token. The guard runs before the body is checked, and keeps its keys in memory. */
+const MAX_KEY_LENGTH = 200;
+
 /** Reads a string field from the JSON body, normalised so "A@x.com " and "a@x.com" share a counter. */
 export const bodyField =
   (field: string) =>
@@ -37,7 +40,7 @@ export const bodyField =
     const value = (req.body as Record<string, unknown> | undefined)?.[field];
     if (typeof value !== 'string') return null;
     const normalised = value.replaceAll(/\s+/g, '').toLowerCase();
-    return normalised || null;
+    return normalised.slice(0, MAX_KEY_LENGTH) || null;
   };
 
 export const routeParam =

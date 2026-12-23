@@ -20,6 +20,8 @@ export interface IAppTopBarLink {
     label: string;
     exact?: boolean;
     alsoActive?: string[];
+    /** Beside the name of a link without children: something waits behind it. */
+    badge?: ReactNode;
     children?: IAppTopBarLink[];
 }
 
@@ -214,6 +216,7 @@ export default function OrganismAppTopBar({
                                 className={desktopLinkClass(active)}
                             >
                                 {desktopLinkLabel(link.label, active)}
+                                {link.badge}
                             </Link>
                         </Div>
                     );
@@ -345,7 +348,7 @@ export default function OrganismAppTopBar({
                                             aria-current={active ? 'page' : undefined}
                                             onClick={closeDrawer}
                                             className={twMerge(
-                                                'flex min-h-11 items-center rounded-lg px-3 py-2 transition-colors hover:bg-gray-100',
+                                                'flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 transition-colors hover:bg-gray-100',
                                                 active && 'bg-primary-50 hover:bg-primary-50',
                                             )}
                                         >
@@ -356,6 +359,7 @@ export default function OrganismAppTopBar({
                                             >
                                                 {link.label}
                                             </Label>
+                                            {link.badge}
                                         </Link>
                                     );
                                 }

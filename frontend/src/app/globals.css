@@ -722,3 +722,20 @@ input[type='number'] {
     transform: scaleX(0);
   }
 }
+
+/* First-visit page: the ticks of the notebook draw themselves once. Without motion they are simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  .visit-tick {
+    stroke-dasharray: 1 2;
+    animation: visit-tick 380ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+}
+
+@keyframes visit-tick {
+  from {
+    stroke-dashoffset: 1.02;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}

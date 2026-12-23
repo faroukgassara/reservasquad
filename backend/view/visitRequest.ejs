@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title><%= what %> — Biblio Squad</title>
+</head>
+
+<body style="margin:0;padding:0;background-color:#F7F8FA;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F7F8FA;padding:32px 12px;">
+        <tr>
+            <td align="center">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:520px;">
+                    <tr>
+                        <td style="padding-bottom:20px;" align="center">
+                            <img src="cid:bibliosquad-logo" width="160" alt="Biblio Squad" style="display:block;border:0;height:auto;max-width:160px;margin:0 auto;" />
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="background:#FFFFFF;border-radius:16px;padding:28px 24px;border:1px solid #E5E7EB;color:#21252E;font-size:15px;line-height:1.6;">
+                            <h1 style="margin:0 0 4px 0;font-size:22px;line-height:1.3;color:#253165;"><%= name %></h1>
+                            <p style="margin:0 0 20px 0;color:#4A4F5C;"><%= what %><%= when ? ' : ' + when : '' %></p>
+                            <p style="margin:0 0 8px 0;">Téléphone : <a href="tel:<%= phone %>" style="color:#253165;font-weight:600;"><%= phone %></a></p>
+                            <% if (people) { %><p style="margin:0 0 8px 0;">Personnes : <%= people %></p><% } %>
+                            <% if (message) { %><p style="margin:0 0 8px 0;">Message : <%= message %></p><% } %>
+                            <% if (source) { %><p style="margin:0 0 8px 0;">Vient de : <%= source %></p><% } %>
+                            <p style="margin:24px 0 0 0;">
+                                <a href="<%= link %>" target="_blank" style="display:inline-block;padding:12px 24px;background:#253165;color:#FFFFFF;text-decoration:none;border-radius:10px;font-weight:600;">Répondre depuis l’application</a>
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+
+</html>

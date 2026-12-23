@@ -45,6 +45,7 @@ model User {
   inAppMessagesCreated  InAppMessage[]
   feedbacksCreated      Feedback[]             @relation("FeedbackCreatedBy")
   feedbacksHandled      Feedback[]             @relation("FeedbackHandledBy")
+  visitRequestsHandled  VisitRequest[]
 
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
@@ -515,6 +516,8 @@ model CreditClient {
   studentBlocks        StudentBlock[]         @relation("StudentBlockBy")
   studentBlockedBy     StudentBlock[]         @relation("StudentBlocked")
   googleReviewAsk      GoogleReviewAsk?
+  visitRequests        VisitRequest[]
+  source               ClientSource?
   user                 User?
   newsletterOptOut     Boolean                @default(false)
   newsletterToken      String?                @unique
@@ -1524,4 +1527,64 @@ model StudentBlock {
 
   @@unique([clientId, blockedClientId])
   @@index([blockedClientId])
+}
+
+enum EVisitRequestKind {
+  VISIT
+  ROOM
+}
+
+enum EVisitRequestStatus {
+  NEW
+  CONTACTED
+  CAME
+  LOST
+}
+
+/// Someone who asked to come, from the public page: a first visit, or a room.
+model VisitRequest {
+  id          String              @id @default(uuid())
+  kind        EVisitRequestKind   @default(VISIT)
+  status      EVisitRequestStatus @default(NEW)
+  name        String
+  /// "+21620123456": one way of writing it, so the same person is recognised.
+  phone       String
+  /// What brings them: students, medicine, freelancers, trainers, companies.
+  profile     String?
+  wantedOn    DateTime?           @db.Date
+  /// MORNING, AFTERNOON or EVENING.
+  moment      String?
+  people      Int?
+  message     String?
+  /// Where they come from (instagram, google…).
+  source      String?
+  /// Not used any more: the links to share were removed on 23 December 2026.
+  campaign    String?
+  locale      String              @default("fr")
+  /// The customer they became, once known.
+  clientId    String?
+  client      CreditClient?       @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  handledById String?
+  handledBy   User?               @relation(fields: [handledById], references: [id], onDelete: SetNull)
+  contactedAt DateTime?
+  cameAt      DateTime?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([status, createdAt])
+  @@index([phone])
+  @@index([clientId])
+}
+
+/// Not used any more: the question "how did you hear about us?" was removed on 23 December 2026.
+model ClientSource {
+  clientId  String       @id
+  client    CreditClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  source    String
+  campaign  String?
+  /// VISIT_REQUEST, SIGN_UP or STAFF.
+  via       String
+  createdAt DateTime     @default(now())
+
+  @@index([source])
 }

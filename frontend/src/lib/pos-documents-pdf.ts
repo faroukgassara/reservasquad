@@ -1,8 +1,8 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import QRCode from 'qrcode';
+import { COMPANY } from '@/lib/company';
 import {
-    COMPANY,
     formatPosDate,
     formatSaleNumber,
     formatSubscriptionNumber,

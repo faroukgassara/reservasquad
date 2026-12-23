@@ -32,6 +32,7 @@ import { SystemModule } from './component/system/system.module';
 import { PushModule } from './component/push/push.module';
 import { AnnouncementModule } from './component/announcement/announcement.module';
 import { InAppMessageModule } from './component/in-app-message/in-app-message.module';
+import { GrowthModule } from './component/growth/growth.module';
 
 @Module({
   imports: [
@@ -67,6 +68,7 @@ import { InAppMessageModule } from './component/in-app-message/in-app-message.mo
     PushModule,
     AnnouncementModule,
     InAppMessageModule,
+    GrowthModule,
   ],
   providers: [
     AppService,

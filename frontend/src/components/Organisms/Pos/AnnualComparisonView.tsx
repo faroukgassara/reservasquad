@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
 import {
@@ -21,9 +21,10 @@ import Badge from '@/components/Primitives/Badge/Badge';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { EBadgeSize, EBadgeType, ESize, EVariantLabel } from '@/Enum/Enum';
 import { formatMoney } from '@/lib/daily-income-api';
+import { formatChange, formatNumber, monthName } from '@/lib/format';
+import { compareYears } from '@/lib/year-comparison';
 import colors from '@/theme/colors';
 import type { MonthlySalesTrendItem } from '@/lib/analytics-api';
-import { monthName } from '@/lib/format';
 
 export type ComparisonMetric = 'revenue' | 'units' | 'orders';
 export type ComparisonChartType = 'lines' | 'bars';
@@ -48,15 +49,33 @@ const PALETTE = [
     { color: colors.primary[200], bg: 'bg-primary-200', text: 'text-primary-600' },
 ];
 
-function getYearStyle(index: number, total: number) {
-    if (total <= 1 || index === total - 1) {
-        return LATEST_YEAR_STYLE;
-    }
-    if (index === total - 2) {
-        return PREVIOUS_YEAR_STYLE;
-    }
-    const idx = index % PALETTE.length;
-    return PALETTE[idx];
+function YearCard({ label, value, note, badge }: Readonly<{ label: string; value: string; note: string | null; badge?: ReactNode }>) {
+    return (
+        <Div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-2xs">
+            <Div className="flex min-h-6 items-center justify-between gap-2">
+                <Label variant={EVariantLabel.caption} color="text-gray-500">
+                    {label}
+                </Label>
+                {badge}
+            </Div>
+            <Label as="p" variant={EVariantLabel.h3} color="text-gray-900" className="mt-2 block truncate font-extrabold tracking-tight">
+                {value}
+            </Label>
+            {note ? (
+                <Label as="p" variant={EVariantLabel.caption} color="text-gray-500" className="mt-1">
+                    {note}
+                </Label>
+            ) : null}
+        </Div>
+    );
+}
+
+/** "+8 %". `pending` says why there is no figure. */
+function ChangeBadge({ change, pending = '—' }: Readonly<{ change: number | null; pending?: string }>) {
+    if (change === null) return <span className="text-sm text-gray-500">{pending}</span>;
+    const percent = Math.round(change * 100);
+    const tone = percent > 0 ? 'bg-success-50 text-success-700' : percent < 0 ? 'bg-danger-50 text-danger-600' : 'bg-gray-100 text-gray-600';
+    return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ${tone}`}>{formatChange(change)}</span>;
 }
 
 function round1(v: number): number {
@@ -113,9 +132,6 @@ export default function AnnualComparisonView({
         return { years: sortedYears, dataByYearMonth: map };
     }, [data]);
 
-    const latestYear = years.length > 0 ? years[years.length - 1] : new Date().getFullYear();
-    const prevYear = years.length >= 2 ? years[years.length - 2] : null;
-
     // Helper to get raw value
     const getMetricValue = (
         year: number,
@@ -133,8 +149,7 @@ export default function AnnualComparisonView({
     const formatValue = (val: number | null, selectedMetric: ComparisonMetric): string => {
         if (val === null || val === undefined) return '—';
         if (selectedMetric === 'revenue') return formatMoney(val);
-        if (selectedMetric === 'units') return `${Math.round(val * 10) / 10} ${t('unitAbbr')}`;
-        return `${val} ${t('ordersAbbr')}`;
+        return `${formatNumber(val, { maximumFractionDigits: 1 })} ${t(selectedMetric === 'units' ? 'unitAbbr' : 'ordersAbbr')}`;
     };
 
     // 2. Chart Dataset preparation
@@ -155,53 +170,20 @@ export default function AnnualComparisonView({
         });
     }, [years, dataByYearMonth, metric, monthNamesShort, monthNamesFull]);
 
-    // 3. High-level KPI calculation
-    const summaryStats = useMemo(() => {
-        let latestTotal = 0;
-        let prevTotal = 0;
-        let latestMonthsCount = 0;
-        let bestMonth = { name: '—', val: 0 };
-        let highestGrowth = { name: '—', pct: -Infinity };
+    // 3. The year in progress against the same months of the year before
+    const comparison = useMemo(
+        () => compareYears(years, (year, month) => getMetricValue(year, month, metric)),
+        [years, dataByYearMonth, metric],
+    );
+    const { year: latestYear, previous: prevYear, same } = comparison;
 
-        for (let m = 0; m < 12; m++) {
-            const latVal = getMetricValue(latestYear, m, metric);
-            const prvVal = prevYear ? getMetricValue(prevYear, m, metric) : null;
-
-            if (latVal !== null) {
-                latestTotal += latVal;
-                latestMonthsCount += 1;
-                if (latVal > bestMonth.val) {
-                    bestMonth = { name: monthNamesFull[m], val: latVal };
-                }
-            }
-
-            if (prvVal !== null) {
-                prevTotal += prvVal;
-            }
-
-            if (latVal !== null && prvVal !== null && prvVal > 0) {
-                const growth = ((latVal - prvVal) / prvVal) * 100;
-                if (growth > highestGrowth.pct) {
-                    highestGrowth = { name: monthNamesFull[m], pct: growth };
-                }
-            }
-        }
-
-        const yoyTotalPct =
-            prevTotal > 0
-                ? round1(((latestTotal - prevTotal) / prevTotal) * 100)
-                : null;
-        const latestAvg = latestMonthsCount > 0 ? latestTotal / latestMonthsCount : 0;
-
-        return {
-            latestTotal,
-            prevTotal,
-            yoyTotalPct,
-            latestAvg,
-            bestMonth,
-            highestGrowth: highestGrowth.pct !== -Infinity ? highestGrowth : null,
-        };
-    }, [years, latestYear, prevYear, metric, dataByYearMonth, monthNamesFull]);
+    const getYearStyle = (year: number) => {
+        if (year === latestYear) return LATEST_YEAR_STYLE;
+        if (year === prevYear) return PREVIOUS_YEAR_STYLE;
+        return PALETTE[years.indexOf(year) % PALETTE.length];
+    };
+    const monthSpan = (first: number, last: number) =>
+        first === last ? monthNamesFull[first] : t('monthSpan', { first: monthNamesFull[first], last: monthNamesFull[last] });
 
     // Custom Tooltip for Chart
     const CustomComparisonTooltip = ({ active, payload, label }: TooltipContentProps) => {
@@ -257,7 +239,7 @@ export default function AnnualComparisonView({
     if (years.length === 0) {
         return (
             <Div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50/50 p-6 text-center">
-                <Label variant={EVariantLabel.body} color="text-gray-400">
+                <Label variant={EVariantLabel.body} color="text-gray-500">
                     {t('noDataAvailable')}
                 </Label>
             </Div>
@@ -397,97 +379,41 @@ export default function AnnualComparisonView({
             </Div>
 
             {/* 2. Top Summary KPI Cards */}
-            <Div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-                {/* Total Latest Year */}
-                <Div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-2xs">
-                    <Div className="flex items-center justify-between">
-                        <Label variant={EVariantLabel.caption} color="text-gray-500">
-                            {t('annualTotal')} ({latestYear})
-                        </Label>
-                        {summaryStats.yoyTotalPct !== null && (
-                            <span
-                                className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-bold ${
-                                    summaryStats.yoyTotalPct >= 0
-                                        ? 'bg-success-50 text-success-700'
-                                        : 'bg-danger-50 text-danger-600'
-                                }`}
-                            >
-                                {summaryStats.yoyTotalPct >= 0 ? '↑' : '↓'}{' '}
-                                {summaryStats.yoyTotalPct > 0 ? '+' : ''}
-                                {summaryStats.yoyTotalPct}%
-                            </span>
-                        )}
-                    </Div>
-                    <Label
-                        as="p"
-                        variant={EVariantLabel.h3}
-                        color="text-gray-900"
-                        className="mt-2 block font-extrabold tracking-tight"
-                    >
-                        {formatValue(summaryStats.latestTotal, metric)}
-                    </Label>
-                    {prevYear && (
-                        <Label variant={EVariantLabel.caption} color="text-gray-400" className="mt-1 block">
-                            {t('versusValue', { value: formatValue(summaryStats.prevTotal, metric), year: String(prevYear) })}
-                        </Label>
-                    )}
-                </Div>
-
-                {/* Monthly Average */}
-                <Div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-2xs">
-                    <Label variant={EVariantLabel.caption} color="text-gray-500">
-                        {t('monthlyAverage')} ({latestYear})
-                    </Label>
-                    <Label
-                        as="p"
-                        variant={EVariantLabel.h3}
-                        color="text-gray-900"
-                        className="mt-2 block font-extrabold tracking-tight"
-                    >
-                        {formatValue(summaryStats.latestAvg, metric)}
-                    </Label>
-                    <Label variant={EVariantLabel.caption} color="text-gray-400" className="mt-1 block">
-                        {t('activeMonthsAverage')}
-                    </Label>
-                </Div>
-
-                {/* Best Month */}
-                <Div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-2xs">
-                    <Label variant={EVariantLabel.caption} color="text-gray-500">
-                        {t('bestMonth')} ({latestYear})
-                    </Label>
-                    <Label
-                        as="p"
-                        variant={EVariantLabel.h3}
-                        color="text-gray-900"
-                        className="mt-2 block truncate font-extrabold tracking-tight"
-                    >
-                        {summaryStats.bestMonth.name}
-                    </Label>
-                    <Label variant={EVariantLabel.caption} color="text-gray-400" className="mt-1 block">
-                        {t('recordValue', { value: formatValue(summaryStats.bestMonth.val, metric) })}
-                    </Label>
-                </Div>
-
-                {/* Highest YoY Growth */}
-                <Div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-2xs">
-                    <Label variant={EVariantLabel.caption} color="text-gray-500">
-                        {t('highestGrowth')}
-                    </Label>
-                    <Label
-                        as="p"
-                        variant={EVariantLabel.h3}
-                        color="text-gray-900"
-                        className="mt-2 block truncate font-extrabold tracking-tight"
-                    >
-                        {summaryStats.highestGrowth ? summaryStats.highestGrowth.name : '—'}
-                    </Label>
-                    <Label variant={EVariantLabel.caption} color="text-success-600" className="mt-1 block font-semibold">
-                        {summaryStats.highestGrowth
-                            ? t('versusValue', { value: `+${round1(summaryStats.highestGrowth.pct)}%`, year: String(prevYear) })
-                            : t('comparisonUnavailable')}
-                    </Label>
-                </Div>
+            <Div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+                <YearCard
+                    label={`${t('annualTotal')} (${latestYear})`}
+                    value={formatValue(comparison.total, metric)}
+                    badge={same ? <ChangeBadge change={same.change} /> : null}
+                    note={
+                        same
+                            ? t('sameMonths', {
+                                  months: monthSpan(same.first, same.last),
+                                  value: formatValue(same.total, metric),
+                                  before: formatValue(same.before, metric),
+                                  year: String(prevYear),
+                              })
+                            : t('comparisonUnavailable')
+                    }
+                />
+                <YearCard
+                    label={`${t('monthlyAverage')} (${latestYear})`}
+                    value={formatValue(comparison.average, metric)}
+                    note={t('activeMonthsAverage')}
+                />
+                <YearCard
+                    label={`${t('bestMonth')} (${latestYear})`}
+                    value={comparison.best ? monthNamesFull[comparison.best.month] : '—'}
+                    note={comparison.best ? t('recordValue', { value: formatValue(comparison.best.value, metric) }) : null}
+                />
+                <YearCard
+                    label={t('highestGrowth')}
+                    value={comparison.growth ? monthNamesFull[comparison.growth.month] : '—'}
+                    note={
+                        comparison.growth
+                            ? t('versusValue', { value: formatChange(comparison.growth.change), year: String(prevYear) })
+                            : t('comparisonUnavailable')
+                    }
+                />
             </Div>
 
             {/* 3. Top Trend Chart: 12 Calendar Months with distinct Colored Series per Year */}
@@ -497,7 +423,7 @@ export default function AnnualComparisonView({
                         <Label as="h3" variant={EVariantLabel.h5} color="text-gray-900" className="block font-semibold">
                             {t('monthlyComparison', { years: years.join(' / ') })}
                         </Label>
-                        <Label variant={EVariantLabel.caption} color="text-gray-400" className="block">
+                        <Label variant={EVariantLabel.caption} color="text-gray-500" className="block">
                             {t('trendOverYear', {
                                 metric: t(metric === 'revenue' ? 'metricRevenue' : metric === 'units' ? 'metricUnits' : 'metricOrders'),
                                 first: monthNamesFull[0],
@@ -508,8 +434,8 @@ export default function AnnualComparisonView({
 
                     {/* Legend badges */}
                     <Div className="flex flex-wrap items-center gap-3">
-                        {years.map((yr, idx) => {
-                            const style = getYearStyle(idx, years.length);
+                        {years.map((yr) => {
+                            const style = getYearStyle(yr);
                             return (
                                 <Div key={yr} className="flex items-center gap-1.5 text-xs font-semibold">
                                     <span
@@ -549,9 +475,9 @@ export default function AnnualComparisonView({
                                     width={55}
                                 />
                                 <Tooltip content={CustomComparisonTooltip} />
-                                {years.map((yr, idx) => {
-                                    const style = getYearStyle(idx, years.length);
-                                    const isLatest = idx === years.length - 1;
+                                {years.map((yr) => {
+                                    const style = getYearStyle(yr);
+                                    const isLatest = yr === latestYear;
 
                                     return (
                                         <Line
@@ -597,8 +523,8 @@ export default function AnnualComparisonView({
                                     width={55}
                                 />
                                 <Tooltip content={CustomComparisonTooltip} />
-                                {years.map((yr, idx) => {
-                                    const style = getYearStyle(idx, years.length);
+                                {years.map((yr) => {
+                                    const style = getYearStyle(yr);
                                     return (
                                         <Bar
                                             key={yr}
@@ -635,9 +561,9 @@ export default function AnnualComparisonView({
                             <thead className="border-b border-gray-100 bg-gray-50/70 text-gray-600">
                                 <tr>
                                     <th className="px-5 py-3 text-start font-semibold">{t('month')}</th>
-                                    {years.map((yr, idx) => {
-                                        const isLatest = idx === years.length - 1;
-                                        const style = getYearStyle(idx, years.length);
+                                    {years.map((yr) => {
+                                        const isLatest = yr === latestYear;
+                                        const style = getYearStyle(yr);
 
                                         return (
                                             <th key={yr} className="px-5 py-3 text-end font-semibold">
@@ -662,24 +588,7 @@ export default function AnnualComparisonView({
                             </thead>
                             <tbody className="divide-y divide-gray-100 text-gray-700">
                                 {monthNamesFull.map((mName, mIdx) => {
-                                    const latestVal = getMetricValue(latestYear, mIdx, metric);
-                                    const prevVal = prevYear ? getMetricValue(prevYear, mIdx, metric) : null;
-
-                                    let growthPct: number | null = null;
-                                    if (latestVal !== null && prevVal !== null) {
-                                        if (prevVal > 0) {
-                                            growthPct = round1(((latestVal - prevVal) / prevVal) * 100);
-                                        } else if (latestVal > 0) {
-                                            growthPct = 100;
-                                        } else {
-                                            growthPct = 0;
-                                        }
-                                    }
-
-                                    const isBestMonth =
-                                        latestVal !== null &&
-                                        summaryStats.bestMonth.val > 0 &&
-                                        latestVal === summaryStats.bestMonth.val;
+                                    const isBestMonth = mIdx === comparison.best?.month;
 
                                     return (
                                         <tr
@@ -697,9 +606,9 @@ export default function AnnualComparisonView({
                                                 </Div>
                                             </td>
 
-                                            {years.map((yr, idx) => {
+                                            {years.map((yr) => {
                                                 const val = getMetricValue(yr, mIdx, metric);
-                                                const isLatest = idx === years.length - 1;
+                                                const isLatest = yr === latestYear;
 
                                                 return (
                                                     <td
@@ -717,22 +626,10 @@ export default function AnnualComparisonView({
 
                                             {prevYear && (
                                                 <td className="px-5 py-3.5 text-end">
-                                                    {growthPct !== null ? (
-                                                        <span
-                                                            className={`inline-flex items-center gap-0.5 rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                                                                growthPct > 0
-                                                                    ? 'bg-success-50 text-success-700'
-                                                                    : growthPct < 0
-                                                                      ? 'bg-danger-50 text-danger-600'
-                                                                      : 'bg-gray-100 text-gray-600'
-                                                            }`}
-                                                        >
-                                                            {growthPct > 0 ? '↑ +' : growthPct < 0 ? '↓ ' : ''}
-                                                            {growthPct}%
-                                                        </span>
-                                                    ) : (
-                                                        <span className="text-gray-400">—</span>
-                                                    )}
+                                                    <ChangeBadge
+                                                        change={comparison.changeOf(mIdx)}
+                                                        pending={mIdx === comparison.current ? t('monthInProgress') : undefined}
+                                                    />
                                                 </td>
                                             )}
                                         </tr>
@@ -744,12 +641,12 @@ export default function AnnualComparisonView({
                                     <td className="px-5 py-4 text-gray-900">
                                         {t('annualTotal')}
                                     </td>
-                                    {years.map((yr, idx) => {
+                                    {years.map((yr) => {
                                         let yrTotal = 0;
                                         for (let m = 0; m < 12; m++) {
                                             yrTotal += getMetricValue(yr, m, metric) ?? 0;
                                         }
-                                        const isLatest = idx === years.length - 1;
+                                        const isLatest = yr === latestYear;
 
                                         return (
                                             <td
@@ -766,20 +663,12 @@ export default function AnnualComparisonView({
                                     })}
                                     {prevYear && (
                                         <td className="px-5 py-4 text-end">
-                                            {summaryStats.yoyTotalPct !== null ? (
-                                                <span
-                                                    className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-extrabold ${
-                                                        summaryStats.yoyTotalPct >= 0
-                                                            ? 'bg-success-100 text-success-800'
-                                                            : 'bg-danger-100 text-danger-700'
-                                                    }`}
-                                                >
-                                                    {summaryStats.yoyTotalPct >= 0 ? '↑ +' : '↓ '}
-                                                    {summaryStats.yoyTotalPct}%
+                                            <ChangeBadge change={same?.change ?? null} />
+                                            {same ? (
+                                                <span className="mt-1 block text-xs font-normal text-gray-500">
+                                                    {monthSpan(same.first, same.last)}
                                                 </span>
-                                            ) : (
-                                                <span className="text-gray-400">—</span>
-                                            )}
+                                            ) : null}
                                         </td>
                                     )}
                                 </tr>
@@ -789,22 +678,8 @@ export default function AnnualComparisonView({
                 </Div>
             ) : (
                 /* Cards Grid View */
-                <Div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <Div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                     {monthNamesFull.map((mName, mIdx) => {
-                        const latestVal = getMetricValue(latestYear, mIdx, metric);
-                        const prevVal = prevYear ? getMetricValue(prevYear, mIdx, metric) : null;
-
-                        let growthPct: number | null = null;
-                        if (latestVal !== null && prevVal !== null) {
-                            if (prevVal > 0) {
-                                growthPct = round1(((latestVal - prevVal) / prevVal) * 100);
-                            } else if (latestVal > 0) {
-                                growthPct = 100;
-                            } else {
-                                growthPct = 0;
-                            }
-                        }
-
                         return (
                             <Div
                                 key={mName}
@@ -814,29 +689,17 @@ export default function AnnualComparisonView({
                                     <Label variant={EVariantLabel.body} color="text-gray-900" className="font-bold">
                                         {mName}
                                     </Label>
-                                    {growthPct !== null ? (
-                                        <span
-                                            className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-2xs font-bold ${
-                                                growthPct > 0
-                                                    ? 'bg-success-50 text-success-700'
-                                                    : growthPct < 0
-                                                      ? 'bg-danger-50 text-danger-600'
-                                                      : 'bg-gray-100 text-gray-600'
-                                            }`}
-                                        >
-                                            {growthPct > 0 ? '↑ +' : growthPct < 0 ? '↓ ' : ''}
-                                            {growthPct}%
-                                        </span>
-                                    ) : (
-                                        <span className="text-2xs text-gray-400">—</span>
-                                    )}
+                                    <ChangeBadge
+                                        change={comparison.changeOf(mIdx)}
+                                        pending={mIdx === comparison.current ? t('monthInProgress') : undefined}
+                                    />
                                 </Div>
 
                                 <Div className="mt-3 space-y-2">
-                                    {years.map((yr, idx) => {
+                                    {years.map((yr) => {
                                         const val = getMetricValue(yr, mIdx, metric);
-                                        const isLatest = idx === years.length - 1;
-                                        const style = getYearStyle(idx, years.length);
+                                        const isLatest = yr === latestYear;
+                                        const style = getYearStyle(yr);
 
                                         return (
                                             <Div

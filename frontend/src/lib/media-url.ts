@@ -1,3 +1,5 @@
+const mediaServer = () => process.env.NEXT_PUBLIC_MEDIA_URL?.replace(/\/$/, '') ?? '';
+
 /**
  * Build a browser-safe URL for uploaded media stored on the NestJS backend.
  *
@@ -12,7 +14,16 @@ export function getMediaUrl(path: string | null | undefined): string {
     }
 
     const normalized = path.replace(/^\/+/, '');
-    const base = process.env.NEXT_PUBLIC_MEDIA_URL?.replace(/\/$/, '') ?? '';
+    const base = mediaServer();
 
     return base ? `${base}/${normalized}` : `/${normalized}`;
+}
+
+/**
+ * Whether the web server may fetch this picture to resize it: only our own pictures (see
+ * `images.remotePatterns` in next.config.ts). The browser loads any other one itself.
+ */
+export function isOwnMedia(src: string): boolean {
+    const base = mediaServer();
+    return /^\/(?!\/)/.test(src) || (base !== '' && src.startsWith(`${base}/`));
 }

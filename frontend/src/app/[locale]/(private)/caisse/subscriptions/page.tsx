@@ -31,7 +31,7 @@ import { EButtonSize, EButtonType, EInputSize, ESize, IconComponentsEnum } from 
 
 const PER_PAGE = 20;
 
-type Filter = 'all' | SubscriptionState | 'CANCELLED';
+type Filter = 'all' | SubscriptionState | 'DRAFT' | 'CANCELLED';
 type SubscriptionsTab = 'list' | 'analytics';
 
 const FILTERS: { value: Filter; status?: SubscriptionStatus; state?: SubscriptionState }[] = [
@@ -39,6 +39,7 @@ const FILTERS: { value: Filter; status?: SubscriptionStatus; state?: Subscriptio
     { value: 'running', state: 'running' },
     { value: 'expiring', state: 'expiring' },
     { value: 'expired', state: 'expired' },
+    { value: 'DRAFT', status: 'DRAFT' },
     { value: 'CANCELLED', status: 'CANCELLED' },
 ];
 
@@ -244,6 +245,19 @@ export default function PosSubscriptionsPage() {
                         </button>
                     </div>
                     <FilterBar>
+                        <FilterSelect
+                            id="subscription-filter"
+                            icon="filter"
+                            ariaLabel={t('status')}
+                            options={FILTERS.map(({ value }) => ({ value, label: t(`filter_${value}`) }))}
+                            value={filter}
+                            allValue="all"
+                            className="sm:w-52"
+                            onChange={(value) => {
+                                setFilter(value as Filter);
+                                setPage(1);
+                            }}
+                        />
                         <div className="flex w-full items-center gap-1.5 sm:w-auto">
                             <DatePickerField
                                 id="subscription-from"

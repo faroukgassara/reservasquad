@@ -9,6 +9,8 @@ export interface IDropdownOption {
 export default interface IDropdown {
     id?: string;
     label?: string;
+    /** The accessible name, when no label is shown. */
+    ariaLabel?: string;
     required?: boolean;
     error?: boolean;
     status?: EInputStatus;

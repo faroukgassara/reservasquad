@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import WaitingCount from '@/components/Organisms/VisitRequests/WaitingCount';
 import Div from '@/components/Primitives/Div/Div';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
@@ -10,14 +11,17 @@ import { ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { Link, usePathname } from '@/i18n/navigation';
 import { Routes } from '@/lib/routes';
 import { useLeaveGuard } from '@/hooks/useLeaveGuard';
+import { useWaitingVisits } from '@/hooks/useWaitingVisits';
 
 export type SettingsSection = 'allocation' | 'caisse' | 'presence' | 'wheel' | 'hours';
 export const SETTINGS_SECTIONS: SettingsSection[] = ['allocation', 'caisse', 'presence', 'wheel', 'hours'];
 
-type NavId = SettingsSection | 'notifications' | 'announcements' | 'newsletters';
+type NavId = SettingsSection | 'notifications' | 'announcements' | 'newsletters' | 'visits';
 type DirtySections = Partial<Record<NavId, boolean>>;
 
 const ITEMS: { id: NavId; icon: IconComponentsEnum; href: string }[] = [
+    // First: somebody waits for an answer. Further down, small screens would hide it.
+    { id: 'visits', icon: IconComponentsEnum.phone, href: Routes.Settings.visits },
     { id: 'allocation', icon: IconComponentsEnum.layers, href: Routes.Settings.section('allocation') },
     { id: 'caisse', icon: IconComponentsEnum.shoppingCart, href: Routes.Settings.section('caisse') },
     { id: 'presence', icon: IconComponentsEnum.calendar, href: Routes.Settings.section('presence') },
@@ -42,12 +46,14 @@ function useActiveItem(): NavId {
     if (isUnder(pathname, Routes.Settings.notifications)) return 'notifications';
     if (isUnder(pathname, Routes.Settings.announcements)) return 'announcements';
     if (isUnder(pathname, Routes.Settings.newsletters)) return 'newsletters';
+    if (isUnder(pathname, Routes.Settings.visits)) return 'visits';
     return section;
 }
 
 function SettingsNav({ dirty }: Readonly<{ dirty: DirtySections }>) {
     const t = useTranslations('settings');
     const active = useActiveItem();
+    const { waiting } = useWaitingVisits();
     return (
         <nav
             aria-label={t('title')}
@@ -91,6 +97,7 @@ function SettingsNav({ dirty }: Readonly<{ dirty: DirtySections }>) {
                                 className="ms-auto size-2 shrink-0 rounded-full bg-warning-500"
                             />
                         ) : null}
+                        {item.id === 'visits' ? <WaitingCount count={waiting} className="ms-auto" /> : null}
                     </Link>
                 );
             })}
@@ -99,8 +106,8 @@ function SettingsNav({ dirty }: Readonly<{ dirty: DirtySections }>) {
 }
 
 /**
- * Paramètres layout: the section menu (Répartition, Caisse, Présences, Notifications, Annonces,
- * Newsletter) on the left, the section's content on the right.
+ * Paramètres layout: the section menu (Demandes de visite, Répartition, Caisse, Présences,
+ * Notifications, Annonces, Newsletter) on the left, the section's content on the right.
  */
 export default function SettingsFrame({
     children,

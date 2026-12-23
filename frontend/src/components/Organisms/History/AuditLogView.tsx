@@ -35,12 +35,16 @@ const ACTIONS = [
     'READ',
 ] as const;
 
+/** Nothing writes these any more. The lines already in the history stay readable. */
+const OLD_ACTIONS = ['FOLLOW_UP', 'FOLLOW_UP_UNDONE'] as const;
+const KNOWN_ACTIONS = [...ACTIONS, ...OLD_ACTIONS] as const;
+
 function actionLabel(
     t: ReturnType<typeof useTranslations<'admin.auditLog'>>,
     action: string,
 ): string {
-    if ((ACTIONS as readonly string[]).includes(action)) {
-        return t(`actions.${action as (typeof ACTIONS)[number]}`);
+    if ((KNOWN_ACTIONS as readonly string[]).includes(action)) {
+        return t(`actions.${action as (typeof KNOWN_ACTIONS)[number]}`);
     }
     return action;
 }
@@ -66,6 +70,7 @@ function entityLabel(
         'IN_APP_MESSAGE',
         'STORY',
         'MESSAGE',
+        'CLIENT',
     ] as const;
     if ((known as readonly string[]).includes(entityType)) {
         return t(`entities.${entityType as (typeof known)[number]}`);

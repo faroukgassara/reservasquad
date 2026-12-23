@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import LayoutWrapper from '@/components/Layouts/LayoutWrapper';
 import OrganismTable from '@/components/Organisms/OrganismTable/OrganismTable';
 import ConfirmationModal from '@/components/Modals/ConfirmationModal/ConfirmationModal';
@@ -19,6 +19,7 @@ import Badge from '@/components/Primitives/Badge/Badge';
 import BackButton from '@/components/Primitives/BackButton/BackButton';
 import Button from '@/components/Primitives/Button/Button';
 import Div from '@/components/Primitives/Div/Div';
+import FigureRow from '@/components/Primitives/FigureRow/FigureRow';
 import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
@@ -70,7 +71,7 @@ import {
     IconComponentsEnum,
 } from '@/Enum/Enum';
 import { ITableAction, ITableColumn } from '@/interfaces/Organisms/IOrganismTable/IOrganismTable';
-import { formatDateNumeric } from '@/lib/format';
+import { formatDate, formatDateNumeric, tunisTodayKey } from '@/lib/format';
 
 type PaymentRow = CreditPaymentRecord & { creditLabel: string };
 
@@ -95,12 +96,13 @@ export default function PosClientPage() {
     const tClients = useTranslations('pos.clients');
     const tOrders = useTranslations('pos.orders');
     const tCommon = useTranslations('common');
+    const locale = useLocale();
     const params = useParams<{ id: string }>();
     const clientId = params.id;
     const router = useRouter();
     const { isAllowed } = useAuthorization();
     const isAdmin = isAllowed({ anyRoles: ['ADMIN'] });
-    const [tab, setTab] = useState<ClientTab>('credits');
+    const [chosenTab, setTab] = useState<ClientTab | null>(null);
     const [ordersPage, setOrdersPage] = useState(1);
     const [subscriptionsPage, setSubscriptionsPage] = useState(1);
     const tSubscriptions = useTranslations('pos.subscriptions');
@@ -244,6 +246,13 @@ export default function PosClientPage() {
         onSuccess: () => onMutationSuccess(tCommon('delete')),
         onError: onMutationError,
     });
+
+    // Money owed first; most clients owe nothing and have an empty list of debts.
+    const tab = chosenTab ?? (client && client.remaining > 0 ? 'credits' : 'subscriptions');
+    // The page stays there when the last debt is settled.
+    if (client && !chosenTab) setTab(tab);
+    const history = client?.history;
+    const passDay = history?.passUntil ? formatDate(history.passUntil, locale) : null;
 
     const credits = useMemo(() => client?.credits ?? [], [client]);
     const clientName = client ? `${client.firstName} ${client.lastName}` : '';
@@ -431,6 +440,7 @@ export default function PosClientPage() {
                 headerElement: {
                     value: 'status',
                     label: tOrders('status'),
+                    mobile: 'primary',
                     render: (_: unknown, row: PosOrder) => (
                         <Badge
                             id={`pos-client-order-status-${row.id}`}
@@ -568,10 +578,22 @@ export default function PosClientPage() {
     );
 
     const tabOptions = [
+        { value: 'subscriptions', label: tClients('subscriptionsTab') },
+        { value: 'orders', label: tClients('ordersTab') },
         { value: 'credits', label: t('creditsTitle') },
         { value: 'payments', label: t('paymentsTitle') },
-        { value: 'orders', label: tClients('ordersTab') },
-        { value: 'subscriptions', label: tClients('subscriptionsTab') },
+    ];
+
+    const figures = [
+        { label: tClients('history.spent'), value: history ? formatMoney(history.spent) : '—' },
+        { label: tClients('history.lastSeen'), value: history?.lastDay ? formatDate(history.lastDay, locale) : '—' },
+        { label: tClients('history.since'), value: history?.firstDay ? formatDate(history.firstDay, locale, { month: 'long', year: 'numeric' }) : '—' },
+        {
+            label: tClients('history.pass'),
+            value: passDay
+                ? tClients(history!.passUntil! >= tunisTodayKey() ? 'history.passUntil' : 'history.passEnded', { date: passDay })
+                : tClients('history.noPass'),
+        },
     ];
 
     return (
@@ -604,18 +626,22 @@ export default function PosClientPage() {
                                     label={tClients('ordersTab')}
                                     onClick={() => setTab('orders')}
                                 />
-                                <PosStatButton
-                                    icon={IconComponentsEnum.layers}
-                                    value={formatMoney(client.totalCredit)}
-                                    label={t('totalCredit')}
-                                    onClick={() => setTab('credits')}
-                                />
-                                <PosStatButton
-                                    icon={IconComponentsEnum.checkCircle}
-                                    value={formatMoney(client.totalPaid)}
-                                    label={t('totalPaid')}
-                                    onClick={() => setTab('payments')}
-                                />
+                                {credits.length > 0 ? (
+                                    <>
+                                        <PosStatButton
+                                            icon={IconComponentsEnum.layers}
+                                            value={formatMoney(client.totalCredit)}
+                                            label={t('totalCredit')}
+                                            onClick={() => setTab('credits')}
+                                        />
+                                        <PosStatButton
+                                            icon={IconComponentsEnum.checkCircle}
+                                            value={formatMoney(client.totalPaid)}
+                                            label={t('totalPaid')}
+                                            onClick={() => setTab('payments')}
+                                        />
+                                    </>
+                                ) : null}
                             </Div>
 
                             <Div className="flex flex-wrap items-center gap-3 px-4 sm:flex-nowrap sm:gap-5 sm:px-6">
@@ -688,6 +714,10 @@ export default function PosClientPage() {
                                         </Label>
                                     </Div>
                                 </Div>
+                            </Div>
+
+                            <Div className="px-4 sm:px-6">
+                                <FigureRow figures={figures} />
                             </Div>
 
                             <Div className="space-y-4 px-4 pb-4 sm:px-6 sm:pb-6">

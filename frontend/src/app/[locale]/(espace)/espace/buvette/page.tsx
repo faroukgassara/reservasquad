@@ -18,7 +18,7 @@ import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { useToast } from '@/contexts/ToastContext';
 import { EButtonType, ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { BUVETTE_CART_KEY } from '@/lib/espace-device';
-import { getMediaUrl } from '@/lib/media-url';
+import { getMediaUrl, isOwnMedia } from '@/lib/media-url';
 import { formatMoney } from '@/lib/format';
 import { formatSaleNumber } from '@/lib/pos-api';
 import {
@@ -113,7 +113,7 @@ function Thumbnail({
                     alt={name}
                     fill
                     sizes="64px"
-                    unoptimized={src.startsWith('data:') || src.startsWith('blob:')}
+                    unoptimized={!isOwnMedia(src)}
                     className="object-cover"
                 />
             ) : (

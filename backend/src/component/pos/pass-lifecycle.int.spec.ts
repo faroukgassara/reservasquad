@@ -4,7 +4,7 @@ import { CreditService } from '../credit/credit.service';
 import { StudentPointsService } from '../student/student-points.service';
 import { PosOrderService } from './pos-order.service';
 import { PosSubscriptionService } from './pos-subscription.service';
-import { addDays, ESPACE_ENTER_NOTE, todayDateOnly } from './pos.utils';
+import { addDays, ESPACE_ENTER_NOTE, todayDateOnly, tunisDateOnly } from './pos.utils';
 
 /**
  * A pass from the till to its end: activated late, refunded, cancelled. Throwaway local database
@@ -81,8 +81,10 @@ suite('the life of a pass', () => {
   const debts = () => prisma.credit.count({ where: { clientId, deletedAt: null } });
 
   describe('activated after its first day', () => {
-    const late = addDays(today, -2);
-    const full = { status: 'ACTIVE', start: today, end: addDays(today, 6) };
+    // Before 6 in the morning the till still counts the day before.
+    const tillDay = tunisDateOnly(new Date(Date.now() - 6 * 60 * 60 * 1000));
+    const late = addDays(tillDay, -2);
+    const full = { status: 'ACTIVE', start: tillDay, end: addDays(tillDay, 6) };
 
     it('gets all its days when paid at the till', async () => {
       const { id } = await week(late);
@@ -123,7 +125,7 @@ suite('the life of a pass', () => {
     });
 
     it('is still linked to the pass it renews', async () => {
-      const previous = await week(addDays(today, -9), { status: 'ACTIVE' });
+      const previous = await week(addDays(late, -7), { status: 'ACTIVE' });
       const { id } = await week(late, { note: ESPACE_ENTER_NOTE });
       await cash({ subscriptionId: id });
       expect(await stored(id)).toMatchObject(full);

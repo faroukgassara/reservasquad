@@ -18,6 +18,7 @@ import { AuditService } from '../audit/audit.service';
 import { formatAuditDate, formatAuditMoney } from 'src/common/utils/audit-format.util';
 import { IEnv } from 'src/common/env/env';
 import { randomUUID } from 'node:crypto';
+import { clientHistory } from '../growth/client-history';
 import { lockDocuments } from '../pos/row-locks';
 import { undoAccountSale } from '../pos/undo-account-sale';
 
@@ -405,6 +406,7 @@ export class CreditService {
       imageUrl: account?.imageUrl?.trim() || null,
       // The photo lives on the student account, so only a client who has one can be given a photo.
       canSetPhoto: account?.role === ERole.STUDENT,
+      history: await clientHistory(this.prismaService, id),
       ...this.sumTotals(creditsWithTotals),
       credits: creditsWithTotals,
     };

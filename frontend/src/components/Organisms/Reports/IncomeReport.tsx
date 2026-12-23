@@ -300,7 +300,7 @@ export default function IncomeReport({
                             <span className="text-xs font-bold text-warning-700">{percentText(expensePercent)}</span>
                         </Div>
                         <ProgressBar value={expensePercent} showPercent={false} className="h-1.5" />
-                        <span className="text-xs text-gray-500">{formatMoney(totalExpenses)}</span>
+                        <span className="text-xs text-gray-500">{money(totalExpenses)}</span>
                     </Div>
 
                     <Div className="rounded-xl border border-gray-100 bg-gray-50/70 p-3.5 space-y-1.5">
@@ -311,7 +311,7 @@ export default function IncomeReport({
                             <span className="text-xs font-bold text-success-700">{percentText(savingsPercent)}</span>
                         </Div>
                         <ProgressBar value={savingsPercent} showPercent={false} className="h-1.5" />
-                        <span className="text-xs text-gray-500">{formatMoney(summary?.totalSavings ?? 0)}</span>
+                        <span className="text-xs text-gray-500">{money(summary?.totalSavings ?? 0)}</span>
                     </Div>
 
                     <Div className="rounded-xl border border-gray-100 bg-gray-50/70 p-3.5 space-y-1.5">
@@ -322,7 +322,7 @@ export default function IncomeReport({
                             <span className="text-xs font-bold text-accent-700">{percentText(benefitsPercent)}</span>
                         </Div>
                         <ProgressBar value={benefitsPercent} showPercent={false} className="h-1.5" />
-                        <span className="text-xs text-gray-500">{formatMoney(summary?.totalBenefits ?? 0)}</span>
+                        <span className="text-xs text-gray-500">{money(summary?.totalBenefits ?? 0)}</span>
                     </Div>
 
                     <Div className="rounded-xl border border-gray-100 bg-gray-50/70 p-3.5 space-y-1.5">
@@ -339,7 +339,7 @@ export default function IncomeReport({
                             showPercent={false}
                             className="h-1.5"
                         />
-                        <span className="text-xs text-gray-500">{formatMoney(netBalance)}</span>
+                        <span className="text-xs text-gray-500">{money(netBalance)}</span>
                     </Div>
                 </Div>
             </ChartPanel>

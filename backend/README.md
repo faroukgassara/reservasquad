@@ -161,7 +161,8 @@ Under `src/component/`:
 | `room` | Rooms with `pricePerHour` |
 | `professor` | Professors (entities, not login roles) |
 | `reservation` | Bookings; price = hours × room rate; `isPaid` |
-| `dailyIncome` | Day totals + charge/investment lines; auto savings/benefits (20%); ADMIN |
+| `dailyIncome` | Day totals + charge/investment lines; auto savings/benefits (20%); the month compared with an earlier one; ADMIN |
+| `growth` | Open endpoints of the public page (`/public/visit`), visit requests (ADMIN) |
 
 ## Further reading
 

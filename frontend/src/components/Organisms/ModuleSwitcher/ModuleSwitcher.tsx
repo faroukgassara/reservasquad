@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { twMerge } from 'tailwind-merge';
 import { Link } from '@/i18n/navigation';
+import WaitingCount from '@/components/Organisms/VisitRequests/WaitingCount';
 import Div from '@/components/Primitives/Div/Div';
 import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
 import Tooltip from '@/components/Primitives/Tooltip/Tooltip';
 import { ESize, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
+import { useWaitingVisits } from '@/hooks/useWaitingVisits';
 import { INavModule, ModuleTone } from '@/lib/navigation';
 import { Routes } from '@/lib/routes';
 import type { ELabelColor } from '@/theme/labelColors';
@@ -30,6 +32,11 @@ const ModuleSwitcher = ({ current, modules }: IModuleSwitcher) => {
     const t = useTranslations('sidebar');
     const menuRef = useRef<HTMLDivElement>(null);
     const [menuOpen, setMenuOpen] = useState(false);
+    const { waiting } = useWaitingVisits();
+    /** The visit requests are in the settings of the administration. */
+    const waitingIn = (id: INavModule['id']) => (id === 'admin' ? waiting : 0);
+    const nameOf = (id: INavModule['id']) =>
+        waitingIn(id) ? `${t(`modules.${id}`)}, ${t('waitingVisits', { count: waitingIn(id) })}` : t(`modules.${id}`);
 
     useEffect(() => {
         if (!menuOpen) return;
@@ -62,14 +69,14 @@ const ModuleSwitcher = ({ current, modules }: IModuleSwitcher) => {
                     const active = module.id === current.id;
                     const name = t(`modules.${module.id}`);
                     return (
-                        <Tooltip key={module.id} content={name} placement="bottom" disabled={active}>
+                        <Tooltip key={module.id} content={nameOf(module.id)} placement="bottom" disabled={active}>
                             <Link
                                 id={`module-switch-${module.id}`}
                                 href={module.homeHref}
-                                aria-label={name}
+                                aria-label={nameOf(module.id)}
                                 aria-current={active ? 'page' : undefined}
                                 className={twMerge(
-                                    'flex h-8 min-w-8 items-center justify-center gap-2 rounded-lg px-2 transition-colors',
+                                    'relative flex h-8 min-w-8 items-center justify-center gap-2 rounded-lg px-2 transition-colors',
                                     active ? 'bg-white shadow-sm' : 'hover:bg-gray-100',
                                 )}
                             >
@@ -85,6 +92,7 @@ const ModuleSwitcher = ({ current, modules }: IModuleSwitcher) => {
                                         </Label>
                                     </span>
                                 ) : null}
+                                <WaitingCount count={waitingIn(module.id)} className="absolute -end-1 -top-1" />
                             </Link>
                         </Tooltip>
                     );
@@ -98,9 +106,9 @@ const ModuleSwitcher = ({ current, modules }: IModuleSwitcher) => {
                     type="button"
                     aria-expanded={menuOpen}
                     aria-haspopup="menu"
-                    aria-label={t('switchModule')}
+                    aria-label={waiting > 0 ? `${t('switchModule')}, ${t('waitingVisits', { count: waiting })}` : t('switchModule')}
                     onClick={() => setMenuOpen((value) => !value)}
-                    className="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-25 px-2 py-1.5 transition-colors hover:bg-gray-100 sm:min-h-0 sm:gap-2 sm:px-2.5"
+                    className="relative flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-25 px-2 py-1.5 transition-colors hover:bg-gray-100 sm:min-h-0 sm:gap-2 sm:px-2.5"
                 >
                     <Icon name={current.icon} size={ESize.sm} color={TONE_ICON[current.tone]} />
                     <span aria-hidden="true" className="hidden sm:inline">
@@ -114,6 +122,7 @@ const ModuleSwitcher = ({ current, modules }: IModuleSwitcher) => {
                         color="text-gray-500"
                         className="size-3.5 sm:size-4"
                     />
+                    <WaitingCount count={waiting} className="absolute -end-1.5 -top-1.5" />
                 </button>
 
                 {menuOpen ? (
@@ -124,6 +133,7 @@ const ModuleSwitcher = ({ current, modules }: IModuleSwitcher) => {
                                 <Link
                                     key={module.id}
                                     href={module.homeHref}
+                                    aria-label={nameOf(module.id)}
                                     aria-current={active ? 'page' : undefined}
                                     onClick={() => setMenuOpen(false)}
                                     className={twMerge(
@@ -139,6 +149,7 @@ const ModuleSwitcher = ({ current, modules }: IModuleSwitcher) => {
                                     >
                                         {t(`modules.${module.id}`)}
                                     </Label>
+                                    <WaitingCount count={waitingIn(module.id)} />
                                     {active ? <Icon name={IconComponentsEnum.check} size={ESize.sm} color="text-gray-500" /> : null}
                                 </Link>
                             );

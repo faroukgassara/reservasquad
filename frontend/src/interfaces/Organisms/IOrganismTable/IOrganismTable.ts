@@ -33,7 +33,8 @@ export interface ITableActionMenu<TRow = unknown> {
     trigger?: ReactNode;
 }
 
-export type TMobileColumnLayout = 'primary' | 'secondary' | 'hidden';
+/** On a phone card: `title` names the card, `primary` is always visible, the rest is behind « détails ». */
+export type TMobileColumnLayout = 'title' | 'primary' | 'secondary' | 'hidden';
 
 export interface IHeaderElement<TRow = unknown> {
     value: string;

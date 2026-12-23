@@ -96,6 +96,12 @@ export default function LanguageSwitcher({
 
     const closeDropdown = useCallback(() => setOpen(false), []);
 
+    // The menu is drawn at the end of the page: the keyboard is taken there, then back to the button.
+    const placed = menuPosition !== null;
+    useEffect(() => {
+        if (open && placed) menuRef.current?.querySelector<HTMLElement>('[aria-current]')?.focus({ preventScroll: true });
+    }, [open, placed]);
+
     const updateMenuPosition = useCallback(() => {
         const trigger = triggerRef.current;
         if (!trigger) return;
@@ -152,6 +158,7 @@ export default function LanguageSwitcher({
         const handleKeyDown = (event: globalThis.KeyboardEvent) => {
             if (event.key === 'Escape') {
                 closeDropdown();
+                triggerRef.current?.focus();
             }
         };
 
@@ -169,6 +176,21 @@ export default function LanguageSwitcher({
             event.preventDefault();
             setOpen(true);
         }
+    };
+
+    const handleMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+        if (event.key === 'Tab') {
+            // From the button, the key goes on to the next or the previous element of the page.
+            triggerRef.current?.focus();
+            closeDropdown();
+            return;
+        }
+        const options = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="option"]'));
+        const at = options.indexOf(document.activeElement as HTMLElement);
+        const next = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: options.length - 1 }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        options.at(next % options.length)?.focus();
     };
 
     if (inline) {
@@ -210,6 +232,7 @@ export default function LanguageSwitcher({
                 ref={menuRef}
                 role="listbox"
                 aria-label={t('selectLanguage')}
+                onKeyDown={handleMenuKeyDown}
                 style={{
                     position: 'fixed',
                     top: menuPosition.top,
@@ -274,7 +297,7 @@ export default function LanguageSwitcher({
                 id="language-switcher-trigger"
                 aria-haspopup="listbox"
                 aria-expanded={open}
-                aria-label={`Language: ${currentLanguage.name}. Change language`}
+                aria-label={`${currentLanguage.shortCode} ${currentLanguage.name}, ${t('selectLanguage')}`}
                 onClick={() => setOpen((prev) => !prev)}
                 onKeyDown={handleTriggerKeyDown}
                 className={twMerge(

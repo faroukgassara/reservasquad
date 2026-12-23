@@ -80,6 +80,7 @@ export default function PosSessionsPage() {
                 headerElement: {
                     value: 'openedAt',
                     label: t('session.openedAt'),
+                    mobile: 'primary',
                     render: (_: unknown, row: PosSession) => (
                         <OrganismTable.Cell mainText={formatPosDateTime(row.openedAt)} />
                     ),

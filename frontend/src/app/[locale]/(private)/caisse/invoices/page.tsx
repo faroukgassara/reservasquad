@@ -102,7 +102,7 @@ export default function PosInvoicesPage() {
                 headerElement: {
                     value: 'client',
                     label: t('client'),
-                    mobile: 'secondary',
+                    mobile: 'title',
                     render: (_: unknown, row: Invoice) => <OrganismTable.Cell mainText={personName(row.client)} />,
                 },
             },
@@ -170,6 +170,7 @@ export default function PosInvoicesPage() {
                 headerElement: {
                     value: 'paymentState',
                     label: t('paymentState'),
+                    mobile: 'primary',
                     render: (_: unknown, row: Invoice) => (
                         <Badge
                             id={`invoice-payment-${row.id}`}

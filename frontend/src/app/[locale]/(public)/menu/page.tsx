@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
-import { hasLocale } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
-import { routing } from '@/i18n/routing';
+import { resolveLocale } from '@/i18n/resolve-locale';
 import MenuBrowser, { type MenuSection } from '@/components/Organisms/Menu/MenuBrowser';
 
 interface ApiMenuSection extends Omit<MenuSection, 'name'> {
@@ -23,15 +22,10 @@ async function fetchMenu(): Promise<ApiMenuSection[] | null> {
     }
 }
 
-async function resolveLocale(params: Promise<{ locale: string }>) {
-    const { locale } = await params;
-    return hasLocale(routing.locales, locale) ? locale : routing.defaultLocale;
-}
-
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
     const locale = await resolveLocale(params);
     const t = await getTranslations({ locale, namespace: 'menu' });
-    return { title: t('metaTitle'), description: t('subtitle') };
+    return { title: t('metaTitle'), description: t('subtitle'), robots: { index: true, follow: true } };
 }
 
 export default async function PublicMenuPage({ params }: { params: Promise<{ locale: string }> }) {

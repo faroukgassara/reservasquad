@@ -338,7 +338,7 @@ export default function AnnouncementsPage() {
             mainSection={
                 <SettingsFrame dirty={{ notifications: title.trim().length > 0 || body.trim().length > 0 || selected.length > 0 }}>
                 <Div className="min-h-full space-y-6">
-                    <Div className="grid gap-5 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm laptop:grid-cols-[minmax(0,1fr)_20rem]">
+                    <Div className="grid grid-cols-1 gap-5 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm laptop:grid-cols-[minmax(0,1fr)_20rem]">
                         <Div className="space-y-4">
                             <Label variant={EVariantLabel.body} color="text-gray-900" className="block font-semibold">
                                 {t('composeTitle')}

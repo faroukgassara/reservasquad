@@ -2,7 +2,8 @@
 
 import { useEffect } from 'react';
 import { useForm } from '@tanstack/react-form';
-import { useTranslations } from 'next-intl';
+import { useQuery } from '@tanstack/react-query';
+import { useLocale, useTranslations } from 'next-intl';
 import Modal from '@/components/Primitives/Modal/Modal';
 import {
     DrawerActions,
@@ -19,7 +20,9 @@ import { useFormDirty } from '@/hooks/useFormDirty';
 import { useCurrentModal } from '@/contexts/ModalContext';
 import { EButtonSize, EButtonType, EInputType, EVariantLabel } from '@/Enum/Enum';
 import { todayDateInputValue } from '@/lib/credit-api';
+import { formatDate, formatDayRange } from '@/lib/format';
 import {
+    fetchTillIncome,
     formatMoney,
     toDateInputValue,
     type DailyIncomeRecord,
@@ -53,6 +56,35 @@ function AutoField({ label, value }: Readonly<{ label: string; value: string }>)
                 className="mt-0.5 block font-semibold"
             >
                 {value}
+            </Label>
+        </Div>
+    );
+}
+
+/** The till writes its own takings: typing them again would count them twice. */
+function TillNotice({ date }: Readonly<{ date: string }>) {
+    const t = useTranslations('admin.dailyIncome.till');
+    const locale = useLocale();
+    const { data: sessions } = useQuery({
+        queryKey: ['daily-income-till', date],
+        queryFn: () => fetchTillIncome(date),
+    });
+    if (!sessions?.length) return null;
+
+    return (
+        <Div role="status" className="space-y-1 rounded-xl border border-warning-200 bg-warning-50 p-3">
+            {sessions.map(({ number, from, to, amount }) => (
+                <Label key={number} as="p" variant={EVariantLabel.bodySmall} color="text-gray-900">
+                    {to && amount !== null
+                        ? t('sent', {
+                              amount: formatMoney(amount),
+                              days: formatDayRange(from, to, locale, { day: 'numeric', month: 'long' }),
+                          })
+                        : t('open', { date: formatDate(from, locale, { day: 'numeric', month: 'long' }) })}
+                </Label>
+            ))}
+            <Label as="p" variant={EVariantLabel.caption} color="text-gray-700">
+                {t('hint')}
             </Label>
         </Div>
     );
@@ -152,6 +184,9 @@ export default function DailyIncomeFormModal({
                             </div>
                         )}
                     </form.Field>
+                    <form.Subscribe selector={(s) => s.values.date}>
+                        {(date) => (date && !entry?.posSession ? <TillNotice date={date} /> : null)}
+                    </form.Subscribe>
                     <form.Field
                         name="totalIncome"
                         validators={{

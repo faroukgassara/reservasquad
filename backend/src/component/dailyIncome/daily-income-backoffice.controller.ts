@@ -131,6 +131,28 @@ export class DailyIncomeBackofficeController {
     }
   }
 
+  @Get('month-comparison')
+  @swagger.ApiOperation({ summary: 'The month beside the same days of an earlier one' })
+  async monthComparison(@Res() res: Response) {
+    try {
+      const data = await this.dailyIncomeService.compareMonth();
+      return res.status(HttpStatus.OK).json({ statusCode: HttpStatus.OK, data });
+    } catch (error: unknown) {
+      return sendCaughtError(res, error);
+    }
+  }
+
+  @Get('till')
+  @swagger.ApiOperation({ summary: 'What the till already sent, or will send, for one day' })
+  async till(@Res() res: Response, @Query('date') date: string) {
+    try {
+      const data = await this.dailyIncomeService.tillOn(date);
+      return res.status(HttpStatus.OK).json({ statusCode: HttpStatus.OK, data });
+    } catch (error: unknown) {
+      return sendCaughtError(res, error);
+    }
+  }
+
   @Get('trend')
   @swagger.ApiOperation({ summary: 'Income trend over the last N months' })
   async trend(@Res() res: Response, @Query('months') months?: string) {

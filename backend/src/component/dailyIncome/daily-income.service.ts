@@ -26,7 +26,8 @@ import { UpdateDailyIncomeSettingsDto } from 'src/dto/dailyIncome/dailyIncomeSet
 import { EIncomeLineType, Prisma } from 'src/generated/prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { formatAuditDate, formatAuditMoney } from 'src/common/utils/audit-format.util';
-import { tunisDayKey } from '../student/tunis-time';
+import { tunisDayKey, tunisDayRange } from '../student/tunis-time';
+import { periodBefore } from './month-comparison.rules';
 
 const incomeLineInclude = {
   category: { select: { id: true, name: true } },
@@ -237,6 +238,36 @@ export class DailyIncomeService {
     });
 
     return created;
+  }
+
+  /**
+   * What the till already wrote for this day, so nobody types the same money again. A till can stay
+   * open for several days and writes them all on the last one. An open till is listed without an
+   * amount: it writes its takings when it closes.
+   */
+  async tillOn(value: string, now: Date = new Date()) {
+    const { start, end } = tunisDayRange(this.toDateOnly(value));
+    const settings = await this.prismaService.posSettings.findUnique({ where: { id: 'default' } });
+    const willSend = settings?.syncDailyIncome && start <= now;
+    const sessions = await this.prismaService.posSession.findMany({
+      where: {
+        openedAt: { lt: end },
+        OR: [
+          { status: 'CLOSED', closedAt: { gte: start }, dailyIncome: { deletedAt: null } },
+          ...(willSend
+            ? [{ status: 'OPEN' as const, orders: { some: { payments: { some: { method: { in: ['CASH' as const, 'BANK' as const] } } } } } }]
+            : []),
+        ],
+      },
+      orderBy: { openedAt: 'asc' },
+      select: { number: true, openedAt: true, closedAt: true, dailyIncome: { select: { totalIncome: true } } },
+    });
+    return sessions.map(({ number, openedAt, closedAt, dailyIncome }) => ({
+      number,
+      from: tunisDayKey(openedAt),
+      to: closedAt ? tunisDayKey(closedAt) : null,
+      amount: closedAt && dailyIncome ? Number(dailyIncome.totalIncome) : null,
+    }));
   }
 
   /** Each closed register session gets its own entry, dated on its closing day, alongside the day's manual entry. */
@@ -450,6 +481,40 @@ export class DailyIncomeService {
       netBalance,
       previousMonthRest: carryover ? Number(carryover.amount) : 0,
     };
+  }
+
+  /**
+   * The month up to its last day with an income, beside the same days last year, or of the month before
+   * when last year is empty. Incomes written in advance do not count.
+   */
+  async compareMonth(now: Date = new Date()) {
+    const today = this.toDateOnly(tunisDayKey(now));
+    const last = await this.prismaService.dailyIncome.findFirst({
+      where: { deletedAt: null, date: { gte: periodBefore(today, 0).from, lte: today } },
+      orderBy: { date: 'desc' },
+      select: { date: true },
+    });
+    if (!last) return null;
+    const periods = [0, 12, 1].map((months) => periodBefore(last.date, months));
+    const [income, ...earlier] = await Promise.all(periods.map((period) => this.incomeBetween(period)));
+    const compared = earlier.findIndex((amount) => amount > 0);
+    const period = periods[compared + 1];
+    return {
+      until: this.dateKey(last.date),
+      income,
+      before:
+        compared < 0
+          ? null
+          : { from: this.dateKey(period.from), until: this.dateKey(period.until), income: earlier[compared] },
+    };
+  }
+
+  private async incomeBetween({ from, until }: { from: Date; until: Date }): Promise<number> {
+    const { _sum } = await this.prismaService.dailyIncome.aggregate({
+      where: { deletedAt: null, date: { gte: from, lte: until } },
+      _sum: { totalIncome: true },
+    });
+    return roundMoney(_sum.totalIncome ?? 0);
   }
 
   async setPreviousMonthRest(dto: SetPreviousMonthRestDto, actorId?: string) {

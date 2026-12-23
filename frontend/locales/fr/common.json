@@ -486,7 +486,8 @@
     "categories": "Catégories",
     "analytics": "Analytique",
     "newsletters": "Newsletters",
-    "settings": "Paramètres"
+    "settings": "Paramètres",
+    "waitingVisits": "{count, plural, one {# demande à traiter} other {# demandes à traiter}}"
   },
   "settings": {
     "wheel": {
@@ -604,7 +605,9 @@
       "newsletters": "Newsletter",
       "newslettersHint": "E-mails aux clients",
       "hours": "Horaires",
-      "hoursHint": "Calendrier et plannings"
+      "hoursHint": "Calendrier et plannings",
+      "visits": "Demandes de visite",
+      "visitsHint": "Depuis la page publique"
     },
     "presence": {
       "title": "Récompenses présence",
@@ -698,6 +701,81 @@
       "applied": "Calendrier mis à jour",
       "resetDone": "Dates remises aux horaires par défaut",
       "legend": "Légende"
+    },
+    "visits": {
+      "title": "Demandes de visite",
+      "subtitle": "Ces personnes ont laissé leur numéro sur votre page publique. Répondez-leur le jour même.",
+      "tabs": {
+        "NEW": "À répondre ({count})",
+        "CONTACTED": "Réponse donnée ({count})",
+        "CLOSED": "Terminées ({count})"
+      },
+      "status": {
+        "NEW": "À répondre",
+        "CONTACTED": "Réponse donnée",
+        "CAME": "Visite faite",
+        "LOST": "Ne viendra pas"
+      },
+      "statusOf": "État de la demande de {name}",
+      "wantsVisit": "Visite, {when}",
+      "wantsRoom": "Salle, {when}",
+      "wantsRoomFor": "Salle pour {people, plural, one {# personne} other {# personnes}}, {when}",
+      "noDay": "jour à choisir",
+      "moment": {
+        "MORNING": "le matin",
+        "AFTERNOON": "l’après-midi",
+        "EVENING": "le soir"
+      },
+      "profile": {
+        "students": "Étudiants",
+        "medicine": "Médecine",
+        "freelancers": "Freelances",
+        "trainers": "Formateurs",
+        "companies": "Entreprises"
+      },
+      "receivedAgo": "Reçue {ago}",
+      "receivedOn": "Reçue le {date}",
+      "lateAgo": "Toujours sans réponse, reçue {ago}",
+      "lateOn": "Toujours sans réponse, reçue le {date}",
+      "answeredOn": "Réponse le {date}",
+      "answeredBy": "Réponse le {date} par {name}",
+      "bought": "{amount} d’achats depuis la demande",
+      "noPurchase": "Aucun achat depuis la demande.",
+      "noFile": "Aucune fiche client avec ce numéro. Notez-le dans sa fiche pour voir ici ses achats.",
+      "writeTo": "Répondre à {name} sur WhatsApp",
+      "call": "Appeler",
+      "callName": "Appeler {name}",
+      "saveFailed": "Le changement n’a pas été enregistré. Réessayez.",
+      "figures": {
+        "requests": "Demandes reçues",
+        "came": "Visites faites",
+        "customers": "Ont acheté",
+        "spent": "Achats depuis la demande"
+      },
+      "empty": {
+        "NEW": "Personne n’attend de réponse.",
+        "CONTACTED": "Aucune visite attendue.",
+        "CLOSED": "Aucune demande terminée ces six derniers mois."
+      },
+      "more": "Afficher plus de demandes",
+      "notReady": {
+        "title": "Pour le moment, les demandes arrivent sur WhatsApp",
+        "body": "La page publique ouvre WhatsApp avec un message déjà écrit. Répondez depuis le téléphone de l’espace.",
+        "setUp": "Pour les suivre ici, lancez une fois <command></command> dans le dossier backend du serveur."
+      },
+      "source": {
+        "instagram": "Instagram",
+        "facebook": "Facebook",
+        "tiktok": "TikTok",
+        "google": "Google",
+        "whatsapp": "WhatsApp",
+        "website": "Site bibliosquad.com",
+        "friend": "Un ami",
+        "poster": "Affiche",
+        "school": "École ou faculté",
+        "passing": "En passant devant",
+        "other": "Autre"
+      }
     }
   },
   "launcher": {
@@ -734,7 +812,8 @@
       "netBalance": "Solde net",
       "studentAccounts": "Comptes étudiants",
       "studentActive": "Comptes actifs",
-      "teachers": "Professeurs"
+      "teachers": "Professeurs",
+      "comparedWith": "Par rapport au {days}"
     }
   },
   "reports": {
@@ -1051,7 +1130,8 @@
         "ANNOUNCEMENT": "Notification",
         "IN_APP_MESSAGE": "Annonce (pop-up)",
         "STORY": "Story",
-        "MESSAGE": "Message privé"
+        "MESSAGE": "Message privé",
+        "CLIENT": "Client"
       },
       "actions": {
         "CREATE": "Création",
@@ -1063,7 +1143,9 @@
         "SERIES_CREATE": "Série créée",
         "RESTORE": "Restauration",
         "HARD_DELETE": "Suppression définitive",
-        "READ": "Consultation"
+        "READ": "Consultation",
+        "FOLLOW_UP": "Relance",
+        "FOLLOW_UP_UNDONE": "Relance annulée"
       }
     },
     "rooms": {
@@ -1503,7 +1585,12 @@
         "11": "Novembre",
         "12": "Décembre"
       },
-      "posSession": "Caisse · Session n°{number}"
+      "posSession": "Caisse · Session n°{number}",
+      "till": {
+        "sent": "La caisse a déjà envoyé {amount} ({days}).",
+        "open": "La caisse est ouverte depuis le {date}. Elle ajoutera ses ventes elle-même à la fermeture.",
+        "hint": "Saisissez ici seulement l’argent qui n’est pas passé par la caisse."
+      }
     },
     "recycleBin": {
       "title": "Corbeille",
@@ -2139,6 +2226,15 @@
         "copy": "Copier le lien",
         "download": "Télécharger",
         "copied": "Lien copié."
+      },
+      "history": {
+        "spent": "Total des achats",
+        "lastSeen": "Dernier passage noté",
+        "since": "Client depuis",
+        "pass": "Abonnement",
+        "passUntil": "Jusqu’au {date}",
+        "passEnded": "Fini le {date}",
+        "noPass": "Aucun"
       }
     },
     "documents": {
@@ -2593,7 +2689,7 @@
       "metricRevenue": "Chiffre d'affaires",
       "metricUnits": "Unités vendues",
       "metricOrders": "Commandes",
-      "yoyGrowth": "Évolution YoY",
+      "yoyGrowth": "Évolution",
       "month": "Mois",
       "annualTotal": "Total Annuel",
       "monthlyAverage": "Moyenne mensuelle",
@@ -2642,7 +2738,10 @@
       "detail": "Détail",
       "recordBadge": "Record",
       "unitAbbr": "u.",
-      "ordersAbbr": "cmd"
+      "ordersAbbr": "cmd",
+      "sameMonths": "{months} : {value}, contre {before} en {year}",
+      "monthSpan": "{first} à {last}",
+      "monthInProgress": "En cours"
     },
     "newsletters": {
       "title": "Newsletters",
@@ -2957,7 +3056,9 @@
     "studentRewardTitle": "Récompense échangée — {client}",
     "studentRewardBody": "{product} · {number} · {points} pts",
     "studentPresenceRewardTitle": "Récompense présence — {client}",
-    "studentPresenceRewardBody": "{label} · {product} · {number}"
+    "studentPresenceRewardBody": "{label} · {product} · {number}",
+    "visitRequestTitle": "Nouvelle demande d’un visiteur",
+    "visitRequestBody": "Cliquez pour lui répondre."
   },
   "menu": {
     "metaTitle": "Carte — Café Biblio Squad",
@@ -3714,6 +3815,237 @@
       "website": "Site web",
       "profileLink": "Horaires & infos",
       "profileLinkHint": "Nos horaires et nos réseaux sociaux"
+    }
+  },
+  "visit": {
+    "meta": {
+      "title": "Coworking à Sfax : étudier et travailler au calme | Biblio Squad",
+      "description": "Une place au calme à Sfax pour réviser ou travailler, à partir de {price}. Wi-Fi, café sur place, salles à l’heure. Route de Mahdia, km 5,5, en face de la SONEDE.",
+      "descriptionPlain": "Une place au calme à Sfax pour réviser ou travailler. Wi-Fi, café sur place, salles à l’heure. Route de Mahdia, km 5,5, en face de la SONEDE.",
+      "imageAlt": "Un bureau, une lampe et un cahier devant une fenêtre : Biblio Squad, à Sfax"
+    },
+    "header": {
+      "home": "Biblio Squad, accueil",
+      "account": "Mon espace"
+    },
+    "hero": {
+      "title": "Un endroit calme à Sfax pour réviser et travailler",
+      "lead": "Votre place, le Wi-Fi et un café sur place, à partir de {price}.",
+      "leadPlain": "Votre place, le Wi-Fi et un café sur place.",
+      "plan": "Prévoir ma visite",
+      "whatsapp": "Écrire sur WhatsApp"
+    },
+    "status": {
+      "open": "Ouvert, jusqu’à {time}",
+      "today": "Fermé, ouvre aujourd’hui à {time}",
+      "later": "Fermé, ouvre {day} à {time}",
+      "laterDay": "Fermé, ouvre {day}",
+      "tomorrow": "demain"
+    },
+    "what": {
+      "title": "Le coworking, c’est quoi ?",
+      "text": "Un lieu partagé où chacun vient avec son travail ou ses cours. Vous prenez une place pour une demi-journée, une journée ou un mois, vous vous installez, et vous avancez.",
+      "homeTitle": "À la maison",
+      "home": "Le lit, la télé, la famille : il y a toujours autre chose à faire.",
+      "cafeTitle": "Au café",
+      "cafe": "De la musique, du passage, et une commande à refaire pour garder la table.",
+      "hereTitle": "Chez Biblio Squad",
+      "here": "Une place à vous, des gens concentrés autour, et le café à deux pas."
+    },
+    "prices": {
+      "title": "Vous payez le temps que vous restez",
+      "pay": "Le paiement se fait sur place, à l’accueil.",
+      "morning": "Demi-journée, le matin",
+      "evening": "Demi-journée, le soir",
+      "day": "Journée complète",
+      "hours": "de {from} à {to}",
+      "night": "Venu le matin, vous voulez rester le soir ? Ajoutez {price}.",
+      "longTitle": "Pour venir plusieurs jours",
+      "lengthDAY": "{count, plural, one {# jour} other {# jours}}",
+      "lengthWEEK": "{count, plural, one {# semaine} other {# semaines}}",
+      "lengthMONTH": "{count} mois",
+      "lengthYEAR": "{count, plural, one {# an} other {# ans}}",
+      "perDay": "{price} par jour",
+      "start": "Pour commencer",
+      "unavailable": "Les tarifs ne s’affichent pas pour le moment. Écrivez-nous, on vous répond."
+    },
+    "audiences": {
+      "title": "C’est pour vous si…",
+      "students": "vous révisez un examen ou le bac",
+      "medicine": "vous préparez le résidanat ou vos examens de médecine",
+      "freelancers": "vous travaillez à votre compte ou à distance",
+      "trainers": "vous donnez des cours ou des formations",
+      "companies": "vous avez une société ou une association"
+    },
+    "rooms": {
+      "title": "Une salle rien que pour votre groupe",
+      "text": "Pour un cours, une réunion ou un atelier, vous louez la salle à l’heure.",
+      "places": "{count, plural, one {# place} other {# places}}",
+      "perHour": "{price} l’heure",
+      "ask": "Demander une salle"
+    },
+    "first": {
+      "title": "Votre première visite",
+      "tellTitle": "Dites-nous quand vous venez",
+      "tell": "Un nom, un numéro, un jour. Vous pouvez aussi venir sans prévenir.",
+      "seeTitle": "On vous fait visiter",
+      "see": "Les places, les salles, le café. C’est le moment de poser vos questions.",
+      "startTitle": "Vous vous installez",
+      "start": "Vous choisissez votre formule à l’accueil et vous commencez le jour même."
+    },
+    "faq": {
+      "title": "Questions fréquentes",
+      "bookQ": "Faut-il réserver sa place ?",
+      "book": "Non. Vous venez, vous payez à l’accueil et vous vous installez. Seules les salles se réservent.",
+      "hoursQ": "Quels sont les horaires ?",
+      "hours": "Tous les jours {hours}. Ils peuvent changer pendant le Ramadan, l’été ou les jours fériés : cette page montre toujours ceux de la semaine.",
+      "hoursVary": "Ils ne sont pas les mêmes tous les jours cette semaine : ils sont affichés plus bas, avec l’adresse.",
+      "hoursAnd": " et ",
+      "commitQ": "Faut-il s’engager ?",
+      "commit": "Non. Vous pouvez venir pour une demi-journée, sans abonnement.",
+      "wifiQ": "Y a-t-il le Wi-Fi ?",
+      "wifi": "Oui, vous vous connectez sur place.",
+      "cafeQ": "Peut-on boire et manger sur place ?",
+      "cafe": "Oui, il y a une buvette : cafés, boissons et petites faims.",
+      "cafeLink": "Voir la carte",
+      "printQ": "Peut-on imprimer ou photocopier ?",
+      "print": "Oui, à l’accueil. Vous y trouvez aussi des fournitures.",
+      "appQ": "À quoi sert l’application ?",
+      "app": "Une fois client, vous y retrouvez votre abonnement, vos points de fidélité et la carte de la buvette."
+    },
+    "place": {
+      "title": "Où nous trouver",
+      "address": "Route de Mahdia, km 5,5, Sakiet Eddaier, Sfax",
+      "landmark": "En face de la SONEDE, à côté de la Poste.",
+      "map": "Ouvrir dans Google Maps",
+      "week": "Horaires de la semaine",
+      "today": "Aujourd’hui",
+      "closed": "Fermé",
+      "everyDay": "Ouvert tous les jours, {hours}"
+    },
+    "form": {
+      "title": "Prévoir ma visite",
+      "lead": "On vous contacte pour confirmer. Sans engagement.",
+      "kind": "Vous voulez",
+      "kindVISIT": "Visiter l’espace",
+      "kindROOM": "Demander une salle",
+      "name": "Votre nom",
+      "nameMissing": "Écrivez votre nom.",
+      "phone": "Votre téléphone",
+      "phoneHint": "Celui de WhatsApp si possible",
+      "phoneWrong": "Vérifiez le numéro : 8 chiffres (20 123 456), ou avec l’indicatif du pays (+33 6 12 34 56 78).",
+      "day": "Quel jour ?",
+      "dayUnknown": "Je ne sais pas encore",
+      "today": "Aujourd’hui",
+      "tomorrow": "Demain",
+      "moment": "À quel moment ?",
+      "MORNING": "Le matin",
+      "AFTERNOON": "L’après-midi",
+      "EVENING": "Le soir",
+      "people": "Combien de personnes ?",
+      "message": "Une question ? (facultatif)",
+      "send": "Envoyer ma demande",
+      "sending": "Envoi…",
+      "sendWhatsapp": "Envoyer sur WhatsApp",
+      "privacy": "Votre numéro sert seulement à vous répondre.",
+      "failed": "Votre demande n’est pas partie. Réessayez, ou envoyez-la sur WhatsApp.",
+      "tooMany": "Vous avez déjà envoyé plusieurs demandes. Pour aller plus vite, écrivez-nous sur WhatsApp.",
+      "done": "C’est noté, {name}",
+      "doneText": "On vous contacte au {phone} pour confirmer. À bientôt, route de Mahdia, en face de la SONEDE.",
+      "map": "Voir le chemin dans Google Maps"
+    },
+    "message": {
+      "visit": "Bonjour, je voudrais visiter Biblio Squad.",
+      "room": "Bonjour, je voudrais louer une salle chez Biblio Squad.",
+      "name": "Nom : {name}",
+      "when": "Quand : {when}",
+      "people": "Personnes : {count}",
+      "source": "(vu sur : {source})"
+    },
+    "sources": {
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "tiktok": "TikTok",
+      "google": "Google",
+      "whatsapp": "WhatsApp",
+      "website": "Site web",
+      "friend": "Un ami",
+      "poster": "Une affiche",
+      "school": "Lycée ou faculté",
+      "passing": "En passant devant",
+      "other": "Autre"
+    },
+    "footer": {
+      "student": "Espace étudiant",
+      "menu": "La carte de la buvette",
+      "contact": "Nous joindre",
+      "links": "Liens utiles"
+    },
+    "profiles": {
+      "all": "Découvrir tout l’espace",
+      "packsTitle": "Les packs entreprise",
+      "packsText": "Payés à l’année. On vous explique ce que chaque pack contient.",
+      "students": {
+        "metaTitle": "Réviser à Sfax : une place au calme pour les étudiants et le bac | Biblio Squad",
+        "metaDescription": "Un endroit calme pour réviser à Sfax, à la demi-journée, à la semaine ou au mois. Wi-Fi, buvette et photocopies sur place.",
+        "title": "Réviser au calme à Sfax",
+        "lead": "Une demi-journée avant un contrôle, ou tout le mois des examens. Vous apportez vos cours, la place vous attend.",
+        "oneTitle": "On s’y met plus vite",
+        "one": "Autour de vous, les autres révisent aussi. Le téléphone reste plus facilement dans le sac.",
+        "twoTitle": "Le soir, après les cours",
+        "two": "Il y a une demi-journée du soir, pour ceux qui ont cours toute la journée.",
+        "threeTitle": "Vos cours imprimés sur place",
+        "three": "Photocopies et impressions à l’accueil, sans ressortir."
+      },
+      "medicine": {
+        "metaTitle": "Préparer le résidanat de médecine à Sfax | Biblio Squad",
+        "metaDescription": "Une place au calme chaque jour pour préparer le résidanat et les examens de médecine à Sfax. Abonnements à la semaine ou au mois, salles pour les groupes.",
+        "title": "Préparer le résidanat au même endroit, chaque jour",
+        "lead": "Des mois de QCM se tiennent mieux hors de la maison. Avec un abonnement, vous venez quand vous voulez, du matin au soir.",
+        "oneTitle": "Un vrai rythme",
+        "one": "Le même trajet, la même heure, la même table si vous arrivez tôt : l’habitude fait la moitié du travail.",
+        "twoTitle": "Plus vous restez, moins le jour coûte",
+        "two": "Avec un abonnement, chaque journée revient moins cher qu’une journée prise seule.",
+        "threeTitle": "Une salle pour travailler à plusieurs",
+        "three": "Pour discuter d’un dossier à voix haute, louez une salle à l’heure avec votre groupe."
+      },
+      "freelancers": {
+        "metaTitle": "Bureau à la journée à Sfax pour freelances et télétravail | Biblio Squad",
+        "metaDescription": "Travaillez à Sfax hors de chez vous, à la demi-journée, à la journée ou au mois. Wi-Fi, café sur place et salles à l’heure.",
+        "title": "Un bureau à Sfax, les jours où vous en avez besoin",
+        "lead": "Pas de loyer, pas de meubles à acheter. Vous prenez une journée ou un mois, et vous ouvrez votre ordinateur.",
+        "oneTitle": "La maison reste la maison",
+        "one": "Quand le travail a son adresse, la journée a une fin.",
+        "twoTitle": "Vous payez ce que vous utilisez",
+        "two": "Trois jours cette semaine, aucun la suivante : il n’y a rien à résilier.",
+        "threeTitle": "Un client à recevoir ?",
+        "three": "Louez une salle à l’heure plutôt qu’une table de café."
+      },
+      "trainers": {
+        "metaTitle": "Location de salle à Sfax pour cours et formations | Biblio Squad",
+        "metaDescription": "Une salle à l’heure à Sfax pour vos cours, ateliers et formations. Réservation en ligne pour les professeurs, photocopies et café sur place.",
+        "title": "Une salle à Sfax pour vos cours et vos formations",
+        "lead": "Vous louez la salle à l’heure, une seule fois ou chaque semaine au même moment.",
+        "oneTitle": "Vos réservations dans votre téléphone",
+        "one": "Les professeurs ont leur espace : salles libres, réservations, historique et solde.",
+        "twoTitle": "Tout est sur place",
+        "two": "Les photocopies à l’accueil, le café pour les pauses.",
+        "threeTitle": "Vos élèves peuvent rester",
+        "three": "Après le cours, ils prennent une place et révisent."
+      },
+      "companies": {
+        "metaTitle": "Domiciliation d’entreprise et salle de réunion à Sfax | Biblio Squad",
+        "metaDescription": "Domiciliez votre société à Sfax, louez une salle de réunion à l’heure ou des places pour votre équipe. Route de Mahdia, km 5,5.",
+        "title": "Une adresse à Sfax pour votre société",
+        "lead": "Domiciliation, salle de réunion à l’heure, places pour l’équipe : vous prenez seulement ce qu’il vous faut.",
+        "oneTitle": "Domicilier la société",
+        "one": "Un pack à l’année, au lieu du loyer d’un bureau.",
+        "twoTitle": "Réunir l’équipe",
+        "two": "Une salle à l’heure pour une réunion, une assemblée ou un entretien.",
+        "threeTitle": "Organiser un atelier",
+        "three": "Dites-nous combien vous êtes et quand : on vous répond avec la salle qui convient."
+      },
+      "packPrice": "<strong>{month} par mois</strong>, soit {year} par an"
     }
   }
 }

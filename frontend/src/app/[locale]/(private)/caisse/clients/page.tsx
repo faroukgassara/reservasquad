@@ -170,6 +170,7 @@ export default function PosClientsPage() {
                 headerElement: {
                     value: 'phone',
                     label: t('phone'),
+                    mobile: 'primary',
                     render: (_: unknown, row: CreditClientListItem) => (
                         <OrganismTable.Cell
                             mainText={row.phone || tCredits('noPhone')}
@@ -216,7 +217,7 @@ export default function PosClientsPage() {
                     value: 'remaining',
                     label: t('balance'),
                     sortable: true,
-                    mobile: 'secondary',
+                    mobile: 'primary',
                     numeric: true,
                     render: (_: unknown, row: CreditClientListItem) => (
                         <Badge

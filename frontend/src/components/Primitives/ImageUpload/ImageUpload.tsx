@@ -11,7 +11,7 @@ import Icon from '@/components/Primitives/Icon/Icon';
 import Label from '@/components/Primitives/Label/Label';
 import Spinner from '@/components/Primitives/Spinner/Spinner';
 import { EButtonSize, EButtonType, ESize, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
-import { getMediaUrl } from '@/lib/media-url';
+import { getMediaUrl, isOwnMedia } from '@/lib/media-url';
 import { uploadMultipartImage } from '@/lib/upload-api';
 import { useToast } from '@/contexts/ToastContext';
 
@@ -127,7 +127,7 @@ export default function ImageUpload({
                             alt={tCommon('imagePreview')}
                             fill
                             sizes="(max-width: 768px) 100vw, 500px"
-                            unoptimized={displayUrl.startsWith('data:') || displayUrl.startsWith('blob:')}
+                            unoptimized={!isOwnMedia(displayUrl)}
                             className="object-cover"
                             onError={() => setFailedUrl(displayUrl)}
                         />

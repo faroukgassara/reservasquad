@@ -155,6 +155,7 @@ function getSingleTriggerLabel(
 const Dropdown = ({
     id,
     label,
+    ariaLabel,
     required,
     error,
     status,
@@ -373,7 +374,7 @@ const Dropdown = ({
                         <button
                             {...triggerProps}
                             ref={triggerRef}
-                            aria-label={label ? undefined : placeholderText}
+                            aria-label={label ? undefined : (ariaLabel ?? placeholderText)}
                             className="absolute inset-0 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-primary-500 disabled:cursor-not-allowed"
                         />
                         {icons}
@@ -402,6 +403,7 @@ const Dropdown = ({
                     <button
                         {...triggerProps}
                         ref={triggerRef}
+                        aria-label={label ? undefined : ariaLabel}
                         aria-describedby={hintText ? `${valueId} ${hintId}` : valueId}
                         aria-invalid={resolvedStatus === EInputStatus.error || undefined}
                         className={boxClassName}
@@ -447,7 +449,7 @@ const Dropdown = ({
                             ref={scrollToSelected}
                             id={listId}
                             role="listbox"
-                            aria-label={label || placeholderText}
+                            aria-label={label || ariaLabel || placeholderText}
                             aria-multiselectable={isMultiple || undefined}
                             className="max-h-48 overflow-y-auto py-1"
                         >
