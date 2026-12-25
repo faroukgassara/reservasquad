@@ -33,6 +33,7 @@ import Spinner from '@/components/Primitives/Spinner/Spinner';
 import Skeleton from '@/components/Primitives/Skeleton/Skeleton';
 import RefreshOverlay from '@/components/Primitives/RefreshOverlay/RefreshOverlay';
 import Input from '@/components/Primitives/Input/Input';
+import { useExistingPage } from '@/hooks/useExistingPage';
 import { useFailedLoads } from '@/hooks/useFailedLoads';
 
 // ─── Cell ─────────────────────────────────────────────────────────────────────
@@ -1052,8 +1053,8 @@ const OrganismTable = <TRow,>({
 
     const totalRows = controlledTotalRows ?? processed.length;
     const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
-    // A list that shrank (refresh, filter) must not leave us on a page that no longer exists.
-    const currentPage = isServerSide ? requestedPage : Math.min(requestedPage, totalPages);
+    // A list that shrank (refresh, filter, deletion) must not leave us on a page that no longer exists.
+    const currentPage = useExistingPage(requestedPage, totalRows, pageSize, onControlledPageChange);
     const paginatedRows = isServerSide
         ? processed
         : processed.slice((currentPage - 1) * pageSize, currentPage * pageSize);

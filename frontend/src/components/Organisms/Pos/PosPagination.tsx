@@ -5,15 +5,17 @@ import Div from '@/components/Primitives/Div/Div';
 import IconButton from '@/components/Primitives/IconButton/IconButton';
 import Label from '@/components/Primitives/Label/Label';
 import { EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
+import { useExistingPage } from '@/hooks/useExistingPage';
 
 /** Pagination for card grids, worded like the shared table's. */
 export default function PosPagination({
-    page,
+    page: requestedPage,
     perPage,
     total,
     onChange,
 }: Readonly<{ page: number; perPage: number; total: number; onChange: (page: number) => void }>) {
     const t = useTranslations('common');
+    const page = useExistingPage(requestedPage, total, perPage, onChange);
     if (total === 0) return null;
     const lastPage = Math.max(Math.ceil(total / perPage), 1);
 

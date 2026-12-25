@@ -5,10 +5,8 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import {
   ESPACE_WHEEL_REWARD_NOTE,
   formatSaleNumber,
-  addDays,
   formatSubscriptionNumber,
   round3,
-  toDateOnly,
 } from 'src/component/pos/pos.utils';
 import type { PaginationData } from 'src/common/pagination/types';
 import type { UpdateWheelSettingsDto, WheelHistoryQueryDto } from 'src/dto/student/wheel.dto';
@@ -19,6 +17,7 @@ import { toPoints } from './student-points.rules';
 import { lockClientRow } from './student-points.service';
 import { createRewardOrder, createRewardPass } from './student-reward-documents';
 import { drawSlice, freeSpinState, parseSlices, wheelProblem, type WheelSlice } from './student-wheel.rules';
+import { tunisDayRange } from './tunis-time';
 
 const SETTINGS_ID = 'default';
 
@@ -159,7 +158,7 @@ export class StudentWheelService {
 
   /** Every spin, newest first, with who spun, what they won and whether the prize was collected. */
   async history(pagination: PaginationData, filters: WheelHistoryQueryDto = {}) {
-    const tokens = (filters.search ?? '').trim().split(/s+/).filter(Boolean);
+    const tokens = (filters.search ?? '').trim().split(/\s+/).filter(Boolean);
     const and: Prisma.StudentWheelSpinWhereInput[] = tokens.map((token) => ({
       client: {
         OR: [
@@ -184,8 +183,8 @@ export class StudentWheelService {
     if (filters.dateFrom || filters.dateTo) {
       and.push({
         createdAt: {
-          ...(filters.dateFrom && { gte: toDateOnly(filters.dateFrom) }),
-          ...(filters.dateTo && { lt: addDays(toDateOnly(filters.dateTo), 1) }),
+          ...(filters.dateFrom && { gte: tunisDayRange(new Date(filters.dateFrom)).start }),
+          ...(filters.dateTo && { lt: tunisDayRange(new Date(filters.dateTo)).end }),
         },
       });
     }

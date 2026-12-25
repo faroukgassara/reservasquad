@@ -22,6 +22,7 @@ import { useModal } from '@/contexts/ModalContext';
 import { useToast } from '@/contexts/ToastContext';
 import { EButtonType, EToastType, EVariantLabel, IconComponentsEnum } from '@/Enum/Enum';
 import { useAuthorization } from '@/hooks/useAuthorization';
+import { useExistingPage } from '@/hooks/useExistingPage';
 import { toIsoDateKey, addDays } from '@/lib/date-utils';
 import { formatDateTimeNumeric, fromTunisInput, toTunisInput, tunisToday } from '@/lib/format';
 import {
@@ -163,6 +164,7 @@ export default function MessagesPage() {
         enabled: isAdmin,
         refetchInterval: 60_000,
     });
+    useExistingPage(page, list?.meta.total ?? 0, PER_PAGE, setPage);
 
     const startValue = start === 'LATER' ? startsFor : null;
     const validWindow = windowIsValid(startValue, endsFor);

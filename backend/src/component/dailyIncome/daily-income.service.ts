@@ -309,19 +309,20 @@ export class DailyIncomeService {
       }
     }
 
-    const settings = await this.getSettings();
     const totalIncome =
       dto.totalIncome !== undefined ? Number(dto.totalIncome) : Number(existing.totalIncome);
-    const shares = this.calcShares(totalIncome, settings);
+    // Same money, same shares: the percentages may have changed since that day.
+    const shares =
+      totalIncome === Number(existing.totalIncome)
+        ? {}
+        : this.calcShares(totalIncome, await this.getSettings());
 
     const updated = await this.prismaService.dailyIncome.update({
       where: { id },
       data: {
         date,
         totalIncome: totalIncome.toFixed(3),
-        savings: shares.savings,
-        benefits: shares.benefits,
-        savingsForCharges: shares.savingsForCharges,
+        ...shares,
         ...(dto.notes !== undefined && { notes: dto.notes?.trim() || null }),
       },
     });

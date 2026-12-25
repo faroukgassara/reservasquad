@@ -16,6 +16,7 @@ import {
 } from 'src/dto/pos/posCatalog.dto';
 import { AuditService } from '../audit/audit.service';
 import { POS_AUDIT, round3 } from './pos.utils';
+import { soldItems } from './sold-items';
 import { formatAuditMoney } from 'src/common/utils/audit-format.util';
 
 const CATEGORY_IMAGES_TYPE = 'pos-categories';
@@ -632,66 +633,27 @@ export class PosCatalogService {
     return removed;
   }
 
-  /** All-time stock movements: quantities bought, sold (register, credit, sale orders) and in stock. */
+  /** All-time stock movements: quantities bought, sold (soldItems, in closed sessions) and in stock. */
   async getStockMovements(id: string) {
     const product = await this.getProductById(id);
     const stock = round3(Number(product.stockQty));
 
-    const [stockEntriesSum, posLines, creditSales, saleOrderSales] = await Promise.all([
+    const [stockEntriesSum, [sold]] = await Promise.all([
       this.prismaService.posStockEntry.aggregate({
         where: { productId: id },
         _sum: { quantity: true },
       }),
-      this.prismaService.posOrderLine.findMany({
-        where: { productId: id },
-        select: {
-          quantity: true,
-          orderId: true,
-          order: { select: { id: true, status: true } },
-        },
-      }),
-      this.prismaService.credit.findMany({
-        where: { productId: id, deletedAt: null },
-        select: { id: true, quantity: true },
-      }),
-      this.prismaService.saleOrderLine.findMany({
-        where: { productId: id, saleOrder: { status: 'CONFIRMED' } },
-        select: { id: true, quantity: true, saleOrderId: true },
-      }),
+      this.prismaService.$queryRaw<[{ quantity: Prisma.Decimal; ordersCount: number }]>(Prisma.sql`
+        SELECT COALESCE(SUM(item."quantity"), 0) AS "quantity",
+               COUNT(DISTINCT item."ticketId") FILTER (WHERE item."quantity" > 0)::int AS "ordersCount"
+        FROM ${soldItems(new Date())} item
+        WHERE item."productId" = ${id} AND item."closingDay" IS NOT NULL`),
     ]);
 
-    const bought = round3(Number(stockEntriesSum._sum.quantity ?? 0));
-
-    let posSoldQty = 0;
-    const paidOrderIds = new Set<string>();
-    for (const line of posLines) {
-      posSoldQty += Number(line.quantity) || 0;
-      if (line.order?.status === 'PAID') {
-        paidOrderIds.add(line.orderId);
-      }
-    }
-
-    let creditSoldQty = 0;
-    for (const credit of creditSales) {
-      creditSoldQty += Number(credit.quantity) || 0;
-    }
-
-    let saleOrderSoldQty = 0;
-    const saleOrderIds = new Set<string>();
-    for (const line of saleOrderSales) {
-      saleOrderSoldQty += Number(line.quantity) || 0;
-      if (line.saleOrderId) {
-        saleOrderIds.add(line.saleOrderId);
-      }
-    }
-
-    const sold = Math.max(0, round3(posSoldQty + creditSoldQty + saleOrderSoldQty));
-    const soldOrdersCount = paidOrderIds.size + creditSales.length + saleOrderIds.size;
-
     return {
-      bought,
-      sold,
-      soldOrdersCount,
+      bought: round3(Number(stockEntriesSum._sum.quantity ?? 0)),
+      sold: Math.max(0, round3(Number(sold.quantity))),
+      soldOrdersCount: sold.ordersCount,
       remaining: stock,
       stock,
     };

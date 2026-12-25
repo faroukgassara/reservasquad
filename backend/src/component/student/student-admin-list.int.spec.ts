@@ -3,6 +3,7 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { PosOrderService } from '../pos/pos-order.service';
 import { StudentAdminService } from './student-admin.service';
 import { StudentPointsService } from './student-points.service';
+import { tunisDayKey } from './tunis-time';
 
 /**
  * Sorting and search of the admin "Student space" list. Throwaway local database only
@@ -103,5 +104,27 @@ suite('student space list', () => {
     expect(second.data).toHaveLength(1);
     expect(await names({ sortBy: 'points', perPage: 1 })).toEqual(['Bea']);
     expect(await names({ sortBy: 'firstName', sortOrder: 'asc' })).toEqual(['Ali', 'Bea', 'Cyr']);
+  });
+
+  it('finds a student by first and last name typed together, in any order', async () => {
+    expect(await names({ search: 'Ali Test' })).toEqual(['Ali']);
+    expect(await names({ search: ' test  ali ' })).toEqual(['Ali']);
+    expect(await names({ search: 'Ali Bea' })).toEqual([]);
+  });
+
+  it('counts the days of this month from the first to the last one', async () => {
+    const [year, month] = tunisDayKey().split('-').map(Number);
+    await prisma.studentPresenceDay.createMany({
+      data: [
+        { clientId: ali, day: new Date(Date.UTC(year, month - 1, 0)) }, // last day of the month before
+        { clientId: bea, day: new Date(Date.UTC(year, month, 0)) }, // last day of this month
+      ],
+    });
+    const daysThisMonth = async (creditClientId: string) => {
+      const { id } = await prisma.user.findFirstOrThrow({ where: { creditClientId } });
+      return (await admin.getById(id)).presenceThisMonth;
+    };
+
+    expect([await daysThisMonth(ali), await daysThisMonth(bea)]).toEqual([0, 1]);
   });
 });

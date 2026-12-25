@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { ERole, EStatus, EStudentPointReason, Prisma } from 'src/generated/prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { formatOrderNumber, formatSaleNumber, formatSubscriptionNumber, round3 } from '../pos/pos.utils';
+import { formatOrderNumber, formatSaleNumber, formatSubscriptionNumber, round3, tunisDateOnly } from '../pos/pos.utils';
 import { toPoints } from './student-points.rules';
 import { isMorningOver } from './student-pass-windows';
 import { tunisDayKey, tunisMonthRange } from './tunis-time';
@@ -104,23 +104,22 @@ export class StudentAdminService {
   async list(query: ListStudentSpaceDto) {
     const page = query.page ?? 1;
     const perPage = query.perPage ?? 10;
-    const search = query.search?.trim();
+    // Every word has to match one of the fields, so "first last" finds the student.
+    const words = query.search?.trim().split(/\s+/).filter(Boolean) ?? [];
     const sortBy = query.sortBy ?? 'createdAt';
     const direction = query.sortOrder === 'asc' ? 1 : -1;
     const { start, end } = tunisMonthRange();
     const users = await this.prisma.user.findMany({
       where: {
         ...STUDENT_WHERE,
-        ...(search
-          ? {
-              OR: [
-                { firstName: { contains: search, mode: 'insensitive' } },
-                { lastName: { contains: search, mode: 'insensitive' } },
-                { email: { contains: search, mode: 'insensitive' } },
-                { phone: { contains: search, mode: 'insensitive' } },
-              ],
-            }
-          : {}),
+        AND: words.map((word) => ({
+          OR: [
+            { firstName: { contains: word, mode: 'insensitive' as const } },
+            { lastName: { contains: word, mode: 'insensitive' as const } },
+            { email: { contains: word, mode: 'insensitive' as const } },
+            { phone: { contains: word } },
+          ],
+        })),
       },
       select: {
         id: true,
@@ -252,7 +251,9 @@ export class StudentAdminService {
           const [monthly, presenceDays, presenceThisMonth, referrals, subscription, ledger] = await Promise.all([
             this.netMonthlyPoints([clientId], start, end),
             this.prisma.studentPresenceDay.count({ where: { clientId } }),
-            this.prisma.studentPresenceDay.count({ where: { clientId, day: { gte: start, lt: end } } }),
+            this.prisma.studentPresenceDay.count({
+              where: { clientId, day: { gte: tunisDateOnly(start), lt: tunisDateOnly(end) } },
+            }),
             this.prisma.creditClient.count({ where: { referredById: clientId, deletedAt: null } }),
             this.prisma.subscription
               .findMany({

@@ -191,6 +191,31 @@ suite('student wheel', () => {
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
   });
 
+  it('finds the spins of a student by their full name, whole words only', async () => {
+    await always({ kind: 'nothing' });
+    await wheel.spin(userId, false);
+    const found = async (search: string) =>
+      (await wheel.history({ page: 1, perPage: 10 } as never, { search })).meta.total;
+
+    expect(await found('Wheel Test')).toBe(1);
+    expect(await found('test wheel')).toBe(1);
+    expect(await found('Tess')).toBe(0);
+  });
+
+  it('puts a spin made at 0:30 in the day that just began', async () => {
+    const spunAt = (label: string, createdAt: string) =>
+      prisma.studentWheelSpin.create({ data: { clientId, sliceKey: 'win', label, prizeKind: 'nothing', createdAt } });
+    await spunAt('23 December, 0:30', '2026-12-23T00:30:00+01:00');
+    await spunAt('23 December, 23:30', '2026-12-23T23:30:00+01:00');
+    await spunAt('24 December, 0:30', '2026-12-24T00:30:00+01:00');
+    const spins = async (days: { dateFrom?: string; dateTo?: string }) =>
+      (await wheel.history({ page: 1, perPage: 10 } as never, days)).data.map((spin) => spin.label);
+
+    expect(await spins({ dateTo: '2026-12-22' })).toEqual([]);
+    expect(await spins({ dateFrom: '2026-12-23', dateTo: '2026-12-23' })).toEqual(['23 December, 23:30', '23 December, 0:30']);
+    expect(await spins({ dateFrom: '2026-12-24' })).toEqual(['24 December, 0:30']);
+  });
+
   it('keeps the chances away from the student and refuses a broken live wheel', async () => {
     await always({ kind: 'nothing' });
     expect((await wheel.getState(userId)).slices[0]).toEqual({ key: 'win', label: 'Win', kind: 'nothing' });

@@ -3,6 +3,7 @@ import { Prisma } from 'src/generated/prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ProductAnalyticsQueryDto } from './dto/product-analytics-query.dto';
 import { toTunisDayKey } from '../pos/pos.utils';
+import { soldItems } from '../pos/sold-items';
 
 export interface ProductLeaderboardItem {
   rank: number;
@@ -162,26 +163,18 @@ export class ProductAnalyticsService {
     }
 
     // Every figure comes from closed Caisse sessions, dated on the Tunisian day they closed (like their daily income entry).
-    const closeDay = Prisma.sql`(ps."closedAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Africa/Tunis')`;
+    const now = new Date();
     const startDay = toTunisDayKey(query.startDate);
     const endDay = toTunisDayKey(query.endDate);
-    const sessionWhereClauses: Prisma.Sql[] = [Prisma.sql`ps."status" = 'CLOSED'`];
-    if (startDay) sessionWhereClauses.push(Prisma.sql`${closeDay}::date >= ${startDay}::date`);
-    if (endDay) sessionWhereClauses.push(Prisma.sql`${closeDay}::date <= ${endDay}::date`);
-
-    const sessionFilter = Prisma.join(sessionWhereClauses, ' AND ');
-    const paidOrders = Prisma.sql`po."status" IN ('PAID', 'REFUND')`;
-    const lineContext = Prisma.sql`
-      ${closeDay} AS "saleDate",
-      ps."id" AS "sessionId",
-      po."id" AS "orderId"
-      FROM "PosOrderLine" pol
-      JOIN "PosOrder" po ON po."id" = pol."orderId"
-      JOIN "PosSession" ps ON ps."id" = po."sessionId"
-    `;
-    // A live category id, or null when the product has none (those lines are "Other").
-    const categoryIdSql = Prisma.sql`CASE WHEN c."id" IS NOT NULL AND c."deletedAt" IS NULL THEN c."id"::text ELSE NULL END`;
-    const categoryNameSql = Prisma.sql`CASE WHEN c."id" IS NOT NULL AND c."deletedAt" IS NULL THEN c."name" ELSE NULL END`;
+    const inPeriod = (closingDay: Prisma.Sql) =>
+      Prisma.join(
+        [
+          Prisma.sql`${closingDay} IS NOT NULL`,
+          ...(startDay ? [Prisma.sql`${closingDay} >= ${startDay}::date`] : []),
+          ...(endDay ? [Prisma.sql`${closingDay} <= ${endDay}::date`] : []),
+        ],
+        ' AND ',
+      );
 
     const scopeParts: Prisma.Sql[] = [];
     if (productId) scopeParts.push(Prisma.sql`"productId" = ${productId}`);
@@ -194,114 +187,58 @@ export class ProductAnalyticsService {
     const sliceOfCollected = !productId && (!categoryId || categoryId === OTHER_CATEGORY_ID);
     const showCollectedTotal = !productId && !categoryId;
 
-    // Every till line is attributed once: catalog product, abonnement/pass product,
-    // commande lines (split by what was paid), or Other (invoice, credit, reste).
-    const attributedBody = Prisma.sql`
-      SELECT
-        pol."productId"::text AS "productId",
-        COALESCE(p."name", pol."productName") AS "productName",
-        p."imageUrl" AS "imageUrl",
-        COALESCE(p."price", pol."unitPrice")::numeric AS "currentPrice",
-        ${categoryIdSql} AS "categoryId",
-        ${categoryNameSql} AS "categoryName",
-        pol."quantity"::numeric AS "quantity",
-        pol."total"::numeric AS "revenue",
-        ${lineContext}
-      LEFT JOIN "PosProduct" p ON p."id" = pol."productId"
-      LEFT JOIN "PosCategory" c ON c."id" = p."categoryId"
-      WHERE ${sessionFilter} AND ${paidOrders}
-        AND pol."productId" IS NOT NULL
-        AND pol."subscriptionId" IS NULL
-        AND pol."saleOrderId" IS NULL
+    // Trends: one point per closed session for short ranges, one point per closing month otherwise
+    const perSession =
+      query.interval === 'day' ||
+      (query.interval !== 'month' &&
+        !!startDate &&
+        !!endDate &&
+        endDate.getTime() - startDate.getTime() <= 35 * 86400 * 1000);
 
-      UNION ALL
+    const periodKey = perSession
+      ? Prisma.sql`"sessionId"`
+      : Prisma.sql`TO_CHAR("saleDate", 'YYYY-MM')`;
 
-      SELECT
-        COALESCE(sub."productId"::text, 'doc:' || md5(lower(btrim(sub."productName")))) AS "productId",
-        COALESCE(p."name", sub."productName") AS "productName",
-        p."imageUrl" AS "imageUrl",
-        COALESCE(p."price", sub."unitPrice")::numeric AS "currentPrice",
-        ${categoryIdSql} AS "categoryId",
-        ${categoryNameSql} AS "categoryName",
-        (CASE
-          WHEN sub."total" <> 0 THEN pol."quantity" * (pol."total" / sub."total")
-          ELSE pol."quantity"
-        END)::numeric AS "quantity",
-        pol."total"::numeric AS "revenue",
-        ${lineContext}
-      JOIN "Subscription" sub ON sub."id" = pol."subscriptionId"
-      LEFT JOIN "PosProduct" p ON p."id" = sub."productId"
-      LEFT JOIN "PosCategory" c ON c."id" = p."categoryId"
-      WHERE ${sessionFilter} AND ${paidOrders}
-        AND pol."subscriptionId" IS NOT NULL
-        AND pol."saleOrderId" IS NULL
-
-      UNION ALL
-
-      SELECT
-        -- A room booked in the app is one product per room at its hourly price, not one per booking.
-        COALESCE(sol."productId"::text, 'doc:' || md5(lower(btrim(COALESCE(room."name", sol."productName"))))) AS "productId",
-        COALESCE(p."name", room."name", sol."productName") AS "productName",
-        p."imageUrl" AS "imageUrl",
-        COALESCE(p."price", room."pricePerHour", sol."unitPrice")::numeric AS "currentPrice",
-        ${categoryIdSql} AS "categoryId",
-        ${categoryNameSql} AS "categoryName",
-        (CASE
-          WHEN so."total" <> 0 THEN sol."quantity" * (pol."total" / so."total")
-          ELSE sol."quantity"
-        END)::numeric AS "quantity",
-        (CASE
-          WHEN so."total" <> 0 THEN sol."total" * (pol."total" / so."total")
-          ELSE pol."total" / NULLIF(COUNT(*) OVER (PARTITION BY pol."id"), 0)
-        END)::numeric AS "revenue",
-        ${lineContext}
-      JOIN "SaleOrder" so ON so."id" = pol."saleOrderId"
-      JOIN "SaleOrderLine" sol ON sol."saleOrderId" = so."id"
-      LEFT JOIN "PosProduct" p ON p."id" = sol."productId"
-      LEFT JOIN "PosCategory" c ON c."id" = p."categoryId"
-      LEFT JOIN "Reservation" booking ON booking."saleOrderId" = so."id" AND sol."productId" IS NULL
-      LEFT JOIN "Room" room ON room."id" = booking."roomId"
-      WHERE ${sessionFilter} AND ${paidOrders}
-        AND pol."saleOrderId" IS NOT NULL
-        AND pol."subscriptionId" IS NULL
-
-      UNION ALL
-
-      SELECT
-        'doc:' || md5(lower(btrim(pol."productName"))) AS "productId",
-        pol."productName" AS "productName",
-        NULL::text AS "imageUrl",
-        pol."unitPrice"::numeric AS "currentPrice",
-        NULL::text AS "categoryId",
-        NULL::text AS "categoryName",
-        pol."quantity"::numeric AS "quantity",
-        pol."total"::numeric AS "revenue",
-        ${lineContext}
-      WHERE ${sessionFilter} AND ${paidOrders}
-        AND (
-          (pol."productId" IS NULL AND pol."subscriptionId" IS NULL AND pol."saleOrderId" IS NULL)
-          OR (
-            pol."saleOrderId" IS NOT NULL
-            AND pol."subscriptionId" IS NULL
-            AND NOT EXISTS (
-              SELECT 1 FROM "SaleOrderLine" sol WHERE sol."saleOrderId" = pol."saleOrderId"
-            )
-          )
-        )
-    `;
-
-    const salesCte = Prisma.sql`
-      WITH attributed AS (${attributedBody}),
-      product_sales AS (
-        SELECT * FROM attributed WHERE ${scopeFilter}
+    // 1. What was sold, in one pass: the total, a row per product and a row per period. No live category is
+    // "Other"; a room is priced by the hour.
+    const soldQuery = Prisma.sql`
+      WITH attributed AS (
+        SELECT
+          COALESCE(item."productId", 'doc:' || md5(lower(item."name"))) AS "productId",
+          item."name" AS "productName",
+          p."imageUrl",
+          COALESCE(p."price", room."pricePerHour", item."unitPrice") AS "currentPrice",
+          c."id" AS "categoryId",
+          c."name" AS "categoryName",
+          item."quantity",
+          item."amount" AS "revenue",
+          item."closingDay" AS "saleDate",
+          item."sessionId",
+          item."ticketId" AS "orderId"
+        FROM ${soldItems(now)} item
+        LEFT JOIN "PosProduct" p ON p."id" = item."productId"
+        LEFT JOIN "PosCategory" c ON c."id" = p."categoryId" AND c."deletedAt" IS NULL
+        LEFT JOIN "Room" room ON room."id" = item."roomId"
+        WHERE ${inPeriod(Prisma.sql`item."closingDay"`)}
       )
-    `;
-
-    const attributedCte = Prisma.sql`
-      WITH attributed AS (${attributedBody})
+      SELECT
+        "productId",
+        ${periodKey} AS "period",
+        MIN("productName") AS "productName",
+        MIN("imageUrl") AS "imageUrl",
+        MAX("currentPrice") AS "price",
+        MIN("categoryName") AS "categoryName",
+        COALESCE(SUM("quantity") FILTER (WHERE ${scopeFilter}), 0) AS "unitsSold",
+        COALESCE(SUM("revenue") FILTER (WHERE ${scopeFilter}), 0) AS "totalRevenue",
+        COUNT(DISTINCT "orderId") FILTER (WHERE ${scopeFilter})::int AS "ordersCount",
+        COUNT(DISTINCT "productId") FILTER (WHERE ${scopeFilter})::int AS "productsCount",
+        COALESCE(SUM("revenue"), 0) AS "attributedRevenue"
+      FROM attributed
+      GROUP BY GROUPING SETS ((), ("productId"), (2))
     `;
 
     // Same formula as the session closing summary: cash (minus change given) + bank payments.
+    const closingDay = Prisma.sql`(ps."closedAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Africa/Tunis')::date`;
     const sessionRevenueCte = Prisma.sql`
       WITH session_revenue AS (
         SELECT
@@ -309,7 +246,7 @@ export class ProductAnalyticsService {
           ps."number" AS "sessionNumber",
           ps."openedAt" AS "openedAt",
           ps."closedAt" AS "closedAt",
-          ${closeDay} AS "saleDate",
+          ${closingDay} AS "saleDate",
           (
             COALESCE((
               SELECT SUM(pp."amount")
@@ -320,67 +257,17 @@ export class ProductAnalyticsService {
             - COALESCE((SELECT SUM(o."change") FROM "PosOrder" o WHERE o."sessionId" = ps."id"), 0)
           )::numeric AS "revenue"
         FROM "PosSession" ps
-        WHERE ${Prisma.join(sessionWhereClauses, ' AND ')}
+        WHERE ps."status" = 'CLOSED' AND ps."closedAt" <= ${now} AND ${inPeriod(closingDay)}
       )
     `;
 
-    // 1. Overall Summary
-    const summaryQuery = Prisma.sql`
-      ${salesCte}
-      SELECT
-        COALESCE(SUM("quantity"), 0)::numeric AS "totalUnitsSold",
-        COALESCE(SUM("revenue"), 0)::numeric AS "totalRevenue",
-        COUNT(DISTINCT "orderId")::int AS "totalOrdersCount",
-        COUNT(DISTINCT "productId")::int AS "productsCount"
-      FROM product_sales
-    `;
-
+    // 2. What the till collected
     const sessionSummaryQuery = Prisma.sql`
       ${sessionRevenueCte}
       SELECT
         COALESCE(SUM("revenue"), 0)::numeric AS "totalRevenue",
         COUNT(*)::int AS "sessionsCount"
       FROM session_revenue
-    `;
-
-    // 2. Aggregated Products for Ranked Leaderboard
-    const productsQuery = Prisma.sql`
-      ${salesCte}
-      SELECT
-        "productId",
-        "productName",
-        "imageUrl",
-        "currentPrice"::numeric AS "price",
-        "categoryName",
-        COALESCE(SUM("quantity"), 0)::numeric AS "unitsSold",
-        COALESCE(SUM("revenue"), 0)::numeric AS "totalRevenue",
-        COUNT(DISTINCT "orderId")::int AS "ordersCount"
-      FROM product_sales
-      GROUP BY "productId", "productName", "imageUrl", "currentPrice", "categoryName"
-      HAVING SUM("quantity") <> 0 OR SUM("revenue") <> 0
-    `;
-
-    // 3. Trends: one point per closed session for short ranges, one point per closing month otherwise
-    const perSession =
-      query.interval === 'day' ||
-      (query.interval !== 'month' &&
-        !!startDate &&
-        !!endDate &&
-        endDate.getTime() - startDate.getTime() <= 35 * 86400 * 1000);
-
-    const periodKey = perSession
-      ? Prisma.sql`"sessionId"`
-      : Prisma.sql`TO_CHAR(DATE_TRUNC('month', "saleDate"), 'YYYY-MM')`;
-
-    const trendsQuery = Prisma.sql`
-      ${salesCte}
-      SELECT
-        ${periodKey} AS "period",
-        COALESCE(SUM("quantity"), 0)::numeric AS "unitsSold",
-        COALESCE(SUM("revenue"), 0)::numeric AS "totalRevenue",
-        COUNT(DISTINCT "orderId")::int AS "ordersCount"
-      FROM product_sales
-      GROUP BY 1
     `;
 
     const sessionTrendsQuery = Prisma.sql`
@@ -397,54 +284,26 @@ export class ProductAnalyticsService {
       ORDER BY MAX("closedAt") ASC
     `;
 
-    const attributedRevenueQuery = Prisma.sql`
-      ${attributedCte}
-      SELECT COALESCE(SUM("revenue"), 0)::numeric AS "totalRevenue"
-      FROM attributed
-    `;
-
-    const attributedTrendsQuery = Prisma.sql`
-      ${attributedCte}
-      SELECT
-        ${periodKey} AS "period",
-        COALESCE(SUM("revenue"), 0)::numeric AS "totalRevenue"
-      FROM attributed
-      GROUP BY 1
-    `;
-
     // Execute queries in parallel
-    const [summaryRows, sessionSummaryRows, productRows, trendRows, sessionTrendRows, attributedRevenueRows, attributedTrendRows] = await Promise.all([
+    const [soldRows, sessionSummaryRows, sessionTrendRows] = await Promise.all([
       this.prismaService.$queryRaw<
         Array<{
-          totalUnitsSold: number | string | null;
-          totalRevenue: number | string | null;
-          totalOrdersCount: number | null;
-          productsCount: number | null;
-        }>
-      >(summaryQuery),
-      this.prismaService.$queryRaw<
-        Array<{ totalRevenue: number | string | null; sessionsCount: number | null }>
-      >(sessionSummaryQuery),
-      this.prismaService.$queryRaw<
-        Array<{
-          productId: string;
+          productId: string | null;
+          period: string | null;
           productName: string;
           imageUrl: string | null;
           price: number | string | null;
           categoryName: string | null;
-          unitsSold: number | string | null;
-          totalRevenue: number | string | null;
-          ordersCount: number | null;
+          unitsSold: number | string;
+          totalRevenue: number | string;
+          ordersCount: number;
+          productsCount: number;
+          attributedRevenue: number | string;
         }>
-      >(productsQuery),
+      >(soldQuery),
       this.prismaService.$queryRaw<
-        Array<{
-          period: string;
-          unitsSold: number | string | null;
-          totalRevenue: number | string | null;
-          ordersCount: number | null;
-        }>
-      >(trendsQuery),
+        Array<{ totalRevenue: number | string | null; sessionsCount: number | null }>
+      >(sessionSummaryQuery),
       this.prismaService.$queryRaw<
         Array<{
           period: string;
@@ -455,20 +314,16 @@ export class ProductAnalyticsService {
           totalRevenue: number | string | null;
         }>
       >(sessionTrendsQuery),
-      this.prismaService.$queryRaw<Array<{ totalRevenue: number | string | null }>>(attributedRevenueQuery),
-      this.prismaService.$queryRaw<
-        Array<{ period: string; totalRevenue: number | string | null }>
-      >(attributedTrendsQuery),
     ]);
 
-    const rawSummary = summaryRows[0];
-    const totalUnitsSold = round3(Number(rawSummary?.totalUnitsSold ?? 0));
-    const lineRevenue = round3(Number(rawSummary?.totalRevenue ?? 0));
-    const totalOrdersCount = Number(rawSummary?.totalOrdersCount ?? 0);
-    const productsCount = Number(rawSummary?.productsCount ?? 0);
+    const sold = soldRows.find((row) => row.productId === null && row.period === null);
+    const totalUnitsSold = round3(Number(sold?.unitsSold ?? 0));
+    const lineRevenue = round3(Number(sold?.totalRevenue ?? 0));
+    const totalOrdersCount = sold?.ordersCount ?? 0;
+    const productsCount = sold?.productsCount ?? 0;
     const sessionRevenue = round3(Number(sessionSummaryRows[0]?.totalRevenue ?? 0));
     const sessionsCount = Number(sessionSummaryRows[0]?.sessionsCount ?? 0);
-    const attributedRevenue = round3(Number(attributedRevenueRows[0]?.totalRevenue ?? 0));
+    const attributedRevenue = round3(Number(sold?.attributedRevenue ?? 0));
     // Cash the lines do not explain (rounding, or a payment with no line) stays in Other.
     const residual = round3(sessionRevenue - attributedRevenue);
     const totalRevenue = showCollectedTotal
@@ -486,9 +341,10 @@ export class ProductAnalyticsService {
     };
 
     // Parse and normalize product rows
-    const normalizedProducts = productRows.map((row) => {
-      const units = round3(Number(row.unitsSold ?? 0));
-      const rev = round3(Number(row.totalRevenue ?? 0));
+    const normalizedProducts = soldRows.flatMap((row) => {
+      const units = round3(Number(row.unitsSold));
+      const rev = round3(Number(row.totalRevenue));
+      if (row.productId === null || (units === 0 && rev === 0)) return [];
       const pct = totalRevenue > 0 ? round2((rev / totalRevenue) * 100) : 0;
       return {
         productId: row.productId,
@@ -498,7 +354,7 @@ export class ProductAnalyticsService {
         price: round3(Number(row.price ?? 0)),
         unitsSold: units,
         totalRevenue: rev,
-        ordersCount: Number(row.ordersCount ?? 0),
+        ordersCount: row.ordersCount,
         percentageOfTotalSales: pct,
       };
     });
@@ -522,34 +378,22 @@ export class ProductAnalyticsService {
     ).map((item, idx) => ({ ...item, rank: idx + 1 }));
 
     // Units come from the attributed lines. Amounts are the collected cash for that slice.
-    const linePeriods = new Map(
-      trendRows.map((row) => [
-        row.period,
-        {
-          unitsSold: round3(Number(row.unitsSold ?? 0)),
-          lineRevenue: round3(Number(row.totalRevenue ?? 0)),
-          ordersCount: Number(row.ordersCount ?? 0),
-        },
-      ]),
-    );
+    const linePeriods = new Map(soldRows.filter((row) => row.period !== null).map((row) => [row.period, row]));
     const sessionPeriods = new Map(sessionTrendRows.map((row) => [row.period, row]));
-    const attributedPeriods = new Map(
-      attributedTrendRows.map((row) => [row.period, round3(Number(row.totalRevenue ?? 0))]),
-    );
 
     const trendItem = (key: string, label: string): MonthlySalesTrendItem => {
       const line = linePeriods.get(key);
       const sessionAmount = round3(Number(sessionPeriods.get(key)?.totalRevenue ?? 0));
-      const lineAmount = line?.lineRevenue ?? 0;
+      const lineAmount = round3(Number(line?.totalRevenue ?? 0));
       const total = showCollectedTotal
         ? sessionAmount
         : sliceOfCollected
-          ? round3(lineAmount + sessionAmount - (attributedPeriods.get(key) ?? 0))
+          ? round3(lineAmount + sessionAmount - Number(line?.attributedRevenue ?? 0))
           : lineAmount;
       return {
         month: key,
         label,
-        unitsSold: line?.unitsSold ?? 0,
+        unitsSold: round3(Number(line?.unitsSold ?? 0)),
         totalRevenue: total,
         ordersCount: line?.ordersCount ?? 0,
       };
@@ -565,7 +409,7 @@ export class ProductAnalyticsService {
           openedAt: new Date(row.openedAt).toISOString(),
           closedAt: new Date(row.closedAt).toISOString(),
         }))
-      : [...new Set([...linePeriods.keys(), ...sessionPeriods.keys()])]
+      : [...sessionPeriods.keys()]
           .sort()
           .map((key) => trendItem(key, formatMonthLabelFromKey(key)));
 

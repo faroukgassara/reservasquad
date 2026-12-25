@@ -88,14 +88,23 @@ export async function fetchProfessorById(id: string): Promise<ProfessorDetailRec
     return unwrapData<ProfessorDetailRecord>(res.data as { data?: ProfessorDetailRecord });
 }
 
-export async function createProfessor(body: {
-    firstName: string;
-    lastName: string;
-    email?: string;
-    phone?: string;
-    specialty?: string;
-    specialPrice?: number | null;
-}): Promise<ProfessorRecord> {
+/** What the teacher form sends. An emptied field goes out as null: left out, the server would keep the old text. */
+export function toProfessorInput(
+    values: Record<'firstName' | 'lastName' | 'email' | 'phone' | 'specialty' | 'specialPrice', string>,
+) {
+    return {
+        firstName: values.firstName.trim(),
+        lastName: values.lastName.trim(),
+        email: values.email.trim() || null,
+        phone: values.phone.trim() || null,
+        specialty: values.specialty.trim() || null,
+        specialPrice: values.specialPrice.trim() ? Number(values.specialPrice) : null,
+    };
+}
+
+export type ProfessorInput = ReturnType<typeof toProfessorInput>;
+
+export async function createProfessor(body: ProfessorInput): Promise<ProfessorRecord> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post('/api/professors', body, headers);
     if (res.status !== HttpStatus.SuccessCreated && res.status !== HttpStatus.SuccessOK) {
@@ -104,20 +113,17 @@ export async function createProfessor(body: {
     return unwrapData<ProfessorRecord>(res.data as { data?: ProfessorRecord });
 }
 
-export async function updateProfessor(
-    id: string,
-    body: Partial<{
-        firstName: string;
-        lastName: string;
-        email: string;
-        phone: string;
-        specialty: string;
-        specialPrice: number | null;
-    }>,
-): Promise<ProfessorRecord> {
+export async function updateProfessor(id: string, body: Partial<ProfessorInput>): Promise<ProfessorRecord> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post(`/api/professors/${id}`, body, headers);
-    if (res.status !== HttpStatus.SuccessOK) throw new ApiError('Failed to update professor', res.status);
+    if (res.status !== HttpStatus.SuccessOK) {
+        // The reason matters: a teacher invited to the portal cannot lose their e-mail address.
+        const message =
+            (res.data as { error?: string; message?: string })?.message ||
+            (res.data as { error?: string })?.error ||
+            'Failed to update professor';
+        throw new ApiError(message, res.status);
+    }
     return unwrapData<ProfessorRecord>(res.data as { data?: ProfessorRecord });
 }
 

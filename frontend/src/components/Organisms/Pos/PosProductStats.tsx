@@ -71,6 +71,7 @@ export default function PosProductStats({
   const costUnknown = hasSales && sales.margin === null
   const partialCost =
     hasSales && sales.margin !== null && sales.costCoveragePct !== null && sales.costCoveragePct < 100
+  const hasStock = (product?.type ?? type) !== 'CONSUMABLE'
   const notSet = t('statsNotSet')
   const money = (value: number | null | undefined) =>
     value === null || value === undefined ? notSet : formatMoney(value)
@@ -265,7 +266,9 @@ export default function PosProductStats({
             ) : null}
             <InfoRow label={t('statsAvgPurchaseCost')} value={money(data?.purchases.avgPurchaseCost)} />
             <InfoRow label={t('statsSoldAllTime')} value={t('units', { count: data?.stock.sold ?? 0 })} />
-            <InfoRow label={t('statsInStock')} value={t('units', { count: data?.stock.stock ?? 0 })} />
+            {hasStock ? (
+              <InfoRow label={t('statsInStock')} value={t('units', { count: data?.stock.stock ?? 0 })} />
+            ) : null}
           </Div>
         </Div>
       </Div>

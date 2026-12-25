@@ -22,7 +22,7 @@ import ReservationFormModal, { type ReservationFormValues } from '@/components/M
 import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import { fetchRooms } from '@/lib/room-api';
 import { mapReservationConflictMessage } from '@/lib/reservation-conflicts';
-import { formatDateNumeric, formatTime, fromTunisInput } from '@/lib/format';
+import { formatDateNumeric, formatTime } from '@/lib/format';
 import { Routes } from '@/lib/routes';
 import { fetchProfessorById, fetchProfessors, inviteProfessorToPortal, setProfessorPortalPassword } from '@/lib/professor-api';
 import {
@@ -30,6 +30,7 @@ import {
     fetchReservations,
     formatMoney,
     resolveReservationFormPrice,
+    toReservationInput,
     updateReservation,
     type ReservationRecord,
 } from '@/lib/reservation-api';
@@ -165,17 +166,7 @@ export default function ProfessorDetailPage() {
         if (!selected || price === null) throw new Error(tRes('priceInvalid'));
         await updateMutation.mutateAsync({
             id: selected.reservation.id,
-            body: {
-                title: values.title.trim() || undefined,
-                roomId: values.roomId,
-                professorId: values.professorId || null,
-                startAt: fromTunisInput(values.startAt).toISOString(),
-                endAt: fromTunisInput(values.endAt).toISOString(),
-                notes: values.notes.trim() || undefined,
-                status: values.status,
-                isPaid: values.isPaid,
-                price,
-            },
+            body: toReservationInput(values, price),
         });
     };
 

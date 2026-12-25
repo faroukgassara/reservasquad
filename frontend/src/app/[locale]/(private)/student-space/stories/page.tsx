@@ -217,7 +217,7 @@ export default function StoriesAdminPage() {
                         </ul>
                         </div>
                     )}
-                    {!onMessages && list.data && list.data.meta.total > PER_PAGE ? (
+                    {!onMessages && list.data && (page > 1 || list.data.meta.total > PER_PAGE) ? (
                         <PosPagination
                             page={page}
                             perPage={PER_PAGE}

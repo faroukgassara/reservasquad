@@ -20,6 +20,7 @@ import {
   sumBy,
   dateRange,
   toDateOnly,
+  todayDateOnly,
   staffNote,
 } from './pos.utils';
 import { formatAuditMoney } from 'src/common/utils/audit-format.util';
@@ -352,7 +353,7 @@ export class PosInvoiceService {
         saleOrderId: invoice.saleOrderId,
         subscriptionId: invoice.subscriptionId,
         reversedInvoiceId: invoice.id,
-        invoiceDate: toDateOnly(new Date()),
+        invoiceDate: todayDateOnly(),
         note: `Avoir sur ${formatInvoiceNumber(invoice.type, invoice.year, invoice.sequence)}`,
         untaxed: invoice.untaxed,
         taxTotal: invoice.taxTotal,

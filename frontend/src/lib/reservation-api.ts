@@ -2,6 +2,7 @@ import { ApiError } from '@/lib/api-error';
 import { Api } from '@/common/StandardApi/api';
 import { CommonFunction } from '@/common/Function/Function';
 import { HttpStatus } from '@/common/StandardApi/interfaces/EHttpStatus';
+import { fromTunisInput } from '@/lib/format';
 import type { RoomRecord } from './room-api';
 import type { ProfessorRecord } from './professor-api';
 
@@ -452,17 +453,39 @@ export async function fetchAvailability(params: {
     return unwrapData<AvailabilityData>(res.data as { data?: AvailabilityData });
 }
 
-export async function createReservation(body: {
-    title?: string;
-    roomId: string;
-    professorId?: string;
-    startAt: string;
-    endAt: string;
-    price?: number;
-    status?: ReservationStatus;
-    isPaid?: boolean;
-    notes?: string;
-}): Promise<ReservationRecord> {
+/**
+ * What the booking form sends, once its price is known. An emptied title, note or teacher goes out as null:
+ * left out, the server would keep the old one.
+ */
+export function toReservationInput(
+    values: {
+        title: string;
+        roomId: string;
+        professorId: string;
+        startAt: string;
+        endAt: string;
+        notes: string;
+        status: ReservationStatus;
+        isPaid: boolean;
+    },
+    price: number,
+) {
+    return {
+        title: values.title.trim() || null,
+        roomId: values.roomId,
+        professorId: values.professorId || null,
+        startAt: fromTunisInput(values.startAt).toISOString(),
+        endAt: fromTunisInput(values.endAt).toISOString(),
+        notes: values.notes.trim() || null,
+        status: values.status,
+        isPaid: values.isPaid,
+        price,
+    };
+}
+
+export type ReservationInput = ReturnType<typeof toReservationInput>;
+
+export async function createReservation(body: ReservationInput): Promise<ReservationRecord> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post('/api/reservations', body, headers);
     if (res.status !== HttpStatus.SuccessCreated && res.status !== HttpStatus.SuccessOK) {
@@ -475,20 +498,7 @@ export async function createReservation(body: {
     return unwrapData<ReservationRecord>(res.data as { data?: ReservationRecord });
 }
 
-export async function updateReservation(
-    id: string,
-    body: Partial<{
-        title: string;
-        roomId: string;
-        professorId: string | null;
-        startAt: string;
-        endAt: string;
-        price: number;
-        status: ReservationStatus;
-        isPaid: boolean;
-        notes: string;
-    }>,
-): Promise<ReservationRecord> {
+export async function updateReservation(id: string, body: Partial<ReservationInput>): Promise<ReservationRecord> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post(`/api/reservations/${id}`, body, headers);
     if (res.status !== HttpStatus.SuccessOK) {
@@ -581,19 +591,9 @@ export async function bulkDeleteReservations(ids: string[]): Promise<{ deleted: 
     return unwrapData<{ deleted: number }>(res.data as { data?: { deleted: number } });
 }
 
-export async function createReservationSeries(body: {
-    title?: string;
-    roomId: string;
-    professorId?: string;
-    startAt: string;
-    endAt: string;
-    frequency: 'WEEKLY' | 'MONTHLY';
-    until: string;
-    price?: number;
-    status?: ReservationStatus;
-    isPaid?: boolean;
-    notes?: string;
-}): Promise<{ seriesId: string; count: number; data: ReservationRecord[] }> {
+export async function createReservationSeries(
+    body: ReservationInput & { frequency: 'WEEKLY' | 'MONTHLY'; until: string },
+): Promise<{ seriesId: string; count: number; data: ReservationRecord[] }> {
     const headers = await CommonFunction.createHeaders({ withToken: true });
     const res = await api.post('/api/reservations/series', body, headers);
     if (res.status !== HttpStatus.SuccessCreated && res.status !== HttpStatus.SuccessOK) {

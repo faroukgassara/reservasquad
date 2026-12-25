@@ -173,6 +173,7 @@ export default function PosProductsPage() {
   const [availability, setAvailability] = useState<AvailabilityFilter>(initialFilter)
   const [view, setView] = useState<ProductsView>('catalogue')
   const [statsCategory, setStatsCategory] = useState<string>(ALL)
+  const [statsType, setStatsType] = useState<ProductTypeFilter>(ALL)
   const [statsMode, setStatsMode] = useState<'all' | 'custom'>('all')
   const [statsStart, setStatsStart] = useState('')
   const [statsEnd, setStatsEnd] = useState('')
@@ -251,7 +252,9 @@ export default function PosProductsPage() {
 
   const statsCategoryId = statsCategory === ALL ? undefined : statsCategory
   const statsProducts = inventoryProducts.filter(
-    (product) => product.type === 'STOCKABLE' && (!statsCategoryId || product.categoryId === statsCategoryId),
+    (product) =>
+      (statsType === ALL || product.type === statsType) &&
+      (!statsCategoryId || product.categoryId === statsCategoryId),
   )
   const isAggregate = selectedProductId === ALL
   const selectedProduct = statsProducts.find((product) => product.id === selectedProductId)
@@ -485,6 +488,20 @@ export default function PosProductsPage() {
                     }}
                   />
                   <FilterSelect
+                    id="pos-stats-type"
+                    icon="squaresFour"
+                    options={typeOptions}
+                    value={statsType}
+                    allValue={ALL}
+                    className="w-[calc(50%-0.25rem)] sm:w-48"
+                    onChange={(value) => {
+                      if (value === 'all' || value === 'STOCKABLE' || value === 'CONSUMABLE') {
+                        setStatsType(value)
+                        setSelectedProductId(ALL)
+                      }
+                    }}
+                  />
+                  <FilterSelect
                     id="pos-stats-product"
                     icon="shoppingCart"
                     searchable
@@ -494,7 +511,7 @@ export default function PosProductsPage() {
                     ]}
                     value={selectedProductId}
                     allValue={ALL}
-                    className="w-[calc(50%-0.25rem)] sm:w-60"
+                    className="sm:w-60"
                     onChange={setSelectedProductId}
                   />
                   <span aria-hidden className="mx-1 hidden h-5 w-px bg-gray-200 sm:block" />
@@ -545,7 +562,11 @@ export default function PosProductsPage() {
                     <Spinner size={ESize.lg} color="text-primary-500" />
                   </Div>
                 ) : isAggregate ? (
-                  <PosProductStats categoryId={statsCategoryId} type="STOCKABLE" range={statsRange} />
+                  <PosProductStats
+                    categoryId={statsCategoryId}
+                    type={statsType === ALL ? undefined : statsType}
+                    range={statsRange}
+                  />
                 ) : selectedProduct ? (
                   <PosProductStats product={selectedProduct} range={statsRange} />
                 ) : (

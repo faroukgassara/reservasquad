@@ -19,6 +19,7 @@ import Tabs from '@/components/Primitives/Tabs/Tabs';
 import { useToast } from '@/contexts/ToastContext';
 import { EButtonType, EToastType, EVariantLabel } from '@/Enum/Enum';
 import { useAuthorization } from '@/hooks/useAuthorization';
+import { useExistingPage } from '@/hooks/useExistingPage';
 import {
     FEEDBACK_CATEGORIES,
     FEEDBACK_MESSAGE_MAX,
@@ -197,6 +198,7 @@ export default function FeedbackAdminPage() {
         enabled: isAdmin,
         refetchInterval: 60_000,
     });
+    useExistingPage(page, data?.meta.total ?? 0, PER_PAGE, setPage);
 
     const counts = data?.meta.counts;
     const tabOptions = useMemo(

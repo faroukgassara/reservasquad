@@ -3,114 +3,15 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { Prisma } from 'src/generated/prisma/client';
 import { SalesDetailsQueryDto } from 'src/dto/pos/posReport.dto';
 import { round3 } from './pos.utils';
+import { soldItems } from './sold-items';
 
-interface SalesSlice {
+interface SoldRow {
   name: string;
-  quantity: number;
-  unitPrice: number;
-  discountPct: number;
-  total: number;
-  taxRate: number;
-}
-
-const ACOMPTE_SUFFIX = ' (acompte)';
-
-function ticketBaseName(name: string): string {
-  const trimmed = name.trim();
-  return trimmed.toLowerCase().endsWith(ACOMPTE_SUFFIX)
-    ? trimmed.slice(0, -ACOMPTE_SUFFIX.length).trim()
-    : trimmed;
-}
-
-/** Till lines for a whole commande are named S00333, not after the products on it. */
-function isSaleDocumentNumber(name: string): boolean {
-  return /^s\d+$/i.test(name);
-}
-
-function netUnit(unitPrice: number, discountPct: number): number {
-  return round3(unitPrice * (1 - discountPct / 100));
-}
-
-interface ReportLine {
-  productName: string;
-  quantity: Prisma.Decimal | number;
-  unitPrice: Prisma.Decimal | number;
-  discountPct: Prisma.Decimal | number;
-  total: Prisma.Decimal | number;
-  product: { taxRate: Prisma.Decimal | number } | null;
-  subscription: {
-    productName: string;
-    unitPrice: Prisma.Decimal | number;
-    discountPct: Prisma.Decimal | number;
-    product: { taxRate: Prisma.Decimal | number } | null;
-  } | null;
-  saleOrder: {
-    total: Prisma.Decimal | number;
-    lines: Array<{
-      productName: string;
-      quantity: Prisma.Decimal | number;
-      unitPrice: Prisma.Decimal | number;
-      discountPct: Prisma.Decimal | number;
-      total: Prisma.Decimal | number;
-      product: { name: string; taxRate: Prisma.Decimal | number } | null;
-    }>;
-  } | null;
-}
-
-/** Abonnements, passes and whole commandes are ticketed S#####. Count them with the products. */
-function salesSlices(line: ReportLine): SalesSlice[] {
-  const paid = round3(Number(line.total));
-
-  if (line.subscription) {
-    const unitPrice = round3(Number(line.subscription.unitPrice));
-    const discountPct = round3(Number(line.subscription.discountPct));
-    const net = netUnit(unitPrice, discountPct);
-    return [
-      {
-        name: line.subscription.productName,
-        quantity: net !== 0 ? round3(paid / net) : round3(Number(line.quantity)),
-        unitPrice,
-        discountPct,
-        total: paid,
-        taxRate: Number(line.subscription.product?.taxRate ?? 0),
-      },
-    ];
-  }
-
-  const base = ticketBaseName(line.productName);
-  const items = line.saleOrder?.lines ?? [];
-  if (items.length > 0 && isSaleDocumentNumber(base)) {
-    const orderTotal = round3(Number(line.saleOrder!.total));
-    let allocated = 0;
-    return items.map((item, index) => {
-      const isLast = index === items.length - 1;
-      const share = orderTotal !== 0 ? Number(item.total) / orderTotal : 1 / items.length;
-      const total = isLast ? round3(paid - allocated) : round3(paid * share);
-      allocated = round3(allocated + total);
-      const unitPrice = round3(Number(item.unitPrice));
-      const discountPct = round3(Number(item.discountPct));
-      const net = netUnit(unitPrice, discountPct);
-      return {
-        name: item.product?.name ?? item.productName,
-        quantity: net !== 0 ? round3(total / net) : round3(Number(item.quantity) * (orderTotal !== 0 ? paid / orderTotal : 1)),
-        unitPrice,
-        discountPct,
-        total,
-        taxRate: Number(item.product?.taxRate ?? 0),
-      };
-    });
-  }
-
-  return [
-    {
-      name: line.productName,
-      quantity: round3(Number(line.quantity)),
-      unitPrice: round3(Number(line.unitPrice)),
-      discountPct: round3(Number(line.discountPct)),
-      total: paid,
-      taxRate: Number(line.product?.taxRate ?? 0),
-    },
-  ];
+  unitPrice: Prisma.Decimal;
+  discountPct: Prisma.Decimal;
+  taxRate: Prisma.Decimal;
+  quantity: Prisma.Decimal;
+  total: Prisma.Decimal;
 }
 
 @Injectable()
@@ -129,6 +30,7 @@ export class PosReportService {
         to: session.closedAt ?? new Date(),
         session: { id: session.id, number: session.number },
         where: { sessionId: session.id } satisfies Prisma.PosOrderWhereInput,
+        soldWhere: Prisma.sql`item."sessionId" = ${session.id}`,
       };
     }
     if (!query.from || !query.to) throw new BadRequestException('A period or a session is required');
@@ -140,89 +42,30 @@ export class PosReportService {
       to,
       session: null,
       where: { createdAt: { gte: from, lte: to } } satisfies Prisma.PosOrderWhereInput,
+      soldWhere: Prisma.sql`item."soldAt" BETWEEN ${from} AND ${to}`,
     };
   }
 
+  /** The tickets of a session or of a period, with what they sold (soldItems). */
   async salesDetails(query: SalesDetailsQueryDto) {
-    const { from, to, session, where } = await this.resolveRange(query);
+    const { from, to, session, where, soldWhere } = await this.resolveRange(query);
+    const now = new Date();
 
-    const orders = await this.prismaService.posOrder.findMany({
-      where,
-      select: {
-        total: true,
-        change: true,
-        lines: {
-          select: {
-            productId: true,
-            productName: true,
-            quantity: true,
-            unitPrice: true,
-            discountPct: true,
-            total: true,
-            product: { select: { taxRate: true } },
-            subscription: {
-              select: {
-                productName: true,
-                unitPrice: true,
-                discountPct: true,
-                product: { select: { taxRate: true } },
-              },
-            },
-            saleOrder: {
-              select: {
-                total: true,
-                lines: {
-                  orderBy: { sortOrder: 'asc' },
-                  select: {
-                    productName: true,
-                    quantity: true,
-                    unitPrice: true,
-                    discountPct: true,
-                    total: true,
-                    product: { select: { name: true, taxRate: true } },
-                  },
-                },
-              },
-            },
-          },
-        },
-        payments: { select: { method: true, amount: true } },
-      },
-    });
+    const [orders, items] = await Promise.all([
+      this.prismaService.posOrder.findMany({
+        where: { AND: [where, { createdAt: { lte: now } }] },
+        select: { total: true, change: true, payments: { select: { method: true, amount: true } } },
+      }),
+      this.prismaService.$queryRaw<SoldRow[]>(Prisma.sql`
+        SELECT item."name", item."unitPrice", item."discountPct", item."taxRate",
+               SUM(item."quantity") AS "quantity", SUM(item."amount") AS "total"
+        FROM ${soldItems(now)} item
+        WHERE ${soldWhere}
+        GROUP BY 1, 2, 3, 4`),
+    ]);
 
-    const products = new Map<
-      string,
-      { name: string; quantity: number; unitPrice: number; discountPct: number; total: number }
-    >();
     const payments = new Map<string, number>();
-    const taxes = new Map<number, { rate: number; base: number; tax: number }>();
-
     for (const order of orders) {
-      for (const line of order.lines) {
-        for (const slice of salesSlices(line as ReportLine)) {
-          const name = slice.name.trim();
-          if (!name) continue;
-          // Same label and price are one product, even when the lines point at different ids.
-          const key = `${name.toLowerCase()}|${slice.unitPrice}|${slice.discountPct}`;
-          const product = products.get(key) ?? {
-            name,
-            quantity: 0,
-            unitPrice: slice.unitPrice,
-            discountPct: slice.discountPct,
-            total: 0,
-          };
-          product.quantity = round3(product.quantity + slice.quantity);
-          product.total = round3(product.total + slice.total);
-          products.set(key, product);
-
-          const lineTotal = slice.total;
-          const base = round3(lineTotal / (1 + slice.taxRate / 100));
-          const tax = taxes.get(slice.taxRate) ?? { rate: slice.taxRate, base: 0, tax: 0 };
-          tax.base = round3(tax.base + base);
-          tax.tax = round3(tax.tax + lineTotal - base);
-          taxes.set(slice.taxRate, tax);
-        }
-      }
       let change = Number(order.change);
       for (const payment of order.payments) {
         let amount = Number(payment.amount);
@@ -235,18 +78,43 @@ export class PosReportService {
       }
     }
 
+    const products = new Map<
+      string,
+      { name: string; quantity: number; unitPrice: number; discountPct: number; total: number }
+    >();
+    const taxed = new Map<number, number>();
+    for (const item of items) {
+      const [unitPrice, discountPct, taxRate] = [item.unitPrice, item.discountPct, item.taxRate].map(Number);
+      // Same label and price are one product, even when the lines point at different ids.
+      const key = `${item.name.toLowerCase()}|${unitPrice}|${discountPct}`;
+      const product = products.get(key) ?? { name: item.name, quantity: 0, unitPrice, discountPct, total: 0 };
+      product.quantity += Number(item.quantity);
+      product.total += Number(item.total);
+      products.set(key, product);
+      taxed.set(taxRate, (taxed.get(taxRate) ?? 0) + Number(item.total));
+    }
+    // Until 13 October 2026 the total of a ticket also held what the client left on the account.
+    const onAccount = payments.get('CLIENT_ACCOUNT');
+    if (onAccount) taxed.set(0, (taxed.get(0) ?? 0) + onAccount);
+
     return {
       from,
       to,
       session,
       ordersCount: orders.length,
       products: [...products.values()]
-        .filter((product) => Math.abs(product.quantity) > 0.0005 || Math.abs(product.total) > 0.0005)
+        .map((product) => ({ ...product, quantity: round3(product.quantity), total: round3(product.total) }))
+        .filter((product) => product.quantity !== 0 || product.total !== 0)
         .sort(
-        (a, b) => a.name.localeCompare(b.name) || a.unitPrice - b.unitPrice || a.discountPct - b.discountPct,
-      ),
+          (a, b) => a.name.localeCompare(b.name) || a.unitPrice - b.unitPrice || a.discountPct - b.discountPct,
+        ),
       payments: [...payments.entries()].map(([method, total]) => ({ method, total })),
-      taxes: [...taxes.values()].sort((a, b) => a.rate - b.rate),
+      taxes: [...taxed.entries()]
+        .sort(([a], [b]) => a - b)
+        .map(([rate, total]) => {
+          const base = round3(total / (1 + rate / 100));
+          return { rate, base, tax: round3(total - base) };
+        }),
       total: round3(orders.reduce((sum, order) => sum + Number(order.total), 0)),
     };
   }

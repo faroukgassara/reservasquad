@@ -359,9 +359,13 @@ export class NewsletterService {
       return { count };
     }
 
-    const where = this.buildAudienceWhere(audience);
-    const count = await this.prismaService.creditClient.count({ where });
-    return { count };
+    // Clients who share an e-mail address receive one newsletter, so they count once.
+    const emails = await this.prismaService.creditClient.findMany({
+      where: this.buildAudienceWhere(audience),
+      distinct: ['email'],
+      select: { email: true },
+    });
+    return { count: emails.length };
   }
 
   async searchRecipients(search?: string) {
@@ -1070,13 +1074,15 @@ export class NewsletterService {
       })),
       skipDuplicates: true,
     });
+    // Not validClients.length: clients who share an e-mail address are one recipient.
+    const recipientsCount = await this.prismaService.newsletterRecipient.count({ where: { newsletterId: id } });
 
     // 4. Mark newsletter as SENDING
     const updatedNewsletter = await this.prismaService.newsletter.update({
       where: { id },
       data: {
         status: ENewsletterStatus.SENDING,
-        recipientsCount: validClients.length,
+        recipientsCount,
         sentCount: 0,
         failedCount: 0,
         sentAt: new Date(),
@@ -1086,7 +1092,7 @@ export class NewsletterService {
     await this.log(
       id,
       'UPDATE',
-      `Lancement de l'envoi de la newsletter "${newsletter.subject}" à ${validClients.length} destinataire(s)`,
+      `Lancement de l'envoi de la newsletter "${newsletter.subject}" à ${recipientsCount} destinataire(s)`,
       userId,
     );
 

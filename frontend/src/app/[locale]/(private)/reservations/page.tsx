@@ -15,7 +15,7 @@ import ErrorState from '@/components/Primitives/ErrorState/ErrorState';
 import FilterChips, { type IFilterChip } from '@/components/Organisms/FilterChips/FilterChips';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useUrlFilters } from '@/hooks/useUrlFilters';
-import { formatDateNumeric, formatTime, fromTunisInput, tunisDayStart } from '@/lib/format';
+import { formatDateNumeric, formatTime, tunisDayStart } from '@/lib/format';
 import Label from '@/components/Primitives/Label/Label';
 import ConfirmationModal from '@/components/Modals/ConfirmationModal/ConfirmationModal';
 import ReservationFormModal, { type ReservationFormValues } from '@/components/Modals/ReservationFormModal/ReservationFormModal';
@@ -38,6 +38,7 @@ import {
     formatMoney,
     isStudentBooking,
     resolveReservationFormPrice,
+    toReservationInput,
     updateReservation,
     type ReservationRecord,
     type ReservationStatus,
@@ -363,23 +364,12 @@ export default function ReservationsAdminPage() {
                 return;
             }
 
-            const payload = {
-                title: values.title.trim() || undefined,
-                roomId: values.roomId,
-                professorId: values.professorId || undefined,
-                startAt: fromTunisInput(values.startAt).toISOString(),
-                endAt: fromTunisInput(values.endAt).toISOString(),
-                notes: values.notes.trim() || undefined,
-                status: values.status,
-                isPaid: values.isPaid,
-                price: resolvedPrice,
-            };
+            const payload = toReservationInput(values, resolvedPrice);
             if (modalState?.type === 'form' && modalState.reservation) {
                 await updateMutation.mutateAsync({
                     id: modalState.reservation.id,
                     body: {
                         ...payload,
-                        professorId: values.professorId || null,
                         isPaid: isStudentBooking(modalState.reservation) ? undefined : values.isPaid,
                     },
                 });

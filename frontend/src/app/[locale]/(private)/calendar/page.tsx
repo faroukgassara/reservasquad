@@ -26,6 +26,7 @@ import {
     fetchCalendar,
     isStudentBooking,
     resolveReservationFormPrice,
+    toReservationInput,
     updateReservation,
     type ReservationRecord,
 } from '@/lib/reservation-api';
@@ -34,7 +35,7 @@ import { moveReservationToDay, type CalendarColorBy } from '@/lib/calendar-event
 import { fetchRooms } from '@/lib/room-api';
 import { fetchProfessors } from '@/lib/professor-api';
 import { addDays, addMonths, endOfDay, isSameDay, startOfDay, startOfMonth, startOfWeek, toIsoDateKey } from '@/lib/date-utils';
-import { formatDayLabel, formatDayMonth, formatDateTimeNumeric, formatMonthLabel, formatTime, formatWeekdayShort, toTunisClock, tunisToday, fromTunisInput, tunisDayStart, tunisDayEnd } from '@/lib/format';
+import { formatDayLabel, formatDayMonth, formatDateTimeNumeric, formatMonthLabel, formatTime, formatWeekdayShort, toTunisClock, tunisToday, tunisDayStart, tunisDayEnd } from '@/lib/format';
 import {
     AddDayButton,
     EmptySlot,
@@ -374,17 +375,7 @@ export default function CalendarPage() {
                 return;
             }
 
-            const payload = {
-                title: values.title.trim() || undefined,
-                roomId: values.roomId,
-                professorId: values.professorId || null,
-                startAt: fromTunisInput(values.startAt).toISOString(),
-                endAt: fromTunisInput(values.endAt).toISOString(),
-                notes: values.notes.trim() || undefined,
-                status: values.status,
-                isPaid: values.isPaid,
-                price: resolvedPrice,
-            };
+            const payload = toReservationInput(values, resolvedPrice);
 
             if (modalState?.mode === 'edit') {
                 await updateMutation.mutateAsync({
@@ -400,18 +391,13 @@ export default function CalendarPage() {
             if (values.recurring) {
                 await seriesMutation.mutateAsync({
                     ...payload,
-                    professorId: values.professorId || undefined,
                     frequency: values.frequency,
                     until: values.until,
                 });
                 return;
             }
 
-            await createMutation.mutateAsync({
-                ...payload,
-                professorId: values.professorId || undefined,
-                notes: values.notes.trim() || undefined,
-            });
+            await createMutation.mutateAsync(payload);
         },
         [createMutation, modalState, openToast, professors, rooms, seriesMutation, tPay, tCommon, updateMutation],
     );

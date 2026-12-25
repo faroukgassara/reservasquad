@@ -26,6 +26,7 @@ import {
     deleteProfessor,
     fetchProfessors,
     fetchProfessorStats,
+    toProfessorInput,
     updateProfessor,
     type ProfessorRecord,
 } from '@/lib/professor-api';
@@ -147,21 +148,7 @@ export default function ProfessorsAdminPage() {
 
     const handleFormSubmit = useCallback(
         async (values: ProfessorFormValues) => {
-            const specialPrice = values.specialPrice.trim()
-                ? Number(values.specialPrice)
-                : null;
-            const payload = {
-                firstName: values.firstName.trim(),
-                lastName: values.lastName.trim(),
-                email: values.email.trim() || undefined,
-                phone: values.phone.trim() || undefined,
-                specialty: values.specialty.trim() || undefined,
-                ...(modalState?.type === 'form' && modalState.professor
-                    ? { specialPrice }
-                    : specialPrice != null
-                      ? { specialPrice }
-                      : {}),
-            };
+            const payload = toProfessorInput(values);
             if (modalState?.type === 'form' && modalState.professor) {
                 await updateMutation.mutateAsync({ id: modalState.professor.id, body: payload });
                 return;

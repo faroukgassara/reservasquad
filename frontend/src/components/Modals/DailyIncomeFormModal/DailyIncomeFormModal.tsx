@@ -132,7 +132,7 @@ export default function DailyIncomeFormModal({
     return (
         <Modal
             title={isEdit ? t('editDay') : t('createDay')}
-            subTitle={t('dayFormHint', {
+            subTitle={t(isEdit ? 'dayEditHint' : 'dayFormHint', {
                 chargesPercent: chargesPct,
                 savingsPercent: savingsPct,
                 benefitsPercent: benefitsPct,
@@ -218,11 +218,11 @@ export default function DailyIncomeFormModal({
                         {([date, totalIncome]) => {
                             const income = Number(totalIncome);
                             const hasIncome = Boolean(totalIncome) && !Number.isNaN(income);
-                            const savingsShare = hasIncome ? Math.round(income * (savingsPct / 100)) : null;
-                            const benefitsShare = hasIncome ? Math.round(income * (benefitsPct / 100)) : null;
-                            const savingsForChargesShare = hasIncome
-                                ? Math.round(income * (savingsForChargesPct / 100))
-                                : null;
+                            // Same amount, same shares: the server keeps those of that day, whatever the
+                            // percentages are now.
+                            const kept = entry && hasIncome && income === Number(entry.totalIncome) ? entry : null;
+                            const share = (percent: number) =>
+                                hasIncome ? formatMoney(Math.round(income * (percent / 100))) : '—';
                             const fromEntry =
                                 entry && toDateInputValue(entry.date) === date
                                     ? {
@@ -248,28 +248,20 @@ export default function DailyIncomeFormModal({
                                     </Label>
                                     <Div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                         <AutoField
-                                            label={t('savingsWithPercent', { percent: savingsPct })}
-                                            value={
-                                                savingsShare === null
-                                                    ? '—'
-                                                    : formatMoney(savingsShare)
-                                            }
+                                            label={kept ? t('savings') : t('savingsWithPercent', { percent: savingsPct })}
+                                            value={kept ? formatMoney(kept.savings) : share(savingsPct)}
                                         />
                                         <AutoField
-                                            label={t('benefitsWithPercent', { percent: benefitsPct })}
-                                            value={
-                                                benefitsShare === null
-                                                    ? '—'
-                                                    : formatMoney(benefitsShare)
-                                            }
+                                            label={kept ? t('benefits') : t('benefitsWithPercent', { percent: benefitsPct })}
+                                            value={kept ? formatMoney(kept.benefits) : share(benefitsPct)}
                                         />
                                         <AutoField
-                                            label={t('savingsForChargesWithPercent', { percent: savingsForChargesPct })}
-                                            value={
-                                                savingsForChargesShare === null
-                                                    ? '—'
-                                                    : formatMoney(savingsForChargesShare)
+                                            label={
+                                                kept
+                                                    ? t('savingsForCharges')
+                                                    : t('savingsForChargesWithPercent', { percent: savingsForChargesPct })
                                             }
+                                            value={kept ? formatMoney(kept.savingsForCharges) : share(savingsForChargesPct)}
                                         />
                                         <AutoField
                                             label={t('chargesInvestmentWithPercent', { percent: chargesPct })}
